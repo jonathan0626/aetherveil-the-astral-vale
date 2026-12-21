@@ -1,0 +1,15 @@
+<svg width="312" height="72" viewBox="0 0 312 72" xmlns="http://www.w3.org/2000/svg">
+  <title>Play Magic Park</title>
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff394"/><stop offset="1" stop-color="#ffbe46"/></linearGradient>
+  </defs>
+  <rect x="5" y="5" width="302" height="64" rx="23" fill="#2c2254"/>
+  <rect x="7" y="4" width="298" height="61" rx="21" fill="#cb7138"/>
+  <rect x="7" y="3" width="298" height="57" rx="21" fill="url(#sun)" stroke="#fff4b4" stroke-width="2"/>
+  <g fill="#30214b">
+    <circle cx="43" cy="32" r="17"/>
+    <path d="M38 24Q38 22 40 23L53 31Q55 32 53 33L40 41Q38 42 38 40Z" fill="#ffdf75"/>
+    <text x="157" y="40" text-anchor="middle" font-size="22" letter-spacing="-.6" font-weight="800" font-family="Segoe UI, Helvetica, Arial, sans-serif">Play Magic Park</text>
+    <path d="M260 40l16-16m-14 0h14v14" fill="none" stroke="#30214b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

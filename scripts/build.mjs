@@ -1,0 +1,37 @@
+import { build } from 'esbuild'
+import { mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
+const root = fileURLToPath(new URL('../', import.meta.url))
+const dist = path.join(root, 'dist')
+process.chdir(root)
+await rm(dist, { recursive: true, force: true })
+await mkdir(dist + '/licenses', { recursive: true })
+const result = await build({
+  entryPoints: ['src/main.js', 'src/style.css'],
+  entryNames: '[name]-[hash]',
+  outdir: dist,
+  format: 'esm',
+  bundle: true,
+  metafile: true,
+  minify: true,
+  target: 'es2022',
+  legalComments: 'eof',
+  loader: { '.woff2': 'file' },
+  assetNames: '[name]-[hash]',
+  logLevel: 'info',
+})
+let html = await readFile('src/index.html', 'utf8')
+for (const [file, info] of Object.entries(result.metafile.outputs)) {
+  if (info.entryPoint)
+    html = html.replace('./' + path.basename(info.entryPoint), './' + path.basename(file))
+}
+await writeFile(dist + '/index.html', html)
+await copyFile('src/icon.svg', dist + '/icon.svg')
+for (const dep of ['three', '@fontsource-variable/fraunces', '@fontsource-variable/nunito']) {
+  await copyFile(
+    'node_modules/' + dep + '/LICENSE',
+    dist + '/licenses/' + path.basename(dep) + '.txt',
+  )
+}
+await writeFile(dist + '/.nojekyll', '')

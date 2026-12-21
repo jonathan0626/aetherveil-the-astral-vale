@@ -1,0 +1,25 @@
+{
+  "name": "magic-park",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Magic Park: Starflight — a three-dimensional broom race through a floating academy garden.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && node scripts/serve.mjs",
+    "test": "node --test",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "@fontsource-variable/fraunces": "5.2.7",
+    "@fontsource-variable/nunito": "5.2.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.58.2"
+  }
+}
