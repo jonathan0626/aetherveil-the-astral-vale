@@ -13,12 +13,14 @@ export function assembleStatic(parts, withUV = false) {
   const position = new Float32Array(vertices * 3),
     normal = new Float32Array(vertices * 3)
   const uv = withUV ? new Float32Array(vertices * 2) : null
+  // Matte pieces share a single finish. Store their linear albedo in three bytes.
+  const colors = parts[0]?.color ? new Uint8Array(vertices * 3) : null
   const index = vertices < 65535 ? new Uint16Array(indices) : new Uint32Array(indices)
   const v = new T.Vector3(),
     normalMatrix = new T.Matrix3()
   let start = 0,
     cursor = 0
-  for (const { g, matrix, offset } of parts) {
+  for (const { g, matrix, offset, color } of parts) {
     const local = g.attributes,
       count = local.position.count
     if (matrix) {
@@ -43,6 +45,16 @@ export function assembleStatic(parts, withUV = false) {
       } else position.set(p, start * 3)
       normal.set(local.normal.array, start * 3)
     }
+    if (colors) {
+      const { r, g, b } = color
+      // Subtle contact tint at the feet of walls and along the underside.
+      for (let j = start * 3; j < (start + count) * 3; j += 3) {
+        const light = 255 * (0.76 + 0.24 * T.MathUtils.smoothstep(position[j + 1], -0.16, 0.72))
+        colors[j] = Math.round(r * light)
+        colors[j + 1] = Math.round(g * light)
+        colors[j + 2] = Math.round(b * light)
+      }
+    }
     if (uv) uv.set(local.uv.array, start * 2)
     const ids = g.index?.array
     if (ids) for (let i = 0; i < ids.length; i++) index[cursor++] = start + ids[i]
@@ -52,6 +64,7 @@ export function assembleStatic(parts, withUV = false) {
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.BufferAttribute(position, 3))
   geometry.setAttribute('normal', new T.BufferAttribute(normal, 3))
+  if (colors) geometry.setAttribute('color', new T.BufferAttribute(colors, 3, true))
   if (uv) geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
   geometry.setIndex(new T.BufferAttribute(index, 1))
   geometry.computeBoundingSphere()

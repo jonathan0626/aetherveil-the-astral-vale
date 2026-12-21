@@ -36,7 +36,7 @@ export function controls(active, act) {
     const dx = e.clientX - drag.x,
       dz = e.clientY - drag.y
     const len = Math.hypot(dx, dz)
-    const radius = stick.clientWidth * 0.29
+    const { radius } = drag
     x = len > 5 ? dx / Math.max(len, radius) : 0
     z = len > 5 ? dz / Math.max(len, radius) : 0
     knob.style.transform = 'translate(' + x * radius + 'px,' + z * radius + 'px)'
@@ -60,6 +60,7 @@ export function controls(active, act) {
       stick.style.left = drag.x + 'px'
       stick.style.top = drag.y + 'px'
       stick.classList.add('drag')
+      drag.radius = stick.clientWidth * 0.29
       target.setPointerCapture(e.pointerId)
       move(e)
     })

@@ -1,8 +1,33 @@
-import { parkLamps, parkBenches, gardenSites, gardenBeds, bedOutline, parkTrees } from './layout.js'
+import {
+  parkGate,
+  parkLamps,
+  parkBenches,
+  gardenSites,
+  gardenBeds,
+  bedOutline,
+  parkTrees,
+} from './layout.js'
 
 const tau = 2 * Math.PI
 // Radii are in world metres. The light pass follows these exact inlays.
 export const inlays = [3.45, 5.48]
+export const meadowSites = [
+  [-9.6, -8],
+  [-7.83, -10.73],
+  [-0.79, -8.78],
+  [0.6, -10.65],
+  [10.13, -5.34],
+  [7.79, -3.16],
+  [9.52, -0.83],
+  [-11.01, 1.82],
+  [9.61, 7.04],
+  [7.77, 9.86],
+  [-9.26, 8.65],
+  [-8.37, 7.52],
+
+  [-2.94, 7.33],
+  [2.94, 7.33],
+]
 const gold = '#ca924a',
   silver = '#ffe6a3',
   lapis = '#20505c',
@@ -146,10 +171,24 @@ export function paintCourt(c, w, h) {
     c.fillStyle = fade
     c.fillRect(x - r, z - r, 2 * r, 2 * r)
   }
+  // Directional, soft-edged silhouettes share the same sun direction as the
+  // scene. Work in world units, so a lower-resolution atlas stays registered.
+  function shade(x, z, rx, rz, tint, angle = 0, solid = 0.42) {
+    c.save()
+    c.translate(x, z)
+    c.rotate(angle)
+    c.scale(rx, rz)
+    const falloff = c.createRadialGradient(0, 0, solid, 0, 0, 1)
+    falloff.addColorStop(0, tint)
+    falloff.addColorStop(1, tint.slice(0, 7) + '00')
+    c.fillStyle = falloff
+    c.fillRect(-1, -1, 2, 2)
+    c.restore()
+  }
   // Light catches the moss in clearings. The dark patches and clover
   // stay by the perimeter and away from the centre of the walk.
   const lawn = c.createRadialGradient(0, 0, 5, 0, 0, 17)
-  ;['#7fca87', '#429d77', '#236d67', '#114552'].forEach((v, i) => lawn.addColorStop(i / 3, v))
+  ;['#93d981', '#5ab66d', '#267e69', '#174e53'].forEach((v, i) => lawn.addColorStop(i / 3, v))
   c.fillStyle = lawn
   c.fillRect(-13, -13, 26, 26)
   for (const [x, z, r] of [
@@ -158,25 +197,40 @@ export function paintCourt(c, w, h) {
     [0, -10, 4],
     [-8, 8, 3],
     [7, 9, 4],
+    [-3, 7.72, 2.1],
+    [3, 7.72, 2.1],
   ]) {
     wash(x, z, r, '#efd77d58')
   }
-  for (let i = 0; i < 4500; i++) {
-    const x = random() * 26 - 13,
-      z = random() * 26 - 13
-    if (x * x + z * z < 34) continue
-    const tint = i % 3 ? '#d7efa92b' : '#10443538'
+  // Group each shade in one path rather than flushing thousands of flecks.
+  for (const [i, tint] of ['#d7efa92b', '#10443538', '#ffe79738'].entries()) {
     c.beginPath()
-    c.ellipse(
-      x,
-      z,
-      0.03 + random() * 0.085,
-      0.02 + random() * 0.03,
-      Math.sin(x * 0.58 + z * 0.93) + random(),
-      0,
-      tau,
-    )
+    for (let j = 0; j < (i === 2 ? 880 : 1800); j++) {
+      const x = random() * 26 - 13,
+        z = random() * 26 - 13
+      if (x * x + z * z < 34) continue
+      const rx = 0.025 + random() * 0.1,
+        rz = 0.016 + random() * 0.034
+      const angle = 0.65 * Math.sin(x * 0.58 + z * 0.93) + random()
+      c.moveTo(x + rx * Math.cos(angle), z + rx * Math.sin(angle))
+      c.ellipse(x, z, rx, rz, angle, 0, tau)
+    }
     fill(tint)
+  }
+  // Drifts of groundcover under the wildflowers and between the gate paths.
+  for (const [x, z] of meadowSites) {
+    shade(x, z, 1.72, 1.22, '#08564161', -0.15, 0.22)
+    c.beginPath()
+    for (let j = 0; j < 83; j++) {
+      const a = j * 2.39996,
+        r = 1.52 * Math.sqrt(random())
+      const px = x + r * Math.cos(a),
+        pz = z + r * 0.69 * Math.sin(a)
+      const d = random() * 0.1 + 0.028
+      c.moveTo(px + d * Math.cos(a), pz + d * Math.sin(a))
+      c.ellipse(px, pz, d, 0.036, a, 0, tau)
+    }
+    fill('#9bd97e78')
   }
   // Rosettes of clover clustered near a bole read as ground cover in
   // close-ups. One baked penumbra per tree anchors even the sunless scene.
@@ -384,14 +438,31 @@ export function paintCourt(c, w, h) {
     }
     c.restore()
   }
-  // Fixed contact shadows keep objects grounded with real-time shadows off.
-  for (const [x, z] of parkTrees) {
-    wash(x + 0.67, z - 0.62, 2.15, '#06333693')
-    wash(x, z, 0.82, '#06202bd8')
+  // A high, soft key breaks up large unshaded areas without shadow maps.
+  const azimuth = -Math.atan2(5, 7)
+  for (const [i, [x, z]] of parkTrees.entries()) {
+    shade(x + 0.58, z - 0.41, 1.15, 0.21, '#142b478a', azimuth)
+    shade(x + 1.36, z - 0.94, 1.71, 1.25, '#152b4b57', azimuth)
+    for (let j = 0; j < 8; j++) {
+      const a = (j * tau) / 8 + i
+      shade(x + 1.45 + 0.87 * Math.cos(a), z - 1 + 0.67 * Math.sin(a), 0.61, 0.53, '#13265439', a)
+    }
+    shade(x, z, 0.96, 0.96, '#08222da1', 0, 0.64)
   }
-  for (const { x, z, r } of gardenSites) {
-    wash(x + 0.39, z - 0.28, r * 1.6, '#1d244d8e')
-    wash(x, z, r * 1.18, '#1d203c8f')
+  for (const { id, x, z, r, top } of gardenSites) {
+    const d = top * 0.31
+    const thin = id === 'aerial' || id === 'gate'
+    shade(x + d, z - d * 0.71, r * 0.96 + d, thin ? 0.77 : r * 0.87, '#1d264b52', azimuth, 0.6)
+    shade(x, z, r * 1.21, r * 1.21, thin ? '#423a5240' : '#211d438c', 0, 0.67)
+  }
+  // Sweeping shade cast by the west gallery. Lower the sun at the towers.
+  shade(-12.95, 0.25, 2.18, 12.4, '#182a523c', 0, 0.68)
+  for (const [x, z] of [
+    [-12.67, -8.33],
+    [-12.65, 1.27],
+    [-12.89, 8.62],
+  ]) {
+    shade(x, z, 4.49, 1.48, '#1729583e', azimuth, 0.66)
   }
   for (const side of [-1, 1])
     for (const horizontal of [true, false]) {
@@ -402,10 +473,20 @@ export function paintCourt(c, w, h) {
       c.fillStyle = g
       c.fillRect(-13, -13, 26, 26)
     }
-  for (const [x, z] of parkLamps) wash(x, z, 0.72, '#13254b8a')
-  for (const { x, z } of parkBenches) wash(x, z, 1.05, '#13254b88')
-  arc(3.1, '#2a244439', 0.35)
-  arc(3.14, '#25305126', 0.65)
+  for (const [x, z] of parkLamps) {
+    shade(x, z, 0.48, 0.48, '#11254ba2', 0, 0.26)
+    shade(x + 0.56, z - 0.4, 0.81, 0.13, '#1d2d556f', azimuth)
+    shade(x + 1.16, z - 0.83, 0.39, 0.3, '#19274873', azimuth)
+  }
+  for (const side of [-1, 1]) {
+    shade(parkGate.x + 1.61 * side + 0.36, parkGate.z + 0.13, 1.01, 0.4, '#211e4893', azimuth, 0.55)
+  }
+  for (const { x, z, face } of parkBenches) {
+    shade(x + 0.16, z - 0.14, 0.99, 0.47, '#251e3f89', -face, 0.61)
+    shade(x, z, 0.86, 0.31, '#3b313a93', -face)
+  }
+  shade(0.37, -0.27, 3.55, 3.36, '#31264574', azimuth, 0.89)
+  shade(0, 0, 3.4, 3.4, '#231c3d88', 0, 0.891)
   rose(0, 11.81, 0.71)
   c.strokeStyle = '#d7b377'
   c.lineWidth = 0.045

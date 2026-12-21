@@ -30,16 +30,19 @@ void main(){
  }
  if(kind==1.){
   // Fixed lamps, lit by an optically soft pool at the glass.
+  color=vec3(1.,.69,.28);
   alpha*=night*(.97+.03*sin(seed+clockTime*1.24));
  }else{
   float t=clockTime*(.48+.19*fract(seed*9.))+seed;
   float slow=sin(t);
   if(kind==2.){
+   size*=1.+.32*night;
    p.y+=slow*.28+.19*cos(seed+t*1.8);
    p.x+=.56*sin(t*.76);
    p.z+=.63*cos(t*.85);
    color=fract(seed*4.)<.5?mix(vec3(1.,.85,.38),gold,night):mix(vec3(1.,1.,.89),mint,night);
-   alpha*=.27+.73*pow(.5+.5*cos(2.3*t+seed),2.);
+   float pulse=.5+.5*cos(2.3*t+seed);
+   alpha*=(.58+.42*night)*(.27+.73*pulse*pulse);
   }else{
    // Walkers stir the moths above the beds. The envelope is continuous
    // even while skating across the outer cloister.
@@ -97,7 +100,8 @@ void main(){
 }`
 
 export class ParkStarlight {
-  constructor(scene, model, reduced = false) {
+  constructor(scene, model, low = false) {
+    const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
     const positions = [],
       styles = [],
       uvs = [],
@@ -115,7 +119,7 @@ export class ParkStarlight {
     // Narrow strips avoid costly full-plaza transparent quads on mobile.
     for (let band = 0; band < inlays.length; band++) {
       const r = inlays[band],
-        segments = band < 2 ? 96 : 144
+        segments = low ? 56 : 96
       for (let i = 0; i <= segments; i++) {
         const u = i / segments,
           t = u * 2 * Math.PI
@@ -136,10 +140,10 @@ export class ParkStarlight {
         }
       }
     }
-    parkLamps.forEach(([x, z], i) => sprite(x, 2.37, z, 1, 1.06, i, 0.89))
-    model.groveLights.forEach(([x, y, z], i) => sprite(x, y, z, 1, 0.34, i, 0.91))
+    parkLamps.forEach(([x, z], i) => sprite(x, 2.37, z, 1, 1.31, i, 0.95))
+    model.groveLights.forEach(([x, y, z], i) => sprite(x, y, z, 1, y < 0 ? 0.31 : 0.54, i, 0.87))
     if (!reduced) {
-      for (let i = 0; i < 116; i++) {
+      for (let i = 0; i < (low ? 48 : 112); i++) {
         const seed = i * 2.39996,
           r = 3.47 + ((i * 0.618034) % 1) * 8.65
         sprite(
@@ -153,7 +157,7 @@ export class ParkStarlight {
         )
       }
       for (const [i, b] of gardenBeds.entries())
-        for (let j = 0; j < 3; j++) {
+        for (let j = 0; j < (low ? 1 : 3); j++) {
           const t = b.start + (b.end - b.start) * (0.18 + j * 0.31)
           sprite(
             6.41 * Math.sin(t),

@@ -39,15 +39,18 @@ Choose a course with the arrows. The clock starts when you move. Steer toward th
 | Land / take off in free flight | Space | Landing / lift button |
 | Pause | Esc or P | Pause button |
 
+**Graphics** · Pause to choose **Auto**, **Smooth** or **Detail**. Auto lowers resolution during sustained slowdowns and restores it when the device catches up. Smooth keeps the pixel count low. Detail holds the highest resolution within the device budget.
+
 ## Inside the game
 
 The five original checkpoints come from my portfolio’s interactive park. This standalone edition adds two courses, a star hunt and a new pilot built from animated Three.js meshes.
 
 - [Flight model](./src/flight) runs at 120 Hz. A segment test checks for ring crossings between ticks. The broom looks ahead for obstacles and searches nearby clear ground when landing.
-- [Garden](./src/garden) shares landmark footprints with the flight model. Static meshes are grouped by finish. A lower-detail scene and adaptive render resolution help on smaller devices.
+- [Garden](./src/garden) shares landmark footprints with the flight model. Static meshes are grouped by finish. A painted sky moves with the camera, while the floating islands and waterfalls share a single texture.
+- [Camera and effects](./src/view) use damped tracking to ease between gates. The broom trail samples flight time so it stays the same length across refresh rates.
 - [Rider](./src/rider) banks into turns with a moving scarf, ears under a crooked hat and a swishing tail. [Audio](./src/audio.js) synthesizes wind and chimes with Web Audio.
 
-Best times, star-hunt completion, language, sound and lighting preferences stay in this browser. Storage is optional. The game makes no calls to the original portfolio site.
+Best times, star-hunt completion, language, sound, lighting and graphics preferences stay in this browser. Storage is optional. The game makes no calls to the original portfolio site.
 
 ## Run locally
 

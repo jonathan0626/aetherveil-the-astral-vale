@@ -6,7 +6,7 @@ const TAU = Math.PI * 2
 
 // A ring of vertices per change of profile, one per pole. Only opaque
 // untextured silhouettes use these forms, so there are no seams or UVs.
-function turned(profile, segments, wave = 0) {
+export function turned(profile, segments, wave = 0) {
   const vertices = [],
     indices = []
   let previousRadius, previous
@@ -38,7 +38,7 @@ function turned(profile, segments, wave = 0) {
 
 // Folded leaves and cupped blossoms share one template per entire rosette.
 // The ridge on each petal catches the sun even at the overview scale.
-function rosette(count, spread, height, width) {
+export function rosette(count, spread, height, width) {
   const blade = new T.BufferGeometry()
   blade.setAttribute(
     'position',
@@ -101,11 +101,11 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
         [0.9, 0.4],
         [0, 1],
       ],
-      6,
+      4,
     )
-  const foliage = rosette(low ? 4 : 7, 0.23, 0.26, 0.066),
+  const foliage = rosette(low ? 3 : 5, 0.25, 0.26, 0.066),
     flower = rosette(low ? 4 : 6, 0.148, 0.105, 0.056)
-  const stalk = new T.CylinderGeometry(0.009, 0.015, 1, 5, 1, true)
+  const stalk = new T.CylinderGeometry(0.009, 0.015, 1, 3, 1, true)
   const cap = turned(
     [
       [0, -0.14],
@@ -114,7 +114,7 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       [0.45, 0.94],
       [0, 1.02],
     ],
-    10,
+    7,
   )
   const stripe = (p, s, ma, rot) => add(cube, ma, p, rot, s)
   function sprig(x, y, z, s, ma) {
@@ -156,7 +156,7 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       [0.77, 0.72],
       [0, 1],
     ],
-    8,
+    6,
     0.08,
   )
   const drifts = [
@@ -248,7 +248,7 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       [0.53, 0.84],
       [0, 1],
     ],
-    12,
+    low ? 7 : 9,
     0.13,
   )
   const tassel = turned(
@@ -261,7 +261,7 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       [1, -0.09],
       [0, 0.28],
     ],
-    6,
+    4,
     0.04,
   )
   const tips = turned(
@@ -272,11 +272,11 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       [0.77, -0.57, 0.17],
       [0, -0.48, 0.2],
     ],
-    5,
+    4,
   )
   // Small v-shaped sprays with an overlapping fold. Branchlets turn at
   // different angles on the leeward and sunlit faces of each bough.
-  const spray = rosette(low ? 3 : 5, 0.248, 0.126, 0.073)
+  const spray = rosette(low ? 3 : 4, 0.248, 0.126, 0.073)
   const tear = turned(
     [
       [0, -1],
@@ -285,13 +285,13 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       [0.8, 0.42],
       [0, 1],
     ],
-    8,
+    6,
   )
   const cord = new T.CylinderGeometry(0.008, 0.008, 1, 4, 1, true)
   function tree([x, z], i) {
     const near = z > 9 || (x > 9 && z > 0)
     const h = near ? 2.42 + 0.12 * (i % 3) : 2.96 + 0.19 * (i % 4)
-    const width = near ? 0.83 : 1.1
+    const width = near ? 0.92 : 1.16
     const blooming = i % 3 === 1
     const shadow = blooming ? violet : m.leaf,
       mid = blooming ? lilac : m.leaf2,
@@ -329,7 +329,7 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
         const top = h + (0.47 + 0.16 * random()) * width
         add(
           crown,
-          mid,
+          blooming || j % 4 === 0 ? mid : pale,
           [x + dx * 0.38, top, z + dz * 0.38],
           [0.25, a, -0.25],
           [0.42 * width, 0.31 * width, 0.48 * width],
@@ -391,15 +391,15 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       new T.Vector3(0, 0.681, -0.08),
       new T.Vector3(0, 0.681, -0.23),
     ]),
-    8,
-    0.026,
     6,
+    0.026,
+    4,
     false,
   )
   for (const seat of parkBenches) {
     place(seat)
-    for (let i = 0; i < 4; i++) box(1.5, 0.05, 0.095, [0, 0.46, -0.15 + i * 0.1], m.oakLight, 0.015)
-    for (const y of [0.62, 0.75]) box(1.5, 0.1, 0.055, [0, y, -0.26], m.oak, 0.018)
+    for (let i = 0; i < 4; i++) box(1.5, 0.05, 0.095, [0, 0.46, -0.15 + i * 0.1], m.oakLight)
+    for (const y of [0.62, 0.75]) box(1.5, 0.1, 0.055, [0, y, -0.26], m.oak)
     stripe([0, 0.82, -0.26], [1.53, 0.035, 0.05], m.brass)
     for (const side of [-1, 1]) {
       const x = side * 0.67
@@ -410,7 +410,7 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       stripe([x, 0.427, 0], [0.067, 0.06, 0.47], m.dark)
       stripe([x, 0.65, -0.23], [0.058, 0.44, 0.06], m.dark)
       add(armrest, m.dark, [x, 0, 0])
-      box(0.068, 0.046, 0.285, [x, 0.7, -0.029], m.oakLight, 0.012)
+      box(0.068, 0.046, 0.285, [x, 0.7, -0.029], m.oakLight)
       add(bud, m.brass, [x, 0.879, -0.23], null, [0.052, 0.091, 0.052])
     }
     place(null)
@@ -426,9 +426,9 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
       new T.Vector3(0.23, 0.625, 0),
       new T.Vector3(0.5, 0.76, 0),
     ]),
-    low ? 4 : 8,
+    low ? 3 : 5,
     0.022,
-    low ? 3 : 4,
+    3,
     false,
   )
   const perimeter = 12.75
@@ -453,27 +453,26 @@ export function buildMoonGrove({ add, box, cyl, tube, place, material, m, glass,
         add(bud, m.brass, [u, 0.91, 0], null, [0.066, 0.107, 0.066])
       }
       add(swag, m.brass, [u + length / 2, 0, 0], null, [length, 1, 1])
-      for (const t of [0.25, 0.5, 0.75])
-        stripe([u + length * t, 0.49, 0], [0.026, 0.49, 0.026], m.dark)
+      stripe([u + length * 0.5, 0.49, 0], [0.026, 0.49, 0.026], m.dark)
       add(bud, m.brass, [u + length / 2, 0.663, 0], null, [0.048, 0.114, 0.048])
     }
     place(null)
   }
   for (const x of [-perimeter, perimeter])
     for (const z of [-perimeter, perimeter]) {
-      box(0.295, 0.91, 0.295, [x, 0.451, z], m.edge, 0.036)
-      box(0.37, 0.087, 0.37, [x, 0.922, z], m.paper, 0.028)
+      box(0.295, 0.91, 0.295, [x, 0.451, z], m.edge)
+      box(0.37, 0.087, 0.37, [x, 0.922, z], m.paper)
       cyl(0.14, 0.092, [x, 1.01, z], m.brass, 0.089)
       add(tear, glass, [x, 1.155, z], null, [0.091, 0.14, 0.091])
     }
   // Two armillary lanterns flank the entrance without an overhead arch
   // across the player's head in the opening shot.
-  const hoop = new T.TorusGeometry(0.293, 0.025, 6, 24)
+  const hoop = new T.TorusGeometry(0.293, 0.025, 4, 18)
   for (const side of [-1, 1]) {
     const x = parkGate.x + side * 1.61,
       z = parkGate.z + 0.41
-    box(0.4, 1.31, 0.4, [x, 0.67, z], m.paper, 0.035)
-    for (const y of [0.1, 1.325]) box(0.53, 0.178, 0.52, [x, y, z], m.dark, 0.04)
+    box(0.4, 1.31, 0.4, [x, 0.67, z], m.paper)
+    for (const y of [0.1, 1.325]) box(0.53, 0.178, 0.52, [x, y, z], m.dark)
     for (const y of [0.201, 1.221, 1.427]) stripe([x, y, z], [0.49, 0.046, 0.49], m.brass)
     for (const dz of [-0.2, 0.2]) {
       stripe([x, 0.714, z + dz], [0.23, 0.838, 0.018], m.dark)

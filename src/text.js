@@ -1,4 +1,8 @@
 const en = {
+  quality: 'Graphics',
+  auto: 'Auto',
+  smooth: 'Smooth',
+  detail: 'Detail',
   story: 'Fly with Starling, the park’s youngest mail cat.',
   previous: 'Previous course',
   next: 'Next course',
@@ -63,6 +67,10 @@ const en = {
   s: 's',
 }
 const zh = {
+  quality: '畫面品質',
+  auto: '自動',
+  smooth: '流暢',
+  detail: '細緻',
   story: '和見習信使黑貓「星翎」一起飛越絲薇諾奇公園。',
   previous: '上一條賽道',
   next: '下一條賽道',

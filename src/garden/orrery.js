@@ -53,7 +53,7 @@ void main(){
  gl_FragColor=vec4(mix(color,vec3(1.,1.,.85),wish*(.38+.52*shine)),1.);
 }`
 
-export function buildOrrery(uniforms) {
+export function buildOrrery(uniforms, low = false) {
   const parts = [],
     styles = []
   const brass = 0,
@@ -73,7 +73,7 @@ export function buildOrrery(uniforms) {
   function place(base, x, y, z, roll = 0) {
     return base.clone().multiply(new T.Matrix4().makeRotationZ(roll).setPosition(x, y, z))
   }
-  const bead = new T.SphereGeometry(1, 8, 5),
+  const bead = new T.SphereGeometry(1, low ? 5 : 7, 4),
     gem = new T.OctahedronGeometry(1)
   function jewel(g, base, x, y, z, w, h, d, kind, roll = 0, pin, phase) {
     part(g, place(base, x, y, z, roll).scale(scale.set(w, h, d)), kind, pin, phase)
@@ -83,7 +83,7 @@ export function buildOrrery(uniforms) {
       jewel(gem, base, x, y, z, 0.19 * r, r * (i ? 0.78 : 1), 0.14 * r, kind, (i * Math.PI) / 2)
   }
   function arc(base, r, t, end, kind) {
-    const rail = new T.TorusGeometry(r, t, 6, 64, 2 * end)
+    const rail = new T.TorusGeometry(r, t, low ? 3 : 4, low ? 28 : 42, 2 * end)
     part(rail, place(base, 0, 0, 0, Math.PI / 2 - end), kind)
   }
   // The ends of the primary horseshoe sink into the bowl. A second,
@@ -122,7 +122,7 @@ export function buildOrrery(uniforms) {
       const top = new T.Matrix4().setPosition(position)
       jewel(bead, top, 0, 0, 0, 0.1, 0.1, 0.1, light)
       part(
-        new T.CylinderGeometry(0.012, 0.012, height, 5),
+        new T.CylinderGeometry(0.012, 0.012, height, 4, 1, true),
         place(top, 0, -height * 0.5, 0),
         brass,
         y,
@@ -146,7 +146,7 @@ export function buildOrrery(uniforms) {
       bevelSegments: 1,
       bevelSize: 0.014,
       bevelThickness: 0.015,
-      curveSegments: 10,
+      curveSegments: low ? 5 : 8,
     }),
     crown,
     light,

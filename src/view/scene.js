@@ -4,6 +4,8 @@ import { createRider } from '../rider/index.js'
 import { sky } from './sky.js'
 import { effects } from './effects.js'
 
+import { chase, createPacer, pixelBudget } from './pacing.js'
+
 const clamp = T.MathUtils.clamp
 function box(camera, width, height) {
   camera.left = -width / 2
@@ -20,13 +22,13 @@ function light(scene) {
   return { hemisphere, sun }
 }
 
-export function createView(canvas, night) {
+export function createView(canvas, night, quality = 'auto') {
   const low = matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency <= 4
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: false,
-    antialias: true,
+    antialias: !low && window.devicePixelRatio < 1.5,
     powerPreference: 'high-performance',
   })
   renderer.autoClear = false
@@ -50,52 +52,81 @@ export function createView(canvas, night) {
     hint = marker.querySelector('span')
   const freeSpace = document.getElementById('selection'),
     logo = document.getElementById('title')
-  function skyFit() {
-    const tex = world.background
-    if (!tex || !aspect) return
-    const ratio = aspect / 1.6
-    const rw = Math.min(1, Math.max(0.57, ratio)),
-      rh = Math.min(1, Math.max(0.76, 1 / ratio))
-    tex.repeat.set(rw, rh)
-    tex.offset.set((1 - rw) * 0.44, (1 - rh) * 0.86)
-  }
+  const pacer = createPacer(),
+    follow = chase()
   let w,
     h,
     aspect,
     px = 1,
-    portraitHeight,
-    slow = 0
+    portraitHeight
   let roll = 2,
     time = 0,
-    follow = false,
-    zoom = 1,
     lastHome = false
-  function lightMode(night) {
+  const skies = new Map()
+  let verticalSky, skyAnchor
+  function skyFit() {
+    if (!aspect) return
+    const vertical = aspect <= 1.1
+    if (verticalSky !== vertical) {
+      for (const map of skies.values()) map.dispose()
+      skies.clear()
+      verticalSky = vertical
+    }
+    if (!skies.has(night)) skies.set(night, sky(night, vertical, low))
+    const tex = (world.background = skies.get(night))
+    skyAnchor = vertical ? 0.33 : 0.5
+    const ratio = aspect / (vertical ? 0.6 : 1.6)
+    const rw = 0.958 * Math.min(1, ratio),
+      rh = 0.958 * Math.min(1, 1 / ratio)
+    tex.repeat.set(rw, rh)
+    tex.offset.set((1 - rw) * skyAnchor, (1 - rh) * (vertical ? 0.79 : 0.84))
+  }
+
+  // The flat court always faces up. Its two lighting contributions change
+  // only at twilight, so calculate their sum just once per palette.
+  const floor = garden.ground,
+    finish = floor.material
+  floor.material = new T.MeshBasicMaterial({ map: finish.map })
+  floor.material.map.anisotropy = 2
+  finish.dispose()
+  function lightMode(value) {
+    night = value
     garden.setNight(night)
     hemisphere.color.set(night ? 0x94befd : 0xfff5fa)
     hemisphere.groundColor.set(night ? 0x968bdd : 0xd2ddff)
     hemisphere.intensity = night ? 0.96 : 1.65
     sun.color.set(night ? 0xaaa4ff : 0xffedc8)
     sun.intensity = night ? 1.25 : 2.06
-    world.background?.dispose()
-    world.background = sky(night)
+    floor.material.color
+      .copy(hemisphere.color)
+      .multiplyScalar(hemisphere.intensity)
+      .add(
+        sun.color.clone().multiplyScalar((sun.intensity * sun.position.y) / sun.position.length()),
+      )
+      .multiplyScalar(1 / Math.PI)
     skyFit()
   }
   lightMode(night)
 
+  function resolution() {
+    if (!w || !h) return
+    px = pixelBudget(w, h, window.devicePixelRatio, low, quality, pacer.scale)
+    if (canvas.width !== Math.floor(w * px) || canvas.height !== Math.floor(h * px))
+      renderer.setDrawingBufferSize(w, h, px)
+  }
+  function setQuality(value) {
+    quality = value
+    pacer.reset()
+    resolution()
+  }
   function resize() {
     w = canvas.clientWidth
     h = canvas.clientHeight
     if (!w || !h) return
     aspect = w / h
     skyFit()
-    px = Math.min(
-      window.devicePixelRatio || 1,
-      low ? 1.5 : 2,
-      Math.sqrt((low ? 1500000 : 3250000) / (w * h)),
-    )
-    renderer.setPixelRatio(px)
-    renderer.setSize(w, h, false)
+    pacer.reset()
+    resolution()
     lastHome = false
   }
   resize()
@@ -147,21 +178,10 @@ export function createView(canvas, night) {
   function flyView(f, dt) {
     // The ground axes always match the screen. Lead gently into each turn.
     lastHome = false
-    const lead = 1 - Math.exp(-dt * 6)
-    zoom += ((f.boosting && !reduced ? 1.09 : 1) - zoom) * lead
-    const height = Math.max(14.8, 12.8 / aspect) * zoom
+    const aim = follow.update(f, dt, reduced)
+    look.set(aim.x, aim.y, aim.z)
+    const height = Math.max(14.8, 12.8 / aspect) * aim.zoom
     const pitch = 0.86
-    const goal = f.target ?? f
-    const offsetX = clamp((goal.x - f.x) * 0.405, -3.2, 3.2)
-    const offsetZ = clamp((goal.z - f.z) * 0.44, -3.75, 3.75)
-    const aim = projected.set(
-      f.x + offsetX + f.vx * 0.09,
-      f.y + 0.46 + 0.32 * (goal.y - f.y),
-      f.z + offsetZ + f.vz * 0.09,
-    )
-    if (!follow) look.copy(aim)
-    else look.lerp(aim, lead)
-    follow = true
     box(camera, height * aspect, height)
     camera.position.set(look.x, look.y + 54 * Math.sin(pitch), look.z + 54 * Math.cos(pitch))
     camera.lookAt(look)
@@ -187,8 +207,7 @@ export function createView(canvas, night) {
     const edgeX = clamp(sx, 49, w - 49),
       edgeY = clamp(labelY, Math.min(h * 0.26, 104), h - (w <= 900 ? 115 : 85))
     marker.hidden = false
-    marker.style.left = edgeX + 'px'
-    marker.style.top = edgeY + 'px'
+    marker.style.transform = `translate3d(${edgeX}px,${edgeY}px,0) translate(-50%,-50%)`
     const off = labelY !== edgeY || edgeX !== sx
     // For an off-screen gate, aim along the ground bearing instead of pointing up at the sky.
     const angle = off ? Math.atan2(dx, -dz) : Math.PI
@@ -203,7 +222,8 @@ export function createView(canvas, night) {
       ' m'
     if (hint.textContent !== text) hint.textContent = text
   }
-  function draw(f, dt) {
+  function draw(f, frameTime) {
+    const dt = Math.min(0.1, frameTime)
     if (!w || !h) return
     const home = !f
 
@@ -216,29 +236,30 @@ export function createView(canvas, night) {
       flyView(f, dt)
     }
     garden.update(time, dt, f ?? undefined)
-    fx.update(f, camera, time, dt, hero, px)
+    if (!reduced) {
+      const tex = world.background
+      const parallax = home ? Math.sin(time * 0.1) * 0.009 : clamp(look.x / 14, -1, 1) * 0.016
+      tex.offset.x =
+        (1 - tex.repeat.x) * skyAnchor + parallax * Math.min(1, (1 - tex.repeat.x) * 18)
+    }
+    if (!home && quality === 'auto' && pacer.sample(frameTime)) resolution()
+    fx.update(f, camera, time, dt, hero, px, reduced)
     renderer.clear()
     renderer.render(world, camera)
     if (home) {
       renderer.clearDepth()
       renderer.render(portrait, front)
     }
-    if (!home && dt > 0.035) slow++
-    else slow = Math.max(0, slow - 0.5)
-    if (slow > 24 && px > 0.81) {
-      slow = 0
-      px = Math.max(0.8, px * 0.8)
-      renderer.setPixelRatio(px)
-    }
   }
   return {
     draw,
     lightMode,
+    setQuality,
     resize,
     reset() {
       roll = 2
-      follow = false
-      zoom = 1
+      follow.reset()
+      pacer.reset()
       fx.reset()
     },
     roll() {

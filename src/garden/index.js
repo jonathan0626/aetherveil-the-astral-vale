@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { paintCourt } from './court.js'
 import { assembleStatic } from './static-batch.js'
-import { gardenSites, parkLamps } from './layout.js'
+import { gardenSites, parkLamps, parkGate } from './layout.js'
 import { buildMoonGrove } from './grove.js'
 import { buildGardenMagic } from './magic.js'
 import { buildCloister } from './cloister.js'
@@ -21,7 +21,10 @@ export function createGarden(scene, { night = false, low = false } = {}) {
   root.name = 'The Celestial Garden / cloister, wisteria and moonstone'
   let placement = null
   const material = (color, roughness = 0.82, extra = {}) =>
-    new T.MeshStandardMaterial({ color, roughness, ...extra })
+    roughness < 0.5 || extra.metalness
+      ? new T.MeshStandardMaterial({ color, roughness, ...extra })
+      : new T.MeshLambertMaterial({ color, ...extra })
+  const matte = new T.MeshLambertMaterial({ vertexColors: true })
   const m = {
     paper: material('#f4e4c7'),
     edge: material('#c1a989'),
@@ -49,13 +52,24 @@ export function createGarden(scene, { night = false, low = false } = {}) {
     quaternion = new T.Quaternion(),
     stretch = new T.Vector3()
   function add(g, ma, p, rot, scale) {
-    let parts = batches.get(ma)
+    // Keep mapped, luminous and metallic finishes separate. Stonework,
+    // ironwork, unlit petals and trim can share one vertex-coloured draw.
+    const color =
+      ma.isMeshLambertMaterial &&
+      !ma.map &&
+      ma.emissive.r === 0 &&
+      ma.emissive.g === 0 &&
+      ma.emissive.b === 0
+        ? ma.color
+        : null
+    const finish = color ? matte : ma
+    let parts = batches.get(finish)
     if (!parts) {
       parts = []
-      batches.set(ma, parts)
+      batches.set(finish, parts)
     }
     if (!placement && !scale && !rot) {
-      parts.push({ g, offset: p })
+      parts.push({ g, offset: p, color })
       return
     }
     axis.fromArray(p)
@@ -63,7 +77,7 @@ export function createGarden(scene, { night = false, low = false } = {}) {
     scale ? stretch.fromArray(scale) : stretch.set(1, 1, 1)
     const matrix = new T.Matrix4().compose(axis, quaternion.setFromEuler(euler), stretch)
     if (placement) matrix.premultiply(placement)
-    parts.push({ g, matrix })
+    parts.push({ g, matrix, color })
   }
   function place(p) {
     placement = p
@@ -74,41 +88,23 @@ export function createGarden(scene, { night = false, low = false } = {}) {
         )
       : null
   }
-  function box(w, h, d, p, ma = m.oak, r = 0.035, rotation) {
-    const key = [w, h, d, r].join('/')
-    if (!templates.has(key)) {
-      const g = low ? new T.BoxGeometry(w, h, d) : new T.BoxGeometry(w, h, d, 3, 3, 3),
-        a = g.attributes.position,
-        v = new T.Vector3(),
-        c = new T.Vector3()
-      r = Math.min(r, w / 2, h / 2, d / 2) * 0.98
-      for (let i = 0; i < a.count; i++) {
-        v.fromBufferAttribute(a, i)
-        c.set(
-          T.MathUtils.clamp(v.x, -w / 2 + r, w / 2 - r),
-          T.MathUtils.clamp(v.y, -h / 2 + r, h / 2 - r),
-          T.MathUtils.clamp(v.z, -d / 2 + r, d / 2 - r),
-        )
-        v.sub(c).normalize().multiplyScalar(r).add(c)
-        a.setXYZ(i, v.x, v.y, v.z)
-      }
-      g.computeVertexNormals()
-      templates.set(key, g)
-    }
-    add(templates.get(key), ma, p, rotation)
+  function box(w, h, d, p, ma = m.oak) {
+    const key = [w, h, d].join('/')
+    if (!templates.has(key)) templates.set(key, new T.BoxGeometry(w, h, d))
+    add(templates.get(key), ma, p)
   }
   function cyl(r, h, p, ma, rt = r) {
     const key = [r, h, rt].join('/')
-    if (!templates.has(key)) templates.set(key, new T.CylinderGeometry(rt, r, h, low ? 7 : 12))
+    if (!templates.has(key)) templates.set(key, new T.CylinderGeometry(rt, r, h, low ? 6 : 9))
     add(templates.get(key), ma, p)
   }
   function tube(points, r, ma, steps = 24) {
     add(
       new T.TubeGeometry(
         new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p))),
-        low ? Math.ceil(steps * 0.55) : steps,
+        Math.ceil(steps * (low ? 0.5 : 0.79)),
         r,
-        low ? 4 : 6,
+        low ? 3 : 4,
         false,
       ),
       ma,
@@ -146,11 +142,11 @@ export function createGarden(scene, { night = false, low = false } = {}) {
   const groundMap = canvas(resolution, resolution, paintCourt)
   // The floating garden has a dark bevel, a narrow brass reveal and an
   // ivory cap. All three share the existing static hardware materials.
-  box(26.2, 0.22, 26.2, [0, -0.495, 0], m.dark, 0.11)
-  box(26.43, 0.063, 26.43, [0, -0.374, 0], m.brass, 0.03)
-  box(26.5, 0.215, 26.5, [0, -0.24, 0], m.dark, 0.075)
-  box(26.56, 0.052, 26.56, [0, -0.136, 0], m.brass, 0.024)
-  box(26.49, 0.085, 26.49, [0, -0.068, 0], m.paper, 0.041)
+  box(26.2, 0.22, 26.2, [0, -0.495, 0], m.dark)
+  box(26.43, 0.063, 26.43, [0, -0.374, 0], m.brass)
+  box(26.5, 0.215, 26.5, [0, -0.24, 0], m.dark)
+  box(26.56, 0.052, 26.56, [0, -0.136, 0], m.brass)
+  box(26.49, 0.085, 26.49, [0, -0.068, 0], m.paper)
   const ground = new T.Mesh(
     new T.PlaneGeometry(26, 26),
     material('#ffffff', 0.98, { map: groundMap }),
@@ -188,9 +184,23 @@ export function createGarden(scene, { night = false, low = false } = {}) {
     fixtures.lantern(x, z)
   }
   const poolPlane = new T.PlaneGeometry(5.4, 5.4).rotateX(-Math.PI / 2)
+  // Trim the southern half of the gate glow at the edge of the island.
+  const gateSpan = 3.32,
+    gateZ = parkGate.z + 0.41,
+    visible = 13 - gateZ + gateSpan / 2
+  const gatePool = new T.PlaneGeometry(gateSpan, visible).rotateX(-Math.PI / 2)
+  const gateUV = gatePool.attributes.uv
+  for (let i = 0; i < gateUV.count; i++)
+    gateUV.setY(i, 1 - ((1 - gateUV.getY(i)) * visible) / gateSpan)
   const pools = new T.Mesh(
     assembleStatic(
-      parkLamps.map(([x, z]) => ({ g: poolPlane, offset: [x, -0.011, z] })),
+      [
+        ...parkLamps.map(([x, z]) => ({ g: poolPlane, offset: [x, -0.011, z] })),
+        ...[-1, 1].map((side) => ({
+          g: gatePool,
+          offset: [parkGate.x + side * 1.61, -0.011, 13 - visible / 2],
+        })),
+      ],
       true,
     ),
     poolMaterial,
@@ -200,6 +210,7 @@ export function createGarden(scene, { night = false, low = false } = {}) {
   root.add(pools)
   for (const [ma, parts] of batches) {
     const mesh = new T.Mesh(assembleStatic(parts, !!ma.map), ma)
+    mesh.userData.gardenStatic = true
     mesh.receiveShadow = mesh.castShadow = !low
     mesh.matrixAutoUpdate = false
     root.add(mesh)
@@ -219,7 +230,7 @@ export function createGarden(scene, { night = false, low = false } = {}) {
     fountain.setNight(darkness)
     glass.emissiveIntensity = 2.2 * darkness
     pools.visible = darkness > 0
-    poolMaterial.opacity = 0.68 * darkness
+    poolMaterial.opacity = 0.83 * darkness
     stars.uniforms.night.value = darkness
   }
   function update(time, dt, pilot = noPilot) {
@@ -240,5 +251,5 @@ export function createGarden(scene, { night = false, low = false } = {}) {
   }
   let wasAboveWater = false
   setNight(night)
-  return { root, update, setNight }
+  return { root, ground, update, setNight }
 }
