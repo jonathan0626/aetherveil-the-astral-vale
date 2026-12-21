@@ -86,12 +86,26 @@ try {
   await desktop.setViewportSize({ width: 920, height: 580 })
   assert.equal(await desktop.locator('#modal').isVisible(), true)
   await tap(desktop, 'modal .switches button[data-key=theme]')
+  const quality = (v) => 'modal [data-quality="' + v + '"]'
+  const selected = async (page, v) =>
+    assert.equal(await page.locator('#' + quality(v)).getAttribute('aria-pressed'), 'true')
+  await selected(desktop, 'auto')
+  const buffer = () => desktop.locator('#scene').evaluate((c) => c.width)
+  await tap(desktop, quality('detail'))
+  const full = await buffer()
+  await tap(desktop, quality('smooth'))
+  assert.ok((await buffer()) < full)
+  await selected(desktop, 'smooth')
   const frozen = await desktop.locator('#timer').innerText()
   await desktop.waitForTimeout(225)
   assert.equal(await desktop.locator('#timer').innerText(), frozen)
   await tap(desktop, 'dialog-resume')
   await tap(desktop, 'pause')
   await tap(desktop, 'dialog-return')
+  await desktop.reload()
+  await tap(desktop, 'free')
+  await tap(desktop, 'pause')
+  await selected(desktop, 'smooth')
   await desktop.close()
 
   const mobile = await open(390, 844, true)
@@ -132,6 +146,9 @@ try {
   await dispatch('touchEnd')
   await mobile.waitForFunction(() => !document.querySelector('.pressed,.drag'))
   await tap(mobile, 'pause')
+  await tap(mobile, quality('detail'))
+  await mobile.setViewportSize({ width: 844, height: 390 })
+  await selected(mobile, 'detail')
   await tap(mobile, 'dialog-return')
   for (const [width, height] of [
     [320, 568],

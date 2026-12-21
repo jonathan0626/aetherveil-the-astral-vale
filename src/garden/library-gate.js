@@ -184,7 +184,7 @@ export function buildLibraryGate({ root, site, add, block, drum, m, gem, pearl, 
     [1.27, 0.19, 0.062, dark],
   ])
     drum(0, y, 0, r, h, ma)
-  const hoop = new T.TorusGeometry(1, 0.06, 8, 64)
+  const hoop = new T.TorusGeometry(1, 0.06, 5, 40)
   function rim(x, y, z, d, ma) {
     add(hoop, ma, [0, mid, z], null, [x, y, d])
   }

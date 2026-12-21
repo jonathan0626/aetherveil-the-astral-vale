@@ -19,12 +19,13 @@ export function buildGardenMagic({ root, add, place, material, canvas, m, glass,
   const pearl = new T.MeshBasicMaterial({ color: '#fff2ad', toneMapped: false })
   const cube = new T.BoxGeometry(),
     gem = new T.OctahedronGeometry(),
-    oval = new T.SphereGeometry(1, low ? 6 : 8, low ? 4 : 5)
+    oval = new T.SphereGeometry(1, low ? 5 : 6, low ? 3 : 4)
   const cone = new T.CylinderGeometry(0.022, 1, 1, 10),
     column = new T.CylinderGeometry(1, 1, 1, low ? 6 : 9)
   // Flashing shares the cone's exact facets even when posts use fewer sides.
+  const spar = new T.CylinderGeometry(1, 1, 1, low ? 4 : 5, 1, true)
   const flashing = new T.CylinderGeometry(1, 1, 1, 10)
-  const ring = new T.TorusGeometry(1, 0.034, low ? 4 : 5, low ? 18 : 32)
+  const ring = new T.TorusGeometry(1, 0.034, low ? 3 : 4, low ? 18 : 26)
   const block = (p, s, ma, r) => add(cube, ma, p, r, s)
   const drum = (x, y, z, r, h, ma) => add(column, ma, [x, y, z], null, [r, h, r])
   const spike = (x, y, z, r, h, ma) => add(cone, ma, [x, y, z], null, [r, h, r])
@@ -35,7 +36,7 @@ export function buildGardenMagic({ root, add, place, material, canvas, m, glass,
       new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()),
     )
     add(
-      column,
+      spar,
       ma,
       a.map((n, i) => (n + b[i]) / 2),
       rot.toArray(),
@@ -99,22 +100,44 @@ export function buildGardenMagic({ root, add, place, material, canvas, m, glass,
   block([0, 1.65, 0], [18.35, 3.4, 1.86], brick)
   block([0, 1.88, 0.56], [18.4, 3.12, 0.92], finish.masonry)
   for (const y of [0.21, 3.31]) block([0, y, 1.01], [18.45, 0.23, 0.25], paper)
-  for (const z of [-1, 1]) block([0, 4.15, z * 0.61], [18.87, 0.155, 2.1], slate, [z * 0.92, 0, 0])
-  block([0, 4.98, 0], [18.87, 0.094, 0.16], gold)
+  // The ridge terminates inside the turrets. Never pierce the exposed
+  // front of the short southern tower with the long gallery roof.
+  for (const side of [-1, 1]) {
+    const pitch = [side * 0.92, 0, 0]
+    block([0, 4.15, side * 0.61], [15.64, 0.155, 2.1], slate, pitch)
+    block([0, 3.34, side * 1.265], [15.64, 0.12, 0.12], gold)
+    for (let j = -8; j <= 8; j++) {
+      const x = j * 0.869
+      if (x > 1.2 && x < 6.4) continue
+      block([x, 4.213, side * 0.696], [0.05, 0.052, 2.08], j % 3 ? ink : gold, pitch)
+    }
+  }
+  block([0, 5.025, 0], [15.64, 0.104, 0.175], gold)
   for (let j = 0; j < 10; j++) {
     const x = -8.17 + j * 1.82
     windowAt(x, 0.69, 1.03, 0.84, 2.31)
     block([x + 0.9, 1.62, 1.03], [0.18, 3.24, 0.35], brick)
-    if (j % 2 === 0) block([x, 4.82, -0.42], [0.39, 1.64, 0.43], brick)
+    if (j === 1 || j === 5) {
+      block([x, 4.78, -0.5], [0.32, 1.62, 0.36], finish.masonry)
+      block([x, 5.59, -0.5], [0.43, 0.105, 0.46], paper)
+      block([x, 5.66, -0.5], [0.34, 0.05, 0.38], ink)
+    }
   }
   function keep(x, z, r, h, cap) {
     drum(x, h * 0.5, z, r, h, finish.masonry)
     for (const y of [0.23, h * 0.49, h - 0.12]) drum(x, y, z, r + 0.092, 0.222, paper)
     for (const y of [h * 0.49 + 0.14, h - 0.33]) drum(x, y, z, r + 0.074, 0.066, gold)
-    for (let i = -2; i <= 2; i++) {
-      const a = ((i + 0.5) * pi) / 6
+    for (let i = -2; i <= 1; i++) {
+      const a = ((i - 0.5) * tau) / (low ? 6 : 9)
       for (const f of [0.1, 0.59])
-        windowAt(x + sin(a) * 0.962 * r, h * f, z + cos(a) * 0.962 * r, r * 0.344, h * 0.259, a)
+        windowAt(
+          x + sin(a) * Math.cos(pi / (low ? 6 : 9)) * r,
+          h * f,
+          z + cos(a) * Math.cos(pi / (low ? 6 : 9)) * r,
+          r * 0.344,
+          h * 0.259,
+          a,
+        )
     }
     roof(x, z, h, r * 1.185, cap)
   }
@@ -130,6 +153,14 @@ export function buildGardenMagic({ root, add, place, material, canvas, m, glass,
   add(gable, stone, [3.8, 5.1, -1])
   for (const s of [-1, 1]) {
     block([3.8 + s * 1.18, 6.34, 0.13], [3.62, 0.19, 2.86], slate, [0, 0, -s * 0.819])
+    // A small amber roof light sits above the cloister entrance.
+    if (s === -1) {
+      const pitch = [0, 0, -s * 0.819]
+      block([3.8 + s * 1.05, 6.74, 0.13], [0.89, 0.11, 1.29], ink, pitch)
+      block([3.8 + s * 1.05, 6.84, 0.13], [0.69, 0.047, 1.14], glass, pitch)
+      block([3.8 + s * 1.05, 6.9, 0.13], [0.045, 0.044, 1.23], gold, pitch)
+      block([3.8 + s * 1.05, 6.9, 0.13], [0.81, 0.045, 0.055], gold, pitch)
+    }
     // The western roof reads edge-on during flight. Tie the standing seams
     // into the gilded ridge and eaves to keep the nave visible from above.
     for (let j = -3; j <= 3; j++) {
@@ -141,6 +172,10 @@ export function buildGardenMagic({ root, add, place, material, canvas, m, glass,
     }
     block([3.8 + s * 2.45, 5.12, 0.13], [0.112, 0.104, 2.94], gold)
     block([3.8 + s * 1.18, 6.34, 1.58], [3.62, 0.08, 0.105], gold, [0, 0, -s * 0.819])
+    // Thin brass courses follow the pitch of the vaulted roof.
+    for (const d of [0.66, 1.32, 1.98]) {
+      block([3.8 + s * d, 7.77 - d * Math.tan(0.819), 0.13], [0.046, 0.048, 2.8], gold)
+    }
     windowAt(3.8 + s * 0.937, 0.58, 1.285, 0.89, 2.21)
     block([3.8 + s * 1.98, 2.78, 1.33], [0.19, 5.48, 0.26], paper)
     block([3.8 + s * 1.98, 2.94, 1.35], [0.27, 0.17, 0.28], gold)

@@ -1,3 +1,5 @@
+import { qualities } from './view/pacing.js'
+
 // Keep local progress independent of the renderer and private browsing settings.
 const KEY = 'magic-park:pilot:1'
 export function pilotData(storage, defaultLang = 'en') {
@@ -10,6 +12,7 @@ export function pilotData(storage, defaultLang = 'en') {
     lang: ['en', 'zh'].includes(data.lang) ? data.lang : defaultLang,
     night: data.night !== false,
     sound: data.sound !== false,
+    quality: qualities.includes(data.quality) ? data.quality : 'auto',
     best: Object.fromEntries(
       Object.entries(data.best || {}).filter(
         ([key, value]) => ['orbit', 'weave', 'comet'].includes(key) && valid(value),

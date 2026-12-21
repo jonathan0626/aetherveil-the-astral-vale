@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { meadowSites } from './court.js'
+import { turned, rosette } from './grove.js'
 import { gardenSites, parkTrees } from './layout.js'
 
 const tau = Math.PI * 2
@@ -6,11 +8,7 @@ const tau = Math.PI * 2
 // Interlocking basalt supports the floating court. The profile
 // is cut on a square rather than a circle so the corners never hang in air.
 function foundations({ add, material, m, glass, lights }) {
-  const basalt = [
-    material('#244b65', 0.97, { emissive: '#123674', emissiveIntensity: 0.2 }),
-    material('#306281', 0.92, { emissive: '#173674', emissiveIntensity: 0.16 }),
-    material('#2c425b', 0.95, { emissive: '#151967', emissiveIntensity: 0.2 }),
-  ]
+  const basalt = [material('#245675'), material('#376987'), material('#2c4760')]
   const box = new T.BoxGeometry()
   const column = new T.CylinderGeometry(0.89, 0.16, 1, 6).rotateY(Math.PI / 6)
   const slit = new T.OctahedronGeometry()
@@ -49,12 +47,33 @@ function foundations({ add, material, m, glass, lights }) {
   // Support the western and northern wings where they extend beyond the garden.
   for (const [x, z, width, depth] of [
     [-14.62, 1.36, 3.14, 19.74],
-    [5.84, -14.36, 9.55, 2.37],
+    [5.84, -14.47, 11.26, 2.72],
   ]) {
     emit(box, basalt[2], x, -0.83, z, width, 1.01, depth)
     emit(box, m.brass, x, -0.68, z, width + 0.03, 0.065, depth + 0.03)
     const vertical = depth > width
-    const count = vertical ? 9 : 4
+    const count = vertical ? 9 : 5
+    if (vertical) {
+      // Step the southern ledge down into the main brass course.
+      emit(box, m.edge, x, -0.18, z + 10, width, 0.46, 0.41)
+      emit(box, m.brass, x, 0.06, z + 10, width + 0.05, 0.058, 0.45)
+      emit(box, m.brass, x, -0.75, z + 9.93, width + 0.05, 0.076, 0.22)
+      for (const dx of [-0.92, 0, 0.92]) {
+        emit(column, basalt[1], x + dx, -1.62, z + 9.61, 0.58, 1.83, 0.73)
+        emit(slit, glass, x + dx, -0.49, z + 10.08, 0.089, 0.165, 0.089)
+      }
+    } else {
+      // Continuous paving and edge inlays tie the two northern towers together.
+      emit(box, m.edge, x, -0.21, z, width, 0.28, depth)
+      emit(box, m.paper, x, -0.067, z, width + 0.04, 0.043, depth + 0.06)
+      for (const side of [-1, 1])
+        emit(box, m.brass, x, -0.035, z + side * 0.86, width, 0.026, 0.076)
+      for (let j = -3; j <= 3; j++) {
+        emit(box, m.edge, x + 1.12 * j, -0.034, z, 0.03, 0.023, 1.72)
+        emit(box, m.dark, x + 1.12 * j, -0.018, z, 0.3, 0.031, 0.3, Math.PI / 4)
+        emit(box, m.brass, x + 1.12 * j, 0.005, z, 0.12, 0.009, 0.12, Math.PI / 4)
+      }
+    }
     for (let i = 0; i < count; i++) {
       const delta = (i - (count - 1) * 0.5) * 2.07
       emit(
@@ -75,7 +94,27 @@ function foundations({ add, material, m, glass, lights }) {
 // Wild asters stay below the saddle. Place them in the soil and outside
 // the lantern paths. The taller border shrubs grow outside the flight area.
 function border({ add, m, glass, low }) {
-  const bush = new T.IcosahedronGeometry(1)
+  // Indexed silhouettes keep the foliage light. One apex and skirt replace
+  // the dozens of disconnected vertices of each tiny polyhedron.
+  const bush = turned(
+    [
+      [0, -0.78],
+      [0.96, -0.33],
+      [0.82, 0.5],
+      [0, 1],
+    ],
+    low ? 4 : 5,
+    0.08,
+  )
+  const ivy = turned(
+    [
+      [0, -1],
+      [1, 0.26],
+      [0, 1],
+    ],
+    5,
+  )
+  const spray = rosette(low ? 3 : 4, 0.25, 0.19, 0.081)
   const tip = new T.OctahedronGeometry(1)
   const mint = [m.leaf, m.leaf2, m.leaf3]
   const blossom = [m.pink, m.flower, m.cream, glass]
@@ -89,37 +128,46 @@ function border({ add, m, glass, low }) {
       const u = j * 0.934
       const x = u * cos + 12.89 * sin,
         z = 12.89 * cos - u * sin
-      const height = 0.43 + 0.32 * Math.cos(seed * 0.48) ** 2
+      const height = 0.49 + 0.32 * Math.cos(seed * 0.48) ** 2
       const shade = Math.sin(seed * 0.76) > 0.42 ? m.leaf2 : m.leaf
-      add(bush, shade, [x, height * 0.36, z], [0, yaw, 0], [0.76, height, 0.49])
+      add(bush, shade, [x, height * 0.36, z], [0, yaw, 0], [0.91, height, 0.55])
       add(
-        bush,
+        ivy,
         mint[1 + (seed % 2)],
         [x - 0.15 * cos, height * 0.89, z + 0.15 * sin],
         [0.14, yaw, 0.61],
         [0.48, height * 0.42, 0.3],
       )
       // Ivy trails over the stone edge. Its arrangement is deterministic on replay.
-      if (j % 3 !== 0) {
-        for (let k = 0; k < 4; k++) {
+      if (j % 3 !== 0 && side !== 2 && !(side === 3 && j > -9 && j < 11)) {
+        for (let k = 0; k < 2 + (seed % 4); k++) {
           const r = 13.22 + 0.24 * Math.sin(k * 0.94)
           const t = u + 0.12 * Math.sin(seed + 1.7 * k)
           add(
-            bush,
+            ivy,
             mint[(seed + k) % 3],
             [t * cos + r * sin, -0.25 * k + 0.08, r * cos - t * sin],
             [0, yaw, k * 0.63],
-            [0.41 - k * 0.069, 0.25, 0.21],
+            [0.396 - k * 0.046, 0.32, 0.23],
           )
         }
       }
+      if (seed % 2 === 0) {
+        add(
+          spray,
+          seed % 4 ? m.leaf3 : m.leaf2,
+          [x - 0.3 * sin, height * 0.68, z - 0.3 * cos],
+          [0.11, yaw + seed, 0.26],
+          [1.27, 1.65, 1.31],
+        )
+      }
       for (let k = 0; k < 3; k++) {
-        const t = u + 0.39 * Math.sin(seed + 2.57 * k)
-        const r = 12.78 + 0.28 * Math.cos(seed + 2.5 * k)
+        const t = u + 0.31 * Math.sin(seed + 2.57 * k)
+        const r = 12.78 + 0.21 * Math.cos(seed + 2.5 * k)
         add(
           tip,
           blossom[Math.floor(seed / 5) % 4],
-          [t * cos + r * sin, height * 1.17 + 0.03 * k, r * cos - t * sin],
+          [t * cos + r * sin, height * 1.05 + 0.05 * k, r * cos - t * sin],
           [0, yaw, 0.43],
           [0.081, 0.123, 0.092],
         )
@@ -127,30 +175,22 @@ function border({ add, m, glass, low }) {
     }
   }
   // Sparse meadow patches on undeveloped corners of the lawn.
-  const meadows = [
-    [-9.6, -8],
-    [-7.5, -10.73],
-    [-0.79, -8.78],
-    [0.6, -10.65],
-    [10.13, -5.34],
-    [7.79, -3.16],
-    [9.52, -0.83],
-    [-11.01, 1.82],
-    [9.61, 7.04],
-    [7.77, 9.86],
-    [-9.26, 8.65],
-    [-8.37, 7.52],
-  ]
-  for (const [i, [x, z]] of meadows.entries()) {
+  for (const [i, [x, z]] of meadowSites.entries()) {
     if (gardenSites.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 1.35)) continue
     if (parkTrees.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 1.25)) continue
-    for (let j = 0; j < (low ? 9 : 19); j++) {
+    for (let j = 0; j < (low ? 7 : 12); j++) {
       const a = j * 2.39996 + i,
-        r = Math.sqrt(j) * 0.31
+        r = Math.sqrt(j) * 0.3
       const xx = x + r * Math.cos(a),
         zz = z + r * 0.62 * Math.sin(a)
-      const h = 0.09 + 0.11 * Math.cos(a * 3) ** 2
-      add(bush, mint[j % 3], [xx, 0.02, zz], [0.15, a, 0.3], [0.23, h, 0.17])
+      const h = 0.115 + 0.095 * Math.cos(a * 3) ** 2
+      add(
+        j % 3 === 1 ? spray : ivy,
+        mint[j % 3],
+        [xx, 0.02, zz],
+        [0.15, a, 0.16],
+        j % 3 === 1 ? [1.2, 1.03, 1.2] : [0.29, h, 0.22],
+      )
       if (j % 3 === 1) continue
       add(
         tip,

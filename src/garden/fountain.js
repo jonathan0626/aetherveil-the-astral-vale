@@ -61,16 +61,16 @@ export function buildCatFountain(low = false) {
   // Retain the high-density head and body. The small pads and toes are
   // several times smaller on screen and can share much simpler templates.
   const sphere = new T.SphereGeometry(1, low ? 14 : 20, low ? 9 : 12),
-    pad = new T.SphereGeometry(1, low ? 9 : 12, low ? 6 : 8),
-    paw = new T.SphereGeometry(1, 8, 5)
+    pad = new T.SphereGeometry(1, low ? 8 : 10, low ? 5 : 6),
+    paw = new T.SphereGeometry(1, 6, 4)
   const ell = (p, s, ma = stone, g = pad) => add(g, ma, p, null, s)
   const line = (points, r, ma = etched, steps = 20) =>
     add(
       new T.TubeGeometry(
         new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p))),
-        low ? Math.ceil(steps * 0.6) : steps,
+        Math.ceil(steps * (low ? 0.45 : 0.74)),
         r,
-        low ? 4 : 6,
+        low ? 3 : 4,
         false,
       ),
       ma,
@@ -78,12 +78,12 @@ export function buildCatFountain(low = false) {
   const turned = (profile, segments) =>
     new T.LatheGeometry(
       profile.map(([x, y]) => new T.Vector2(x, y)),
-      Math.ceil(segments * (low ? 0.46 : 0.75)),
+      Math.ceil(segments * (low ? 0.41 : 0.64)),
     )
   const lathe = (profile, ma = stone, p, segments = 96) => add(turned(profile, segments), ma, p)
   const torus = (r, t, y, ma = trim, segments = 96) =>
     add(
-      new T.TorusGeometry(r, t, low ? 4 : 6, Math.ceil(segments * (low ? 0.46 : 0.7))),
+      new T.TorusGeometry(r, t, low ? 3 : 4, Math.ceil(segments * (low ? 0.42 : 0.61))),
       ma,
       [0, y, 0],
       [Math.PI / 2, 0, 0],
@@ -250,7 +250,7 @@ export function buildCatFountain(low = false) {
     0.009,
     etched,
   )
-  const collar = new T.TorusGeometry(0.46, 0.055, 8, 48)
+  const collar = new T.TorusGeometry(0.46, 0.055, 5, 34)
   collar.scale(1, 0.87, 1)
   add(collar, brass, [0, 2.19, 0.025], [Math.PI / 2, 0, 0])
   const scarf = new T.Shape()
@@ -409,7 +409,7 @@ export function buildCatFountain(low = false) {
     )
     curves.push(curve)
     impact.push([s * 1.77, c * 1.77])
-    add(new T.TubeGeometry(curve, 16, 0.028, 6, false), stream)
+    add(new T.TubeGeometry(curve, low ? 8 : 11, 0.028, low ? 3 : 4, false), stream)
   }
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 6,
@@ -423,7 +423,7 @@ export function buildCatFountain(low = false) {
       )
     curves.push(curve)
     impact.push([s * 1.58, c * 1.58])
-    add(new T.TubeGeometry(curve, 13, i % 2 ? 0.014 : 0.028, 5, false), stream)
+    add(new T.TubeGeometry(curve, low ? 8 : 11, i % 2 ? 0.014 : 0.028, low ? 3 : 4, false), stream)
   }
   for (const dx of [-0.19, 0, 0.19]) {
     const curve = new T.CubicBezierCurve3(
@@ -433,7 +433,7 @@ export function buildCatFountain(low = false) {
       new T.Vector3(dx, 1.19, 1.14),
     )
     curves.push(curve)
-    add(new T.TubeGeometry(curve, 13, 0.018, 6, false), stream)
+    add(new T.TubeGeometry(curve, low ? 8 : 11, 0.018, low ? 3 : 4, false), stream)
   }
   const source = new T.QuadraticBezierCurve3(
     new T.Vector3(0, 2.06, 0.78),
@@ -441,8 +441,8 @@ export function buildCatFountain(low = false) {
     new T.Vector3(0.1, 2.06, 0.87),
   )
   curves.push(source)
-  add(new T.TubeGeometry(source, 20, 0.022, 6, false), stream)
-  root.add(buildOrrery(uniforms))
+  add(new T.TubeGeometry(source, 14, 0.022, 4, false), stream)
+  root.add(buildOrrery(uniforms, low))
   for (const [ma, parts] of batches) {
     const mesh = new T.Mesh(assembleStatic(parts, ma === stream || ma === water), ma)
     mesh.receiveShadow = ma !== stream

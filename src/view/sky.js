@@ -1,139 +1,248 @@
-import * as T from 'three'
+import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three'
 
-// Paint a distant paper-cut skyline once per palette change. Gameplay draws
-// a single background texture, independent of the view's zoom and rotation.
-export function sky(night) {
-  const c = document.createElement('canvas')
-  c.width = 2048
-  c.height = 1280
-  const g = c.getContext('2d'),
-    w = c.width,
-    h = c.height
-  let seed = 1551
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const grad = g.createLinearGradient(0, 0, 0, h)
-  const palette = night
-    ? ['#151345', '#322978', '#6961aa', '#455193', '#182b64']
-    : ['#3477b7', '#6bbbe5', '#ffdeae', '#afabc9', '#4988b4']
-  palette.forEach((col, i) => grad.addColorStop([0, 0.23, 0.47, 0.69, 1][i], col))
-  g.fillStyle = grad
-  g.fillRect(0, 0, w, h)
-  const glow = (x, y, r, a, b) => {
-    const light = g.createRadialGradient(x, y, 0, x, y, r)
-    light.addColorStop(0, a)
-    light.addColorStop(1, b)
-    g.fillStyle = light
-    g.fillRect(x - r, y - r, 2 * r, 2 * r)
+// Draw the whole distant world once. The camera scrolls a small margin of the
+// texture, so distant islands move more slowly than the academy in the foreground.
+export function sky(night, portrait = false, low = false) {
+  const canvas = document.createElement('canvas')
+  const w = portrait ? 1080 : 1920,
+    h = portrait ? 1800 : 1200
+  const scale = low ? 0.75 : 1
+  canvas.width = w * scale
+  canvas.height = h * scale
+  const g = canvas.getContext('2d', { alpha: false })
+  g.scale(scale, scale)
+  let seed = 81813
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  function gradient(y1, y2, colors) {
+    const brush = g.createLinearGradient(0, y1, 0, y2)
+    colors.forEach(([k, c]) => brush.addColorStop(k, c))
+    return brush
   }
-  const orb = (x, y, r, color) => {
-    g.fillStyle = color
+  function dot(x, y, r, brush) {
+    g.fillStyle = brush
     g.beginPath()
     g.arc(x, y, r, 0, Math.PI * 2)
     g.fill()
   }
-  glow(1320, 285, 780, night ? '#6ca4eb60' : '#fff1bbad', '#ffffff00')
-  for (let i = 0; i < (night ? 650 : 145); i++) {
-    const x = rand() * w,
-      y = rand() * h * 0.77,
-      r = rand() * 2
-    orb(x, y, r, rand() > 0.4 ? '#fffcdfcc' : '#bcffffaa')
-    if (i % 13 === 0) {
-      g.fillStyle = '#ffffd4cc'
-      g.fillRect(x - r * 3, y - 0.8, 6 * r, 1.6)
-      g.fillRect(x - 0.8, y - r * 4, 1.6, 8 * r)
-    }
+  function bloom(x, y, r, color) {
+    const light = g.createRadialGradient(x, y, 0, x, y, r)
+    light.addColorStop(0, color)
+    light.addColorStop(1, color.slice(0, 7) + '00')
+    g.fillStyle = light
+    g.fillRect(x - r, y - r, 2 * r, 2 * r)
   }
+
+  g.fillStyle = gradient(
+    0,
+    h,
+    night
+      ? [
+          [0, '#090f37'],
+          [0.2, '#22256e'],
+          [0.4, '#6750a4'],
+          [0.55, '#cb83b2'],
+          [0.68, '#676bc3'],
+          [1, '#12173f'],
+        ]
+      : [
+          [0, '#2460ac'],
+          [0.25, '#56bbec'],
+          [0.45, '#ffefbe'],
+          [0.61, '#f5b88a'],
+          [0.83, '#bca2ce'],
+          [1, '#498bc1'],
+        ],
+  )
+  g.fillRect(0, 0, w, h)
+  // High wisps of aurora. Short strokes with related control points produce
+  // layered folds without any animated fullscreen shader or extra draw call.
   if (night) {
-    glow(1045, 165, 204, '#ffebba55', '#ffebba00')
-    // Both arcs share their ends. The bite leaves the actual stars and sky exposed.
-    g.beginPath()
-    g.arc(1045, 165, 71, -1.65, 2.92)
-    g.bezierCurveTo(1066, 210, 1082, 140, 1039, 94)
-    g.fillStyle = '#fff4cd'
-    g.fill()
-  }
-  for (let i = 0; i < 80; i++) {
-    const x = rand() * w,
-      y = rand() * h * 0.8 + 165,
-      size = rand() * 210 + 18
     g.save()
-    g.translate(x, y)
-    g.scale(1, 0.12 + rand() * 0.17)
-    glow(0, 0, size * 2, night ? '#7d74bf55' : '#fffbefbb', '#ffffff00')
+    g.globalCompositeOperation = 'screen'
+    for (let i = 0; i < 3; i++) {
+      const base = (0.22 + i * 0.081) * h
+      const color = ['#56bdcb', '#8a7cd4', '#ea8bb8'][i]
+      for (let n = 0; n <= 95; n++) {
+        const f = n / 95,
+          y = base - f * f * h * 0.19
+        g.beginPath()
+        g.moveTo(0, y - 110)
+        g.bezierCurveTo(w * 0.32, y + 140, w * 0.64, y - 330 + f * 107, w, y + 4)
+        g.strokeStyle = color
+        g.globalAlpha = (1 - f) * 0.009
+        g.lineWidth = 6 + f * 3
+        g.stroke()
+      }
+    }
     g.restore()
   }
-  function island(x, y, r, shade) {
+  const moonX = w * (portrait ? 0.187 : 0.508),
+    moonY = h * (portrait ? 0.212 : 0.16)
+  const r = portrait ? 47 : 59
+  bloom(moonX, moonY, r * 5, night ? '#bccaff77' : '#fffbcfef')
+  bloom(moonX, moonY, r * 2, night ? '#ffd8aa63' : '#ffedb588')
+  if (night) {
+    for (let i = 0; i < 1250; i++) {
+      const x = random() * w,
+        y = random() * h
+      if (Math.hypot(x - moonX, y - moonY) < r * 1.13) continue
+      const size = 0.65 + random() ** 4 * 1.55
+      dot(x, y, size, random() > 0.55 ? '#ffffffbd' : '#b7e9ff96')
+      if (i % 17 === 0) {
+        bloom(x, y, 14, '#ffe8b887')
+        g.fillStyle = '#fff9c8'
+        g.fillRect(x - size * 3, y - 0.69, 6 * size, 1.38)
+        g.fillRect(x - 0.69, y - size * 4, 1.38, 8 * size)
+      }
+    }
+    g.save()
+    g.translate(moonX, moonY)
+    g.rotate(0.19)
+    g.beginPath()
+    g.arc(0, 0, r, -1.68, 2.9)
+    g.bezierCurveTo(0.43 * r, 0.48 * r, 0.61 * r, -0.57 * r, -0.11 * r, -0.99 * r)
+    g.fillStyle = gradient(-r, r, [
+      [0, '#fffdf0'],
+      [0.65, '#fff7cb'],
+      [1, '#ffd783'],
+    ])
+    g.fill()
+    g.restore()
+    for (const [x, y, s] of [
+      [0.36, 0.125, 60],
+      [0.837, 0.236, 78],
+      [0.145, 0.34, 48],
+    ]) {
+      const px = x * w,
+        py = y * h
+      const streak = g.createLinearGradient(px, py, px + s, py - s * 0.49)
+      streak.addColorStop(0, '#fff2c8cc')
+      streak.addColorStop(1, '#ffe5ed00')
+      g.strokeStyle = streak
+      g.lineWidth = 2
+      g.beginPath()
+      g.moveTo(px, py)
+      g.lineTo(px + s, py - 0.49 * s)
+      g.stroke()
+      bloom(px, py, 9, '#fff4addd')
+    }
+  } else dot(moonX, moonY, r * 0.92, '#fffce0')
+
+  // Backlit cloud banks. Each bank has one outline and a colour wash,
+  // so translucent lobes don't leave a string of overlapping scallops.
+  function clouds(y, spread, top, base) {
+    const c = gradient(y - 1.6 * spread, y + 1.5 * spread, [
+      [0, top],
+      [0.39, base],
+      [1, base.slice(0, 7) + '00'],
+    ])
+    g.beginPath()
+    g.moveTo(-100, y)
+    let x = -100,
+      cy = y
+    while (x < w + 100) {
+      const len = spread * (0.25 + random() * 0.95),
+        next = y + spread * (Math.sin(x * 0.009) * 0.28 + 0.41 * random())
+      g.bezierCurveTo(
+        x + len * 0.17,
+        cy - 0.55 * len,
+        x + 0.86 * len,
+        next - 0.78 * len,
+        x + len,
+        next,
+      )
+      cy = next
+      x += len
+    }
+    g.lineTo(x, h + 10)
+    g.lineTo(-100, h + 10)
+    g.fillStyle = c
+    g.fill()
+  }
+  function island(x, y, r, far = false) {
+    const color = night ? (far ? '#504994' : '#292858') : far ? '#89a8ca' : '#577fa8'
     g.save()
     g.translate(x, y)
-    g.scale(r, r)
-    g.fillStyle = shade
+    g.scale(r / 140, r / 140)
+    // Suspended masonry and two thin waterfalls.
+    for (const xx of [-36, 57]) {
+      g.fillStyle = gradient(0, 260, [
+        [0, night ? '#9fceebcc' : '#fff8f0cd'],
+        [1, '#b9cbff00'],
+      ])
+      g.fillRect(xx, 0, 5, 270)
+      g.fillRect(xx + 8, 20, 1, 240)
+    }
+    g.fillStyle = color
     g.beginPath()
-    g.moveTo(-1, 0)
-    g.quadraticCurveTo(0, -0.17, 1, 0)
-    for (let j = 0; j <= 17; j++) {
-      const u = 1 - (2 * j) / 17
-      g.lineTo(u, 0.02 + (1 - Math.abs(u)) * (0.36 + rand() * 0.49))
+    g.moveTo(-140, -1)
+    g.quadraticCurveTo(0, -20, 140, 0)
+    for (let j = 0; j <= 20; j++) {
+      const v = 1 - j * 0.1
+      g.lineTo(v * 140, 4 + (1 - Math.abs(v)) * (38 + random() * 55))
     }
     g.closePath()
     g.fill()
-    for (let j = 0; j < 24; j++) {
-      const u = rand() * 1.7 - 0.85
-      g.fillStyle = shade
-      g.beginPath()
-      g.moveTo(u - 0.08, 0)
-      g.lineTo(u, -0.08 - rand() * 0.27)
-      g.lineTo(u + 0.08, 0)
-      g.fill()
+    for (let i = 0; i < 30; i++) {
+      const px = random() * 246 - 123,
+        s = 13 + random() * 32
+      for (let k = 0; k < 3; k++) {
+        const y = -s + (k * s) / 3,
+          a = s * (0.13 + 0.055 * k)
+        g.beginPath()
+        g.moveTo(px - a, y + s * 0.47)
+        g.lineTo(px, y - 0.27 * s)
+        g.lineTo(px + a, y + s * 0.47)
+        g.fill()
+      }
     }
-    for (let j = 0; j < 4; j++) {
-      const u = rand() * 0.9 - 0.45,
-        v = rand() * 0.6 + 0.26
-      g.fillRect(u - 0.09, -v, 0.18, v)
+    function tower(px, tall, width) {
+      g.fillStyle = color
+      g.fillRect(px - width / 2, -tall, width, tall)
       g.beginPath()
-      g.moveTo(u - 0.14, -v)
-      g.lineTo(u, -v * 1.55)
-      g.lineTo(u + 0.14, -v)
+      g.moveTo(px - width * 0.7, -tall)
+      g.lineTo(px, -tall - width * 1.55)
+      g.lineTo(px + width * 0.7, -tall)
       g.fill()
-      g.fillStyle = '#ffe5ab'
-      g.fillRect(u, -v + 0.07, 0.024, 0.067)
-      g.fillStyle = shade
+      g.fillRect(px - 0.75, -tall - width * 1.55 - 12, 1.5, 15)
+      g.fillStyle = night ? '#ffde9a' : '#e5e2cb'
+      for (let i = 0; i < 2; i++) g.fillRect(px + width * (i - 0.58) * 0.34, -tall + 6, 2.6, 6)
+      g.fillStyle = color
     }
+    tower(-43, 53, 22)
+    tower(8, 68, 44)
+    tower(36, 103, 23)
+    tower(62, 48, 15)
     g.restore()
   }
-  island(82, 390, 188, night ? '#292662' : '#698fb4')
-  island(1050, 448, 106, night ? '#38306c' : '#89a5be')
-  island(1940, 365, 148, night ? '#312967' : '#6d8fb1')
-  island(1828, 812, 65, night ? '#39336b' : '#7e90ba')
-  for (let layer = 0; layer < 3; layer++) {
-    for (let i = 0; i < 12; i++) {
-      const x = rand() * w,
-        y = 465 + layer * 310 + rand() * 120,
-        r = 65 + rand() * 115
-      const cg = g.createLinearGradient(0, y - r, 0, y + r * 0.54)
-      cg.addColorStop(0, night ? '#9887c9a8' : '#fff7e5eb')
-      cg.addColorStop(0.55, night ? '#605baf75' : '#ffdfdaaf')
-      cg.addColorStop(1, night ? '#24246200' : '#f8d4ef00')
-      g.beginPath()
-      g.moveTo(x - 2.8 * r, y + r * 0.6)
-      for (let j = -5; j <= 5; j++) {
-        const v = (1 - Math.abs(j) * 0.14) * (0.5 + rand() * 0.65) * r,
-          offset = x + j * 0.47 * r
-        g.bezierCurveTo(
-          offset - 0.42 * r,
-          y - v * 0.89,
-          offset - 0.17 * r,
-          y - v * 1.12,
-          offset + 0.24 * r,
-          y - v * 0.58,
-        )
-      }
-      g.lineTo(x + 2.91 * r, y + r * 0.7)
-      g.closePath()
-      g.fillStyle = cg
-      g.fill()
-    }
+  clouds(h * 0.37, 85, night ? '#cd9cdabb' : '#fff9ee', '#a4b1d355')
+  island(0.025 * w, 0.315 * h, 143)
+  island(0.933 * w, 0.343 * h, 173)
+  island(0.475 * w, 0.385 * h, 93, true)
+  clouds(0.44 * h, 130, night ? '#eab5ce' : '#fffef7', night ? '#816bbaa8' : '#ffdebabc')
+  clouds(0.54 * h, 95, night ? '#ae92d3' : '#fff9e3', night ? '#5d60acc0' : '#ffd7caba')
+  island(0.12 * w, 0.664 * h, 57, true)
+  island(0.881 * w, 0.743 * h, 74, true)
+  for (const [y, s] of [
+    [0.72, 135],
+    [0.86, 155],
+    [0.989, 120],
+  ]) {
+    clouds(h * y, s, night ? '#b69bce' : '#fff4da', night ? '#484b96cf' : '#a9b8e1cf')
   }
-  const texture = new T.CanvasTexture(c)
-  texture.colorSpace = T.SRGBColorSpace
+  for (let i = 0; i < 130; i++) {
+    const x = random() * w,
+      y = (0.34 + random() * 0.66) * h,
+      len = 35 + random() * 190
+    g.save()
+    g.translate(x, y)
+    g.scale(1, 0.07 + random() * 0.14)
+    bloom(0, 0, len, night ? '#cfcfff2f' : '#ffffff6d')
+    g.restore()
+  }
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.generateMipmaps = false
+  texture.minFilter = LinearFilter
   return texture
 }

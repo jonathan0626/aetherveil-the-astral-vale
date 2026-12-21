@@ -3,6 +3,7 @@ import { courses, createFlight, medal } from './flight/index.js'
 import { controls } from './input.js'
 import { createAudio } from './audio.js'
 import { pilotData, clock } from './pilot.js'
+import { qualities } from './view/pacing.js'
 import { messages } from './text.js'
 
 const $ = (id) => document.getElementById(id)
@@ -136,7 +137,7 @@ function launch(id) {
   audio.pause(false)
   audio.cue('go')
   hud()
-  view.draw(flight, 0)
+  view.draw(flight?.pose(), 0)
 }
 function tip(text) {
   tipUntil = flight.elapsed + 1.25
@@ -161,7 +162,8 @@ function hud() {
     icon('action', f.course ? 'orbit' : f.landed ? 'up' : 'pin')
     label($('action'), msg[code])
   }
-  $('action').disabled = !!((f.course && !started) || f.trickCooldown > 0 || f.transition)
+  const disabled = !!((f.course && !started) || f.trickCooldown > 0 || f.transition)
+  if ($('action').disabled !== disabled) $('action').disabled = disabled
   if (f.elapsed >= tipUntil) {
     const hint = touch.matches ? msg.drag : msg.gamepad
     set(
@@ -188,6 +190,31 @@ function action() {
     tip(msg.rollHint)
   } else tip(msg[event])
   hud()
+}
+function qualityControl() {
+  const picker = document.createElement('fieldset')
+  picker.className = 'quality'
+  const title = document.createElement('legend')
+  title.textContent = msg.quality
+  picker.append(title)
+  for (const value of qualities) {
+    const button = document.createElement('button')
+    button.dataset.quality = value
+    button.textContent = msg[value]
+    button.setAttribute('aria-pressed', String(data.quality === value))
+    button.onclick = () => {
+      if (value === data.quality) return
+      data.quality = value
+      data.save()
+      for (const opt of picker.querySelectorAll('button')) {
+        opt.setAttribute('aria-pressed', String(opt === button))
+      }
+      view.setQuality(value)
+      view.draw(flight?.pose(), 0)
+    }
+    picker.append(button)
+  }
+  return picker
 }
 function dialog(state, title, symbol, content, items) {
   phase(state)
@@ -220,13 +247,13 @@ function dialog(state, title, symbol, content, items) {
         if (id === 'sound') changeSound()
         else {
           changeTheme()
-          view.draw(flight, 0)
+          view.draw(flight?.pose(), 0)
         }
         b.querySelector('use').setAttribute('href', $(id).querySelector('use').getAttribute('href'))
         b.setAttribute('aria-pressed', $(id).getAttribute('aria-pressed'))
       }
     }
-    $('details').append(group)
+    $('details').append(qualityControl(), group)
   }
   if (!modal.open) modal.showModal()
   $('buttons').firstChild.focus()
@@ -399,7 +426,7 @@ function draw(now) {
     }
     hud()
     audio.update(flight.speed, flight.boosting)
-    view.draw(flight, Math.min(0.1, dt))
+    view.draw(flight.pose(), dt)
     if (flight.done || (events.includes('star') && !flight.target)) finish()
   } else if (mode === 'home') view.draw(null, Math.min(dt, 0.08))
   requestAnimationFrame(draw)
@@ -416,10 +443,10 @@ function error() {
 }
 language()
 try {
-  view = createView($('scene'), data.night)
+  view = createView($('scene'), data.night, data.quality)
   // WebGL resizes clear the drawing buffer. Redraw even when simulation is suspended.
   window.addEventListener('resize', () => {
-    if (['pause', 'finish', 'found', 'help'].includes(mode)) view.draw(flight, 0)
+    if (['pause', 'finish', 'found', 'help'].includes(mode)) view.draw(flight?.pose(), 0)
   })
   $('scene').addEventListener('webglcontextlost', (e) => {
     e.preventDefault()

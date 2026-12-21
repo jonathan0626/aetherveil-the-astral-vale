@@ -20,10 +20,9 @@ function brocade(golden, low) {
   }
   function sheet(nx, ny, fn) {
     // Preserve every fin and tail shape while lowering tessellation at phone size.
-    if (low) {
-      nx = Math.max(3, Math.ceil(nx * 0.54))
-      ny = Math.max(3, Math.ceil(ny * 0.54))
-    }
+    const scale = low ? 0.41 : 0.65
+    nx = Math.max(3, Math.ceil(nx * scale))
+    ny = Math.max(3, Math.ceil(ny * scale))
     const start = xyz.length / 3
     for (let i = 0; i <= nx; i++)
       for (let j = 0; j <= ny; j++) {
@@ -194,9 +193,9 @@ export function buildStarLake({ root, add, m, material, site, low }) {
   water.name = 'Star lake / caustics'
   water.position.set(x, 0.178, z)
   root.add(water)
-  const cylinder = new T.CylinderGeometry(1, 1, 1, low ? 40 : 80)
+  const cylinder = new T.CylinderGeometry(1, 1, 1, low ? 32 : 56)
   const pebble = new T.DodecahedronGeometry(1, 0)
-  const leaf = new T.SphereGeometry(1, low ? 5 : 9, low ? 3 : 6)
+  const leaf = new T.SphereGeometry(1, low ? 5 : 6, low ? 3 : 4)
   const glow = material('#ffe9a6', 0.54, { emissive: '#ffb345', emissiveIntensity: 0.93 })
   const pink = material('#ffbfc9', 0.65, { emissive: '#e36091', emissiveIntensity: 0.39 })
   // An inlaid rim breaks into two asymmetric, mossy banks.
@@ -211,7 +210,7 @@ export function buildStarLake({ root, add, m, material, site, low }) {
     [2.052, 0.187, m.brass],
     [2.129, 0.161, m.paper],
   ]) {
-    add(new T.TorusGeometry(r, 0.023, low ? 4 : 6, low ? 40 : 80), ma, [0, y, 0], [pi / 2, 0, 0])
+    add(new T.TorusGeometry(r, 0.023, low ? 3 : 4, low ? 32 : 56), ma, [0, y, 0], [pi / 2, 0, 0])
   }
   for (const [start, end, n] of [
     [-0.45, 1.35, 10],

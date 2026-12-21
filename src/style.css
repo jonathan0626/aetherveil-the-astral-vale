@@ -515,6 +515,8 @@ h2 {
   gap: 8px;
 }
 #guide-marker {
+  top: 0;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -573,6 +575,32 @@ button:disabled {
   transform: none;
   filter: none;
   cursor: default;
+}
+.quality {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 4px;
+  min-width: 0;
+  border: 1px solid #fff4;
+  border-radius: 16px;
+  background: #0f103945;
+}
+.quality legend {
+  color: #fff0bc;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.quality button {
+  min-height: 40px;
+  font-size: 15px;
+  border-radius: 12px;
+  background: transparent;
+}
+.quality button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
 }
 .switches {
   display: flex;
@@ -920,5 +948,35 @@ button:disabled {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+@media (max-height: 610px) {
+  body[data-view='pause'] #modal {
+    padding: 14px 18px;
+    width: min(94%, 500px);
+  }
+  body[data-view='pause'] #badge {
+    display: none;
+  }
+  body[data-view='pause'] #modal h2 {
+    font-size: 23px;
+    margin: 0;
+  }
+  body[data-view='pause'] #details p {
+    margin: 3px 0;
+  }
+  body[data-view='pause'] .switches,
+  body[data-view='pause'] .quality {
+    margin-top: 7px;
+  }
+  body[data-view='pause'] #buttons {
+    margin-top: 10px;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  body[data-view='pause'] #buttons .primary {
+    grid-column: span 2;
+    margin-bottom: 0;
   }
 }

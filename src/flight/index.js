@@ -4,6 +4,7 @@ import { fly, dock, toggleLanding } from './motion.js'
 export { courses, medal } from './routes.js'
 
 const tick = 1 / 120
+const poseKeys = ['x', 'y', 'z', 'vx', 'vz', 'speed', 'bank', 'elapsed']
 const axis = (value) => (Number.isFinite(value) ? Math.max(-1, Math.min(value, 1)) : 0)
 
 function closestStar(f) {
@@ -54,6 +55,8 @@ class Flight {
   #nextTrick = 0
   #remainder = 0
   #ticks = 0
+  #previous = {}
+  #pose = {}
 
   constructor(id) {
     this.id = id
@@ -62,6 +65,24 @@ class Flight {
     this.stars = this.course ? [] : scatterStars()
     this.target = this.course ? this.course.rings[0] : closestStar(this)
     this.yaw = Math.atan2(this.target.x - this.x, this.target.z - this.z)
+  }
+
+  // Interpolate only the visible pose between completed simulation ticks.
+  // Discrete events (pickups, the next target and medals) always use the live state.
+  pose() {
+    if (!this.#ticks || this.done || this.landed) return this
+    const pose = this.#pose,
+      previous = this.#previous
+    const alpha = Math.max(0, this.#remainder)
+    for (const k of poseKeys) pose[k] = previous[k] + (this[k] - previous[k]) * alpha
+    const turn = this.yaw - previous.yaw
+    pose.yaw = previous.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha
+    pose.target = this.target
+    pose.course = this.course
+    pose.stars = this.stars
+    pose.boosting = this.boosting
+    pose.landed = this.landed
+    return pose
   }
 
   get trickCooldown() {
@@ -125,7 +146,13 @@ class Flight {
     this.#remainder += Math.min(1, dt) / tick
     const count = Math.floor(this.#remainder + 1e-9)
     this.#remainder -= count
-    for (let i = 0; i < count && !this.done; i++) this.#advance(axes, events)
+    for (let i = 0; i < count && !this.done; i++) {
+      if (i === count - 1) {
+        for (const k of poseKeys) this.#previous[k] = this[k]
+        this.#previous.yaw = this.yaw
+      }
+      this.#advance(axes, events)
+    }
     return events
   }
 }

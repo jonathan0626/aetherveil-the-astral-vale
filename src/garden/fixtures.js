@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // The central casting, lip and lamp pedestal are shared by every station.
 // All profiles are ordered from bottom to top, along the axis of the post.
-function turned(profile, segments = 8) {
+function turned(profile, segments = 6) {
   return new T.LatheGeometry(
     profile.map(([r, h]) => new T.Vector2(r, h)),
     segments,
@@ -11,12 +11,12 @@ function turned(profile, segments = 8) {
 
 export function paintLampPool(c) {
   const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
-  g.addColorStop(0, 'rgba(255,225,165,.65)')
-  g.addColorStop(0.4, 'rgba(255,207,125,.23)')
-  g.addColorStop(1, 'rgba(255,207,125,0)')
+  g.addColorStop(0, 'rgba(255,217,142,.8)')
+  g.addColorStop(0.4, 'rgba(255,188,93,.34)')
+  g.addColorStop(1, 'rgba(255,166,68,0)')
   c.fillStyle = g
   c.fillRect(0, 0, 128, 128)
-  c.strokeStyle = 'rgba(255,218,135,.55)'
+  c.strokeStyle = 'rgba(255,225,154,.31)'
   for (const r of [16, 19]) {
     c.lineWidth = r === 16 ? 0.9 : 1.5
     c.beginPath()
@@ -56,7 +56,7 @@ export function createParkFixtures({ add, m, glass }) {
       [0.188, 2.47],
       [0.141, 2.58],
     ],
-    12,
+    9,
   )
   const brim = turned(
     [
@@ -65,7 +65,7 @@ export function createParkFixtures({ add, m, glass }) {
       [0.262, 2.597],
       [0.238, 2.605],
     ],
-    12,
+    9,
   )
   const dome = turned(
     [
@@ -74,7 +74,7 @@ export function createParkFixtures({ add, m, glass }) {
       [0.104, 2.698],
       [0.041, 2.757],
     ],
-    12,
+    9,
   )
   const finial = turned([
     [0.052, 2.737],
@@ -89,9 +89,9 @@ export function createParkFixtures({ add, m, glass }) {
       new T.Vector3(0.222, 2.43, 0),
       new T.Vector3(0.19, 2.575, 0),
     ]),
-    5,
-    0.016,
     4,
+    0.016,
+    3,
   )
   function lantern(x, z) {
     const p = [x, 0, z]

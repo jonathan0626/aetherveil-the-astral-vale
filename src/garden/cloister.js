@@ -180,8 +180,6 @@ export function buildCloister({ add, place, m, glass }) {
   }
   // A single covered passage leads to the observatory wing.
   place({ x: 5.84, z: -14.66, face: 0 })
-  block([width + 0.51, 0.421, 1.55], [0, -0.343, 0.775], patina)
-  block([width + 0.52, 0.111, 1.55], [0, -0.114, 0.775], light)
   arcade()
   tower(-width / 2, false)
   tower(width / 2, true)
