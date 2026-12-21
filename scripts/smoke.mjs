@@ -1,0 +1,206 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { serve } from './serve.mjs'
+import { createFlight } from '../src/flight/index.js'
+
+// An optional deployed URL runs the same read-only journey on the Pages site.
+const local = process.env.DEMO_URL ? null : await serve()
+const url = local?.url ?? process.env.DEMO_URL
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  args: [
+    '--enable-unsafe-swiftshader',
+    '--use-angle=swiftshader',
+    '--disable-background-networking',
+  ],
+})
+const errors = []
+async function open(width, height, touch = false) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    locale: touch ? 'zh-TW' : 'en-US',
+    hasTouch: touch,
+  })
+  page.setDefaultTimeout(20000)
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('console', (e) => {
+    if (e.type() === 'error') errors.push(e.text())
+  })
+  page.on('response', (r) => {
+    if (!r.ok() && r.status() >= 400) errors.push(r.url())
+  })
+  page.on('request', (req) => {
+    if (!req.url().startsWith(url)) errors.push('Unexpected request ' + req.url())
+  })
+  await page.goto(url, { waitUntil: 'load' })
+  await page.waitForSelector('body[data-view=home]')
+  await page.evaluate(() => document.fonts.ready)
+  return page
+}
+async function tap(page, id) {
+  const button = page.locator('#' + id)
+  await button.waitFor({ state: 'visible' })
+  await button.click()
+}
+async function inspect(page) {
+  const valid = await page.evaluate(() => {
+    const rect = (el) => el.getBoundingClientRect()
+    const controls = [...document.querySelectorAll('button')].filter(
+      (el) => el.offsetWidth > 0 && !el.closest('dialog'),
+    )
+    return controls
+      .filter((el) => {
+        const b = rect(el)
+        return (
+          b.x < 0 ||
+          b.y < 0 ||
+          b.right > innerWidth + 1 ||
+          b.bottom > innerHeight + 1 ||
+          !el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+        )
+      })
+      .map((el) => el.id)
+  })
+  assert.deepEqual(valid, [])
+}
+try {
+  const desktop = await open(1050, 690)
+  await inspect(desktop)
+  assert.equal(await desktop.locator('#course-name').innerText(), 'Crescent Circuit')
+  await tap(desktop, 'help')
+  await tap(desktop, 'dialog-go')
+  await tap(desktop, 'theme')
+  await tap(desktop, 'sound')
+  await tap(desktop, 'next')
+  assert.match(await desktop.locator('#course-name').innerText(), /Fountain/)
+  await tap(desktop, 'start')
+  await desktop.keyboard.press('Space')
+  assert.equal(await desktop.locator('#timer span').innerText(), '00:00.00')
+  await desktop.keyboard.down('ArrowRight')
+  await desktop.waitForFunction(
+    () => !document.querySelector('#timer span').textContent.endsWith('00:00.00'),
+  )
+  await desktop.keyboard.up('ArrowRight')
+  await desktop.keyboard.press('Escape')
+  await desktop.waitForSelector('body[data-view=pause]')
+  await desktop.setViewportSize({ width: 920, height: 580 })
+  assert.equal(await desktop.locator('#modal').isVisible(), true)
+  await tap(desktop, 'modal .switches button[data-key=theme]')
+  const frozen = await desktop.locator('#timer').innerText()
+  await desktop.waitForTimeout(225)
+  assert.equal(await desktop.locator('#timer').innerText(), frozen)
+  await tap(desktop, 'dialog-resume')
+  await tap(desktop, 'pause')
+  await tap(desktop, 'dialog-return')
+  await desktop.close()
+
+  const mobile = await open(390, 844, true)
+  await inspect(mobile)
+  assert.equal(await mobile.locator('#start').innerText(), '開始競速')
+  await tap(mobile, 'lang')
+  await mobile.reload()
+  await mobile.waitForSelector('body[data-view=home]')
+  assert.equal(await mobile.locator('#start').innerText(), 'Start race')
+  await tap(mobile, 'free')
+  await inspect(mobile)
+  await tap(mobile, 'action')
+  await mobile.waitForSelector('#action[data-mode=takeoff]')
+  await mobile.waitForFunction(() =>
+    document.querySelector('#tip').textContent.startsWith('Landed'),
+  )
+  await tap(mobile, 'action')
+  await mobile.waitForSelector('#action[data-mode=land]')
+  await mobile.waitForFunction(() => document.querySelector('#tip').textContent === '')
+  // Use two genuine touch points to steer and accelerate at once.
+  const client = await mobile.context().newCDPSession(mobile)
+  const finger = async (id, selector) => {
+    const b = await mobile.locator(selector).boundingBox()
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2, id }
+  }
+  const drag = await finger(0, '#stick'),
+    boost = await finger(1, '#boost')
+  const dispatch = (type, ...touchPoints) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints })
+  await dispatch('touchStart', drag)
+  await dispatch('touchStart', drag, boost)
+  await dispatch('touchMove', { ...drag, y: drag.y - 40 }, boost)
+  await mobile.waitForFunction(
+    () =>
+      document.querySelector('#boost').classList.contains('pressed') &&
+      document.querySelector('#stick').classList.contains('drag'),
+  )
+  await dispatch('touchEnd')
+  await mobile.waitForFunction(() => !document.querySelector('.pressed,.drag'))
+  await tap(mobile, 'pause')
+  await tap(mobile, 'dialog-return')
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+    [768, 1024],
+    [1152, 740],
+  ]) {
+    await mobile.setViewportSize({ width, height })
+    await inspect(mobile)
+  }
+  await tap(mobile, 'help')
+  await mobile.evaluate(() =>
+    document
+      .getElementById('scene')
+      .dispatchEvent(new Event('webglcontextlost', { cancelable: true })),
+  )
+  await mobile.waitForSelector('#reload')
+  assert.equal(await mobile.locator('dialog').isVisible(), false)
+  await mobile.close()
+  console.log('Desktop, touch, resize, localization, settings, landing and pause passed.')
+
+  // Drive an actual production race with keyboard events on a reproducible frame clock.
+  const race = await browser.newPage({ viewport: { width: 640, height: 480 }, locale: 'en-US' })
+  race.on('pageerror', (e) => errors.push(String(e)))
+  await race.addInitScript(() => {
+    const queue = []
+    window.requestAnimationFrame = (fn) => queue.push(fn)
+    let t = 0
+    window.stepFrame = (dt) => {
+      t += dt
+      queue.splice(0).forEach((fn) => fn(t))
+    }
+  })
+  await race.goto(url)
+  const plan = createFlight('orbit'),
+    keys = []
+  while (!plan.done && keys.length < 80) {
+    const dx = plan.target.x - plan.x,
+      dz = plan.target.z - plan.z,
+      d = Math.hypot(dx, dz) || 1
+    const x = Math.round(dx / d),
+      z = Math.round(dz / d)
+    keys.push([x, z])
+    plan.step(0.25, { x, z, boost: true })
+  }
+  assert.ok(plan.done)
+  const outcome = await race.evaluate((sequence) => {
+    document.getElementById('start').click()
+    window.stepFrame(0)
+    const fire = (code, down) =>
+      window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
+    fire('ShiftLeft', true)
+    for (const [x, z] of sequence) {
+      fire('KeyW', z < 0)
+      fire('KeyS', z > 0)
+      fire('KeyA', x < 0)
+      fire('KeyD', x > 0)
+      window.stepFrame(250)
+    }
+    return { state: document.body.dataset.view, text: document.getElementById('details').innerText }
+  }, keys)
+  assert.equal(outcome.state, 'finish')
+  assert.match(outcome.text, /Gold/)
+  await race.reload()
+  assert.match(await race.locator('#best').innerText(), /Best/)
+  console.log('Five-ring race, medal and persisted best passed.')
+  await race.close()
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  local?.server.close()
+}

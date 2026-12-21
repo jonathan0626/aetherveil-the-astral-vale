@@ -1,0 +1,77 @@
+<p align="center">
+  <a href="https://jonathan0626.github.io/magic-park/"><picture>
+    <source media="(max-width: 600px)" srcset="./docs/banner-mobile.webp">
+    <img width="100%" src="./docs/banner.webp" alt="Magic Park: Starflight — Starling the cat flies a broom above a floating garden">
+  </picture></a>
+</p>
+
+<p align="center">
+  <a href="https://jonathan0626.github.io/magic-park/"><img width="246" src="./docs/play.svg" alt="Play Magic Park in your browser"></a>
+  <br>
+  <sub>Keyboard, mouse or touch　·　English / 繁體中文　·　No sign-in</sub>
+</p>
+
+Fly with Starling, a young feline courier, through the clock tower gardens of **絲薇諾奇公園**. Follow the gold rings for a medal or take the afternoon off and hunt for twelve stars.
+
+<p align="center">
+  <a href="https://jonathan0626.github.io/magic-park/"><img width="75%" src="./docs/race.webp" alt="Crescent Circuit at night with a trail of lights leading to the first ring"></a>
+  <a href="https://jonathan0626.github.io/magic-park/"><img width="22.25%" src="./docs/free.webp" alt="Daytime free flight with the touch joystick and the koi pond"></a>
+</p>
+
+## Fly your first lap
+
+Choose a course with the arrows. The clock starts when you move. Steer toward the glowing trail and let the broom handle altitude. Boost on the straights, then roll to recover energy. Finish at your own pace.
+
+| Course | Rings | Gold | Silver |
+| :--- | ---: | ---: | ---: |
+| Crescent Circuit | 5 | 9 s | 15 s |
+| Fountain Weave | 8 | 13 s | 23 s |
+| Comet Run | 12 | 26 s | 40 s |
+
+**Free flight** has no clock. Find the stars in any order, land beside a landmark and lift off again. The fountain ripples when you fly over it. Switch between day and night from the title screen or pause menu.
+
+| Action | Keyboard | Touch or mouse |
+| :--- | :--- | :--- |
+| Steer | WASD or arrows | Drag anywhere on the garden |
+| Boost | Hold Shift | Hold the lightning bolt |
+| Rise / descend | E / Q | Hold the up / down chevrons |
+| Roll in a race | Space | Circular arrow |
+| Land / take off in free flight | Space | Landing / lift button |
+| Pause | Esc or P | Pause button |
+
+## Inside the game
+
+The five original checkpoints come from my portfolio’s interactive park. This standalone edition adds two courses, a star hunt and a new pilot built from animated Three.js meshes.
+
+- [Flight model](./src/flight) runs at 120 Hz. A segment test checks for ring crossings between ticks. The broom looks ahead for obstacles and searches nearby clear ground when landing.
+- [Garden](./src/garden) shares landmark footprints with the flight model. Static meshes are grouped by finish. A lower-detail scene and adaptive render resolution help on smaller devices.
+- [Rider](./src/rider) banks into turns with a moving scarf, ears under a crooked hat and a swishing tail. [Audio](./src/audio.js) synthesizes wind and chimes with Web Audio.
+
+Best times, star-hunt completion, language, sound and lighting preferences stay in this browser. Storage is optional. The game makes no calls to the original portfolio site.
+
+## Run locally
+
+Use **Node.js 22+** and a browser with WebGL 2.
+
+```sh
+npm ci
+npm start
+```
+
+Open [localhost:4173/magic-park/](http://localhost:4173/magic-park/). Run `npm start` again after editing the source.
+
+<details>
+<summary>Tests and deployment</summary>
+
+```sh
+npm test
+npm run build
+npx playwright install --only-shell chromium
+npm run smoke
+```
+
+The Node suite checks flight, geometry, animation and records. Playwright drives the bundled game in Chromium, including a complete five-ring run and simultaneous touch inputs. [GitHub Actions](./.github/workflows/starflight.yml) tests pull requests and deploys the verified `dist/` directory on pushes to `main`.
+
+</details>
+
+<sub>Built with Three.js · Fraunces and Nunito via Fontsource · [Third-party notices](./THIRD_PARTY.md)</sub>

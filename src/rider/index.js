@@ -1,0 +1,60 @@
+import { Group } from 'three'
+import { joint } from './shapes.js'
+import { buildBroom } from './broom.js'
+import { buildKitten, buildHat } from './head.js'
+import { buildCoat, buildTail, buildScarf } from './coat.js'
+
+// Saddle at the origin, forward along +Z. The caller owns root for
+// navigation and aerobatics. All secondary motion stays local to it.
+export function createRider() {
+  const root = new Group()
+  root.name = 'Starling'
+  const ride = joint(root, 'Flight')
+  const pilot = joint(ride, 'Kitten')
+  buildBroom(joint(ride, 'Broom'))
+  buildCoat(pilot)
+  const { head, gaze } = buildKitten(pilot)
+  const hat = buildHat(head)
+  const tail = buildTail(pilot)
+  const scarf = [-1, 1].map((s) => buildScarf(pilot, s))
+  let drive = 0
+  let lean = 0
+
+  function update(t, dt, { speed = 0, bank = 0, boosting = false, landed = false } = {}) {
+    const ease = 1 - Math.exp(-10 * dt)
+    drive += ((boosting ? 1 : Math.min(0.76, speed * 0.18)) - drive) * ease
+    lean += (bank - lean) * ease
+    const idle = 1 - drive
+    const breathe = Math.sin(t * 2.6)
+    ride.position.y = landed ? 0 : (0.022 + 0.03 * idle) * breathe
+    ride.rotation.set(0.038 * idle * breathe + 0.061 * drive, 0, lean)
+    pilot.rotation.x = drive * 0.087
+    head.rotation.set(
+      -0.054 - drive * 0.15 + 0.033 * Math.sin(2 * t),
+      0.14 * idle * Math.sin(t * 1.13) - 0.36 * lean,
+      -0.34 * lean + 0.045 * idle * Math.sin(t * 1.6),
+    )
+    hat.rotation.set(
+      -0.041 - 0.092 * drive + 0.027 * Math.sin(t * 3.1),
+      0,
+      0.036 * Math.sin(t * 1.84),
+    )
+    tail.rotation.set(
+      0.089 * Math.cos(t * 3.44),
+      0.13 * Math.sin(t * 2.09),
+      0.16 * Math.sin(2.82 * t),
+    )
+    for (const [i, ribbon] of scarf.entries()) {
+      ribbon.rotation.set(
+        -0.073 * idle + 0.085 * Math.sin(5 * t + 2 * i),
+        0.055 * Math.sin(t * 3.1 + i),
+        0.13 * Math.cos(t * 4 + i),
+      )
+    }
+    const cycle = t % 5.4
+    const gap = Math.min(Math.abs(cycle - 2.73), Math.abs(cycle - 3.01), Math.abs(cycle - 5.2))
+    gaze.scale.y = 0.065 + 0.935 * Math.min(1, gap / 0.092)
+  }
+  update(0, 0)
+  return { root, update }
+}
