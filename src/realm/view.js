@@ -146,7 +146,7 @@ export function* buildRealm(canvas, quality = 'auto') {
     camera.updateProjectionMatrix()
   }
   resize()
-  function paint(time, position, yaw, pitch, found, dusk = 0, fov = 61, roll = 0) {
+  function paint(time, position, yaw, pitch, found, dusk = 0, fov = 61, roll = 0, boom = 0) {
     renderer.info.reset()
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
     camera.position.copy(position)
@@ -160,7 +160,7 @@ export function* buildRealm(canvas, quality = 'auto') {
     sun.color.lerpColors(dawn, moon, dusk)
     scene.fog.color.lerpColors(mist, cold, dusk)
     sky(time, dusk, found.size === 5)
-    trees.update(time, camera)
+    trees.update(time, camera, boom)
     fauna(time, camera.position)
     land.update(time, dusk, position)
     city.update(time)
