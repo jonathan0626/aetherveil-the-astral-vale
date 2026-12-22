@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { moonCrown } from '../rider/relics.js'
 import { gauntlet } from '../rider/caster.js'
 import { assembleStatic } from './static-batch.js'
 import { halo } from './sanctuaries.js'
@@ -331,7 +332,9 @@ export function createWand(texture) {
   rim.position.set(1.5, 1, -0.8)
   const glow = new T.PointLight(0x50dcff, 0.017, 0.24)
   glow.position.z = 0.028
-  wand.add(smith(), orb, orbit, haze, glow)
+  const oak = smith()
+  const moon = moonCrown(wand, true)
+  wand.add(oak, orb, orbit, haze, glow)
   scene.add(wand, key, rim, new T.HemisphereLight(0xc6dfff, 0xffbf82, 1.8))
   const size = new T.Vector2()
   function draw(
@@ -345,7 +348,11 @@ export function createWand(texture) {
     shot = 0,
     hue = 0x53cfff,
     dodge = 0,
+    gear,
   ) {
+    const active = moon.update(gear, time)
+    orb.visible = oak.visible = orbit.visible = !active
+    if (active && !shot) hue = 0x45efff
     renderer.getDrawingBufferSize(size)
     const aspect = size.x / size.y
     if (camera.right !== aspect / 2) {

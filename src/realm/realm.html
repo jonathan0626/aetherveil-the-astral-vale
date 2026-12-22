@@ -99,6 +99,13 @@
         <div id="goal"></div>
       </div>
       <nav>
+        <button id="openBag" data-tip="bag">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M9 5V4a3 3 0 0 1 6 0v1M4 11a8 7 0 0 1 16 0v8q0 3-3 3H7q-3 0-3-3zm0 0q8 5 16 0M7 21v-4h10v4M12 12v3"
+            /></svg
+          ><small>B</small>
+        </button>
         <button id="openMap" data-tip="map">
           <svg><use href="#map" /></svg>
         </button>
@@ -106,6 +113,11 @@
           <svg><use href="#pause" /></svg>
         </button>
       </nav>
+      <div id="quick">
+        <button id="tonic" hidden><small>Z</small><b></b></button>
+        <button id="elixir" hidden><small>X</small><b></b></button>
+      </div>
+      <div id="haul" role="status" hidden></div>
       <div id="aura"></div>
       <div id="focus"><i></i></div>
       <div id="foe" hidden>
@@ -207,6 +219,26 @@
     </section>
     <dialog id="panel">
       <button id="close" data-tip="back">×</button>
+      <section id="pack" hidden>
+        <header>
+          <h2 data-i="bag"></h2>
+          <button id="findLoot"></button>
+        </header>
+        <div id="locker">
+          <div id="rack"></div>
+          <div id="examine" aria-live="polite">
+            <div id="specimen"></div>
+            <div id="itemInfo">
+              <small></small>
+              <h3></h3>
+              <p></p>
+            </div>
+            <button id="wear" class="primary"></button>
+          </div>
+        </div>
+        <div id="vials"></div>
+        <div id="stats"></div>
+      </section>
       <section id="grimoire" hidden>
         <h2 data-i="book"></h2>
         <div id="bookTabs">
@@ -240,7 +272,8 @@
       <section id="atlas" hidden>
         <div id="tabs">
           <button id="atlasSites" data-i="sites"></button
-          ><button id="atlasGates" data-i="arenas"></button>
+          ><button id="atlasGates" data-i="arenas"></button
+          ><button id="atlasLoot" data-i="chests"></button>
         </div>
         <canvas id="chart"></canvas>
         <div id="destinations"></div>

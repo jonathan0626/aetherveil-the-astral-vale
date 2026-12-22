@@ -1,0 +1,222 @@
+import { itemArt } from './item-art.js'
+import {
+  bonuses,
+  chests,
+  items,
+  slots,
+  sourceOf,
+  locked,
+  gateFor,
+  powerBonus,
+  drink,
+  equip,
+} from './treasure.js'
+
+const $ = (id) => document.getElementById(id)
+export function satchel(settings, battle, { save, locate, cue, close }) {
+  const { gear, stock, opened } = settings
+  const tr = (en, zh) => (settings.zh ? zh : en)
+  const label = (id) => tr(...items[id])
+  const potions = ['tonic', 'elixir']
+  const text = {
+    none: ['A cloak embroidered with the night sky.', '繡著夏夜星座的旅行斗篷。'],
+    oak: ['The first wand of a young stargazer.', '觀星學徒的第一把魔杖。'],
+    reed: ['Bound with reeds from Mirrorlake.', '以鏡湖畔的蘆葦紮成。'],
+    aegis: ['Incoming damage −25%', '受到的傷害 −25%'],
+    moon: ['Wand and spell damage +30%', '魔杖與法術傷害 +30%'],
+    phoenix: ['Flight speed +25%', '飛行速度 +25%'],
+    tonic: ['Restore 50 HP', '回復 50 生命'],
+    elixir: ['Damage +50% · 25s', '傷害 +50% · 25 秒'],
+  }
+  let chosen = gear.armor,
+    fade = 0
+  const previous = {}
+  const owned = (id) => !sourceOf(id) || opened.has(sourceOf(id).id)
+  const worn = (id) => Object.values(gear).includes(id)
+  const key = (id) => (id === 'tonic' ? 'Z' : 'X')
+  for (const id of potions) $(id).insertAdjacentHTML('afterbegin', itemArt(id))
+  function sync(dt) {
+    if (fade > 0 && (fade -= dt) <= 0) $('haul').hidden = true
+    const timer = Math.ceil(battle.power)
+    const full = battle.hp >= 100
+    if (
+      previous.tonic === stock.tonic &&
+      previous.elixir === stock.elixir &&
+      previous.timer === timer &&
+      previous.full === full &&
+      previous.zh === settings.zh
+    )
+      return
+    Object.assign(previous, { ...stock, timer, full, zh: settings.zh })
+    for (const id of potions) {
+      const node = $(id)
+      const live = id === 'elixir' && timer > 0
+      node.hidden = !stock[id] && !live
+      node.disabled = live || !stock[id] || (id === 'tonic' && battle.hp >= 100)
+      node.classList.toggle('powered', live)
+      node.querySelector('b').textContent = live ? timer + 's' : stock[id]
+      node.title = label(id) + ' · ' + tr(...text[id])
+      node.setAttribute('aria-label', node.title + ' × ' + stock[id])
+    }
+  }
+  function notify(art, title, detail) {
+    const el = $('haul')
+    el.innerHTML = itemArt(art) + '<div><strong></strong><span></span></div>'
+    el.querySelector('strong').textContent = title
+    el.querySelector('span').textContent = detail
+    fade = 3.6
+    el.hidden = false
+  }
+  function reward(c, ok) {
+    if (c.gear) chosen = c.gear
+    const summary = potions
+      .filter((i) => c[i])
+      .map((i) => label(i) + ' ×' + c[i])
+      .join('  ·  ')
+    notify(
+      c.gear || 'chest',
+      c.gear ? label(c.gear) + tr(' equipped', ' 已穿戴') : tr('Supplies collected', '取得補給'),
+      ok ? summary : tr('Saved for this session only', '進度僅保留到本次遊戲結束'),
+    )
+    sync(0)
+  }
+  function sip(id, fromBag = false) {
+    if (!drink(settings, battle, id)) return
+    const ok = save()
+    if (fromBag) close()
+    sync(0)
+    cue('star', id === 'tonic' ? 2 : 4)
+    notify(id, label(id), ok ? tr(...text[id]) : tr('Session only', '進度僅保留到本次遊戲結束'))
+  }
+  function inspect(id) {
+    chosen = id
+    const cache = sourceOf(id)
+    const equipped = worn(id),
+      available = owned(id)
+    for (const el of $('rack').querySelectorAll('button')) {
+      const k = el.dataset.item
+      el.setAttribute('aria-pressed', String(k === id))
+      el.classList.toggle('equipped', worn(k))
+      el.classList.toggle('sealed', !owned(k))
+      el.setAttribute(
+        'aria-label',
+        label(k) +
+          (worn(k)
+            ? tr(' · equipped', ' · 已裝備')
+            : !owned(k)
+              ? tr(' · locked', ' · 未取得')
+              : ''),
+      )
+    }
+    $('specimen').innerHTML = itemArt(id)
+    $('examine').classList.toggle('relic', !!cache?.legendary)
+    $('itemInfo').querySelector('small').textContent = cache?.legendary
+      ? tr('Legendary', '傳說')
+      : cache
+        ? tr('Rare', '稀有')
+        : tr('Standard', '初始裝備')
+    $('itemInfo').querySelector('h3').textContent = label(id)
+    $('itemInfo').querySelector('p').textContent = tr(...text[id])
+    const btn = $('wear')
+    const g = cache && gateFor(cache)
+    btn.textContent = !available
+      ? cache.gate && locked(cache, settings)
+        ? tr('Challenge · ' + g.en, '挑戰 · ' + g.zh)
+        : tr('Track chest', '追蹤寶箱')
+      : equipped
+        ? tr('✓ Equipped', '✓ 已裝備')
+        : tr('Equip', '裝備')
+    btn.disabled = equipped
+    btn.onclick = () => {
+      if (!available) return locate(g && locked(cache, settings) ? g : cache)
+      if (equip(settings, id)) {
+        const ok = save()
+        cue('choose')
+        inspect(id)
+        if (!ok)
+          $('stats').textContent = tr('Saved for this session only', '進度僅保留到本次遊戲結束')
+        $('rack')
+          .querySelector('[data-item="' + id + '"]')
+          .focus({ preventScroll: true })
+      }
+    }
+    const atk = powerBonus(gear, battle.power)
+    const def = gear.armor === 'aegis' ? bonuses.armor : 0
+    const speed = gear.broom === 'phoenix' ? bonuses.broom : 0
+    $('stats').textContent = [
+      tr('Damage', '傷害') + ' +' + atk + '%',
+      tr('Protection', '減傷') + ' ' + def + '%',
+      tr('Flight', '飛行') + ' +' + speed + '%',
+    ].join(' 　 ')
+  }
+  function render() {
+    const scan = $('findLoot')
+    scan.innerHTML =
+      itemArt('chest') + '<span>' + opened.size + ' / ' + chests.length + ' ↗</span>'
+    scan.title = tr('Treasure map', '寶箱地圖')
+    scan.setAttribute('aria-label', scan.title + ' ' + opened.size + ' / ' + chests.length)
+    scan.onclick = () =>
+      locate(
+        chests.find((c) => !opened.has(c.id) && !locked(c, settings)) ||
+          chests.find((c) => !opened.has(c.id)) ||
+          chests[0],
+      )
+    const slotNames = {
+      armor: tr('Armor', '護甲'),
+      wand: tr('Wand', '魔杖'),
+      broom: tr('Broom', '掃帚'),
+    }
+    $('rack').replaceChildren(
+      ...Object.entries(slots).map(([slot, ids]) => {
+        const el = document.createElement('div')
+        el.innerHTML = '<span>' + slotNames[slot] + '</span>'
+        for (const id of ids) {
+          const b = document.createElement('button')
+          b.dataset.item = id
+          b.title = label(id)
+          b.innerHTML = itemArt(id)
+          b.onclick = () => inspect(id)
+          el.append(b)
+        }
+        return el
+      }),
+    )
+    $('vials').replaceChildren(
+      ...potions.map((id) => {
+        const el = document.createElement('button')
+        const live = id === 'elixir' && battle.power > 0
+        const full = id === 'tonic' && battle.hp >= 100
+        const info = live
+          ? tr('Active', '生效中') + ' · ' + Math.ceil(battle.power) + 's'
+          : full
+            ? tr('Full health', '生命值已滿')
+            : tr(...text[id])
+        el.innerHTML =
+          itemArt(id) +
+          '<span>' +
+          label(id) +
+          ' ×' +
+          stock[id] +
+          '<small>' +
+          info +
+          '</small></span><kbd>' +
+          key(id) +
+          '</kbd>'
+        el.disabled = live || full || !stock[id]
+        el.onclick = () => sip(id, true)
+        return el
+      }),
+    )
+    inspect(chosen)
+  }
+  return {
+    render,
+    reward,
+    sip,
+    sync,
+    clear() {
+      fade = 0
+      $('haul').hidden = true
+    },
+  }
+}

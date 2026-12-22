@@ -71,7 +71,7 @@ export function observer(engine, settings, p) {
       rider.root.visible = offset > 2.15
       rider.root.position.set(p.x, p.y + 0.86, p.z)
       rider.root.rotation.set(0, Math.PI - p.yaw, motion ? input.turn || 0 : 0, 'YXZ')
-      rider.update(clock, dt, { speed, bank, boosting: fast, aim, shot, hue })
+      rider.update(clock, dt, { speed, bank, boosting: fast, aim, shot, hue, gear: settings.gear })
     } else offset = 0
     engine.chasing = rider.root.visible
     wake(p, clock, rider.root.visible, speed)
@@ -97,6 +97,7 @@ export function observer(engine, settings, p) {
         shot,
         hue,
         motion ? roll : 0,
+        settings.gear,
       )
     shot = Math.max(0, shot - dt * 4.9)
   }

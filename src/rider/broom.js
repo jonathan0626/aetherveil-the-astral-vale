@@ -2,12 +2,12 @@ import * as T from 'three'
 import { parts } from './shapes.js'
 
 // The original park's twisted willow brush, with its neutral seat at y = 0.
-export function buildBroom(parent) {
+export function buildBroom(parent, phoenix = false) {
   const batch = parts(parent)
   const oak = '#854128',
     gold = '#ffc356',
     brass = '#be7027',
-    sea = '#10999a',
+    sea = phoenix ? '#b42b24' : '#10999a',
     ink = '#123848'
   function add(g, tint) {
     batch.add(g.translate(0, -0.8, 0), tint, tint === gold || tint === brass ? 'metal' : 'wool')
@@ -47,60 +47,64 @@ export function buildBroom(parent) {
       color,
     )
   }
-  sweep(
-    [
-      [0, 0.935, -1.33, 0.001],
-      [0, 0.85, -1.14, 0.14],
-      [0, 0.802, -0.95, 0.185, 0.2],
-      [0, 0.8, -0.76, 0.165],
-      [0, 0.8, -0.54, 0.086],
-      [0, 0.8, -0.43, 0.032],
-    ],
-    '#67331e',
-    14,
-  )
-  const shades = ['#a55a34', '#ce8941', '#723923', '#af6a33', '#915029', '#d69241']
-  for (let i = 0; i < 18; i++) {
-    const a = (i * Math.PI) / 9,
-      twist = 0.18 * Math.sin(i * 1.63),
-      len = 0.12 * Math.cos(i * 2.43)
-    const row = (z, y, d, r, t = 0) => [Math.cos(a + t) * d, y + Math.sin(a + t) * d * 1.12, z, r]
+  if (phoenix) {
+    plume(batch)
+  } else {
     sweep(
       [
-        row(-1.38 + len, 0.97, 0.135, 0.002, twist),
-        row(-1.2 + len * 0.45, 0.878, 0.16, 0.034, twist * 0.65),
-        row(-0.995, 0.819, 0.191, 0.044, twist * 0.33),
-        row(-0.82, 0.799, 0.173, 0.048),
-        row(-0.63, 0.8, 0.117, 0.034),
-        row(-0.53, 0.8, 0.064, 0.016),
+        [0, 0.935, -1.33, 0.001],
+        [0, 0.85, -1.14, 0.14],
+        [0, 0.802, -0.95, 0.185, 0.2],
+        [0, 0.8, -0.76, 0.165],
+        [0, 0.8, -0.54, 0.086],
+        [0, 0.8, -0.43, 0.032],
       ],
-      shades[i % 6],
-      6,
+      '#67331e',
+      14,
     )
-  }
-  // Bronze ferrule with enamel centre, then a polished walnut crook.
-  // Stray reed tips soften the central bundle in the chase camera.
-  for (let i = 0; i < 86; i++) {
-    const a = i * 2.39996
-    const taper = (i % 5) * 0.031
-    const strand = (z, h, r, w, t) => [r * Math.cos(a + t), h + r * Math.sin(a + t), z, w]
-    sweep(
-      [
-        strand(
-          -1.397 + 0.079 * Math.sin(1.43 * i),
-          0.946 + 0.04 * Math.sin(i),
-          0.171 - taper,
-          0.001,
-          0.39,
-        ),
-        strand(-1.32, 0.902, 0.185 - taper * 0.62, 0.011, 0.26),
-        strand(-1.127, 0.863, 0.211 - taper * 0.38, 0.016, 0.18),
-        strand(-0.908, 0.812, 0.215 - taper * 0.32, 0.013, 0.06),
-        strand(-0.657, 0.8, 0.152, 0.008, 0),
-      ],
-      shades[i % 6],
-      4,
-    )
+    const shades = ['#a55a34', '#ce8941', '#723923', '#af6a33', '#915029', '#d69241']
+    for (let i = 0; i < 18; i++) {
+      const a = (i * Math.PI) / 9,
+        twist = 0.18 * Math.sin(i * 1.63),
+        len = 0.12 * Math.cos(i * 2.43)
+      const row = (z, y, d, r, t = 0) => [Math.cos(a + t) * d, y + Math.sin(a + t) * d * 1.12, z, r]
+      sweep(
+        [
+          row(-1.38 + len, 0.97, 0.135, 0.002, twist),
+          row(-1.2 + len * 0.45, 0.878, 0.16, 0.034, twist * 0.65),
+          row(-0.995, 0.819, 0.191, 0.044, twist * 0.33),
+          row(-0.82, 0.799, 0.173, 0.048),
+          row(-0.63, 0.8, 0.117, 0.034),
+          row(-0.53, 0.8, 0.064, 0.016),
+        ],
+        shades[i % 6],
+        6,
+      )
+    }
+    // Bronze ferrule with enamel centre, then a polished walnut crook.
+    // Stray reed tips soften the central bundle in the chase camera.
+    for (let i = 0; i < 86; i++) {
+      const a = i * 2.39996
+      const taper = (i % 5) * 0.031
+      const strand = (z, h, r, w, t) => [r * Math.cos(a + t), h + r * Math.sin(a + t), z, w]
+      sweep(
+        [
+          strand(
+            -1.397 + 0.079 * Math.sin(1.43 * i),
+            0.946 + 0.04 * Math.sin(i),
+            0.171 - taper,
+            0.001,
+            0.39,
+          ),
+          strand(-1.32, 0.902, 0.185 - taper * 0.62, 0.011, 0.26),
+          strand(-1.127, 0.863, 0.211 - taper * 0.38, 0.016, 0.18),
+          strand(-0.908, 0.812, 0.215 - taper * 0.32, 0.013, 0.06),
+          strand(-0.657, 0.8, 0.152, 0.008, 0),
+        ],
+        shades[i % 6],
+        4,
+      )
+    }
   }
   function ferrule(z0, z1, a, b, material) {
     const bevel = Math.min(0.008, (z1 - z0) * 0.19)
@@ -168,6 +172,78 @@ export function buildBroom(parent) {
     gem(0, y, z, r, r, r, gold)
   }
   gem(0, 1.36, 1.05, 0.049, 0.071, 0.064, '#63ffda')
-  batch.glint([0, 0.571, 1.1], 0.045, '#97fff5')
+  batch.glint([0, 0.571, 1.1], 0.045, phoenix ? '#ff8428' : '#97fff5')
   batch.finish()
+}
+
+// Golden shafts fan out from the copper ferrule. Each curled vane is
+// folded along its spine so the leading edge catches the low evening sun.
+function plume(batch) {
+  const light = '#ffd06c'
+  function feather(side, reach, height, length, width, shade, accent) {
+    const spine = []
+    const strips = [[], []]
+    const faces = []
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12
+      const x = side * reach * (Math.sin(t * 1.95) + t * t * 0.1)
+      const y = height * t + 0.14 * t * t - 0.045 * Math.sin(t * Math.PI)
+      const z = -0.47 - t * length
+      const w = width * Math.sin(Math.PI * Math.sqrt(t)) ** 0.71
+      spine.push([x, y + 0.002, z])
+      for (let j = 0; j < 2; j++) {
+        const s = j ? 1 : -1
+        const notch = (i === 7 || i === 10) && j ? 0.62 : 1
+        strips[j].push(x, y, z, x + s * w * notch, y - 0.39 * w + s * side * w * 0.29, z + 0.16 * w)
+      }
+      const k = 2 * i
+      if (i) faces.push(k - 2, k, k + 1, k - 2, k + 1, k - 1)
+    }
+    for (let j = 0; j < 2; j++) {
+      const g = new T.BufferGeometry()
+      g.setAttribute('position', new T.Float32BufferAttribute(strips[j], 3))
+      g.setIndex(faces)
+      g.computeVertexNormals()
+      batch.add(g, j ? shade : accent)
+    }
+    batch.thread(light, spine, 0.004, 'light', 3)
+    if (reach > 0.36) batch.glint(spine[12], 0.019, '#ffe390')
+    if (height > 0.1) {
+      for (let i = 5; i <= 9; i++) {
+        const [x, y, z] = spine[i]
+        const w = width * Math.sin(Math.PI * Math.sqrt(i / 12)) ** 0.71
+        for (const s of [-1, 1]) {
+          const rib = new T.BufferGeometry()
+          const tip = spine[i + 1]
+          const vertices = [
+            x,
+            y + 0.006,
+            z,
+            x,
+            y + 0.005,
+            z - 0.024,
+            tip[0] + s * w * 0.66,
+            tip[1] - (0.155 - s * side * 0.18) * w,
+            tip[2],
+          ]
+          rib.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+          rib.computeVertexNormals()
+          batch.add(rib, light, 'light')
+        }
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    feather(side, 0.12, 0.02, 1.27, 0.135, '#9c1621', '#ff6a15')
+    feather(side, 0.29, -0.04, 1.11, 0.148, '#bb2135', '#fd4728')
+    feather(side, 0.46, 0.012, 0.98, 0.119, '#ca2b18', '#ff6b11')
+    feather(side, 0.6, 0.103, 0.82, 0.109, '#ff5c0b', '#ffae38')
+    feather(side, 0.69, 0.246, 0.64, 0.106, '#ffa13b', '#fff187')
+    feather(side, 0.47, 0.205, 0.54, 0.122, '#d5330e', '#ff8518')
+    feather(side, 0.3, 0.177, 0.69, 0.134, '#ff8e23', '#ffc24b')
+    feather(side, 0.14, 0.226, 0.83, 0.128, '#ffbd50', '#fff38d')
+    feather(side, 0.15, -0.205, 0.76, 0.14, '#b41528', '#fd3911')
+  }
+  feather(0, 0, 0.16, 1.36, 0.136, '#ff9d22', '#ffe758')
+  feather(0, 0, 0.285, 0.64, 0.118, '#ffc241', '#ff5713')
 }

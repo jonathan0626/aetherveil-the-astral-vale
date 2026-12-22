@@ -1,3 +1,4 @@
+import { bonuses, powerBonus, restock } from './treasure.js'
 import { gates, clamp, move, surface } from './valley.js'
 
 export const battleSpells = { frost: 4.5, arc: 6, ward: 8 }
@@ -75,6 +76,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
     active: null,
     focus: null,
     hp: 100,
+    power: 0,
     ward: 0,
     immune: 0,
     grace: 0,
@@ -159,6 +161,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
   // direction remains fixed even if the player swivels to track an attacker.
   function steer(p, input, dt) {
     if (battle.roll <= 0) {
+      input.flightBoost = settings.gear?.broom === 'phoenix' ? 1 + bonuses.broom / 100 : 1
       move(p, input, dt, world)
       return
     }
@@ -187,13 +190,15 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
     if (dt > step) move(p, input, dt - step, world)
   }
   function damage(e, hp) {
-    e.hp = Math.max(0, e.hp - hp)
+    const bonus = powerBonus(settings.gear, battle.power)
+    e.hp = Math.max(0, e.hp - Math.round((hp * (100 + bonus)) / 100))
     e.hit = 1
     battle.marked = 0.16
     if (e.hp > 0) return
     e.alive = false
     emit({ type: 'burst', from: e, to: e, hue: e.gate.hue, hit: true })
     if (!enemies.some((other) => other.gate === e.gate && other.alive)) {
+      restock(settings, e.gate)
       settings.victories.add(e.gate.id)
       battle.won = 12
       battle.hp = 100
@@ -270,7 +275,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
     battle.aim = aim
     battle.time += dt
     for (const k in cooldown) cooldown[k] = Math.max(0, cooldown[k] - dt)
-    for (const k of ['ward', 'immune', 'grace', 'hurt', 'marked'])
+    for (const k of ['ward', 'immune', 'grace', 'hurt', 'marked', 'power'])
       battle[k] = Math.max(0, battle[k] - dt)
     const eye = rig(p)
     if (battle.won > 0) {
@@ -353,11 +358,13 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
           emit({ type: 'guard', from: o, to: o, hue: colors.ward, hit: true })
           signal('block')
         } else if (!battle.immune && !battle.grace) {
-          battle.hp = Math.max(0, battle.hp - o.damage)
+          const defense = settings.gear?.armor === 'aegis' ? bonuses.armor : 0
+          battle.hp = Math.max(0, battle.hp - Math.round((o.damage * (100 - defense)) / 100))
           battle.hurt = 0.45
           battle.immune = 0.46
           lastDamage = time
           if (battle.hp === 0) {
+            battle.power = 0
             signal('defeat', battle.active)
             return
           }

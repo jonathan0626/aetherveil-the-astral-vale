@@ -19,6 +19,22 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance 
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="The stepping stones lead behind Moonveil Falls"></a>
 </p>
 
+## Treasure & equipment
+
+Open the blue chest to your left on the bridge with **E** or tap **Open chest**. New gear equips immediately. Press **B** or tap the backpack to switch gear, inspect locked items or use potions while the game is paused. **M → Treasure** shows all 12 chests. Choose a chest to track it, or travel to its gate if the guardians still hold the key.
+
+<p align="center">
+  <a href="./docs/relics.png"><img width="86%" src="./docs/relics.png" alt="Phoenix broom, Moonshard wand and Tideguard armor rendered from the in-game models"></a>
+</p>
+
+| Find | Effect | Where |
+| :--- | :--- | :--- |
+| Tideguard | Take 25% less damage | Mirrorlake Bridge |
+| Phoenix | Fly 25% faster | Emberfield · defeat all three guardians |
+| Moonshard | Deal 30% more wand and spell damage | Northwatch · defeat all three guardians |
+
+Each legendary item has one guaranteed chest. **Z** restores up to 50 HP. **X** adds 50% damage for 25 seconds, including with Moonshard. On touch, tap the red or amber bottle. Defeat a gate's guardians again after looting its chest to replenish one of each potion. Equipment, opened chests and remaining potions persist in this browser. Temporary effects end on defeat or reload.
+
 ## Battle gates
 
 <p align="center">
@@ -26,7 +42,7 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance 
   <a href="./docs/flight.jpg"><img width="49%" src="./docs/flight.jpg" alt="Third-person view of the cat mage facing the guardians"></a>
 </p>
 
-Press **M → Battle gates → Glasswater** to start. Emberfield and Northwatch are also open from the start. Guardians pursue you on sight. You have 2.6 seconds of protection after arrival. Watch for the red charge and roll across the path of the shot.
+Press **M → Gates → Glasswater** to start. Emberfield and Northwatch are also open from the start. Guardians pursue you on sight. You have 2.6 seconds of protection after arrival. Watch for the red charge and roll across the path of the shot.
 
 | Action | Mouse & keyboard | Touch |
 | :--- | :--- | :--- |

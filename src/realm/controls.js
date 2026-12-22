@@ -50,6 +50,9 @@ export function controls(canvas, p, actions) {
   }
   const keys = {
     KeyE: actions.cast,
+    KeyB: actions.bag,
+    KeyZ: () => actions.sip('tonic'),
+    KeyX: () => actions.sip('elixir'),
     Digit1: () => actions.invoke('blink'),
     Digit2: () => actions.invoke('bloom'),
     Digit3: () => actions.invoke('nova'),
@@ -89,6 +92,7 @@ export function controls(canvas, p, actions) {
     )
       return
     if (!actions.playing()) {
+      if (!e.repeat && actions.packed() && ['KeyB', 'KeyZ', 'KeyX'].includes(e.code)) keys[e.code]()
       if (e.code === 'KeyM' && !e.repeat && actions.mapping()) actions.map()
       return
     }

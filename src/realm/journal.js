@@ -1,3 +1,4 @@
+import { readPack } from './treasure.js'
 import { seals, landmarks, gates } from './valley.js'
 import { echoes } from './journey.js'
 
@@ -12,11 +13,13 @@ export function readJournal(storage, defaultLanguage) {
     new Set(
       list.filter((s) => Array.isArray(data?.[key]) && data[key].includes(s.id)).map((s) => s.id),
     )
+  const victories = known(gates, 'victories')
   return {
+    ...readPack(data, victories),
     found: new Set(seals.filter((s) => ids.includes(s.id)).map((s) => s.id)),
     chimes: known(echoes, 'chimes'),
     places: known(landmarks, 'places'),
-    victories: known(gates, 'victories'),
+    victories,
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),
     sound: data?.sound !== false,
     night: data?.night === true,

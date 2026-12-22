@@ -1,4 +1,15 @@
 export const labels = {
+  bag: ['Backpack', '裝備背包'],
+  chests: ['Treasure', '寶箱'],
+  openChest: ['Open chest', '開啟寶箱'],
+  chestLocked: ['Defeat the guardians', '先擊敗守衛'],
+  unsealed: ['The chest by the gate is unlocked', '傳送點旁的寶箱已解封'],
+  supplies: ['Restocked both potions +1', '兩種藥水各補充一瓶'],
+  taken: ['Opened', '已開啟'],
+  findLoot: ['Track', '追蹤'],
+  gateTab: ['Gates', '據點'],
+  arrivalTip: ['Open the chest to your left · B to equip', '左前方有寶箱，按 B 查看裝備'],
+  touchTip: ['Tap Open chest, then the backpack', '輕觸開啟寶箱，再點背包查看裝備'],
   building: ['Drawing the valley', '建立山谷地形'],
   preparing: ['Preparing landmarks', '載入地標'],
   warming: ['Warming up the scene', '準備光影與材質'],
@@ -158,7 +169,7 @@ export function instructions(touch, zh) {
           ['上下箭頭', '跳躍、上升與下降'],
           ['星芒 / 魔法書', '引路、交談與法術'],
           ['魔杖 / 準星 / 》', '攻擊、瞄準與閃避'],
-          ['地圖', '地標與戰鬥傳送點'],
+          ['地圖 / 背包', '地標、寶箱與裝備'],
         ]
       : [
           ['Joystick', 'Move · push fully to sprint'],
@@ -167,7 +178,7 @@ export function instructions(touch, zh) {
           ['Arrows', 'Jump, climb or descend'],
           ['Star / book', 'Interact / spells'],
           ['Wand / sight / »', 'Fire, aim or dodge'],
-          ['Atlas', 'Landmarks and battle gates'],
+          ['Atlas / bag', 'Gates, treasure and gear'],
         ]
   return zh
     ? [
@@ -178,6 +189,7 @@ export function instructions(touch, zh) {
         ['E / G / 1 – 3', '互動、魔法書與探索'],
         ['左鍵 / 右鍵', '攻擊與瞄準'],
         ['4 / 5 / R · Ctrl', '戰鬥魔法 · 翻滾'],
+        ['B · Z / X', '背包 · 回血 / 強化攻擊'],
         ['M · T · H', '地圖 · 天色 · 隱藏介面'],
       ]
     : [
@@ -188,6 +200,7 @@ export function instructions(touch, zh) {
         ['E / G / 1 – 3', 'Interact · book · spells'],
         ['LMB / RMB', 'Fire / aim'],
         ['4 / 5 / R · Ctrl', 'Combat · dodge'],
+        ['B · Z / X', 'Bag · heal / empower'],
         ['M · T · H', 'Atlas · sky · hide HUD'],
       ]
 }

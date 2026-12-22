@@ -1,3 +1,6 @@
+import { chests, nearbyChest, loot, locked, gateFor } from './treasure.js'
+import { chestArt } from './chest-art.js'
+import { satchel } from './satchel.js'
 import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
@@ -39,6 +42,8 @@ if (['en', 'zh', 'zh-TW', 'zh-Hant'].includes(linkLanguage)) settings.zh = linkL
 const quest = journey(settings)
 let spells,
   duel,
+  treasure,
+  bag,
   transit,
   fromTitle = false
 const { found } = settings
@@ -139,7 +144,8 @@ function transition(next) {
   show('loading', mode === 'loading' || mode === 'failed' || mode === 'transfer')
   audio.pause(mode !== 'play' && mode !== 'title')
   if (mode !== 'play') input?.release()
-  const modal = ['paused', 'guide', 'map', 'book', 'story'].includes(mode)
+  const modal = ['paused', 'guide', 'map', 'book', 'story', 'pack'].includes(mode)
+  show('pack', mode === 'pack')
   show('grimoire', mode === 'book')
   show('story', mode === 'story')
   show('manual', mode === 'guide' || mode === 'paused')
@@ -155,8 +161,13 @@ function begin() {
   document.activeElement?.blur()
   input.lock()
   if (arrival) {
+    if (!settings.opened.has('landing')) p.pitch = 0.02
     audio.cue('go')
-    notice(name(home), t('battleTip'), 4)
+    notice(
+      name(home),
+      settings.opened.has('landing') ? t('battleTip') : t(input.touch ? 'touchTip' : 'arrivalTip'),
+      4,
+    )
   }
 }
 function openManual() {
@@ -184,20 +195,58 @@ function closeModal() {
   if (mode === 'guide' || (mode === 'book' && fromTitle)) transition('title')
   else begin()
 }
+function toggleBag() {
+  if (mode === 'pack') return closeModal()
+  if (mode !== 'play') return
+  bag.render()
+  transition('pack')
+  panel.scrollTop = 0
+}
+function locate(site) {
+  transition('map')
+  renderAtlas(site)
+  panel.scrollTop = 0
+}
 function renderAtlas(site) {
   selected = site
   const challenges = gates.includes(site)
+  const hunting = chests.includes(site)
+  press('atlasLoot', hunting)
+  $('atlas').classList.toggle('hunting', hunting)
   press('atlasGates', challenges)
-  press('atlasSites', !challenges)
+  press('atlasSites', !challenges && !hunting)
   $('atlas').classList.toggle('challenges', challenges)
-  $('atlasGates').textContent = t('arenas') + '  ' + settings.victories.size + '/3'
+  $('atlasGates').textContent = t('gateTab') + ' ' + settings.victories.size + '/3'
   pins = drawAtlas(
     $('chart'),
     p,
     new Set([...found, ...settings.places, ...settings.victories]),
     site,
     settings.zh,
+    hunting ? settings.opened : null,
   )
+  if (hunting) {
+    const done = settings.opened.has(site.id)
+    const sealed = locked(site, settings)
+    $('destination').textContent =
+      (sealed ? name(gateFor(site)) : name(site)) +
+      ' · ' +
+      (done ? t('taken') : distance(site) + ' m')
+    $('go').textContent = sealed ? t('arenas') : t('findLoot')
+    $('go').disabled = done
+    $('destinations').replaceChildren(
+      ...chests.map((c) => {
+        const b = document.createElement('button')
+        b.textContent = (settings.opened.has(c.id) ? '✓ ' : c.legendary ? '✦ ' : '') + name(c)
+        b.classList.toggle('legendary', c.legendary && !settings.opened.has(c.id))
+        b.setAttribute('aria-pressed', String(c === site))
+        b.onclick = () => renderAtlas(c)
+        return b
+      }),
+    )
+    return
+  }
+  $('go').disabled = false
   $('destination').textContent = name(site) + '  ·  ' + distance(site) + ' m'
   $('go').textContent = t(accessible(site) ? 'warp' : 'target')
   $('destinations').replaceChildren(
@@ -226,7 +275,7 @@ function atlas() {
   show('atlas', true)
   transition('map')
   const mark = target()
-  renderAtlas(duel.state.active || (sites.includes(mark) ? mark : home))
+  renderAtlas(duel.state.active || (sites.includes(mark) || chests.includes(mark) ? mark : home))
   panel.scrollTop = 0
 }
 function fly(view = false) {
@@ -239,6 +288,16 @@ function fly(view = false) {
 function cast() {
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
+  const chest = loot(settings, p)
+  if (chest) {
+    if (tracked === chest) tracked = null
+    treasure.open(chest.id)
+    player.flourish()
+    $('notice').classList.remove('visible')
+    bag.reward(chest, save())
+    audio.cue(chest.legendary ? 'finish' : 'star', 3)
+    return
+  }
   const speaker = hostNear(p)
   if (speaker) {
     talk(speaker)
@@ -412,6 +471,7 @@ function advanceTransfer() {
   const { site, defeated } = transit
   if (transit.step === 0) {
     duel.clear()
+    bag.clear()
     travel(p, site)
     tracked = null
     hud = true
@@ -431,6 +491,8 @@ function advanceTransfer() {
     // Leave the clock and enemy wind-ups frozen until the next presented frame.
     spells.update(clock, 0, p)
     duel.update(0, input)
+    treasure.update(0, p, settings.opened, settings.victories)
+    bag.sync(0)
     player.draw(0, false, {})
     loading(1, 'arrival')
     transit.step++
@@ -445,6 +507,9 @@ function advanceTransfer() {
 function wire() {
   input = controls(canvas, p, {
     playing: () => mode === 'play',
+    bag: toggleBag,
+    packed: () => mode === 'pack',
+    sip: (id) => bag.sip(id, mode === 'pack'),
     mapping: () => mode === 'map',
     pause: openManual,
     cast,
@@ -461,6 +526,15 @@ function wire() {
       if (!input.touch) show('hud', (hud = !hud))
     },
   })
+  click('openBag', toggleBag)
+  for (const id of ['tonic', 'elixir']) actionButton(id, () => bag.sip(id))
+  click('atlasLoot', () =>
+    renderAtlas(
+      chests.includes(tracked)
+        ? tracked
+        : chests.find((c) => !settings.opened.has(c.id)) || chests[0],
+    ),
+  )
   click('language', () => {
     settings.zh = !settings.zh
     const url = new URL(location.href)
@@ -511,6 +585,11 @@ function wire() {
     if (pin) renderAtlas(pin.site)
   })
   click('go', () => {
+    if (chests.includes(selected)) {
+      if (locked(selected, settings)) renderAtlas(gateFor(selected))
+      else if (!settings.opened.has(selected.id)) follow(selected)
+      return
+    }
     if (accessible(selected)) {
       transfer(selected)
       return
@@ -523,6 +602,7 @@ function wire() {
   click('returnHome', () => {
     travel(p, home)
     duel.clear()
+    bag.clear()
     hud = true
     tracked = seals.find((s) => !found.has(s.id)) || null
     localize()
@@ -577,10 +657,13 @@ function compass() {
   } else $('goal').textContent = t('free')
   const nearby = seals[inReach(p)]
   const speaker = hostNear(p)
-  const ready = speaker || (nearby && !found.has(nearby.id))
+  const cache = nearbyChest(p, settings)
+  const offer = cache && !locked(cache, settings)
+  const ready = offer || speaker || (nearby && !found.has(nearby.id))
   show('activate', ready)
   if (ready)
-    $('activate').textContent = (input.touch ? '' : 'E   ·   ') + t(speaker ? 'talk' : 'activate')
+    $('activate').textContent =
+      (input.touch ? '' : 'E   ·   ') + t(offer ? 'openChest' : speaker ? 'talk' : 'activate')
   if (clock >= noticeEnd) $('notice').classList.remove('visible')
   const limit = Math.hypot(p.x, p.z) > radius - 1
   if (!edge && limit) notice(t('edge'), t('backtrack'))
@@ -622,6 +705,8 @@ function frame(now) {
     duel.state.steer(p, state, dt)
     duel.update(dt, input)
     if (mode === 'transfer') return
+    treasure.update(dt, p, settings.opened, settings.victories)
+    bag.sync(dt)
     progress(dt)
     compass()
     audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
@@ -658,6 +743,15 @@ function prepare(now) {
       spells = resonance(engine, quest, settings)
       player = observer(engine, settings, p)
       duel = duels(engine, p, settings, player, audio, t, notice, save, () => transfer(home, true))
+      treasure = chestArt(engine, chests)
+      treasure.update(0, p, settings.opened, settings.victories)
+      bag = satchel(settings, duel.state, {
+        save,
+        locate,
+        cue: (...args) => audio.cue(...args),
+        close: closeModal,
+      })
+      bag.sync(0)
       loading(0.91, 'warming')
     } else if (!input) {
       prepareAtlas()

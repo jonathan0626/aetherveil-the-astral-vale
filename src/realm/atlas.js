@@ -1,3 +1,4 @@
+import { chests } from './treasure.js'
 import { heightAt, isClear, radius, noise, sites, gates, tracks, prng, clamp } from './valley.js'
 
 const half = 260,
@@ -832,11 +833,44 @@ export function prepareAtlas() {
   parchment ??= background()
 }
 // Coordinates returned to the UI deliberately ignore display resolution.
-export function drawAtlas(canvas, p, found, target, zh) {
+export function drawAtlas(canvas, p, found, target, zh, opened = null) {
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
   g.drawImage(parchment, -half, -half, 520, 520)
+  if (opened) {
+    pilot(g, p)
+    const targets = []
+    for (const c of chests) {
+      const selected = target === c,
+        taken = opened.has(c.id)
+      const tint = taken ? '#93ccb9' : c.legendary ? '#efb6ff' : '#ffda87'
+      g.save()
+      g.translate(c.x, c.z)
+      if (selected) disk(g, 0, 0, 24, '#18122694', ivory, 2)
+      disk(g, 0, 0, 17, ink, tint, 2)
+      g.strokeStyle = tint
+      g.lineWidth = 2.5
+      if (taken) {
+        g.beginPath()
+        g.moveTo(-8, 0)
+        g.lineTo(-2, 6)
+        g.lineTo(9, -6)
+        g.stroke()
+      } else {
+        g.beginPath()
+        g.roundRect(-10, -7, 20, 15, [4, 4, 1, 1])
+        g.moveTo(-10, 0)
+        g.lineTo(10, 0)
+        g.stroke()
+        g.fillStyle = tint
+        g.fillRect(-2, -2, 4, 6)
+      }
+      g.restore()
+      targets.push({ site: c, x: 0.5 + c.x / 520, y: 0.5 + c.z / 520 })
+    }
+    return targets
+  }
   for (const s of gates) {
     const selected = s === target,
       color = found.has(s.id) ? '#90f6cd' : '#ff9875'
