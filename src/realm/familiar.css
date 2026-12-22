@@ -5,65 +5,149 @@ body[data-mode='den'] #shade {
   position: fixed;
   inset: 0;
   z-index: 6;
-  color: #fdf5e2;
-  background: linear-gradient(90deg, #030b1bd1, transparent 54%);
+  display: grid;
+  grid-template-columns: min(40vw, 560px) 1fr;
+  grid-template-rows: 1fr minmax(0, auto) 1fr;
+  grid-template-areas: 'tabs stage' 'sheet stage' '. tools';
+  column-gap: 4vw;
+  padding: var(--top) 5vw var(--bottom) 6vw;
+  background: linear-gradient(90deg, #02081bd6, transparent 62%);
+  color: #fff3d8;
+}
+#denTabs {
+  grid-area: tabs;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-self: end;
+  gap: 8px;
+  padding: 6px 0 clamp(18px, 4vh, 45px);
+}
+#denTabs button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 70px;
+  letter-spacing: 0.025em;
+  color: #b2bdd0;
+  font-size: 15px;
+  border-bottom: 1px solid #b3c1db54;
+}
+#denTabs button[aria-pressed='true'] {
+  color: var(--spirit);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--spirit) 14%, transparent));
+  border-color: currentColor;
+}
+#denTabs button.active i {
+  position: absolute;
+  right: 13%;
+  top: 18%;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--spirit);
+  box-shadow: 0 0 9px var(--spirit);
+}
+#denTabs button.locked:not([aria-pressed='true']) svg {
+  opacity: 0.58;
+}
+#denTabs svg {
+  width: 31px;
+  height: 31px;
+  stroke-width: 1.5;
 }
 #denStage {
-  position: absolute;
-  inset: 0;
+  grid-area: stage;
   cursor: grab;
   touch-action: none;
 }
 #denStage:active {
   cursor: grabbing;
 }
-#den header,
-#denSheet {
-  position: absolute;
-  left: 7%;
-  width: 32%;
-  max-width: 432px;
+#denTools {
+  grid-area: tools;
+  display: flex;
+  justify-content: center;
+  align-self: end;
+  gap: 12px;
 }
-#den header {
-  bottom: 54%;
-  pointer-events: none;
+#denTools button {
+  padding: 0 20px;
+  min-height: 43px;
+  border-radius: 25px;
+  color: #ffedc7;
+  border: 1px solid var(--edge);
+  background: #070f22ba;
+  font-size: 14px;
+}
+#denTry::before {
+  content: '✦';
+  color: var(--accent);
+  font-size: 18px;
+}
+#denPreview::before {
+  content: '◇';
+  color: var(--gold);
+  font-size: 18px;
+}
+#denSheet {
+  grid-area: sheet;
+  align-self: center;
+  min-width: 0;
 }
 #denRank {
-  letter-spacing: 0.14em;
-  color: #9feddd;
-  font-size: clamp(11px, 1vw, 15px);
+  font-size: clamp(12px, 1.1vw, 16px);
   font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 #denName {
-  font: 700 clamp(42px, 6vw, 92px) / 1.1 var(--serif);
-  letter-spacing: -0.02em;
+  font: 700 clamp(40px, 5.8vw, 86px) / 1.12 var(--serif);
+  margin: 6px 0 16px;
   color: #ffedc8;
-  margin: 14px 0 9px;
 }
-#denSheet {
-  top: 49%;
-}
-#denChimes {
+#denProgress {
   display: flex;
-  gap: 16px;
-  height: 12px;
   align-items: center;
+  gap: 14px;
+  margin: 8px 0 17px;
+  font-size: 16px;
 }
-#denChimes i {
-  width: 9px;
-  height: 9px;
-  transform: rotate(45deg);
-  border: 1px solid #dfbd7a8a;
+#denPoints {
+  font-variant-numeric: tabular-nums;
 }
-#denChimes i.lit {
-  background: #ffdf9d;
-  box-shadow: 0 0 11px #ffb654aa;
+#denProgress span {
+  height: 5px;
+  background: #d8e4ff26;
+  flex: 1;
+  border-radius: 4px;
 }
-#denNote {
-  font-size: clamp(14px, 1.35vw, 18px);
-  line-height: 1.65;
-  color: #d2e0f2;
-  margin: 20px 0;
+#denProgress i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  border-radius: 4px;
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+#denSkill {
+  color: #e1ebfe;
+  font-size: clamp(14px, 1.25vw, 18px);
+  line-height: 1.6;
+}
+#denSkill strong {
+  color: var(--accent);
+  padding-right: 12px;
+}
+#denNote,
+#denStatus {
+  font-size: clamp(13px, 1.14vw, 16px);
+  line-height: 1.5;
+  color: #bccce2;
+  margin: 12px 0 0;
+}
+#denStatus {
+  color: var(--gold);
 }
 #denClose {
   position: absolute;
@@ -74,6 +158,7 @@ body[data-mode='den'] #shade {
   border-radius: 50%;
   border: 1px solid var(--edge);
   font-size: 25px;
+  z-index: 2;
 }
 #denColors,
 #denButtons,
@@ -123,8 +208,16 @@ body[data-mode='den'] #shade {
   margin: 0;
   border-radius: 7px;
 }
-#denStatus {
-  color: var(--gold);
+
+#denColors {
+  margin-top: 6px;
+}
+#denButtons {
+  gap: 18px;
+  margin: 20px 6px 5px;
+}
+#denButtons .primary {
+  letter-spacing: 0.05em;
 }
 #panel #manualLinks {
   justify-content: center;
@@ -158,12 +251,12 @@ body[data-mode='den'] #shade {
   width: 7px;
   height: 7px;
   transform: rotate(45deg);
-  border: 1px solid #7ad4c3;
+  border: 1px solid var(--glow, #7ad4c3);
 }
 #bondMeter:is([data-charge='1'], [data-charge='2']) i:first-child,
 #bondMeter[data-charge='2'] i:nth-child(2) {
-  background: #8affdf;
-  box-shadow: 0 0 8px #55ffe4;
+  background: var(--glow, #8affdf);
+  box-shadow: 0 0 8px var(--glow, #55ffe4);
 }
 #strike.twinStrike {
   color: #75ffe1;
@@ -184,78 +277,169 @@ body[data-mode='den'] #shade {
     font-size: 12px;
     min-height: 34px;
   }
-  #denColors button {
-    font-size: 12px;
+}
+@media (max-height: 680px), (max-width: 850px) {
+  #den {
+    padding: var(--top) 4vw var(--bottom);
+    grid-template-columns: 44vw 1fr;
+    column-gap: 2vw;
+  }
+  #denTabs {
+    padding-bottom: 14px;
+  }
+  #denTabs button {
+    min-height: 55px;
+    font-size: 13px;
+  }
+  #denTabs svg {
+    width: 25px;
+    height: 25px;
+  }
+  #denSkill,
+  #denProgress,
+  #denNote,
+  #denStatus {
+    font-size: 13px;
+    margin: 7px 0;
+    line-height: 1.4;
+  }
+  #denColors button,
+  #denTools button {
+    font-size: 13px;
     gap: 5px;
+    min-height: 36px;
+  }
+  #denTools button {
+    padding: 0 13px;
+  }
+  #denName {
+    font-size: 38px;
+    margin: 4px 0;
+  }
+  #denButtons {
+    margin-top: 12px;
   }
   #denButtons button {
     font-size: 13px;
-    min-height: 39px;
-  }
-  #denNote {
-    font-size: 13px;
-    margin: 10px 0;
+    min-height: 38px;
+    padding: 0 6px;
   }
 }
-@media (orientation: landscape) and (max-height: 640px) {
-  #den header {
-    top: 8%;
-    bottom: auto;
-  }
-  #den header,
-  #denSheet {
-    width: 36%;
-    left: 5%;
-  }
-  #denName {
-    margin-top: 4px;
-    font-size: clamp(28px, 10vh, 54px);
-  }
-  #denSheet {
-    top: 34%;
-  }
-  #denNote {
-    font-size: 13px;
-    margin: 10px 0;
-    line-height: 1.45;
-  }
-  #denButtons {
-    margin-top: 6px;
-  }
-  #denColors button {
-    min-height: 34px;
-  }
-}
-@media (orientation: portrait) {
+@media (orientation: landscape) and (max-height: 490px) {
   #den {
-    background: linear-gradient(0deg, #030a19f7, transparent 50%);
+    grid-template-rows: auto 1fr auto;
   }
-  #den header,
-  #denSheet {
-    left: 7%;
-    width: 86%;
-    max-width: none;
+  #denTabs {
+    padding: 0 0 8px;
   }
-  #den header {
-    top: var(--top);
-    bottom: auto;
+  #denTabs button {
+    font-size: 12px;
+    min-height: 45px;
+    gap: 1px;
+  }
+  #denClose {
+    width: 35px;
+    height: 35px;
   }
   #denName {
-    font-size: clamp(32px, 5vh, 60px);
-    margin: 6px 0;
+    font-size: 30px;
   }
   #denSheet {
-    top: auto;
-    bottom: var(--bottom);
-  }
-  #denNote {
-    margin: 10px 0;
+    grid-row: 2/4;
   }
   #denButtons {
-    margin-top: 10px;
+    margin: 10px 5px 4px;
+  }
+  #denColors {
+    margin: 0;
   }
   #denColors button {
+    min-height: 28px;
+  }
+  #denTools {
+    gap: 6px;
+  }
+  #denTools button {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  #denStage {
+    grid-row: 1/3;
+  }
+}
+@media (orientation: portrait), (max-width: 545px) {
+  #den {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'tabs' 'stage' 'tools' 'sheet';
+    padding: max(env(safe-area-inset-top), 15px) 6vw max(env(safe-area-inset-bottom), 20px);
+    background: linear-gradient(0deg, #020818f2, transparent 62%);
+  }
+  #denTabs {
+    margin-right: 52px;
+    padding: 0;
+  }
+  #denClose {
+    top: max(env(safe-area-inset-top), 20px);
+    width: 39px;
+    height: 39px;
+  }
+  #denTools {
+    margin-bottom: clamp(14px, 3vh, 30px);
+  }
+  #denSheet {
+    padding: 0 1vw;
+  }
+  #denNote {
+    margin-top: 8px;
+  }
+  #denButtons button {
+    min-height: 44px;
+  }
+  #denSkill {
     font-size: 14px;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px), (max-width: 360px), (max-height: 350px) {
+  #denTabs {
+    gap: 3px;
+  }
+  #denTabs button {
+    font-size: 12px;
+    min-height: 44px;
+    gap: 0;
+  }
+  #denTabs svg {
+    width: 22px;
+    height: 22px;
+  }
+  #denName {
+    font-size: 28px;
+  }
+  #denNote,
+  #denSkill,
+  #denProgress {
+    margin: 4px 0;
+    font-size: 12px;
+  }
+  #denTools {
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  #denTools button,
+  #denColors button {
+    min-height: 32px;
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  #denButtons {
+    margin-top: 9px;
+  }
+  #denButtons button {
+    min-height: 35px;
+  }
+  #denRank {
+    font-size: 11px;
   }
 }
 @media (max-width: 420px) {
@@ -273,7 +457,6 @@ body[data-mode='den'] #shade {
     padding: 0 6px;
   }
 }
-
 @media (max-height: 560px) and (min-width: 550px) {
   #panel #instructions {
     margin-top: 36px;
@@ -301,5 +484,17 @@ body[data-mode='den'] #shade {
   #chimeHint {
     font-size: 11px;
     padding: 3px 5px;
+  }
+}
+
+@media (orientation: landscape) and (min-height: 491px) and (min-width: 546px) {
+  #denStage {
+    grid-row: 1/4;
+    margin-bottom: 72px;
+  }
+}
+@media (orientation: portrait), (max-width: 545px) {
+  #denSheet {
+    background: linear-gradient(#050b1c00, #050b1c61 35%);
   }
 }

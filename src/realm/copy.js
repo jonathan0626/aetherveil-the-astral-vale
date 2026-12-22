@@ -1,5 +1,9 @@
 export const labels = {
   cameraMode: ['Photo mode', '拍照模式'],
+  joined: ['New companion', '星伴加入'],
+  bookPath: ['Spellbook → Companion', '魔法書 → 星伴'],
+  canEvolve: ['Ready to evolve · Spellbook → Companion', '可進化 · 魔法書 → 星伴'],
+  bondUp: ['Companion level up', '星伴升級'],
   companion: ['Companion', '星伴'],
   twinStrike: ['Twinstrike', '星伴合擊'],
   meetLumen: ['Lumen has awakened', '星鈴幼龍・流光甦醒'],
