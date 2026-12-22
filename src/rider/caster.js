@@ -1,3 +1,4 @@
+import { moonCrown } from './relics.js'
 import * as T from 'three'
 import { parts, joint, honey, milk, deep } from './shapes.js'
 
@@ -73,7 +74,8 @@ export function caster(parent) {
   }
   sleeve.finish()
   const wrist = joint(arm, 'Wrist', [-0.296, 0.02, 0.3])
-  const { thread, glint, add, oval, shell, finish } = parts(wrist)
+  const grip = parts(wrist)
+  const { oval, shell } = grip
   oval(milk, [0.022, -0.007, 0.002], [0.088, 0.082, 0.088], undefined, 'fur')
   for (let i = -1; i <= 1; i++) oval(milk, [-0.047, 0.037 * i, 0.033], [0.05, 0.026, 0.052])
   oval(milk, [0.045, 0.057, 0.032], [0.06, 0.042, 0.045])
@@ -105,6 +107,9 @@ export function caster(parent) {
       10,
     )
   }
+  grip.finish()
+  const oak = joint(wrist, 'Orrery')
+  const { thread, glint, add, finish } = parts(oak)
   for (const s of [-1, 1]) {
     thread(
       honey,
@@ -143,8 +148,10 @@ export function caster(parent) {
   )
   finish()
   const core = new T.Mesh(new T.SphereGeometry(0.057, 14, 9), new T.MeshBasicMaterial())
-  core.position.y = 0.565
-  wrist.add(core)
+  const tip = joint(wrist, 'Spell focus', [0, 0.565, 0])
+  const moon = moonCrown(tip)
+  moon.crown.scale.setScalar(1.4)
+  tip.add(core)
   // A tiny star halo still reads when the crystal is only a few pixels
   // across. Bake it once, keeping the rig independent of DOM and lighting.
   const pixels = new Uint8Array(64 * 64 * 4)
@@ -166,8 +173,11 @@ export function caster(parent) {
       transparent: true,
     }),
   )
-  core.add(glimmer)
-  function cast(time, lean, aim, shot, hue) {
+  tip.add(glimmer)
+  function cast(time, lean, aim, shot, hue, gear) {
+    const active = moon.update(gear, time)
+    core.visible = oak.visible = !active
+    if (active && !shot) hue = 0x45efff
     const pulse = 0.05 * Math.sin(time * 2.4)
     arm.rotation.set(
       0.13 * aim - 0.21 * shot,
@@ -180,10 +190,10 @@ export function caster(parent) {
       0.56 - 0.12 * aim + 0.055 * shot,
     )
     core.material.color.setHex(hue).multiplyScalar(2.15 + shot * 3)
-    core.scale.setScalar(1 + 0.08 * aim + 0.34 * shot)
+    tip.scale.setScalar(1 + 0.08 * aim + 0.34 * shot)
     glimmer.material.color.setHex(hue)
     glimmer.scale.setScalar(0.54 + pulse + 0.43 * shot)
     glimmer.material.opacity = 0.49 + 0.46 * shot
   }
-  return { cast, tip: core }
+  return { cast, tip }
 }

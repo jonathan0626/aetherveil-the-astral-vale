@@ -1,5 +1,6 @@
 import { Group } from 'three'
 import { joint } from './shapes.js'
+import { armor } from './relics.js'
 import { buildBroom } from './broom.js'
 import { buildKitten, buildHat } from './head.js'
 import { buildCoat, buildTail, buildScarf } from './coat.js'
@@ -13,7 +14,11 @@ export function createRider() {
   root.name = 'Starling'
   const ride = joint(root, 'Flight')
   const pilot = joint(ride, 'Kitten')
-  buildBroom(joint(ride, 'Broom'))
+  const broom = joint(ride, 'Broom')
+  const phoenix = joint(ride, 'Phoenix')
+  buildBroom(broom)
+  buildBroom(phoenix, true)
+  const plates = armor(pilot)
   buildCoat(pilot)
   const { head, gaze } = buildKitten(pilot)
   const { hat, charm } = buildHat(head)
@@ -35,6 +40,7 @@ export function createRider() {
       aim = 0,
       shot = 0,
       hue = 0x60d9ff,
+      gear,
     } = {},
   ) {
     const ease = 1 - Math.exp(-10 * dt)
@@ -49,7 +55,14 @@ export function createRider() {
       0.067 * aim,
       0.022 * idle * Math.sin(1.32 * t) - 0.071 * shot,
     )
-    cast(t, lean, aim, shot, hue)
+    phoenix.visible = gear?.broom === 'phoenix'
+    broom.visible = !phoenix.visible
+    if (phoenix.visible) {
+      phoenix.rotation.z = -0.17 * lean + 0.017 * Math.sin(5 * t)
+      phoenix.rotation.x = 0.025 * Math.cos(3.7 * t) - 0.05 * drive
+    }
+    plates.visible = gear?.armor === 'aegis'
+    cast(t, lean, aim, shot, hue, gear)
     for (const wave of cloth) wave(t, drive, lean)
     charm.rotation.set(
       -0.21 - 0.77 * drive + 0.074 * Math.sin(2.52 * t),

@@ -4,6 +4,9 @@ import { readJournal, saveJournal } from '../src/realm/journal.js'
 
 const key = 'magic-park:vale:1'
 const defaults = {
+  gear: { armor: 'none', wand: 'oak', broom: 'reed' },
+  stock: { tonic: 0, elixir: 0 },
+  opened: new Set(),
   victories: new Set(),
   found: new Set(),
   places: new Set(),
@@ -27,6 +30,7 @@ test('saving snapshots the discovered seals and restores explicit preferences ov
   const storage = memory()
   for (const quality of ['high', 'low']) {
     const settings = {
+      ...defaults,
       victories: new Set(['ember']),
       found: new Set(['grove', 'spire']),
       chimes: new Set(['summit']),
@@ -96,5 +100,6 @@ test('the valley journal neither reads nor overwrites legacy race and hunt progr
     places: [],
     chimes: [],
     victories: [],
+    opened: [],
   })
 })

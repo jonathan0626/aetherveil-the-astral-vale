@@ -289,7 +289,8 @@ export function move(p, input, dt, world) {
   const tick = clamp(dt, 0, 0.15) / steps
   const { forward = 0, right = 0, rise = 0, fast = false } = input
   const speed =
-    ((p.flying ? (fast ? 32 : 14) : fast ? 9 : 4.8) * (input.bloom ? 1.25 : 1)) /
+    ((p.flying ? (fast ? 32 : 14) * (input.flightBoost ?? 1) : fast ? 9 : 4.8) *
+      (input.bloom ? 1.25 : 1)) /
     Math.max(1, Math.hypot(forward, right))
   const dirX = Math.sin(p.yaw),
     dirZ = Math.cos(p.yaw)

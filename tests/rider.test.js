@@ -46,3 +46,28 @@ test('idle, flight, boost and landing leave the navigation pose alone', () => {
   assert.ok(blink)
   assert.equal(root.getObjectByName('Flight').position.y, 0)
 })
+
+test('changing equipment retains the wand socket and reuses the same rider meshes', () => {
+  const { root, update, tip } = createRider()
+  const gear = { wand: 'moon', broom: 'phoenix', armor: 'aegis' }
+  const meshes = []
+  root.traverse((node) => {
+    if (node.isMesh) meshes.push(node.geometry)
+  })
+  const visible = (name) => root.getObjectByName(name).visible
+  for (const equipped of [false, true, false, true]) {
+    update(1.2, 0, { gear: equipped ? gear : undefined })
+    root.updateMatrixWorld(true)
+    assert.equal(visible('Moonshard'), equipped)
+    assert.equal(visible('Orrery'), !equipped)
+    assert.equal(visible('Phoenix'), equipped)
+    assert.equal(visible('Broom'), !equipped)
+    assert.equal(visible('Aegis'), equipped)
+    assert.equal(root.getObjectByName('Spell focus'), tip)
+    let count = 0
+    root.traverse((node) => {
+      if (node.isMesh) assert.equal(node.geometry, meshes[count++])
+    })
+    assert.equal(count, meshes.length)
+  }
+})

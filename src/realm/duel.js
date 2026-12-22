@@ -1,6 +1,6 @@
 import { combat, delays } from './combat.js'
 import { battleArt } from './battle-art.js'
-import { gates } from './valley.js'
+import { chests } from './treasure.js'
 const $ = (id) => document.getElementById(id)
 function text(el, s) {
   if (el.textContent !== s) el.textContent = s
@@ -22,12 +22,8 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     if (kind === 'engage') $('notice').classList.remove('visible')
     if (kind === 'victory') {
       const ok = save()
-      notice(
-        t('victory'),
-        ok
-          ? t('victories') + '  ·  ' + settings.victories.size + ' / ' + gates.length
-          : t('unavailable'),
-      )
+      const stocked = settings.opened.has(chests.find((c) => c.gate === val.id)?.id)
+      notice(t('victory'), ok ? t(stocked ? 'supplies' : 'unsealed') : t('unavailable'))
     }
     if (kind === 'escape') notice(t('away'), ' ', 1.5)
     if (kind === 'defeat') defeat()
