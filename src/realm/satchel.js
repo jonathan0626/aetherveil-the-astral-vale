@@ -82,6 +82,7 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
   function reward(c, ok) {
     if (c.gear) chosen = c.gear
     const parts = []
+    if (c.broom) parts.push(label(c.broom) + tr(' unlocked · F to fly', ' 解鎖 · 騎乘掃帚'))
     if (c.gear && !c.gate) parts.push(tr(...text[c.gear]))
     if (c.shard) parts.push(tr('Shards', '星砂') + ' ×' + c.shard)
     if (c.core) parts.push(tr('Cores', '晶核') + ' ×' + c.core)
@@ -160,6 +161,7 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
   }
   function render() {
     smith.reset()
+    $('bagCoins').textContent = '✦ ' + settings.progress.coins + tr(' gold', ' 金幣')
     const scan = $('findLoot')
     scan.innerHTML = itemArt('chest') + '<span>' + opened.size + ' / ' + chests.length + '</span>'
     scan.title = tr('Treasure map', '寶箱地圖')

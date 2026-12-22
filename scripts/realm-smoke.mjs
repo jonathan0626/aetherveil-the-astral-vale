@@ -41,7 +41,8 @@ async function open(touch) {
           quality: touch ? 'low' : 'high',
           stock: touch ? { elixir: 1 } : undefined,
           found: touch ? ['grove'] : [],
-          roster: touch ? { xp: { fox: 88 } } : undefined,
+          places: ['mirror'],
+          roster: touch ? { xp: { fox: 198 } } : undefined,
         }),
       )
     let tick = 0,
@@ -124,6 +125,8 @@ try {
   const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
   await visible(page, 'activate')
   await visible(page, 'lesson')
+  await page.keyboard.press('f')
+  assert.equal(await page.getAttribute('#fly', 'aria-pressed'), 'false')
   assert.equal(await page.locator('#casting button:visible').count(), 7)
   await page.keyboard.press('Tab')
   await visible(page, 'frost')
@@ -181,6 +184,9 @@ try {
   await step(page, 5)
   await page.keyboard.up('w')
   await page.keyboard.press('v')
+  assert.equal(await page.getAttribute('#switch', 'data-view'), 'front')
+  await page.keyboard.press('v')
+  assert.equal(await page.getAttribute('#switch', 'data-view'), 'first')
   assert.match(await page.textContent('#goal'), /16[01] m/)
   await visible(page, 'chimeHint')
   await page.keyboard.press('e')
@@ -245,6 +251,8 @@ try {
   await click(page, 'trailTrack')
   assert.equal((await journal(page)).trail, null)
   console.log('Spirit atlas, rumor privacy and unpinning passed.')
+  const beforeReload = (await journal(page)).position
+  assert.ok(beforeReload.flying && beforeReload.z < 20)
   await page.reload()
   await load(page)
   assert.deepEqual(await score(), { displayed: '1 / 5', saved: ['spire'] })
@@ -275,7 +283,7 @@ try {
   await click(page, 'denFlip')
   for (const id of ['owl', 'ray', 'fox']) {
     await page.locator('[data-spirit="' + id + '"]').dispatchEvent('click')
-    await click(page, 'denPreview')
+    await click(page, 'denForm2')
     await click(page, 'denTry')
     await step(page, 1, true)
     assert.ok(await page.locator('#denRest').isHidden())
@@ -287,6 +295,23 @@ try {
   assert.equal(await page.getAttribute('#battlePage', 'aria-pressed'), 'true')
   await click(page, 'close')
   await click(page, 'enter')
+  await step(page, 1, true)
+  assert.equal(await page.getAttribute('#fly', 'aria-pressed'), 'true')
+  await page.keyboard.press('p')
+  await step(page)
+  await click(page, 'pauseSaves')
+  await click(page, 'saveNow')
+  const afterReload = (await journal(page)).position
+  assert.ok(Math.hypot(afterReload.x - beforeReload.x, afterReload.z - beforeReload.z) < 1)
+  assert.ok(Math.abs(afterReload.y - beforeReload.y) < 1)
+  await click(page, 'close')
+  await click(page, 'resume')
+  // The previous visit ended at the palace. Travel explicitly to the
+  // bridge before starting its chime and companion sequence.
+  await page.keyboard.press('m')
+  await page.locator('#destinations button').first().dispatchEvent('click')
+  await click(page, 'go')
+  await arrive(page)
   await step(page, 1, true)
   await page.keyboard.press('3')
   await step(page, 2, true)
@@ -335,6 +360,7 @@ try {
   await page.keyboard.press('k')
   assert.equal(await page.getAttribute('body', 'data-mode'), 'play')
   await page.keyboard.press('v')
+  await page.keyboard.press('v')
   await step(page)
   console.log('Companion preview, awakening, rest, summoning and PNG download passed.')
   await page.keyboard.press('2')
@@ -345,6 +371,10 @@ try {
   await click(page, 'atlasGates')
   await visible(page, 'go')
   assert.equal(await page.locator('#destinations button').count(), 6)
+  await page.locator('#destinations button').nth(1).dispatchEvent('click')
+  assert.equal(await page.innerText('#go'), '追蹤')
+  await page.locator('#destinations button').first().dispatchEvent('click')
+  assert.equal(await page.innerText('#go'), '傳送')
   // Run this chord in the unlocked fallback. Headless platforms can turn
   // absolute CDP mouse positions into relative motion under pointer lock.
   // Travel, aiming and hit detection all run through the production controls.
@@ -373,15 +403,19 @@ try {
   })
   for (const [key, id] of [
     ['1', 'frost'],
-    ['2', 'arc'],
     ['3', 'ward'],
+    ['2', 'arc'],
   ]) {
+    // Keep the moving sentry frozen for the aimed volley, then shatter
+    // before it thaws. An early shatter lets it dodge the remaining bolts.
+    if (id === 'arc') {
+      for (let n = 0; n < 4; n++) await step(page, 4, true)
+      assert.ok(await page.locator('#hud.targeting').count())
+    }
     await page.keyboard.press(key)
     await step(page, 1, true)
     assert.ok(await page.locator('#' + id).isDisabled())
   }
-  // A stronger sentry survives the opening bolt, freeze and shatter.
-  for (let n = 0; n < 5 && !(await journal(page)).progress?.xp; n++) await step(page, 3, true)
   await page.mouse.up({ button: 'left' })
   await page.mouse.up({ button: 'right' })
   assert.ok((await journal(page)).progress.xp > 0, 'First kill should grant persistent XP')
@@ -391,7 +425,14 @@ try {
   await page.keyboard.up('d')
   await step(page, 1, true)
   assert.ok(await page.locator('#hud.rolling:not(.aiming)').count())
-  console.log('Gate buffering, hostile NPCs, aimed shot, spells and roll passed.')
+  assert.equal(await page.getAttribute('#stamina', 'aria-valuenow'), '76')
+  assert.equal((await journal(page)).progress.coins, 11)
+  await page.keyboard.press('m')
+  assert.ok(await page.locator('#go').isDisabled())
+  assert.equal(await page.innerText('#go'), '戰鬥中')
+  console.log(
+    'Gate buffering, hostile NPCs, aimed shot, gold, stamina and combat travel lock passed.',
+  )
   await page.close()
   console.log('Walking, guidance, ascent, chase view, atlas, sky and resume passed.')
   const phone = await open(true)
@@ -428,15 +469,15 @@ try {
   await phone.tap('#friendTab')
   await step(phone, 1, true)
   assert.equal(await phone.textContent('#denName'), '花梨')
-  assert.equal((await journal(phone)).roster.xp.fox, 100)
+  assert.equal((await journal(phone)).roster.xp.fox, 210)
   await visible(phone, 'denEvolve')
   await phone.tap('#denEvolve')
   await step(phone, 2, true)
   assert.deepEqual((await journal(phone)).roster.evolved, ['fox'])
-  await phone.tap('#denPreview')
+  await phone.tap('#denPreview [data-stage="3"]')
   await phone.tap('#denTry')
   await step(phone, 1, true)
-  assert.equal(await phone.getAttribute('#denPreview', 'aria-pressed'), 'false')
+  assert.equal(await phone.getAttribute('#denPreview', 'data-form'), '3')
   assert.deepEqual((await journal(phone)).roster.evolved, ['fox'])
   await phone.tap('#denClose')
   await phone.tap('#close')
@@ -445,6 +486,8 @@ try {
   await step(phone, 1, true)
   assert.equal(await phone.getAttribute('#switch', 'aria-pressed'), 'true')
   assert.equal(await phone.getAttribute('#fly', 'aria-pressed'), 'false')
+  await phone.tap('#switch')
+  assert.equal(await phone.getAttribute('#switch', 'data-view'), 'front')
   await phone.tap('#switch')
   await phone.tap('#pauseGame')
   await phone.selectOption('#quality', 'high')
@@ -505,7 +548,7 @@ try {
   await step(phone, 2, true)
   await visible(phone, 'denRest')
   await visible(phone, 'denPreview')
-  assert.equal(await phone.getAttribute('#denPreview', 'aria-pressed'), 'true')
+  assert.equal(await phone.getAttribute('#denPreview', 'data-form'), '2')
   await phone.tap('#denClose')
   console.log('Regional bonds, previews, evolution and landscape controls passed.')
   await phone.tap('#close')
@@ -637,13 +680,19 @@ try {
   assert.ok(await phone.locator('#lesson').isHidden())
   console.log('Modal recovery, tutorial, touch throw, timed capture and saved bond passed.')
   // Keep the old slot byte-for-byte while starting the entire guide over.
-  const first = await phone.evaluate(() => localStorage.getItem('magic-park:vale:1'))
   await phone.reload()
   await load(phone)
+  const first = await phone.evaluate(() => localStorage.getItem('magic-park:vale:1'))
   const switchJourney = async (n) => {
     await phone.tap('#journeySlot')
     assert.equal(await phone.locator('#saveList article').count(), 3)
-    await Promise.all([phone.waitForEvent('load'), phone.tap(`[data-slot="${n}"] .chooseSlot`)])
+    const target = `[data-slot="${n}"] .chooseSlot`
+    const fresh = await phone.locator(`[data-slot="${n}"].empty`).count()
+    if (fresh) {
+      await phone.tap(target)
+      await phone.fill('#slotName', '星月之旅 ' + n)
+    }
+    await Promise.all([phone.waitForEvent('load'), phone.tap(fresh ? '#editorDone' : target)])
     await load(phone)
     assert.equal(
       await phone.evaluate(() => localStorage.getItem('magic-park:vale:active')),
@@ -651,20 +700,34 @@ try {
     )
   }
   await switchJourney(2)
+  assert.equal(await phone.innerText('#journeyName'), '星月之旅 2')
   await phone.tap('#enter')
   await step(phone, 1, true)
   await visible(phone, 'activate')
-  assert.match(await phone.textContent('#lessonLine'), /^1 \/ 8/)
+  assert.match(await phone.textContent('#lessonLine'), /^1 \/ 10/)
   await phone.tap('#activate')
   await step(phone)
   assert.equal(await phone.evaluate(() => localStorage.getItem('magic-park:vale:1')), first)
   const other = await phone.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:2')))
   assert.equal(other.lesson, 1)
   assert.deepEqual(other.friends, [])
+  assert.match(other.preview, /^data:image\/jpeg;base64,/)
   await phone.tap('#pauseGame')
+  await step(phone)
   await phone.tap('#pauseSaves')
   await phone.tap('#saveNow')
   assert.match(await phone.textContent('#saveStatus'), /已儲存/)
+  await phone.tap('[data-slot="2"] .renameSlot')
+  await phone.fill('#slotName', '銀河漫遊')
+  await phone.tap('#editorDone')
+  assert.equal(await phone.innerText('[data-slot="2"] strong'), '銀河漫遊')
+  assert.equal(
+    await phone.locator('[data-slot="2"] img').evaluate(async (img) => {
+      await img.decode()
+      return img.naturalWidth
+    }),
+    288,
+  )
   await phone.tap('#close')
   assert.equal(await phone.getAttribute('body', 'data-mode'), 'paused')
   await phone.tap('#returnHome')
@@ -674,6 +737,7 @@ try {
   assert.match(await phone.textContent('#saveStatus'), /已滿/)
   await phone.tap('[data-slot="2"] .removeSlot')
   assert.match(await phone.textContent('#slotConfirmTitle'), /02/)
+  assert.match(await phone.textContent('#slotConfirmStats'), /銀河漫遊/)
   await phone.keyboard.press('Escape')
   assert.equal(await phone.locator('[data-slot="2"] .removeSlot').count(), 1)
   await phone.tap('[data-slot="2"] .removeSlot')
@@ -692,7 +756,9 @@ try {
       JSON.stringify({
         sound: false,
         quality: 'low',
-        opened: ['lunar'],
+        opened: ['landing', 'lunar'],
+        position: { x: 66, y: 15, z: 164, yaw: 0, pitch: 0, onGround: true },
+        progress: { coins: 20 },
         victories: ['crown'],
         gear: { wand: 'moon' },
       }),
@@ -702,6 +768,15 @@ try {
   await load(phone)
   await phone.tap('#enter')
   await step(phone, 1, true)
+  await phone.tap('#activate')
+  await visible(phone, 'shop')
+  await phone.tap('[data-buy=tonic]')
+  assert.equal((await journal(phone)).progress.coins, 10)
+  assert.equal((await journal(phone)).stock.tonic, 1)
+  await phone.tap('[data-buy=tonic]')
+  assert.equal((await journal(phone)).progress.coins, 0)
+  assert.ok(await phone.locator('[data-buy=tonic]').isDisabled())
+  await phone.tap('#close')
   await phone.keyboard.press('Tab')
   assert.equal(await phone.getAttribute('#frost', 'data-short'), '月印')
   await phone.keyboard.press('Numpad3')

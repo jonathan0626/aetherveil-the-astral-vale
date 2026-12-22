@@ -104,7 +104,9 @@ export function wardrobe(engine, rider, settings, close) {
     yaw = -0.32
     zoom = flying = false
     mode()
+    $('portraitMount').hidden = !settings.gear.broom
     $('portraitGear').textContent = ['armor', 'wand', 'broom']
+      .filter((k) => settings.gear[k])
       .map((k) => items[settings.gear[k]][+settings.zh])
       .join(' · ')
     $('portraitRank').textContent = 'Lv. ' + levelOf(settings.progress.xp)

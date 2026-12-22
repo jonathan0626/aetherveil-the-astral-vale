@@ -7,6 +7,7 @@ export const plumage = [
 export const spirits = [
   {
     id: 'lumen',
+    final: ['Constellation wyrm', '萬星聖龍'],
     zh: '流光',
     en: 'Lumen',
     kind: ['Celestial drake', '星鈴幼龍'],
@@ -16,6 +17,7 @@ export const spirits = [
   },
   {
     id: 'fox',
+    final: ['Bloom empress', '萬華天狐'],
     zh: '花梨',
     en: 'Flora',
     kind: ['Wisteria fox', '紫藤花狐'],
@@ -26,6 +28,7 @@ export const spirits = [
   },
   {
     id: 'owl',
+    final: ['Queen of the aurora', '霜天神鴞'],
     zh: '凜羽',
     en: 'Rime',
     kind: ['Snow owl', '冰晶雪鴞'],
@@ -36,6 +39,7 @@ export const spirits = [
   },
   {
     id: 'ray',
+    final: ['Solar archon', '熾日神魟'],
     zh: '曦潮',
     en: 'Sol',
     kind: ['Dawn ray', '曦光星魟'],
@@ -47,6 +51,7 @@ export const spirits = [
 
   {
     id: 'hare',
+    final: ['Lunar oracle', '望月神兔'],
     en: 'Luna',
     zh: '月白',
     rare: true,
@@ -57,6 +62,7 @@ export const spirits = [
   },
   {
     id: 'ember',
+    final: ['Eternal sunbird', '不滅天凰'],
     en: 'Cinder',
     zh: '燼羽',
     rare: true,
@@ -67,6 +73,7 @@ export const spirits = [
   },
   {
     id: 'hart',
+    final: ['Heart of the wild', '森羅神鹿'],
     en: 'Sylvan',
     zh: '森曜',
     rare: true,
@@ -77,8 +84,11 @@ export const spirits = [
   },
 ]
 const catalogue = new Map(spirits.map((s) => [s.id, s]))
-export const levels = [0, 25, 55, 95, 145]
-export const evolveAt = 4
+export const levels = [0, 25, 55, 95, 145, 205, 275, 355, 445]
+export const evolveAt = 6
+export const exaltAt = 9
+export const trials = 3
+const legacyLevel = 4
 export const unlocked = (s, id) => catalogue.has(id) && !!s.friends?.has(id)
 const preferred = (s, id) =>
   unlocked(s, id) ? id : (spirits.find((d) => unlocked(s, d.id))?.id ?? 'lumen')
@@ -88,17 +98,32 @@ export function readBond(raw, count, any = count > 0) {
 }
 export function readRoster(raw, settings) {
   const xp = {},
-    evolved = new Set()
+    evolved = new Set(),
+    exalted = new Set()
   for (const { id } of spirits) {
     const n = raw?.xp?.[id]
     xp[id] =
       unlocked(settings, id) && Number.isSafeInteger(n)
         ? Math.max(0, Math.min(levels.at(-1), n))
         : 0
-    if (xp[id] >= levels[evolveAt - 1] && Array.isArray(raw?.evolved) && raw.evolved.includes(id))
+    // Journals from the original two-form system could evolve at Lv. 4.
+    // Preserve those upgrades without granting them to new companions.
+    if (
+      xp[id] >= levels[legacyLevel - 1] &&
+      Array.isArray(raw?.evolved) &&
+      raw.evolved.includes(id)
+    ) {
       evolved.add(id)
+      if (
+        xp[id] >= levels[exaltAt - 1] &&
+        settings.victories?.size >= trials &&
+        Array.isArray(raw?.exalted) &&
+        raw.exalted.includes(id)
+      )
+        exalted.add(id)
+    }
   }
-  return { selected: preferred(settings, raw?.selected), xp, evolved }
+  return { selected: preferred(settings, raw?.selected), xp, evolved, exalted }
 }
 export const activeId = (s) => s.roster?.selected ?? 'lumen'
 export const awake = (s) => !s.drake?.resting && unlocked(s, activeId(s))
@@ -109,9 +134,22 @@ export const tintOf = (s, id = activeId(s)) =>
 export const evolved = (s, id = activeId(s)) => !!s.roster?.evolved.has(id)
 export const rankOf = (s, id = activeId(s)) =>
   levels.findLastIndex((n) => (s.roster?.xp[id] ?? 0) >= n) + 1
+export function formOf(s, id = activeId(s)) {
+  return s.roster?.exalted?.has(id) ? 3 : evolved(s, id) ? 2 : 1
+}
+export function formName(d, form) {
+  return form === 3 ? d.final : form === 2 ? d.elder : d.kind
+}
+export function canEvolve(s, id = activeId(s)) {
+  if (!unlocked(s, id)) return false
+  const form = formOf(s, id)
+  if (form === 1) return rankOf(s, id) >= evolveAt
+  return form === 2 && rankOf(s, id) >= exaltAt && s.victories?.size >= trials
+}
 export function evolve(s, id) {
-  if (!unlocked(s, id) || rankOf(s, id) < evolveAt || evolved(s, id)) return false
-  s.roster.evolved.add(id)
+  if (!canEvolve(s, id)) return false
+  const next = evolved(s, id) ? s.roster.exalted : s.roster.evolved
+  next.add(id)
   return true
 }
 export function earn(s, amount) {
@@ -119,6 +157,7 @@ export function earn(s, amount) {
   const id = activeId(s),
     start = rankOf(s),
     prev = s.roster.xp[id]
+  const wasReady = canEvolve(s, id)
   const next = Math.min(levels.at(-1), prev + amount)
   if (next === prev) return
   s.roster.xp[id] = next
@@ -128,7 +167,7 @@ export function earn(s, amount) {
     xp: next - prev,
     level,
     up: level > start,
-    ready: level > start && level === evolveAt,
+    ready: !wasReady && canEvolve(s, id),
   }
 }
 // A new friend only takes the active slot if no other friend was equipped.
@@ -138,18 +177,40 @@ export function recruit(s, id) {
   s.friends.add(id)
   return catalogue.get(id)
 }
-export function ability(s, id = activeId(s), ascended = evolved(s, id)) {
+export function ability(s, id = activeId(s), form = formOf(s, id)) {
   const lv = rankOf(s, id),
-    bonus = 2 * (lv - 1) + (ascended ? 6 : 0)
-  if (id === 'fox') return { damage: 8 + bonus, splash: 12 + bonus, radius: ascended ? 19 : 14 }
-  if (id === 'owl') return { damage: 9 + bonus, freeze: (ascended ? 1.5 : 0.9) + (lv - 1) * 0.2 }
-  if (id === 'ray') return { damage: 10 + bonus, shield: (ascended ? 1.1 : 0.7) + (lv - 1) * 0.1 }
-  if (id === 'hare') return { damage: 11 + bonus, roll: (ascended ? 1.05 : 0.6) + (lv - 1) * 0.075 }
-  if (id === 'ember') return { damage: 10 + bonus, execute: 14 + bonus }
+    ascended = form >= 2,
+    final = form === 3,
+    bonus = 2 * (Math.min(lv, 5) - 1) + Math.max(0, lv - 5) + (final ? 10 : ascended ? 6 : 0)
+  if (id === 'fox')
+    return { damage: 8 + bonus, splash: 12 + bonus, radius: final ? 24 : ascended ? 19 : 14 }
+  if (id === 'owl')
+    return {
+      damage: 9 + bonus,
+      freeze: (final ? 1.95 : ascended ? 1.5 : 0.9) + Math.min(lv - 1, 4) * 0.2,
+    }
+  if (id === 'ray')
+    return {
+      damage: 10 + bonus,
+      shield: (final ? 1.35 : ascended ? 1.1 : 0.7) + Math.min(lv - 1, 4) * 0.1,
+    }
+  if (id === 'hare')
+    return {
+      damage: 11 + bonus,
+      roll: (final ? 1.32 : ascended ? 1.05 : 0.6) + Math.min(lv - 1, 4) * 0.075,
+    }
+  if (id === 'ember') return { damage: 10 + bonus, execute: (final ? 21 : 14) + bonus }
   if (id === 'hart')
-    return { damage: 6 + bonus, heal: 6 + lv + (ascended ? 4 : 0), ward: ascended ? 2 : 1 }
+    return {
+      damage: 6 + bonus,
+      heal: 6 + Math.min(lv, 5) + (final ? 7 : ascended ? 4 : 0),
+      ward: final ? 2.4 : ascended ? 2 : 1,
+    }
   const n = s.chimes.size
-  return { damage: 12 + bonus, heal: (n >= 6 ? 8 : n >= 3 ? 4 : 0) + (ascended ? 4 : 0) }
+  return {
+    damage: 12 + bonus,
+    heal: (n >= 6 ? 8 : n >= 3 ? 4 : 0) + (final ? 7 : ascended ? 4 : 0),
+  }
 }
 
 export function assist(battle, s) {

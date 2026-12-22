@@ -203,7 +203,7 @@ function astralRing({ bone, skin, gem }, torso, low, evolved, star) {
   return { halo, orbit }
 }
 
-export function createHare(low = false, evolved = false) {
+export function createHare(low = false, evolved = false, exalted = false) {
   const rig = creatureRig(low, evolved ? 'Luna • Moon deity' : 'Luna')
   const { root, bone, boneList, skin, oval, tube, gem, bind } = rig
   const torso = bone('Heart', null, [0, 0, 0])
@@ -459,7 +459,7 @@ export function createHare(low = false, evolved = false) {
     oval(head, amber, [0, 0.235, 0.176], [0.026, 0.032, 0.011], metal, 0, 7)
     oval(head, opal, [0, 0.238, 0.185], [0.017, 0.022, 0.008], gemstone, 0, 7)
   }
-  const illuminate = bind(1.03)
+  const illuminate = bind(1.03, exalted ? 'hare' : null)
   moonlight(root)
   return {
     root,

@@ -59,8 +59,9 @@ export function experienceHud(settings) {
   }
   function collect(drop, saved) {
     const zh = settings.zh
-    if (!remaining || total.id !== drop.id) total = { id: drop.id, xp: 0, shard: 0, core: 0 }
-    for (const key of ['xp', 'shard', 'core']) total[key] += drop[key]
+    if (!remaining || total.id !== drop.id)
+      total = { id: drop.id, xp: 0, shard: 0, core: 0, coins: 0 }
+    for (const key of ['xp', 'shard', 'core', 'coins']) total[key] += drop[key]
     if (drop.bond) {
       const b = drop.bond
       total.bond = {
@@ -75,6 +76,7 @@ export function experienceHud(settings) {
     const lines = []
     if (total.levelUp)
       lines.push('<strong>' + (zh ? '升級' : 'Level up') + ' · Lv.' + drop.level + '</strong>')
+    if (total.coins) lines.push('<strong>+' + total.coins + (zh ? ' 金幣' : ' gold') + '</strong>')
     if (total.xp) lines.push('+' + total.xp + ' XP')
     for (const id of ['shard', 'core']) if (total[id]) lines.push(material(id, '+' + total[id], zh))
     if (total.crest) {

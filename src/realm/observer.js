@@ -5,6 +5,81 @@ import { guidingLight } from './guide.js'
 import { traces } from './traces.js'
 import { mix, clamp, ease } from './valley.js'
 
+export function cycleView(p) {
+  const chase = p.third && !p.front
+  p.third = !p.third || chase
+  p.front = chase
+}
+
+// Orbit the camera, never the pilot. Looking back must not rotate movement,
+// cast direction or the stored heading. Aim always sees the forward ray.
+export function cameraBoom(world, motion) {
+  const eye = { x: 0, y: 0, z: 0 }
+  const view = { eye, yaw: 0, pitch: 0, distance: 0, visible: false }
+  let phase, arm
+  function reset() {
+    phase = undefined
+    arm = 0
+  }
+  reset()
+  function sample(p, input, dt, portrait, bob = 0, impact = 0, attacking = false) {
+    const chase = p.third && !input.aim
+    const front = !!(chase && p.front && !input.firing && !attacking)
+    const start = phase === undefined
+    if (!motion || start || !front) phase = Number(front)
+    else phase = Math.min(1, phase + dt / 0.48)
+    const turn = ease(0, 1, phase)
+    const roll = Math.abs(input.dodge || 0)
+    view.visible = false
+    view.distance = 0
+    if (chase) {
+      const yaw = p.yaw + Math.PI * turn
+      const pitch = mix(
+        clamp(p.pitch - 0.18, -1.25, 1.07),
+        clamp(p.pitch * 0.68 - 0.11, -0.86, 0.5),
+        turn,
+      )
+      const lift = motion ? 0.24 * roll + 0.04 * impact : 0
+      const anchor = p.y + mix(2.4, p.flying ? 1.17 : 1.01, turn) - lift
+      const dx = -Math.sin(yaw) * Math.cos(pitch)
+      const dz = Math.cos(yaw) * Math.cos(pitch)
+      const dy = -Math.sin(pitch)
+      const landing = p.landing ? ease(0, 1.4, p.clearance) : 0
+      const reach = mix(
+        p.flying ? 6.6 : 5.35 + landing * 1.25,
+        p.flying ? 4.2 : portrait ? 2.65 : 3.12,
+        turn,
+      )
+      const target = start || !motion ? reach : mix(arm, reach, 1 - Math.exp(-dt * 8))
+      // Retract immediately at an obstruction. Only the return is damped.
+      arm = 0
+      while (arm < target) {
+        const d = Math.min(target, arm + 0.2)
+        if (world.blocked(p.x + dx * d, anchor + dy * d - 0.25, p.z + dz * d)) break
+        arm = d
+      }
+      if (arm > mix(2.15, 1.45, turn)) {
+        eye.x = p.x + dx * arm
+        eye.y = anchor + dy * arm
+        eye.z = p.z + dz * arm
+        view.distance = arm
+        view.visible = true
+        view.yaw = yaw
+        view.pitch = pitch
+        return view
+      }
+    } else arm = 0
+    // Never show the back of a wall (or the inside of the character).
+    eye.x = p.x
+    eye.y = p.y + 1.68 + bob - (motion ? 0.59 * roll + 0.105 * impact : 0)
+    eye.z = p.z
+    view.yaw = p.yaw
+    view.pitch = p.pitch
+    return view
+  }
+  return { sample, reset }
+}
+
 export function observer(engine, settings, p) {
   const { scene, renderer, tex, world } = engine
   const rider = createRider(),
@@ -18,12 +93,13 @@ export function observer(engine, settings, p) {
   const guide = guidingLight(scene, tex)
   const wake = traces(scene, tex)
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const boom = cameraBoom(world, motion)
   let dusk = settings.night ? 1 : 0.29,
     clock = 0,
     cast = 0,
     bank = 0,
     lens = 0,
-    offset = 0,
+    combatView = 0,
     aim = 0,
     descending = false,
     previousFall = 0,
@@ -36,8 +112,8 @@ export function observer(engine, settings, p) {
     dusk = mix(dusk, settings.night ? 1 : 0.29, 1 - Math.exp(-dt * 2.5))
     const aspect = engine.camera.aspect,
       portrait = aspect < 1
-    const paint = (pos, yaw, pitch, fov, roll = 0) =>
-      engine.paint(clock, pos, yaw, pitch, settings.found, dusk, fov, roll, preview ? 0 : offset)
+    const paint = (pos, yaw, pitch, fov, roll = 0, distance = 0) =>
+      engine.paint(clock, pos, yaw, pitch, settings.found, dusk, fov, roll, distance)
     rider.root.visible = false
     guide.update(preview ? 10 : dt)
     if (preview) {
@@ -70,27 +146,11 @@ export function observer(engine, settings, p) {
     bank = mix(bank, p.flying ? -(input.right || 0) * 0.18 : 0, rate)
     lens = mix(lens, Number(p.flying) * 4 + Number(fast) * 5, rate)
     const amount = p.onGround && !p.flying && motion ? Math.min(1, speed / 5) : 0
-    const chase = p.third && !input.aim
-    // The camera and the combat ray share the same near-plane origin, even
-    // when a wall forces the boom shorter than its preferred length.
     const bob = Math.sin(p.stride * 2) * amount * 0.037
-    const eye = { x: p.x, y: p.y + 1.68 + (chase ? 0.72 : bob), z: p.z }
-    const pitch = chase ? clamp(p.pitch - 0.18, -1.25, 1.07) : p.pitch
-    if (chase) {
-      const dx = -Math.sin(p.yaw) * Math.cos(pitch),
-        dz = Math.cos(p.yaw) * Math.cos(pitch)
-      const dy = -Math.sin(pitch)
-      const reach = p.flying ? 6.6 : 5.35 + landing * 1.25
-      let distance = 0
-      for (let d = 0.2; d <= Math.max(offset, reach) + 0.2; d += 0.2) {
-        if (world.blocked(p.x + dx * d, eye.y + dy * d - 0.25, p.z + dz * d)) break
-        distance = d
-      }
-      offset = Math.min(distance, mix(offset, reach, rate))
-      eye.x += dx * offset
-      eye.y += dy * offset
-      eye.z += dz * offset
-      rider.root.visible = offset > 2.15
+    combatView = Math.max(0, combatView - dt)
+    const view = boom.sample(p, input, dt, portrait, bob, impact, combatView > 0)
+    rider.root.visible = view.visible
+    if (view.visible) {
       rider.root.position.set(
         p.x,
         p.y + 0.86 + (motion && !p.flying ? 0.18 * Math.abs(roll) : 0),
@@ -115,17 +175,17 @@ export function observer(engine, settings, p) {
         impact,
         roll: Math.abs(roll),
       })
-    } else offset = 0
+    }
     engine.chasing = rider.root.visible
     friend.update(p, dt, clock, false, rider.root.visible, input.aim)
     wake(p, clock, rider.root.visible, speed, contact && motion)
-    if (motion) eye.y -= (chase ? 0.24 : 0.59) * Math.abs(roll) + (chase ? 0.04 : 0.105) * impact
     paint(
-      eye,
-      p.yaw,
-      pitch,
+      view.eye,
+      view.yaw,
+      view.pitch,
       (portrait ? 73 : 61) - aim * 19 + (motion ? lens * (1 - aim) + 5 * Math.abs(roll) : 0),
       motion ? bank * 0.12 - roll * 0.21 : 0,
+      view.distance,
     )
     cast = Math.max(0, cast - dt / 0.67)
     if (!rider.root.visible)
@@ -151,9 +211,11 @@ export function observer(engine, settings, p) {
     fire(color) {
       hue = color
       shot = 1
+      combatView = 0.85
     },
     reset() {
-      aim = shot = offset = cast = lens = bank = 0
+      aim = shot = combatView = cast = lens = bank = 0
+      boom.reset()
       previousFall = settle = 0
       descending = false
       friend.reset()

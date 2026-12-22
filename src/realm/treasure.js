@@ -17,7 +17,15 @@ export const items = {
   tonic: ['Healing tonic', '生命藥水'],
   elixir: ['Ember elixir', '熾焰藥水'],
 }
-export const bonuses = { vest: 8, armor: 25, wand: 30, broom: 25, tonic: 50, elixir: 25, duration: 25 }
+export const bonuses = {
+  vest: 8,
+  armor: 25,
+  wand: 30,
+  broom: 25,
+  tonic: 50,
+  elixir: 25,
+  duration: 25,
+}
 export const reach = 5.5
 
 // Stock is fixed by tier. Revisiting a save cannot reroll a chest.
@@ -53,7 +61,11 @@ function vault(id, en, zh, gate, tier, reward) {
   return cache(id, en, zh, x + 2.4, z - 2, tier, { gate, yaw: -0.55, ...reward })
 }
 export const chests = [
-  cache('landing', 'Bridge', '長橋', -1.17, 72.72, 'common', { gear: 'vest', tonic: 0 }),
+  cache('landing', 'Bridge', '長橋', -1.17, 72.72, 'common', {
+    gear: 'vest',
+    broom: 'reed',
+    tonic: 0,
+  }),
   cache('quay', 'Market', '市集', 68.7, 157, 'common'),
   cache('cascade', 'Waterfall', '月瀑', -168.5, -70, 'rare'),
   cache('wisteria', 'Hollow', '聖林', -121, 16, 'common'),
@@ -71,11 +83,16 @@ export const chests = [
 ]
 const slotOf = new Map(Object.entries(slots).flatMap(([slot, ids]) => ids.map((id) => [id, slot])))
 const sources = new Map(chests.filter((c) => c.gear).map((c) => [c.gear, c]))
+sources.set(
+  'reed',
+  chests.find((c) => c.broom === 'reed'),
+)
 export const sourceOf = (id) => sources.get(id)
 export const locked = (c, settings) => !!c.gate && !settings.victories.has(c.gate)
 export function hasGear(settings, id) {
   const slot = slotOf.get(id)
   if (!slot) return false
+  if (id === 'reed') return settings.opened.has('landing')
   return (
     id === slots[slot][0] ||
     (id === 'aegis' && settings.legacyAegis === true) ||
@@ -98,7 +115,15 @@ export function readPack(data, victories) {
   const gear = {}
   for (const [slot, [basic]] of Object.entries(slots)) {
     const id = data?.gear?.[slot]
-    gear[slot] = slotOf.get(id) === slot && hasGear({ opened, legacyAegis }, id) ? id : basic
+    const owned = { opened, legacyAegis }
+    gear[slot] =
+      slotOf.get(id) === slot && hasGear(owned, id)
+        ? id
+        : hasGear(owned, basic)
+          ? basic
+          : slot === 'broom' && hasGear(owned, 'phoenix')
+            ? 'phoenix'
+            : null
   }
   const stock = {}
   for (const id of ['tonic', 'elixir']) {
@@ -124,6 +149,7 @@ export function loot(settings, p) {
   if (!c || locked(c, settings)) return null
   const firstGear = c.gear && !hasGear(settings, c.gear)
   settings.opened.add(c.id)
+  if (c.broom && !settings.gear.broom) equip(settings, c.broom)
   if (firstGear && !(c.gear === 'vest' && settings.gear.armor === 'aegis')) equip(settings, c.gear)
   for (const id of ['tonic', 'elixir'])
     settings.stock[id] = Math.min(99, settings.stock[id] + c[id])

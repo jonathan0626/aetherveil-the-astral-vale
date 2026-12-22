@@ -1,5 +1,5 @@
 import { spiritArt } from './spirit-art.js'
-import { awake, tintOf, activeId, evolved } from './bond.js'
+import { awake, tintOf, activeId, formOf } from './bond.js'
 import { combat, delays, strikeDelay } from './combat.js'
 import { battleArt } from './battle-art.js'
 import { beastName, experienceHud } from './hunts.js'
@@ -27,7 +27,18 @@ export function combatHint(state, enemy, threat) {
   return enemy.ground ? 'stalk' : 'alert'
 }
 
-export function duels(engine, p, settings, player, audio, t, notice, save, defeat) {
+export function duels(
+  engine,
+  p,
+  settings,
+  player,
+  audio,
+  t,
+  notice,
+  save,
+  defeat,
+  onKill = () => {},
+) {
   const art = battleArt(engine)
   const crest = spiritArt(engine.scene)
   const xp = experienceHud(settings)
@@ -48,7 +59,7 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
   const meter = $('bondMeter')
   function signal(kind, val) {
     if (kind === 'assist') {
-      crest.trigger(activeId(settings), tintOf(settings), val, evolved(settings))
+      crest.trigger(activeId(settings), tintOf(settings), val, formOf(settings))
       art.emit({
         type: 'bolt',
         from: player.friend.pulse(),
@@ -61,6 +72,7 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     }
     if (['bolt', 'frost', 'arc', 'ward'].includes(kind)) player.fire(val)
     if (kind === 'reward') {
+      onKill()
       xp.collect(val, save())
       if (val.levelUp || val.crest) audio.cue('star', (val.level % 5) + 1)
       return
@@ -151,7 +163,7 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
       for (const e of state.enemies)
         if (e.alive && e.gate === state.active) {
           n++
-          if (!first) first = e
+          if (!first || (first.returning && !e.returning)) first = e
           if (e.charge > 0.57) threat = true
         }
       const enemy = active && state.focus?.alive ? state.focus : first || state.hunter

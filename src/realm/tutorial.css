@@ -1,0 +1,180 @@
+/* One instruction at a time. Centre it under the compass, outside the reticle
+   and the virtual sticks. Loot has its own short notification window. */
+#hud #fly.sealed svg {
+  opacity: 0.36;
+}
+#hud #fly.sealed::after {
+  content: '';
+  width: 7px;
+  height: 6px;
+  border-radius: 1px;
+  border: 1px solid #eccb80;
+  box-shadow: 0 -4px 0 -1.5px #ecce8c;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: #132334;
+}
+body #hud:not(.trackingWild) #lesson:not([hidden]) {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 52px;
+  align-items: center;
+  position: absolute;
+  left: 50%;
+  bottom: auto;
+  top: calc(var(--top) + 94px);
+  width: min(495px, 66vw);
+  transform: translateX(-50%);
+  padding: 12px 6px 14px 16px;
+  border-radius: 5px;
+  background: linear-gradient(110deg, #162c43fa, #09142bf2 70%);
+  border: 1px solid #f1c577b0;
+  box-shadow:
+    0 12px 30px #070e2459,
+    inset 0 1px 0 #fff2;
+  gap: 14px;
+  text-align: left;
+  line-height: 1.4;
+  visibility: visible;
+}
+#hud #lessonKey {
+  display: grid;
+  place-items: center;
+  font:
+    850 16px Nunito,
+    sans-serif;
+  color: #332312;
+  border: 1px solid #fff7cf;
+  box-shadow:
+    0 3px 0 #926033,
+    0 0 20px #ecc5782e;
+  background: linear-gradient(160deg, #fff5cc, #f3c97b);
+  border-radius: 6px;
+  height: 39px;
+}
+#hud #lessonLine b {
+  font-size: 16px;
+  color: #ffe2a4;
+}
+#hud #lessonLine span {
+  font-size: 14px;
+  color: #eef4ff;
+}
+#hud #lesson #nextStep {
+  position: relative;
+  height: 100%;
+  width: auto;
+  pointer-events: auto;
+  min-height: 44px;
+  color: #ffe4b4;
+  border-left: 1px solid #d1c3a237;
+  font-size: 13px;
+}
+#hud #lesson #nextStep small {
+  display: block;
+  font-size: 11px;
+}
+#hud #lesson:after {
+  transition: width 0.36s ease-out;
+}
+#hud:not(.trackingWild):has(#lesson:not([hidden])) #notice {
+  top: calc(var(--top) + 202px);
+  pointer-events: none;
+}
+#hud:not(.trackingWild):has(#lesson:not([hidden])) #notice h2 {
+  font-size: 20px;
+}
+#hud:has(#lesson:not([hidden])) #haul {
+  top: calc(var(--top) + 202px);
+  max-width: min(400px, 90%);
+  padding: 8px 15px;
+}
+#hud:has(#lesson:not([hidden])) #haul strong {
+  font-size: 16px;
+}
+#hud:has(#lesson:not([hidden])) #haul svg {
+  width: 45px;
+  height: 45px;
+}
+#hud:not(.trackingWild).fighting #lesson:not([hidden]) {
+  display: none;
+}
+#hud:not(.trackingWild).fighting #lesson[data-step='hunt']:not([hidden]) {
+  display: grid;
+}
+@media (orientation: portrait) {
+  body #hud:not(.trackingWild) #lesson:not([hidden]) {
+    top: calc(var(--top) + 153px);
+    width: min(465px, 93vw);
+    grid-template-columns: 34px minmax(0, 1fr) 43px;
+    padding: 9px 4px 11px 10px;
+    gap: 9px;
+  }
+  #hud #lessonKey {
+    font-size: 14px;
+    height: 32px;
+  }
+  #hud #lessonLine b {
+    font-size: 14px;
+  }
+  #hud #lessonLine span {
+    font-size: 13px;
+  }
+  #hud:not(.trackingWild):has(#lesson:not([hidden])) :is(#notice, #haul) {
+    top: calc(var(--top) + 266px);
+  }
+  #hud:has(#lesson:not([hidden])) #haul span {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 690px) {
+  body #hud:not(.trackingWild) #lesson:not([hidden]) {
+    top: calc(var(--top) + 81px);
+    width: min(450px, 62vw);
+    padding: 6px 4px 7px 10px;
+    grid-template-columns: 38px minmax(0, 1fr) 46px;
+    gap: 9px;
+  }
+  #hud #lessonLine b {
+    font-size: 14px;
+  }
+  #hud #lessonLine span {
+    font-size: 12px;
+  }
+  #hud #lessonKey {
+    font-size: 13px;
+    height: 32px;
+  }
+  #hud:not(.trackingWild):has(#lesson:not([hidden])) :is(#notice, #haul) {
+    top: calc(var(--top) + 168px);
+  }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  body #hud:not(.trackingWild) #lesson:not([hidden]) {
+    top: calc(var(--top) + 65px);
+    width: min(352px, 50vw);
+    padding: 4px 5px 6px 8px;
+    gap: 6px;
+  }
+  #hud #lessonLine b {
+    font-size: 12px;
+  }
+  #hud #lessonLine span {
+    font-size: 11px;
+  }
+  #hud:has(#lesson:not([hidden])) #chimeHint {
+    opacity: 0;
+  }
+  #hud:not(.trackingWild):has(#lesson:not([hidden])) :is(#notice, #haul) {
+    top: calc(var(--top) + 135px);
+    font-size: 12px;
+    max-width: 50vw;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud #lesson:after {
+    transition: none;
+  }
+}

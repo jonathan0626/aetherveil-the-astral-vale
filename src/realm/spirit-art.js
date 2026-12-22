@@ -1,14 +1,15 @@
 import * as T from 'three'
 import { spirits } from './bond.js'
 
-// The same four calligraphic seals appear in the viewer and at the point
+// The same seven calligraphic seals appear in the viewer and at the point
 // of impact. One reusable camera-facing quad, only drawn during a pulse.
 export function spiritArt(scene, preview = false) {
   const age = { value: 1 },
     ink = { value: new T.Color() },
-    shape = { value: 0 }
+    shape = { value: 0 },
+    lastForm = { value: 0 }
   const material = new T.ShaderMaterial({
-    uniforms: { age, ink, shape },
+    uniforms: { age, ink, shape, lastForm },
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
@@ -19,7 +20,7 @@ export function spiritArt(scene, preview = false) {
     }`,
     fragmentShader: `
     varying vec2 p;
-    uniform float age,shape;
+    uniform float age,shape,lastForm;
     uniform vec3 ink;
     mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
     float traceLine(float d,float w){
@@ -92,6 +93,11 @@ export function spiritArt(scene, preview = false) {
       }
       vec2 dust=fold(turn(-age*.68)*q,23.)-vec2(1.08-.13*cos(a*11.+age*4.),0.);
       field+=.00032/(dot(dust,dust)+.0002);
+      if (lastForm>.5) {
+        vec2 sparks=abs(fold(turn(age*.78)*q,12.)-vec2(.66,0.));
+        field+=.0028/(sparks.x*sparks.y*90.+dot(sparks,sparks)+.0014);
+        outer+=traceLine(r-1.07-.032*sin(12.*a-age*9.),.008)*.86;
+      }
       float glow=.21*traceLine(r-.85,.17);
       gl_FragColor=vec4((.27+ink)*(.82*field+glow)+vec3(1.,.85,.54)*outer,fade*(1.-smoothstep(.92,.995,d)));
     }`,
@@ -100,12 +106,13 @@ export function spiritArt(scene, preview = false) {
   seal.visible = false
   seal.renderOrder = 3
   scene.add(seal)
-  function trigger(id, tint, point, ascended) {
+  function trigger(id, tint, point, form) {
     age.value = 0
+    lastForm.value = form === 3 ? 1 : 0
     shape.value = spirits.findIndex((d) => d.id === id)
     ink.value.set(tint)
     seal.position.copy(point)
-    seal.scale.setScalar((preview ? 1.46 : 3.85) * (ascended ? 1.14 : 1))
+    seal.scale.setScalar((preview ? 1.46 : 3.85) * (form === 3 ? 1.22 : form === 2 ? 1.14 : 1))
     seal.visible = true
   }
   function tick(dt, camera) {

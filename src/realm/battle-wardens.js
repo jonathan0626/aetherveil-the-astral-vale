@@ -16,7 +16,7 @@ const opal = 0x9ca4d9
 
 // A feather is a forged blade, with a raised keel, bevel and hollow back.
 // The same swept cross section forms the claws supporting the stone.
-function blade(start, elbow, tip, thickness) {
+function blade(start, elbow, tip, thickness, steps) {
   const p = [],
     ids = []
   const path = new T.QuadraticBezierCurve3(
@@ -32,8 +32,8 @@ function blade(start, elbow, tip, thickness) {
     [1, 0],
     [0, -0.5],
   ]
-  for (let i = 0; i <= 6; i++) {
-    const t = i / 6
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
     const a = path.getPoint(t),
       d = path.getTangent(t)
     const w = thickness * (0.23 + sin(PI * t) ** 0.67) * (1 - t * 0.72)
@@ -58,7 +58,7 @@ function armour(boss, low) {
   const pose = new T.Object3D()
   const round = new T.SphereGeometry(0.89, low ? 18 : 32, low ? 12 : 24)
   const jewel = new T.OctahedronGeometry(1)
-  const facets = low ? 32 : 56
+  const facets = low ? 28 : 48
   const rim = boss ? 0xff7c32 : gold
   const glow = boss ? 0xff8346 : 0xb785ff
   // motion = 1 hinged wing, 2 spinning wheel, 3 counter-spin.
@@ -110,6 +110,10 @@ function armour(boss, low) {
     port(0.76, 0.494, 0.102, 0.185, steel)
     port(0.758, 0.563, 0.039, 0.122, pale)
     port(0.768, 0.594, 0.024, 0.052, violet, 0, 2)
+    if (!low) {
+      port(0.697, 0.628, 0.018, 0.043, glow, 0, 2)
+      port(0.935, 0.102, 0.034, 0.087, rim)
+    }
   }
   // Serrated plumes are articulated in pairs around their pauldrons.
   for (const side of [-1, 1]) {
@@ -117,7 +121,7 @@ function armour(boss, low) {
       put(jewel, color, move, finish, side * x, y, z, w, h, d, side * r)
     const shape = (color, x0, y0, z0, x1, y1, z1, x2, y2, z2, width, move = 0, finish = 0) => {
       put(
-        blade([side * x0, y0, z0], [side * x1, y1, z1], [side * x2, y2, z2], width),
+        blade([side * x0, y0, z0], [side * x1, y1, z1], [side * x2, y2, z2], width, low ? 4 : 6),
         color,
         move,
         finish,
@@ -176,6 +180,20 @@ function armour(boss, low) {
     shape(steel, 0.87, -0.12, 0.18, 1.32, 0.21, 0.27, 1.46, 0.89, 0.15, 0.149, 1)
     gem(gold, 1.03, 0.076, 0.147, 0.23, 0.51, 0.15, -0.3, 1)
     gem(violet, 1.03, 0.076, 0.264, 0.111, 0.27, 0.09, -0.3, 1, 2)
+    // A hinged ivory collar and an outer fan of gilt pins capture the
+    // rotating armature. Their angular velocity follows the wheel, not the wing.
+    for (let i = 0; i < 5; i++) {
+      const a = 0.38 + i * 0.315
+      const r = boss ? 1.47 : 1.06
+      gem(steel, r * sin(a), r * cos(a), -0.44, 0.06, 0.14, 0.08, -a, 2)
+      gem(pale, r * sin(a), r * cos(a), -0.38, 0.029, 0.1, 0.04, -a, 2, 2)
+      if (!low) {
+        gem(copper, 0.58 + i * 0.071, -0.6 + i * 0.174, 0.54, 0.065, 0.107, 0.08, -0.35)
+        gem(pale, 0.58 + i * 0.071, -0.6 + i * 0.174, 0.6, 0.031, 0.075, 0.039, -0.35)
+      }
+    }
+    shape(steel, 0.36, -0.86, 0.16, 1.28, -0.38, 0.37, 1.44, 0.44, 0.02, 0.153, 1)
+    shape(pale, 0.36, -0.86, 0.24, 1.28, -0.38, 0.46, 1.44, 0.44, 0.08, 0.045, 1)
     // Curved lower prongs and inset gilt wire support the orb.
     shape(ink, 0.03, -1.11, 0.056, 0.85, -0.75, 0.86, 0.8, 0.32, 0.46, 0.23)
     shape(rim, 0.02, -1.12, 0.103, 0.88, -0.67, 1.07, 0.81, 0.33, 0.47, 0.059)
@@ -183,6 +201,8 @@ function armour(boss, low) {
     shape(steel, 0.28, 0.7, 0.47, 0.94, 0.64, 0.56, 0.98, 1.33, 0.07, 0.16)
     shape(pale, 0.32, 0.76, 0.53, 0.92, 0.72, 0.53, 0.975, 1.33, 0.096, 0.035)
     if (boss) {
+      shape(gold, 0.11, -0.93, 0.25, 0.74, -1.06, 0.48, 0.74, -1.55, 0.09, 0.085)
+      gem(glow, 0.74, -1.69, 0.089, 0.062, 0.13, 0.05, 0, 0, 3)
       // Crown forks and a second pair of downward swept blades are unique
       // to the regent. Their tips pulse when the core charges a projectile.
       for (let j = 0; j < 3; j++) {
@@ -233,7 +253,7 @@ function armour(boss, low) {
     }
   }
   const g = assembleStatic(parts)
-  const labels = new T.BufferAttribute(new Uint8Array(2 * g.attributes.position.count), 2)
+  const labels = new T.BufferAttribute(new Uint8Array(4 * g.attributes.position.count), 4)
   let offset = 0
   for (const { g: part, motion, finish } of parts) {
     for (let i = 0; i < part.attributes.position.count; i++) labels.setXY(offset++, motion, finish)
@@ -256,12 +276,13 @@ function enamel(boss, clock) {
       varying vec4 status;
       varying vec3 crystal;
       varying float enamel;
+      varying vec2 vein;
       uniform float animTime;
     `
     shader.vertexShader =
       linked +
       `
-      attribute vec2 panel;
+      attribute vec4 panel;
       attribute vec4 state;
     ` +
       shader.vertexShader
@@ -272,12 +293,24 @@ function enamel(boss, clock) {
       vec3 moved = position;
       status=state;
       enamel=panel.y;
+      vein=panel.zw/255.;
       crystal=position/.89;
       float time=state.w;
-      if(panel.x>3.5){
+      if(panel.x>5.5){
+        // The claws curl inwards in anticipation of a spell.
+        float curl=max(0.,-position.y-.76);
+        moved.z+=curl*(.16*sin(time*2.4)+.43*state.x);
+        moved.y+=curl*(.06*sin(time*2.4)+.26*state.x);
+      } else if(panel.x>4.5){
+        moved.yz+=vec2(-.13,-.06)*max(0.,position.z-.34)*(state.x+.1+.09*sin(time*1.8));
+      } else if(panel.x>3.5){
         moved.x+=sin(time*3.5+moved.y*2.)*.17*max(0.,-.3-moved.y);
       } else if(panel.x>.5) {
         float signX=sign(position.x);
+        if(panel.x<1.5){
+          // Let the outer feathers lag the shoulder slightly.
+          moved.z+=.19*smoothstep(.72,2.5,abs(position.x))*sin(time*3.-abs(position.x));
+        }
         float angle = panel.x<1.5 ? signX*(.145*sin(time*3.)+.24*state.x-.13*state.z) :
           (panel.x<2.5 ? time*.66 : -time*.42);
         mat2 rotation=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
@@ -290,9 +323,17 @@ function enamel(boss, clock) {
         .replace('#include <begin_vertex>', 'vec3 transformed=moved;')
     shader.fragmentShader =
       linked +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
+      shader.fragmentShader
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `
+        #include <roughnessmap_fragment>
+        if(enamel>4.5 && enamel<7.5) roughnessFactor=.47;
+      `,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
       float clock=animTime+status.w;
       vec3 ice=vec3(.32,1.4,2.4);
       vec3 hot=vec3(2.8,.041,.014);
@@ -312,6 +353,28 @@ function enamel(boss, clock) {
         vec3 gas=hue*(.065+.53*noise)*(.13+iris*1.7);
         vec3 sheen=vec3(.23,.31,.59)*(pow(max(0.,normal.y),3.)+rim);
         outgoingLight=gas+sheen+iris*(pupil*(3.+hue)+spark*hue*.64)+.026*vec3(1.,.45,2.);
+        // Fine spokes under the glass, with an eclipse closing over the iris.
+        float rays=sin(a*38.+2.1*sin(r*22.-clock))*.5+.5;
+        float slit=1.-smoothstep(.056,.086,abs(crystal.x)+abs(crystal.y)*.26);
+        outgoingLight*=1.-.33*iris*rays;
+        outgoingLight=mix(outgoingLight,hue*.036,slit*iris*(.86-.74*status.x));
+        outgoingLight+=vec3(1.6,1.2,.79)*(1.-smoothstep(.029,.05,length(crystal.xy-vec2(-.09,.12))));
+      } else if (enamel>4.5) {
+        // Texture the raised geometry in rest space. Fade the secondary
+        // frequency before it aliases on distant or undersampled feathers.
+        float lateral=abs(vein.x-.5)*2.;
+        float grain=vein.y*19.-lateral*3.8;
+        if(enamel>5.5) grain=vein.y*14.+lateral*.31;
+        if(enamel>6.5) grain=vein.x*17.+abs(fract(vein.y*12.)-.5);
+        float fade=1.-smoothstep(.14,.65,fwidth(grain));
+        float stripe=.5+.5*cos(grain*6.283);
+        float ridge=1.-smoothstep(.024,.11,lateral);
+        outgoingLight*=.96+fade*(.28*stripe-.21);
+        if(enamel<5.5) outgoingLight+=diffuseColor.rgb*ridge*fade*.46;
+        if(enamel>8.5){
+          float marrow=1.-smoothstep(.13,.69,abs(vein.y-.53));
+          outgoingLight+=diffuseColor.rgb*marrow*(.53+.35*stripe*fade)+hot*.32*status.x;
+        } else if(enamel>7.5) outgoingLight+=vec3(.12,.38,.55)*rim+.17*key;
       } else if(enamel>3.5) {
         outgoingLight=mix(diffuseColor.rgb*(1.52+.2*sin(clock*3.+crystal.y*3.)),hot,status.x*.94);
       } else if(enamel>1.5) {
@@ -322,7 +385,7 @@ function enamel(boss, clock) {
       outgoingLight+=status.z*(.11+.96*rim)*vec3(1.78,1.32,.71);
       #include <opaque_fragment>
     `,
-      )
+        )
   }
   return material
 }

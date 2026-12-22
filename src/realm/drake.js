@@ -7,7 +7,7 @@ const teal = 0x157889,
   gold = 0xffb651,
   ivory = 0xffedc6,
   ink = 0x16132c
-export function createDrake(low = false, evolved = false) {
+export function createDrake(low = false, evolved = false, exalted = false) {
   const { root, bone, boneList, skin, web, oval, gem, tube, blend, bind } = creatureRig(
     low,
     'Star drake',
@@ -449,7 +449,7 @@ export function createDrake(low = false, evolved = false) {
       web.add(g, teal, sail, wing)
     }
   }
-  const illuminate = bind(1.43)
+  const illuminate = bind(1.43, exalted ? 'lumen' : null)
   let beat = 0.37,
     lean = 0,
     cruise = 0

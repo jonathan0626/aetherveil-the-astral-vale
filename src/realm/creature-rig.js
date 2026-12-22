@@ -1,3 +1,4 @@
+import { ascension, gild } from './ascension.js'
 import * as T from 'three'
 import { drakeMaterial } from './drake-finish.js'
 
@@ -116,7 +117,8 @@ export function creatureRig(low, name) {
   }
   const blend = (a, b, v, l, h) => [a, b, T.MathUtils.smoothstep(v, l, h)]
 
-  function bind(pupilAspect = 1) {
+  function bind(pupilAspect = 1, finalForm = null) {
+    const animate = finalForm ? ascension(finalForm, low, { bone, skin, boneList }) : null
     // Bind at the origin; the owner is free to reparent and scale the root.
     root.updateMatrixWorld(true)
     const rig = new T.Skeleton(boneList)
@@ -125,10 +127,15 @@ export function creatureRig(low, name) {
     const gaze = { value: new T.Vector4(0, 0, 0.5, pupilAspect) }
     skin.finish(root, rig, glow, gaze)
     web.finish(root, rig, glow, gaze, true)
+    if (finalForm)
+      for (const mesh of root.children) {
+        if (mesh.isSkinnedMesh) gild(finalForm, mesh.geometry.attributes)
+      }
 
     // Move the two irises together without rotating the lids or their reflections.
     // Hold each glance briefly, and constrict the pupils during a skill flash.
     return function illuminate(tint, intensity, time, lean, burst) {
+      animate?.(time, burst)
       glow.value.set(tint).multiplyScalar(intensity)
       const idle = 1 - Math.min(1, Math.abs(lean) + burst)
       const glance = T.MathUtils.clamp(Math.sin(1.67 * time) * 3, -1, 1)

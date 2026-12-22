@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { combat, delays } from '../src/realm/combat.js'
-import { orbCapacity } from '../src/realm/attacks.js'
+import { nextAttack, orbCapacity } from '../src/realm/attacks.js'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
 import { gates, home, newPilot, obstacles, surface, travel } from '../src/realm/valley.js'
 
@@ -45,7 +45,7 @@ test('all gate landings acquire a guardian, fire once per cooldown and reward ai
     assert.equal(battle.active, gate)
     assert.equal(battle.focus, first)
     assert.ok(battle.cast('bolt', p))
-    assert.equal(first.hp, first.maxHp - 12)
+    assert.equal(first.hp, first.maxHp - 9)
     assert.equal(effects[0].hit, true)
     assert.equal(battle.cooldown.bolt, delays.bolt)
     advance(delays.bolt - 0.01)
@@ -53,8 +53,35 @@ test('all gate landings acquire a guardian, fire once per cooldown and reward ai
     assert.equal(effects.length, 1)
     advance(0.02)
     assert.ok(battle.cast('bolt', p, true))
-    assert.equal(first.hp, first.maxHp - 12 - 16)
+    assert.equal(first.hp, first.maxHp - 9 - 12)
     assert.deepEqual(signals, ['engage', 'bolt', 'impact', 'bolt', 'impact'])
+  }
+})
+
+test('each gate increases the damage and staying power of both guards and bosses', () => {
+  assert.equal(delays.bolt, 0.34)
+  const guardHp = [152, 190, 234, 284, 340, 402]
+  const bossHp = [448, 548, 664, 796, 944, 1108]
+  for (const gate of gates) {
+    const { p, battle, guards } = encounter(gate)
+    const level = gate.rank - 1
+    assert.deepEqual(
+      guards.map((e) => e.maxHp),
+      [guardHp[level], guardHp[level], bossHp[level]],
+    )
+    for (const e of guards) e.timer = 0
+    battle.update(p, 0)
+    for (const e of guards) {
+      const projectile = battle.orbs.find((o) => o.alive && o.source === e)
+      assert.equal(projectile.damage, (e.boss ? 28 : 18) + 2 * level)
+      // Compare full recovery, independently of the ice and mirror double shots.
+      e.remaining = 0
+    }
+    const boss = guards[2]
+    const cadence = nextAttack(boss)
+    assert.ok(cadence < nextAttack(guards[0]))
+    boss.enraged = true
+    assert.ok(nextAttack(boss) < cadence && nextAttack(boss) >= 1.62)
   }
 })
 
@@ -74,13 +101,13 @@ test('touch aim assists a near miss without locking behind the player or beyond 
   assert.equal(battle.findTarget(p, true, true), null)
 })
 
-test('a starting mage needs eight aimed hits, while max equipment still leaves a real boss fight', () => {
+test('a starting mage needs thirteen aimed hits, while max equipment still leaves a real boss fight', () => {
   const early = encounter(gates.find((g) => g.rank === 1))
   const first = early.guards[0]
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 1; i <= 13; i++) {
     aimAt(early.p, first)
     assert.ok(early.battle.cast('bolt', early.p, true))
-    assert.equal(first.alive, i < 8)
+    assert.equal(first.alive, i < 13)
     early.advance(delays.bolt + 0.01)
   }
   assert.equal(early.signals.filter((s) => s === 'reward').length, 1)
@@ -98,7 +125,7 @@ test('a starting mage needs eight aimed hits, while max equipment still leaves a
     advance(0.05)
   }
   // +110% to spell power. The drake contributes a flat 12 on hit three.
-  assert.equal(boss.maxHp - boss.hp, 34 + 46 + 120 + 12)
+  assert.equal(boss.maxHp - boss.hp, 25 + 46 + 120 + 12)
   assert.ok(boss.hp > boss.maxHp * 0.7)
   assert.ok(guards[0].hp > 0 && guards[1].hp > 0)
 })
@@ -144,6 +171,25 @@ test('fast travel suspends guardian attacks during arrival protection', () => {
   advance(0.04)
   assert.ok(signals.includes('launch'))
   assert.equal(battle.grace, 0)
+})
+
+test('arrival protection ends on the first damaging hit, not on a ward or miss', () => {
+  for (const kind of ['bolt', 'frost', 'arc']) {
+    const { battle, p, guards, signals, advance } = encounter()
+    battle.reset()
+    battle.update(p, 0)
+    assert.ok(battle.cast('ward', p))
+    p.yaw = Math.PI
+    assert.ok(battle.cast('bolt', p))
+    advance(0.4)
+    assert.ok(battle.grace > 2)
+    aimAt(p, guards[0])
+    guards[1].timer = 0.01
+    assert.ok(battle.cast(kind, p, true))
+    assert.equal(battle.grace, 0)
+    advance(0.1)
+    assert.ok(signals.includes('launch'))
+  }
 })
 
 test('frost interrupts a charged shot, pins the guardian and expires before its next wind-up', () => {
@@ -221,7 +267,7 @@ test('a bolt fits beneath a raised lintel but cannot pass through a lowered one'
       const { battle, p, guards, effects } = encounter(g, obstacles([], [beam]))
       assert.ok(battle.cast('bolt', p))
       assert.equal(effects[0].hit, raised)
-      assert.equal(guards[0].hp, guards[0].maxHp - (raised ? 12 : 0))
+      assert.equal(guards[0].hp, guards[0].maxHp - (raised ? 9 : 0))
     }
   }
 })
@@ -360,7 +406,7 @@ test('bosses enrage once, telegraph a wider volley, and reset on departure', () 
     const { battle, guards, signals, advance, p } = encounter(gate)
     const boss = guards[2]
     const expected = { mirror: 3, ember: 7, crown: 6, briar: 9, frost: 3, storm: 5 }
-    boss.hp = boss.maxHp / 2 + 16
+    boss.hp = boss.maxHp / 2 + 12
     aimAt(p, boss)
     assert.ok(battle.cast('bolt', p, true))
     assert.equal(boss.enraged, true)
@@ -424,4 +470,83 @@ test('sustained combat reuses a fixed pool, leaves other regions asleep and resp
   for (const e of battle.enemies.filter((e) => e.gate !== battle.active)) {
     assert.deepEqual([e.x, e.y, e.z], [e.home.x, e.home.y, e.home.z])
   }
+})
+
+test('guards follow past the old arena while the player stays within their reach', () => {
+  for (const fps of [10, 60, 120]) {
+    const { battle, guards, p, signals } = encounter()
+    battle.ward = 30
+    for (let i = 0; i < fps * 12; i++) {
+      p.z += 4.1 / fps
+      p.y = surface(p.x, p.z)
+      battle.update(p, 1 / fps)
+    }
+    assert.ok(p.z - gates[0].z + 12 > 60)
+    assert.equal(battle.active, gates[0])
+    assert.ok(guards.every((e) => e.z - e.home.z > 26))
+    assert.ok(signals.includes('launch'))
+    assert.equal(signals.filter((k) => k === 'engage').length, 1)
+    assert.ok(!signals.includes('escape'))
+  }
+})
+
+test('a guardian withdraws alone without a free gate clear or resetting the other two', () => {
+  const { battle, guards, p, signals, settings } = encounter()
+  const [first, second, boss] = guards
+  first.hp = 42
+  first.x = first.home.x + 68.1
+  first.charge = 0.99
+  first.timer = 0.001
+  first.remaining = 1
+  second.hp = 27
+  const x = first.x
+  battle.update(p, 0.04)
+  assert.ok(first.returning)
+  assert.equal(first.charge, 0)
+  assert.equal(first.remaining, 0)
+  assert.equal(second.hp, 27)
+  assert.equal(battle.active, gates[0])
+  assert.ok(!signals.includes('launch'))
+  battle.update(p, 0.04)
+  assert.ok(first.x < x && first.x > first.home.x)
+  second.alive = boss.alive = false
+  battle.update(p, 0.04)
+  assert.equal(battle.active, null)
+  assert.equal(battle.won, 0)
+  assert.equal(settings.victories.size, 0)
+  assert.equal(first.hp, 42)
+  assert.equal(signals.filter((k) => k === 'escape').length, 1)
+})
+
+test('a brief separation is reversible and a sustained escape preserves cooldowns, damage and kills', () => {
+  const { battle, guards, p, signals, advance } = encounter()
+  const [first, second] = guards
+  const origin = p.x
+  p.x += 87
+  advance(1.6)
+  assert.equal(battle.active, gates[0])
+  p.x = origin
+  advance(0.14)
+  assert.equal(first.lost, 0)
+  p.x += 105
+  battle.hp = 52
+  first.hp = 58
+  second.alive = false
+  battle.cooldown.arc = 4.9
+  advance(3.1)
+  assert.equal(battle.active, null)
+  assert.equal(battle.hp, 52)
+  assert.ok(battle.cooldown.arc > 1.7)
+  assert.equal(second.alive, false)
+  assert.ok(!battle.orbs.some((o) => o.alive))
+  assert.equal(signals.filter((k) => k === 'escape').length, 1)
+  advance(12)
+  assert.ok(!first.returning)
+  assert.equal(first.hp, 58)
+  assert.equal(first.x, first.home.x)
+  assert.equal(first.z, first.home.z)
+  p.x = origin
+  advance(0.02)
+  assert.equal(battle.active, gates[0])
+  assert.equal(second.alive, false)
 })

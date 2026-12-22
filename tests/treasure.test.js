@@ -29,6 +29,7 @@ const reload = (settings) => {
   return readJournal({ getItem: store.get.bind(store) }, 'en')
 }
 const basic = { wand: 'oak', broom: 'reed', armor: 'none' }
+const initial = { ...basic, broom: null }
 const relics = { wand: 'moon', broom: 'phoenix', armor: 'aegis' }
 
 test('gear and every regional crest have a bilingual tier independent of forge rank', () => {
@@ -190,7 +191,7 @@ test('every reward applies exactly once and remains claimed after a reload', () 
 test('old and malformed journals cannot bypass chest locks or grant invalid supplies', () => {
   const legacy = journal({ found: ['spire'], chimes: ['bridge'] })
   assert.ok(legacy.found.has('spire') && legacy.chimes.has('bridge'))
-  assert.deepEqual(legacy.gear, basic)
+  assert.deepEqual(legacy.gear, initial)
   assert.deepEqual(legacy.stock, { tonic: 0, elixir: 0 })
   const invalid = journal({
     victories: ['unknown'],
@@ -199,14 +200,14 @@ test('old and malformed journals cannot bypass chest locks or grant invalid supp
     stock: { tonic: -3, elixir: 1.5 },
   })
   assert.equal(invalid.opened.size, 0)
-  assert.deepEqual(invalid.gear, basic)
+  assert.deepEqual(invalid.gear, initial)
   assert.deepEqual(invalid.stock, { tonic: 0, elixir: 0 })
   const capped = journal({
     stock: { tonic: 500, elixir: '5' },
     opened: true,
     gear: { wand: 'phoenix' },
   })
-  assert.deepEqual(capped.gear, basic)
+  assert.deepEqual(capped.gear, initial)
   assert.deepEqual(capped.stock, { tonic: 99, elixir: 0 })
   loot(
     capped,
@@ -254,9 +255,9 @@ test('the vest and Tideguard reduce the same sentry shot by 8 and 25 percent bef
     for (let i = 0; i < 360 && battle.hp === 100; i++) battle.update(p, 1 / 60)
     return 100 - battle.hp
   }
-  assert.equal(firstHit('none'), 15)
-  assert.equal(firstHit('vest'), 14)
-  assert.equal(firstHit('aegis'), 11)
+  assert.equal(firstHit('none'), 18)
+  assert.equal(firstHit('vest'), 17)
+  assert.equal(firstHit('aegis'), 14)
 })
 
 test('Moonshard and the elixir apply additive bonuses to each spell’s own base damage', () => {
@@ -275,7 +276,7 @@ test('Moonshard and the elixir apply additive bonuses to each spell’s own base
     return enemy.maxHp - enemy.hp
   }
   for (const [kind, oak, moon] of [
-    ['bolt', 16, 16],
+    ['bolt', 12, 12],
     ['frost', 22, 22],
     // An unmarked Eclipse and a Chain Lightning hit differ before gear bonuses.
     ['arc', 32, 30],
@@ -291,6 +292,7 @@ test('Phoenix accelerates normal and fast flight without changing walking or spr
   function distance(broom, flying, fast) {
     const chest = sourceOf('phoenix')
     const settings = journal({ victories: [chest.gate] })
+    loot(settings, sourceOf('reed'))
     loot(settings, chest)
     assert.ok(equip(settings, broom))
     const battle = combat(obstacles([]), settings)
@@ -330,10 +332,12 @@ test('replaying a claimed gate replenishes one of each potion without replacing 
   clear()
   assert.deepEqual(settings.stock, { tonic: 0, elixir: 0 })
   assert.equal(loot(settings, chest), chest)
+  assert.equal(equip(settings, 'reed'), false)
+  loot(settings, sourceOf('reed'))
   assert.ok(equip(settings, 'reed'))
   clear()
   assert.deepEqual(settings.stock, { tonic: chest.tonic + 1, elixir: chest.elixir + 1 })
   assert.equal(settings.gear.broom, 'reed')
   assert.equal(loot(settings, chest), null)
-  assert.equal(settings.opened.size, 1)
+  assert.equal(settings.opened.size, 2)
 })

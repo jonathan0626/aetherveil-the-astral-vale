@@ -1,3 +1,4 @@
+import { mantles } from './beast-mantle.js'
 import { sculpt } from './beast-sculpt.js'
 
 const night = 0x101a30,
@@ -7,18 +8,30 @@ const night = 0x101a30,
   white = 0xfffbe7
 const { sin, cos } = Math
 
-function eyes({ jewel, plume }, tint, x, y, z, w = 0.21, angle = 0.36) {
-  jewel(night, x, y, z, w * 1.41, w * 0.78, 0.094, angle)
-  jewel(tint, x, y, z + 0.096, w, w * 0.455, 0.043, angle, true)
-  jewel(night, x, y, z + 0.144, w * 0.118, w * 0.51, 0.016)
-  jewel(white, x + 0.04, y + 0.044, z + 0.146, 0.024, 0.024, 0.01, 0, true)
+function eyes({ lens, jewel, plume, low }, tint, x, y, z, w = 0.21, angle = 0.36) {
+  w *= 0.88
+  // Layer the socket, iris, slit pupil and reflected key light on one axis.
+  lens(night, x, y, z - 0.037, 1.58 * w, w * 0.93, 0.15, angle)
+  lens(tint, x, y, z + 0.079, w, w * 0.54, 0.055, angle, true)
+  lens(night, x, y, z + 0.132, w * 0.19, w * 0.49, 0.014, -0.08)
+  jewel(white, x - 0.024, y + 0.029, z + 0.153, 0.019, 0.024, 0.009, 0, true)
   plume(
     gold,
-    [x - w, y + 0.061, z + 0.088],
-    [x, y + 0.18, z + 0.06],
-    [x + w * 1.78, y + 0.18, z - 0.12],
-    0.051,
+    [x - w * 1.28, y + 0.015, z + 0.118],
+    [x, y + 0.143, z + 0.09],
+    [x + w * 1.74, y + 0.21, z - 0.144],
+    0.052,
   )
+  if (!low) {
+    plume(
+      0x302238,
+      [x - w * 1.2, y - 0.053, z + 0.111],
+      [x, y - 0.152, z + 0.082],
+      [x + w * 1.64, y + 0.12, z - 0.074],
+      0.043,
+    )
+    lens(tint, x + 0.049, y - 0.017, z + 0.138, w * 0.076, w * 0.21, 0.01, -0.17, true)
+  }
 }
 function crest({ jewel }, tint, x, y, z, s = 1, angle = 0, motion = 0) {
   jewel(gold, x, y, z, 0.136 * s, 0.265 * s, 0.081 * s, angle, false, motion)
@@ -122,7 +135,7 @@ function manta(a, boss) {
 
 // Split wing membranes fan out between obsidian fingers.
 function drake(a, boss) {
-  const { pair, loft, plume, plate, jewel } = a
+  const { pair, loft, plume, jewel } = a
   const fire = 0xff6b16,
     red = 0xad281a,
     coal = 0x3e1326
@@ -149,20 +162,14 @@ function drake(a, boss) {
       [1.16, -0.49, 0, 0],
     ],
     8,
+    5,
   )
   pair(() => {
     const knuckle = [1.76, 1.19, -0.59]
     for (let i = 0; i < 4; i++) {
       const tip = [2.57 - i * 0.51, 0.02 - i * 0.31, -0.57 - 0.09 * i]
       const next = [tip[0] - 0.51, tip[1] - 0.31, tip[2] - 0.09]
-      const scallop = [tip[0] - 0.31, tip[1] + 0.18, tip[2]]
-      plate(
-        i % 2 ? 0xd43a0f : 0xe44b12,
-        [1.98 - i * 0.36, 0.6 - i * 0.22, -0.52],
-        [knuckle, tip, scallop, next],
-        1,
-        true,
-      )
+      a.membrane(i % 2 ? 0xcf461c : 0xff7628, knuckle, tip, next)
       plume(coal, knuckle, [tip[0] - 0.11, 0.62 - i * 0.17, -0.27], tip, 0.075, 1)
       plume(gold, knuckle, [tip[0] - 0.11, 0.66 - i * 0.17, -0.19], tip, 0.024, 1)
     }
@@ -199,7 +206,8 @@ function drake(a, boss) {
     }
     if (boss) {
       plume(gold, [0.24, 0.47, 0.41], [0.74, 1.04, 0.43], [0.33, 1.79, 0.05], 0.11, 0, false, true)
-      plume(fire, [0.18, -0.52, 0.47], [0.54, -1.36, 0.16], [1.41, -1.46, -0.04], 0.17, 4, true)
+      plume(coal, [0.18, -0.52, 0.18], [0.54, -1.31, -0.2], [1.41, -1.46, -0.34], 0.17, 4)
+      plume(fire, [0.18, -0.52, 0.26], [0.54, -1.31, -0.12], [1.41, -1.46, -0.34], 0.042, 4, true)
       plume(red, [0.2, -0.47, 0.29], [0.94, -1.06, 0.14], [1.48, -1.04, -0.18], 0.19, 4)
       crest(a, fire, 0.7, -0.78, 0.29, 0.89, 0.65)
     }
@@ -285,7 +293,7 @@ function stag(a, boss) {
   })
   jewel(night, 0, -0.419, 1.037, 0.185, 0.124, 0.104)
   crest(a, light, 0, 0.448, 0.684, 1.26)
-  crest(a, light, 0, -1, 0.25, boss ? 1.58 : 0.84, 0, 4)
+  crest(a, light, 0, -1, 0.47, boss ? 1.58 : 0.84, 0, 4)
   if (boss) crest(a, light, 0, 1.29, -0.14, 1.35)
 }
 
@@ -317,6 +325,7 @@ function wolf(a, boss) {
       [1.16, -0.43, 0, 0],
     ],
     9,
+    5,
   )
   pair(() => {
     plate(
@@ -357,7 +366,7 @@ function wolf(a, boss) {
   })
   jewel(night, 0, -0.133, 1.197, 0.249, 0.159, 0.126)
   crest(a, light, 0, 0.527, 0.639, 1.11)
-  crest(a, light, 0, -1.136, 0.16, boss ? 1.48 : 0.8, 0, 4)
+  crest(a, light, 0, -1.136, 0.39, boss ? 1.48 : 0.8, 0, 4)
 }
 
 // Swept primary feathers and a hooked, split beak.
@@ -454,6 +463,7 @@ const forms = { mirror: manta, briar: stag, ember: drake, frost: wolf, storm: ra
 export function beast(species, boss, low) {
   const a = sculpt(low)
   forms[species](a, boss)
+  mantles[species](a, boss)
   if (boss) {
     // A second, counter-rotating orbit marks bosses from any distance.
     for (let i = 0; i < 32; i++) {

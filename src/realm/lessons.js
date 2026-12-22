@@ -1,6 +1,18 @@
 // Only the index is saved. Each lesson listens for a real action in the world.
-export const steps = ['chest', 'walk', 'nova', 'friend', 'swap', 'roll', 'fly', 'map']
-export function readLesson(value, returning) {
+export const steps = [
+  'chest',
+  'walk',
+  'nova',
+  'friend',
+  'swap',
+  'roll',
+  'fly',
+  'map',
+  'hunt',
+  'trade',
+]
+export function readLesson(value, returning, plan = 2) {
+  if (plan === 1 && value === 8) return steps.length
   return Number.isInteger(value) && value >= 0 && value <= steps.length
     ? value
     : returning
@@ -16,18 +28,18 @@ export function advanceLesson(s, event) {
 }
 export const prompts = {
   chest: [
-    'First armor',
-    '第一件護甲',
-    'Press E at the bridge chest',
-    '靠近橋頭寶箱，按 E 開啟',
-    'Tap Open chest by the bridge',
-    '靠近橋頭寶箱，點「開啟寶箱」',
+    'Your first broom',
+    '取得第一把掃帚',
+    'Open the chest ahead for armor and a broom.',
+    '開啟眼前的寶箱，取得護甲和掃帚',
+    'Tap Open chest for armor and a broom.',
+    '點「開啟寶箱」，取得護甲和掃帚',
   ],
   walk: [
     'Cross the bridge',
     '走上長橋',
     'Move with WASD. Look with the mouse.',
-    '用 WASD 移動，滑鼠轉向',
+    '朝雙旗走，按住 Shift 奔跑會消耗體力',
     'Move with the stick. Swipe to look.',
     '左手推搖桿，右手滑動轉向',
   ],
@@ -42,10 +54,10 @@ export const prompts = {
   friend: [
     'Befriend a spirit',
     '結識星伴',
-    'Greet with E or equip the lasso with L.',
-    '靠近按 E 拜訪，或按 L 裝備套索',
+    'Approach the little dragon and invite it with E.',
+    '走近雙旗下的幼龍，按 E 邀請牠同行',
     'Greet up close or tap the lasso.',
-    '靠近拜訪星伴，或點繩圈裝備套索',
+    '走近雙旗下的幼龍，點「拜訪」再邀請同行',
   ],
   swap: [
     'Change your spells',
@@ -59,7 +71,7 @@ export const prompts = {
     'Dodge an attack',
     '閃避攻擊',
     'Move and press Ctrl or C to roll.',
-    '移動時按 Ctrl 或 C 翻滾',
+    '移動時按 Ctrl 或 C 翻滾，消耗 24 體力',
     'Move and tap » to roll.',
     '移動時點 》翻滾閃避',
   ],
@@ -75,8 +87,24 @@ export const prompts = {
     'Choose a destination',
     '自由探索',
     'M opens the atlas. J tracks spirits.',
-    '按 M 選擇地標，或按 J 追蹤星伴',
-    'Open the map to find spirits and treasure.',
-    '點地圖尋找星伴與寶箱',
+    '按 M 開地圖。親自抵達才能解鎖傳送',
+    'Visit a waypoint on foot to unlock travel.',
+    '開啟地圖。親自抵達才能解鎖傳送',
+  ],
+  hunt: [
+    'First hunt',
+    '第一次狩獵',
+    'Follow the trail. Aim with right click and fire with left click.',
+    '跟著星光找野獸，右鍵瞄準、左鍵攻擊，擊敗牠賺金幣',
+    'Follow the trail. Aim and tap your wand.',
+    '沿星光找到野獸，瞄準後點魔杖攻擊賺取金幣',
+  ],
+  trade: [
+    'Lamplight market',
+    '前往暮燈市集',
+    'Land in the market. Press E and buy a tonic for 10 gold.',
+    '在市集降落，按 E 進補給所，花 10 金幣買生命藥水',
+    'Land at Lamplight. Tap Browse wares and buy a tonic.',
+    '降落後點「旅人補給所」，花 10 金幣買生命藥水',
   ],
 }

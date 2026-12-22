@@ -108,7 +108,7 @@ function velvet(root) {
   }
 }
 
-export function createFox(low = false, evolved = false) {
+export function createFox(low = false, evolved = false, exalted = false) {
   const rig = creatureRig(low, evolved ? 'Wisteria sovereign' : 'Wisteria fox')
   const { root, bone, boneList, skin, web, oval, gem, tube, blend, bind } = rig
   const torso = bone('Heart', null, [0, 0, 0])
@@ -424,7 +424,7 @@ export function createFox(low = false, evolved = false) {
     skin.add(g, i % 2 ? blush : rose, i % 3 ? 0 : light, j)
     petals.push(boneList[j])
   }
-  const illuminate = bind(1.26)
+  const illuminate = bind(1.26, exalted ? 'fox' : null)
   velvet(root)
   let phase = 0.36,
     banking = 0,

@@ -76,7 +76,7 @@ function leaflet(path, width, height, face, low) {
   return g
 }
 
-export function createHart(low = false, evolved = false) {
+export function createHart(low = false, evolved = false, exalted = false) {
   const { root, bone, boneList, skin, web, oval, gem, tube, blend, bind } = creatureRig(
     low,
     evolved ? 'Sylvan · Crowned kirin' : 'Sylvan · Verdant hart',
@@ -712,7 +712,7 @@ export function createHart(low = false, evolved = false) {
       star(wing, p(0.443, -0.061, -0.448), 0.017)
     }
   }
-  const illuminate = bind(0.88)
+  const illuminate = bind(0.88, exalted ? 'hart' : null)
   let cycle = 0.42,
     cruise = 0,
     lean = 0

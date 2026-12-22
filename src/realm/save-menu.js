@@ -1,7 +1,9 @@
 import { readJournal } from './journal.js'
+import { journeyName, slotInfo } from './journeys.js'
+import { checkpointSite } from './checkpoint.js'
 import { levelOf } from './progression.js'
 import { steps } from './lessons.js'
-import { seals } from './valley.js'
+import { seals, home } from './valley.js'
 
 const $ = (id) => document.getElementById(id)
 const number = (entry) => String(entry.number).padStart(2, '0')
@@ -13,46 +15,68 @@ function element(tag, text, className) {
   return node
 }
 
-export function saveMenu(slots, settings, begin) {
+export function saveMenu(slots, settings, begin, save, views) {
   const say = (en, zh) => (settings.zh ? zh : en)
   const current = (row) => row.key === slots.current
-  const name = (row) => say('Slot ', '存檔 ') + number(row)
+  const slot = (row) => say('Slot ', '存檔 ') + number(row)
+  const fallback = (row) => say('Journey ', '旅程 ') + number(row)
   const status = $('saveStatus')
   const list = $('saveList')
+  const input = $('slotName')
+  const editor = $('slotEditor')
   let pending = null
   let paused = false
   let leaving = false
 
   function details(row) {
-    const save = readJournal({ getItem: () => row.raw }, 'en')
-    const count = save.friends.size
-    const stats = [
-      'Lv. ' + levelOf(save.progress.xp),
-      say('Seals ', '星印 ') + save.found.size + '/' + seals.length,
-      say('Spirits ', '星伴 ') + count,
-    ].join('  ·  ')
-    let stamp
-    try {
-      stamp = new Date(JSON.parse(row.raw).savedAt)
-    } catch {}
+    const state = readJournal({ getItem: () => row.raw }, 'en')
+    const { name, position, preview, savedAt } = slotInfo(row.raw)
+    const site = checkpointSite(position) || home
+    const region = say(site.en, site.zh)
+    const stamp = new Date(savedAt)
     const date =
-      stamp?.getTime() > 0
+      stamp.getTime() > 0
         ? stamp.toLocaleString(settings.zh ? 'zh-TW' : 'en-GB', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            year: '2-digit',
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
           })
         : say('Earlier save', '先前的旅程')
-    const tutorial =
-      save.lesson < steps.length
-        ? say('Guide ', '導引 ') + (save.lesson + 1) + '/' + steps.length + '  ·  '
+    const stats = [
+      'Lv. ' + levelOf(state.progress.xp),
+      say('Seals ', '星印 ') + state.found.size + '/' + seals.length,
+      say('Spirits ', '星伴 ') + state.friends.size,
+    ].join('  ·  ')
+    const guide =
+      state.lesson < steps.length
+        ? say('Guide ', '導引 ') + (state.lesson + 1) + '/' + steps.length
         : ''
-    return [stats, tutorial + date]
+    return {
+      name: name || fallback(row),
+      preview: preview || (current(row) && row.raw ? views.image : null),
+      region,
+      date,
+      stats,
+      guide,
+    }
   }
 
+  function picture(row, data) {
+    const view = element('span', '', 'slotView')
+    if (data.preview) {
+      const img = element('img')
+      img.alt = ''
+      img.src = data.preview
+      img.onerror = () => img.remove()
+      view.append(img)
+    }
+    view.append(element('b', number(row)))
+    if (row.raw) view.append(element('span', data.region))
+    return view
+  }
   function fail() {
     status.textContent = slots.stale
       ? say(
@@ -62,28 +86,32 @@ export function saveMenu(slots, settings, begin) {
       : say('Save failed. Check browser storage and try again.', '操作失敗，請檢查瀏覽器儲存空間。')
     status.classList.add('error')
   }
-
   function reload() {
     leaving = true
     location.reload()
   }
-
-  function choose(row) {
-    if (leaving || pending) return
+  function load(row, text) {
+    if (leaving) return
     if (current(row) && row.raw !== null) {
       if (slots.stale) return fail()
       begin()
       return
     }
-    if (paused && !slots.save(settings)) return fail()
-    if (slots.select(row, settings)) reload()
+    if (paused && !save()) return fail()
+    if (slots.select(row, settings, text)) reload()
     else fail()
   }
-
-  function confirm(row) {
+  function prompt(row, panel) {
     pending = row
-    $('slotConfirmTitle').textContent = say('Delete ', '刪除') + name(row) + say('?', '？')
-    $('slotConfirmStats').textContent = details(row).join('\n')
+    $('slotPicker').hidden = true
+    $(panel).hidden = false
+    status.textContent = ''
+    $('panel').scrollTop = 0
+  }
+  function confirm(row) {
+    const data = details(row)
+    $('slotConfirmTitle').textContent = say('Delete ', '刪除') + slot(row) + say('?', '？')
+    $('slotConfirmStats').textContent = [data.name, data.region, data.stats, data.date].join('\n')
     $('slotConfirmNote').textContent = current(row)
       ? say(
           'This ends your active journey and permanently deletes its progress.',
@@ -93,48 +121,111 @@ export function saveMenu(slots, settings, begin) {
           'All progress in this slot will be permanently deleted.',
           '這格的所有進度都會永久刪除。',
         )
-    $('slotPicker').hidden = true
-    $('slotConfirm').hidden = false
-    status.textContent = ''
+    prompt(row, 'slotConfirm')
     $('slotCancel').focus()
   }
 
+  function edit(row) {
+    const fresh = row.raw === null
+    const data = details(row)
+    $('editorTitle').textContent = fresh
+      ? say('New journey', '新旅程')
+      : say('Rename journey', '重新命名')
+    $('editorLabel').textContent = slot(row) + say(' · Journey name', ' · 旅程名稱')
+    editor.querySelector('.editView').replaceChildren(picture(row, data))
+    $('editorCancel').textContent = say('Cancel', '取消')
+    $('editorDone').textContent = fresh
+      ? say('Create journey', '建立旅程')
+      : say('Save name', '儲存名稱')
+    input.value = fresh ? '' : data.name
+    input.placeholder = fallback(row)
+    prompt(row, 'slotEditor')
+    count()
+    input.focus()
+    input.select()
+  }
+  function count() {
+    const length = Array.from(input.value.normalize('NFC')).length
+    $('nameCount').textContent = length + ' / 24'
+    $('editorDone').disabled = length > 24 || (!!pending?.raw && !journeyName(input.value))
+  }
+  input.oninput = count
+  editor.onsubmit = (event) => {
+    event.preventDefault()
+    if (!pending || editor.hidden || leaving || $('editorDone').disabled) return
+    const row = pending
+    const text = journeyName(input.value)
+    if (row.raw === null) return load(row, text)
+    if (!slots.rename(row, text)) return fail()
+    render(say('Journey renamed.', '已更新旅程名稱。'))
+    list.children[row.number - 1].querySelector('.renameSlot').focus()
+  }
+  function iconButton(css, icon, title, action) {
+    const b = element('button', '', css)
+    b.title = title
+    b.setAttribute('aria-label', title)
+    b.innerHTML = '<svg aria-hidden="true"><use href="#' + icon + '"/></svg>'
+    b.onclick = action
+    return b
+  }
   function card(row) {
     const filled = row.raw !== null
     const live = current(row) && filled
     const card = element('article', '', live ? 'active' : filled ? 'occupied' : 'empty')
     card.dataset.slot = row.number
     const button = element('button', '', 'chooseSlot')
-    const index = element('span', number(row), 'folio')
-    index.setAttribute('aria-hidden', 'true')
     const info = element('span', '', 'slotInfo')
+    const data = details(row)
     const action = filled
       ? live
         ? say('Continue', '繼續旅程')
         : say('Load', '讀取')
       : say('New journey', '新旅程')
-    const [main, sub] = filled
-      ? details(row)
-      : [say('New journey', '新旅程'), say('Begin with the full tutorial', '從新手導引第 1 步開始')]
-    info.append(element('strong', main), element('small', sub))
-    const hint = element('span', filled ? action : '+', 'slotAction')
-    button.append(index, info, hint)
-    button.setAttribute('aria-label', [action, name(row), main, sub].join(' · '))
-    button.onclick = () => choose(row)
+    const title = element('strong', filled ? data.name : action)
+    title.dir = 'auto'
+    info.append(title)
+    if (filled) {
+      info.append(element('span', data.stats, 'slotStats'))
+      const line = element('small', data.date)
+      if (data.guide) line.append(element('span', data.guide))
+      info.append(line)
+    } else
+      info.append(
+        element(
+          'small',
+          say(
+            'Begin at Mirrorlake Bridge with the full guide.',
+            '從湖光長橋出發，體驗完整新手導引。',
+          ),
+        ),
+      )
+    const arrow = element('span', filled ? '›' : '+', 'slotAction')
+    button.append(picture(row, data), info, arrow)
+    button.setAttribute(
+      'aria-label',
+      [
+        action,
+        slot(row),
+        ...(filled ? [data.name, data.region, data.stats, data.guide, data.date] : []),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    )
+    button.onclick = () => (filled ? load(row) : edit(row))
     card.append(button)
     if (filled) {
-      const remove = element('button', '', 'removeSlot')
-      remove.title = say('Delete ', '刪除') + name(row)
-      remove.setAttribute('aria-label', remove.title)
-      remove.innerHTML = '<svg aria-hidden="true"><use href="#trash"/></svg>'
-      remove.onclick = () => confirm(row)
-      card.append(remove)
+      const actions = element('span', '', 'slotTools')
+      actions.append(
+        iconButton('renameSlot', 'pencil', say('Rename ', '命名') + slot(row), () => edit(row)),
+        iconButton('removeSlot', 'trash', say('Delete ', '刪除') + slot(row), () => confirm(row)),
+      )
+      card.append(actions)
     }
     return card
   }
-
   function render(message = '') {
     pending = null
+    editor.hidden = true
     $('slotConfirm').hidden = true
     $('slotPicker').hidden = false
     $('saveNow').hidden = !paused
@@ -144,7 +235,7 @@ export function saveMenu(slots, settings, begin) {
     const row = entries?.find(current)
     $('activeSave').textContent =
       row?.raw != null
-        ? say('Playing · ', '目前旅程 · ') + name(row)
+        ? say('Playing · ', '目前旅程 · ') + number(row)
         : say('Choose a slot', '選擇存檔欄位')
     if (!entries || slots.stale) return fail()
     status.textContent =
@@ -154,32 +245,32 @@ export function saveMenu(slots, settings, begin) {
             'All slots full. Delete a save to start a new journey.',
             '三格已滿，刪除一格後就能建立新旅程。',
           )
-        : say('Progress saves automatically in this browser.', '遊戲進度會自動儲存在這個瀏覽器。'))
+        : say('Saved automatically in this browser.', '進度與預覽圖會自動儲存在這個瀏覽器。'))
   }
 
   function cancel() {
     if (!pending) return false
     const index = pending.number - 1
+    const button = editor.hidden ? '.removeSlot' : pending.raw ? '.renameSlot' : '.chooseSlot'
     render()
-    list.children[index]?.querySelector('.removeSlot')?.focus()
+    list.children[index]?.querySelector(button)?.focus()
     return true
   }
-
-  $('slotCancel').onclick = cancel
+  $('editorCancel').onclick = $('slotCancel').onclick = cancel
   $('slotDelete').onclick = () => {
-    if (!pending || leaving) return
+    if (!pending || leaving || $('slotConfirm').hidden) return
     const row = pending
     if (!slots.remove(row)) {
       render()
       fail()
     } else if (current(row)) reload()
     else {
-      render(name(row) + say(' deleted.', ' 已刪除。'))
+      render(slot(row) + say(' deleted.', ' 已刪除。'))
       list.children[row.number - 1]?.querySelector('button').focus()
     }
   }
   $('saveNow').onclick = () => {
-    if (slots.save(settings)) render(say('Progress saved.', '已儲存目前旅程。'))
+    if (save()) render(say('Progress saved.', '已儲存目前旅程。'))
     else fail()
   }
   return {

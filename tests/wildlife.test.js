@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fireVolley } from '../src/realm/attacks.js'
-import { combat } from '../src/realm/combat.js'
+import { combat, delays } from '../src/realm/combat.js'
 import { readJournal } from '../src/realm/journal.js'
 import { perfectWard } from '../src/realm/timing.js'
 import { gates, isClear, newPilot, obstacles, sites, surface, travel } from '../src/realm/valley.js'
@@ -69,7 +69,7 @@ test('the ram telegraphs a full shockwave that can be outrun, rolled or blocked 
     if (response === 'roll') assert.ok(battle.dodge(p))
     if (response === 'cover') world.add({ x: beast.x, z: beast.z + 2, r: 0.3, top: beast.y + 5 })
     advance(0.6)
-    assert.equal(battle.hp, response === 'behind' ? 77 : 100)
+    assert.equal(battle.hp, response === 'behind' ? 71 : 100)
     assert.deepEqual(
       effects.filter((e) => e.type === 'cleave').map((e) => e.hit),
       [response === 'behind' || response === 'roll'],
@@ -91,7 +91,7 @@ test('the lynx locks a lane, moves through it and hits at most once even on slow
       advance(0.4, fps)
       assert.equal(beast.x, x)
       assert.ok(Math.abs(beast.z - z - beast.kind.travel) < 0.001)
-      assert.equal(battle.hp, dodge ? 100 : 78)
+      assert.equal(battle.hp, dodge ? 100 : 73)
       assert.deepEqual(
         effects.filter((e) => e.type === 'cleave').map((e) => e.hit),
         [!dodge],
@@ -133,9 +133,89 @@ test('a nearby patrol turns at its endpoint, chases on sight and disengages abov
   assert.equal(signals.filter((s) => s === 'engage').length, 1)
   p.y += 12
   advance(0.3)
+  assert.equal(battle.hunter, beast)
+  advance(2.85)
   assert.equal(battle.hunter, null)
   assert.ok(beast.returning)
   assert.equal(beast.charge, 0)
+})
+
+function hover(region, height, world = obstacles([])) {
+  const w = encounter(6, world, region)
+  const { beast, p } = w
+  Object.assign(p, { flying: true, onGround: false, y: beast.floor + height })
+  p.pitch = Math.atan2(beast.y - p.y - 1.68, 6)
+  return w
+}
+
+test('all patrols warn before firing at a hovering mage, even on slow frames', () => {
+  for (const fps of [10, 60, 120])
+    for (const id of ['briar', 'ember', 'frost', 'storm', 'crown']) {
+      const { p, beast, battle, advance, signals } = hover(id, 3)
+      assert.equal(battle.findTarget(p, true), beast)
+      assert.ok(battle.cast('bolt', p, true))
+      advance(0.6, fps)
+      const o = battle.orbs.find((o) => o.alive)
+      assert.equal(o.source, beast)
+      assert.ok(o.windup > 0)
+      assert.deepEqual([o.x, o.y, o.z], [beast.x, beast.y, beast.z])
+      assert.ok(!signals.includes('launch'))
+      assert.equal(battle.hp, 100)
+      advance(0.8, fps)
+      assert.equal(battle.hp, 100 - beast.kind.power)
+      assert.equal(signals.filter((v) => v === 'launch').length, 1)
+      assert.ok(!battle.orbs.some((o) => o.alive))
+    }
+})
+
+test('the wild countershot commits before release and respects cover, ice, wards and retreat', () => {
+  for (const action of ['move', 'cover', 'freeze', 'ward', 'retreat']) {
+    const world = obstacles([])
+    const { p, beast, battle, advance, signals } = hover('briar', 6, world)
+    assert.ok(battle.cast('bolt', p, true))
+    advance(0.4)
+    assert.ok(battle.orbs.some((o) => o.alive && o.windup > 0))
+    if (action === 'move') p.x += 4
+    if (action === 'cover') world.add({ x: beast.x, z: beast.z + 3, r: 0.25, top: beast.y + 10 })
+    if (action === 'freeze') assert.ok(battle.cast('frost', p, true))
+    if (action === 'ward') assert.ok(battle.cast('ward', p))
+    if (action === 'retreat') battle.grace = 3
+    advance(1.52)
+    assert.equal(battle.hp, 100, action)
+    assert.equal(signals.includes('launch'), !['freeze', 'retreat'].includes(action), action)
+    assert.ok(!battle.orbs.some((o) => o.alive), action)
+  }
+})
+
+test('shattering immediately after a freeze cannot restart a cancelled shot', () => {
+  const { p, battle, advance, signals } = hover('briar', 5)
+  assert.ok(battle.cast('bolt', p, true))
+  advance(0.4)
+  assert.ok(battle.orbs.some((o) => o.alive && o.windup > 0))
+  assert.ok(battle.cast('frost', p, true))
+  assert.ok(battle.cast('arc', p, true))
+  advance(1.42)
+  assert.ok(!signals.includes('launch'))
+  assert.equal(battle.hp, 100)
+})
+
+test('high flight breaks mutual targeting and repeated shots cannot prolong a chase', () => {
+  const { p, beast, battle, advance } = hover('storm', 6)
+  battle.grace = 2.6
+  assert.ok(battle.cast('bolt', p, true))
+  assert.equal(battle.grace, 0)
+  p.y += 8
+  p.pitch = Math.atan2(beast.y - p.y - 1.68, 6)
+  const hp = beast.hp
+  for (let i = 0; i < 9; i++) {
+    advance(delays.bolt + 0.01)
+    assert.notEqual(battle.findTarget(p, true), beast)
+    assert.ok(battle.cast('bolt', p, true))
+  }
+  assert.equal(beast.hp, hp)
+  assert.ok(!beast.hunting)
+  assert.equal(battle.hunter, null)
+  assert.equal(battle.hp, 100)
 })
 
 test('cover prevents detection and absorbs the cast before it provokes the animal', () => {
@@ -161,7 +241,7 @@ test('an announced cleave respects armor and does not deal damage twice during r
     advance(0.12)
     assert.ok(beast.lunge > 0)
     advance(0.75)
-    assert.equal(battle.hp, armored ? 88 : 84)
+    assert.equal(battle.hp, armored ? 86 : 81)
     assert.deepEqual(
       effects.filter((e) => e.type === 'cleave').map((e) => e.hit),
       [true],
@@ -201,11 +281,11 @@ test('a patrol survives shatter, then grants one reward after a follow-up, never
   assert.equal(beast.hp, remaining - 57)
   assert.equal(effects.filter((e) => e.shatter).length, 1)
   advance(0.1)
-  assert.ok(battle.cast('bolt', p, true))
-  advance(0.3)
-  assert.ok(battle.cast('bolt', p, true))
+  for (let i = 0; i < 5; i++) {
+    assert.ok(battle.cast('bolt', p, true))
+    advance(delays.bolt + 0.01)
+  }
   assert.equal(beast.alive, false)
-  advance(0.3)
   assert.equal(battle.hunter, null)
   assert.ok(battle.cast('bolt', p))
   battle.reset()
@@ -285,4 +365,33 @@ test('one ward intercepts simultaneous shots but reflects only once at their sou
   assert.equal(effects.find((e) => e.reflected).to, source)
   assert.equal(source.hp, source.maxHp - 40)
   assert.equal(battle.hp, 100)
+})
+
+test('a retreating beast keeps its wounds and cancels its own strike at the edge of its territory', () => {
+  for (const fps of [10, 60, 120]) {
+    const { battle, beast, p, stand, advance, signals } = encounter(11)
+    // The stag follows even 38 m from its own route, beyond the former limit.
+    beast.x = beast.home.x - 38
+    beast.floor = surface(beast.x, beast.z)
+    beast.y = beast.floor + 1.05
+    stand(0, 4)
+    p.y = beast.floor
+    advance(0.3, fps)
+    assert.equal(battle.hunter, beast)
+    assert.ok(beast.hunting)
+    beast.x = beast.home.x - 56.1
+    beast.floor = surface(beast.x, beast.z)
+    beast.y = beast.floor + 1.05
+    beast.hp = 32
+    beast.charge = 0.999
+    stand(0, 2)
+    p.y = beast.floor
+    advance(0.12, fps)
+    assert.equal(beast.hunting, false)
+    assert.ok(beast.returning)
+    assert.equal(beast.charge, 0)
+    assert.equal(beast.hp, 32)
+    assert.equal(battle.hp, 100)
+    assert.ok(!signals.includes('cleave'))
+  }
 })

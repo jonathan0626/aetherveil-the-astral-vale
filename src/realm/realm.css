@@ -7,6 +7,9 @@
 @import './vitals.css';
 @import './field.css';
 @import './save-menu.css';
+@import './stamina.css';
+@import './market.css';
+@import './tutorial.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);

@@ -60,7 +60,7 @@ function plume(low, start, end, normal, width, base, tip, arch) {
   return geometry
 }
 
-export function createOwl(low = false, evolved = false) {
+export function createOwl(low = false, evolved = false, exalted = false) {
   const { root, bone, boneList, skin, web, oval, gem, tube, blend, bind } = creatureRig(
     low,
     evolved ? 'Aurora owl' : 'Frost owlet',
@@ -373,7 +373,7 @@ export function createOwl(low = false, evolved = false) {
   gem(chest, dusk, [0, -0.066, 0.169], [0.035, 0.047, 0.014])
   star(chest, [0, -0.066, 0.18], 0.033)
 
-  const illuminate = bind(1)
+  const illuminate = bind(1, exalted ? 'owl' : null)
   let beat = 0.31,
     cruise = 0,
     lean = 0

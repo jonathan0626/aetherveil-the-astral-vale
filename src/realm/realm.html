@@ -15,6 +15,9 @@
   </head>
   <body data-mode="loading">
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol viewBox="0 0 24 24" id="pencil">
+        <path d="M4 20l4.7-1.2L21 6.5 17.5 3 5.2 15.3zM15 5.5l3.5 3.5M12 20h9" />
+      </symbol>
       <symbol viewBox="0 0 24 24" id="trash">
         <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
       </symbol>
@@ -79,6 +82,7 @@
       <h1>Magic Park</h1>
       <div id="subtitle" data-i="vale"></div>
       <button class="primary" id="enter" data-i="enter"></button>
+      <b id="journeyName" hidden dir="auto"></b>
       <div class="links">
         <button id="read">
           <svg><use href="#star" /></svg><span data-i="book"></span>
@@ -168,6 +172,7 @@
       <div id="strike" hidden></div>
       <div id="descent" hidden></div>
       <aside id="lesson" hidden>
+        <div id="lessonKey" aria-hidden="true"></div>
         <div id="lessonLine" role="status"><small></small><b></b><span></span></div>
         <button id="nextStep" data-tip="nextStep">
           <svg viewBox="0 0 24 24"><path d="m7 5 7 7-7 7M18 5v14" /></svg>
@@ -310,6 +315,19 @@
           <div id="saveList"></div>
           <button id="saveNow" hidden data-i="saveNow"></button>
         </div>
+        <form id="slotEditor" hidden autocomplete="off">
+          <div class="editView"></div>
+          <h2 id="editorTitle"></h2>
+          <label id="editorLabel" for="slotName"></label>
+          <div class="nameInput">
+            <input id="slotName" dir="auto" type="text" spellcheck="false" maxlength="48" aria-describedby="nameCount">
+            <small id="nameCount"></small>
+          </div>
+          <div class="editActions">
+            <button id="editorCancel" type="button"></button>
+            <button id="editorDone" type="submit"></button>
+          </div>
+        </form>
         <div id="slotConfirm" hidden>
           <svg aria-hidden="true"><use href="#trash" /></svg>
           <h2 id="slotConfirmTitle"></h2>
@@ -320,6 +338,12 @@
         </div>
         <small id="saveStatus" role="status"></small>
       </section>
+      <section id="shop" hidden>
+        <header><div><small id="marketName"></small><h2 id="marketTitle"></h2></div>
+          <strong id="purse"></strong></header>
+        <div id="wares"></div>
+        <p id="tradeStatus" role="status"></p>
+      </section>
       <section id="pack" hidden>
         <header>
           <h2><button id="gearTab" data-i="bag"></button></h2>
@@ -328,6 +352,7 @@
           <button id="findLoot"></button>
         </header>
         <div id="journeyLevel"></div>
+        <div id="bagCoins"></div>
         <div id="locker">
           <div id="rack"></div>
           <div id="examine" aria-live="polite">

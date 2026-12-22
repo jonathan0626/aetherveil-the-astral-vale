@@ -1,18 +1,30 @@
+#journeyName {
+  display: block;
+  margin: 14px auto -6px;
+  width: 85%;
+  color: var(--gold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: clamp(13px, 1.2vw, 18px);
+}
 #panel:has(#saveMenu:not([hidden])) {
-  width: min(564px, 95vw);
-  padding: clamp(20px, 4vw, 32px);
-  background: radial-gradient(ellipse at 0% 0%, #273657, transparent 72%),
+  width: min(644px, 95vw);
+  padding: clamp(20px, 3vw, 30px);
+  background:
+    radial-gradient(ellipse at 0% 0%, #273657, transparent 72%),
     linear-gradient(160deg, #131e36, #0a1023);
 }
 #saveMenu header {
   text-align: left;
-  padding: 0 32px 14px 2px;
+  padding: 0 32px 16px 2px;
   display: flex;
-  gap: 4px 16px;
+  gap: 4px 18px;
   align-items: baseline;
   flex-wrap: wrap;
 }
-#saveHeading {
+#saveHeading,
+#editorTitle {
   font-size: 25px;
   outline: none;
 }
@@ -23,19 +35,20 @@
 }
 #saveList {
   display: grid;
-  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }
 #saveList article {
   display: flex;
-  align-items: center;
-  background: #060f23a3;
+  align-items: stretch;
+  background: #091226c4;
   border: 1px solid #b8c7e536;
   border-radius: 6px;
   min-width: 0;
 }
 #saveList article.active {
   border-color: #eac782ad;
-  background: linear-gradient(105deg, #d9a95526, #d9a95506);
+  background: linear-gradient(110deg, #74563469, #d9a9550a);
 }
 #saveList article.empty {
   border-style: dashed;
@@ -46,81 +59,161 @@
   border-color: var(--gold);
 }
 #saveList .chooseSlot {
-  padding: 13px 14px;
-  min-height: 76px;
   flex: 1;
-  gap: clamp(12px, 3vw, 20px);
-  justify-content: flex-start;
-  text-align: left;
-  filter: none;
-}
-.folio {
-  position: relative;
   display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  color: var(--gold);
-  font: 480 19px var(--serif);
-  border: 1px solid #eed1945c;
-  border-radius: 50%;
+  grid-template-columns: clamp(130px, 23vw, 166px) minmax(0, 1fr) auto;
+  gap: clamp(12px, 2.2vw, 20px);
+  text-align: left;
+  min-width: 0;
+  filter: none;
+  padding: 6px 14px 6px 6px;
 }
-.folio::after {
+.slotView {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  width: 100%;
+  aspect-ratio: 1.6;
+  background:
+    radial-gradient(circle at 68% 35%, #fff3c8 0 4%, #eeb67733 4.5%, transparent 19%),
+    linear-gradient(150deg, #142e51, #42517e 55%, #a27469);
+}
+.slotView::before,
+.slotView::after {
   content: '';
   position: absolute;
-  inset: 3px;
-  transform: rotate(45deg);
-  border: 1px solid #eed19469;
+  inset: 0;
 }
-.active .folio {
-  background: #ffda8817;
-  box-shadow: 0 0 18px #ffbb5417;
-  border-color: var(--gold);
+.slotView::before {
+  background: #1b2741;
+  clip-path: polygon(
+    0 46%,
+    14% 55%,
+    28% 30%,
+    48% 66%,
+    55% 57%,
+    67% 68%,
+    90% 42%,
+    100% 52%,
+    100% 100%,
+    0 100%
+  );
 }
-.empty .folio {
-  opacity: 0.6;
+.slotView img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.slotView::after {
+  background: linear-gradient(0deg, #03091bf5, transparent 54%);
+  box-shadow: inset 0 0 0 1px #fff2c624;
+  border-radius: inherit;
+}
+.slotView b,
+.slotView span {
+  position: absolute;
+  left: 9px;
+  z-index: 1;
+}
+.slotView b {
+  top: 7px;
+  padding: 3px 6px;
+  line-height: 1;
+  font: 560 13px var(--serif);
+  letter-spacing: 0.04em;
+  border: 1px solid #ffdc978a;
+  border-radius: 3px;
+  background: #090f21da;
+  color: var(--gold);
+}
+.active .slotView b {
+  background: #ffdc9a;
+  color: #101629;
+}
+.slotView span {
+  right: 5px;
+  bottom: 7px;
+  color: #fff6e0;
+  font-size: 13px;
+  line-height: 1.15;
+  font-weight: 750;
+  text-shadow: 0 1px 3px #000;
+}
+.empty .slotView {
+  aspect-ratio: 2.2;
+  opacity: 0.76;
+}
+.empty .slotView::after {
+  background: linear-gradient(135deg, #08132633, #080f21aa);
 }
 .slotInfo {
   display: grid;
-  gap: 4px;
-  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
 }
 .slotInfo strong {
-  font-size: 15px;
-  font-weight: 750;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font: 520 21px var(--serif);
 }
-.slotInfo small, #saveStatus {
+.slotStats {
+  color: #ead9b9;
+  font-size: 14px;
+}
+.slotInfo small,
+#saveStatus {
   font-size: 13px;
   color: #bbc9df;
   line-height: 1.45;
 }
+.slotInfo small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.slotInfo small span {
+  color: #9bd7ea;
+}
 .slotAction {
   color: var(--gold);
-  font-size: 13px;
-  font-weight: 700;
+  font-weight: 400;
+  font-size: 25px;
 }
 .empty .slotAction {
-  font-weight: 400;
-  font-size: 24px;
-  margin-right: 3px;
+  margin-right: 14px;
 }
-.removeSlot {
-  min-height: 46px;
-  min-width: 44px;
-  color: #b0bfd5;
+.slotTools {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
   border-left: 1px solid #bacbef1f;
 }
-.removeSlot svg {
+.slotTools button {
+  height: 46px;
+  width: 46px;
+  color: #bacbe3;
+}
+.slotTools svg {
   width: 17px;
 }
-.removeSlot:hover,
-.removeSlot:focus-visible {
+.slotTools button:hover,
+.slotTools button:focus-visible {
   filter: none;
+  color: var(--gold);
+  background: #eacf8612;
+}
+.slotTools .removeSlot:hover,
+.slotTools .removeSlot:focus-visible {
   color: #ffafa0;
   background: #ef6e681c;
 }
 #saveNow,
-#slotConfirm button {
+#slotConfirm button,
+#slotEditor button {
   border-radius: 4px;
   border: 1px solid #e5c5828c;
   color: var(--gold);
@@ -130,9 +223,63 @@
   margin: 14px 4px 0;
 }
 #saveNow,
-#saveMenu #slotCancel {
+#saveMenu #slotCancel,
+#slotEditor #editorDone {
   background: #ffdc9a;
   color: #101629;
+}
+#slotEditor {
+  width: min(340px, 100%);
+  margin: 0 auto;
+  text-align: left;
+}
+#slotEditor .slotView {
+  aspect-ratio: 2.65;
+  margin: 8px auto 16px;
+}
+#editorLabel {
+  display: block;
+  margin: 12px auto 6px;
+  color: var(--gold);
+  font-size: 14px;
+}
+.nameInput {
+  position: relative;
+}
+#slotName {
+  border: 1px solid #d9bd7880;
+  border-radius: 4px;
+  color: #fff4db;
+  background: #091124;
+  font: inherit;
+  font-size: 16px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 72px 8px 12px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#slotName::placeholder {
+  color: #9caaca;
+}
+#nameCount {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #bfcce0;
+}
+.editActions {
+  display: flex;
+  gap: 12px;
+}
+#slotEditor button {
+  margin: 18px 0 0;
+  padding-inline: 8px;
+  flex: 1;
+}
+#slotEditor button:disabled {
+  opacity: 0.45;
 }
 #slotConfirm > svg {
   color: #ffb1a2;
@@ -143,6 +290,7 @@
 #slotConfirmStats {
   display: block;
   white-space: pre-line;
+  overflow-wrap: anywhere;
   line-height: 1.65;
   color: #cfdbed;
   margin: 14px 0;
@@ -169,40 +317,57 @@
   gap: clamp(9px, 2.2vw, 20px);
   font-size: clamp(12px, 3vw, 15px);
 }
-@media (max-width: 520px) {
+@media (max-width: 550px) {
   #panel:has(#saveMenu:not([hidden])) {
-    padding: 23px 14px;
+    padding: 24px 13px 18px;
   }
   #saveList .chooseSlot {
-    display: grid;
-    grid-template-columns: 34px 1fr;
-    gap: 2px 12px;
-    padding: 12px 10px;
+    grid-template-columns: clamp(80px, 25vw, 126px) minmax(0, 1fr);
+    gap: 10px;
+    padding: 6px;
+  }
+  #saveList .slotView {
+    aspect-ratio: auto;
+    height: 100%;
     min-height: 94px;
   }
-  .folio {
-    grid-row: 1 / 3;
-    width: 34px;
-    height: 34px;
-    font-size: 16px;
+  #saveList .empty .slotView {
+    min-height: 70px;
+  }
+  .slotInfo {
+    gap: 3px;
   }
   .slotInfo strong {
-    font-size: 14px;
+    font-size: 17px;
   }
-  .slotInfo small {
+  .slotStats,
+  .slotInfo small,
+  .slotView span {
     font-size: 12px;
   }
-  .empty .slotAction {
+  .slotView b {
+    font-size: 12px;
+    padding: 2px 4px;
+  }
+  .slotView span,
+  .slotView b {
+    left: 6px;
+  }
+  .slotAction {
     display: none;
+  }
+  .slotTools button {
+    width: 40px;
+    height: 46px;
   }
   #slotConfirm button {
     padding: 0 12px;
   }
-  .removeSlot {
-    min-height: 55px;
+  #saveMenu:has(#slotEditor:not([hidden])) {
+    padding: 0 8px;
   }
 }
-@media (max-height: 490px) and (min-width: 521px) {
+@media (max-height: 490px) and (min-width: 551px) {
   #panel:has(#saveMenu:not([hidden])) {
     padding: 14px 18px;
   }
@@ -216,10 +381,29 @@
     gap: 5px;
   }
   #saveList .chooseSlot {
-    padding-block: 5px;
-    min-height: 55px;
+    grid-template-columns: 105px minmax(0, 1fr) auto;
+    padding-block: 4px;
   }
-  #saveNow, #saveStatus:not(:empty) {
+  #saveList .slotView {
+    height: 60px;
+    aspect-ratio: auto;
+  }
+  .slotInfo {
+    gap: 1px;
+  }
+  .slotInfo strong {
+    font-size: 16px;
+  }
+  .slotInfo small,
+  .slotStats,
+  .slotView span {
+    font-size: 12px;
+  }
+  .slotTools {
+    flex-direction: row;
+  }
+  #saveNow,
+  #saveStatus:not(:empty) {
     margin-top: 6px;
   }
   #saveMenu:has(#saveNow:not([hidden])) #saveStatus:not(:empty) {
@@ -227,5 +411,14 @@
     max-width: 65%;
     vertical-align: middle;
     margin-left: 12px;
+  }
+  #slotEditor .editView {
+    display: none;
+  }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #journeyName {
+    margin: 10px auto -8px;
+    font-size: 12px;
   }
 }

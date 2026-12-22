@@ -75,7 +75,7 @@ function quill(path, guide, width, palette, low, thickness) {
   return g
 }
 
-export function createPhoenix(low = false, evolved = false) {
+export function createPhoenix(low = false, evolved = false, exalted = false) {
   const { root, bone, boneList, skin, oval, gem, tube, blend, bind } = creatureRig(
     low,
     evolved ? 'Solar phoenix' : 'Cinder hatchling',
@@ -476,7 +476,7 @@ export function createPhoenix(low = false, evolved = false) {
       fire(tip, finial, 0.011)
     }
   }
-  const illuminate = bind(1.1)
+  const illuminate = bind(1.1, exalted ? 'ember' : null)
   let beat = 0.46,
     cruise = 0,
     lean = 0

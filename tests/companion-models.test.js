@@ -17,7 +17,8 @@ for (const low of [true, false]) {
       let disposed = 0
       let built = 0
       for (const { id, tint } of spirits) {
-        for (const form of [false, true]) {
+        let previous = 0
+        for (const form of [1, 2, 3]) {
           const model = pet.ensure(id, form)
           const { root } = model
           built++
@@ -30,6 +31,11 @@ for (const low of [true, false]) {
             triangles <= (low ? 12000 : 26000),
             id + ' exceeded geometry budget at ' + triangles,
           )
+          if (form === 3) {
+            assert.ok(triangles > previous)
+            assert.ok(root.getObjectByName('Astral regalia'))
+          }
+          previous = triangles
           const rig = parts[0].skeleton
           // Skeleton.dispose also releases the shared GPU texture.
           const dispose = rig.dispose.bind(rig)

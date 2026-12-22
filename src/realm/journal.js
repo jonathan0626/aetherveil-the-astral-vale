@@ -30,12 +30,20 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
             .map((d) => d.id),
         )
       : known(spirits, 'friends')
-  const roster = readRoster(data?.roster, { friends })
   const victories = known(gates, 'victories')
+  const places = known([...landmarks, ...gates], 'places')
+  // Older journals recorded clearing a gate but never its first visit.
+  // A new save can have a ranged victory without an activated pad.
+  if (data?.visitVersion == null) for (const id of victories) places.add(id)
+  const roster = readRoster(data?.roster, { friends, victories })
   const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
   return {
     ...readPack(data, victories),
-    lesson: readLesson(data?.lesson, !!(found.size || friends.size || data?.opened?.length)),
+    lesson: readLesson(
+      data?.lesson,
+      !!(found.size || friends.size || data?.opened?.length),
+      data?.lessonPlan ?? 1,
+    ),
     progress: readProgress(data?.progress),
     found,
     friends,
@@ -44,7 +52,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     roster,
     chimes,
     drake: readBond(data?.drake, chimes.size, unlocked({ friends }, roster.selected)),
-    places: known(landmarks, 'places'),
+    places,
     victories,
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),
     sound: data?.sound !== false,
@@ -53,11 +61,14 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   }
 }
 export function encodeJournal(settings) {
-  return JSON.stringify(settings, (_, v) => (v instanceof Set ? [...v] : v))
+  // Only journals with victories need the migration marker. Renaming a
+  // legacy save passes raw arrays here, leaving its migration pending.
+  const data = settings.victories?.size ? { ...settings, visitVersion: 1 } : settings
+  return JSON.stringify(data, (_, v) => (v instanceof Set ? [...v] : v))
 }
 export function saveJournal(storage, settings, key = storageKey) {
   try {
-    storage.setItem(key, encodeJournal(settings))
+    storage.setItem(key, encodeJournal({ ...settings, lessonPlan: 2 }))
     return true
   } catch {
     return false

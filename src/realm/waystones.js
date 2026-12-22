@@ -1,9 +1,10 @@
 import * as T from 'three'
-import { gates } from './valley.js'
+import { canTravel, padRadius } from './journey.js'
+import { gates, landmarks, newPilot, travel } from './valley.js'
 
-// One shared, mipmapped dial for the three arrival pads. Its glyphs remain
+// One shared, mipmapped dial for the arrival pads. Its glyphs remain
 // readable at oblique angles without drawing dozens of rings as meshes.
-export function waystones(scene) {
+export function waystones(scene, settings) {
   const c = document.createElement('canvas')
   c.width = c.height = 512
   const pen = c.getContext('2d')
@@ -35,30 +36,34 @@ export function waystones(scene) {
     pen.fill()
   }
   const rune = new T.CanvasTexture(c)
-  const disk = new T.PlaneGeometry(6.8, 6.8)
-  const pads = gates.map((g) => {
+  const disk = new T.PlaneGeometry(2 * padRadius, 2 * padRadius)
+  const pads = [...gates, ...landmarks].map((site) => {
     const m = new T.MeshBasicMaterial({
       map: rune,
       transparent: true,
       blending: T.AdditiveBlending,
       depthWrite: false,
       side: T.DoubleSide,
-      color: g.hue,
+      color: site.hue,
     })
     m.forceSinglePass = true
     const pad = new T.Mesh(disk, m)
-    pad.position.set(g.x, g.y + 0.042, g.z)
+    const arrival = newPilot()
+    travel(arrival, site)
+    pad.position.set(arrival.x, arrival.y + 0.042, arrival.z)
     pad.rotation.x = -Math.PI / 2
     scene.add(pad)
-    return pad
+    return { pad, site }
   })
   return (time, p) => {
-    for (const pad of pads) {
+    for (const { pad, site } of pads) {
       const d = pad.position.distanceToSquared(p)
       pad.visible = d < 10000
       if (!pad.visible) continue
-      pad.rotation.z = 0.08 * time
-      pad.material.opacity = (0.79 + 0.17 * Math.cos(time * 2)) * Math.min(1, (10000 - d) / 3500)
+      const lit = !settings || canTravel(settings, site)
+      pad.rotation.z = lit ? 0.08 * time : 0
+      pad.material.opacity =
+        (lit ? 0.79 + 0.17 * Math.cos(time * 2) : 0.21) * Math.min(1, (10000 - d) / 3500)
     }
   }
 }
