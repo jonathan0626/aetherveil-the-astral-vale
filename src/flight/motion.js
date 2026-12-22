@@ -20,8 +20,10 @@ function guidance(f) {
 
 function climb(f, dt, vertical) {
   const floor = clearance(f.x, f.z)
-  // A short lookahead starts the climb before the nose reaches a canopy.
-  const ahead = clearance(f.x + f.vx * 0.14, f.z + f.vz * 0.14)
+  // At full boost the tower approach needs nearly two metres of lead
+  // for the broom to climb smoothly before the safety floor catches up.
+  const lookahead = 0.28
+  const ahead = clearance(f.x + f.vx * lookahead, f.z + f.vz * lookahead)
   const desired = vertical ? f.y + vertical * dt * 4.5 : guidance(f)
   const goal = Math.max(desired, floor, ahead)
   const response = goal > f.y ? 8 : 6

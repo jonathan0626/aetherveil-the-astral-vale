@@ -48,6 +48,7 @@ class Flight {
   boosting = false
   exhausted = false
   elapsed = 0
+  splits = []
   index = 0
   done = false
   landed = false
@@ -120,12 +121,14 @@ class Flight {
       events.push('star')
       return
     }
+    // Timestamp inside the physics tick, even if this frame still has ticks to run.
+    this.splits.push(Math.round(this.elapsed * 100))
     this.energy = Math.min(1, this.energy + 0.16)
     this.target = this.course.rings[this.index] ?? null
     events.push('ring')
     if (!this.target) {
       // Award and store the same hundredth of a second shown at the line.
-      this.elapsed = Math.round(this.elapsed * 100) / 100
+      this.elapsed = this.splits.at(-1) / 100
       this.done = true
       this.boosting = false
       events.push('finish')

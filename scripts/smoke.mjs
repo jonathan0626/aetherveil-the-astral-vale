@@ -171,7 +171,11 @@ try {
   console.log('Desktop, touch, resize, localization, settings, landing and pause passed.')
 
   // Drive an actual production race with keyboard events on a reproducible frame clock.
-  const race = await browser.newPage({ viewport: { width: 640, height: 480 }, locale: 'en-US' })
+  const context = await browser.newContext({
+    viewport: { width: 640, height: 480 },
+    locale: 'en-US',
+  })
+  const race = await context.newPage()
   race.on('pageerror', (e) => errors.push(String(e)))
   await race.addInitScript(() => {
     const queue = []
@@ -195,27 +199,83 @@ try {
     plan.step(0.25, { x, z, boost: true })
   }
   assert.ok(plan.done)
-  const outcome = await race.evaluate((sequence) => {
-    document.getElementById('start').click()
-    window.stepFrame(0)
-    const fire = (code, down) =>
-      window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
-    fire('ShiftLeft', true)
-    for (const [x, z] of sequence) {
-      fire('KeyW', z < 0)
-      fire('KeyS', z > 0)
-      fire('KeyA', x < 0)
-      fire('KeyD', x > 0)
-      window.stepFrame(250)
-    }
-    return { state: document.body.dataset.view, text: document.getElementById('details').innerText }
-  }, keys)
+  const playLap = (delay) =>
+    race.evaluate(
+      ({ sequence, delay }) => {
+        document.getElementById('start').click()
+        window.stepFrame(0)
+        const fire = (code, down) =>
+          window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
+        if (delay) {
+          fire('KeyE', true)
+          window.stepFrame(delay)
+          fire('KeyE', false)
+        }
+        const hints = []
+        fire('ShiftLeft', true)
+        for (const [x, z] of sequence) {
+          fire('KeyW', z < 0)
+          fire('KeyS', z > 0)
+          fire('KeyA', x < 0)
+          fire('KeyD', x > 0)
+          window.stepFrame(250)
+          hints.push(document.getElementById('tip').textContent)
+        }
+        document.querySelector('.splits summary').click()
+        const rows = Array.from(document.querySelectorAll('.splits tbody tr'), (r) =>
+          [...r.cells].map((c) => c.textContent),
+        )
+        return {
+          hints,
+          rows,
+          state: document.body.dataset.view,
+          text: document.getElementById('details').innerText,
+        }
+      },
+      { sequence: keys, delay },
+    )
+  // A title screen opened before the first lap should see the result without a reload.
+  const other = await context.newPage()
+  other.on('pageerror', (e) => errors.push(String(e)))
+  await other.goto(url)
+  await other.waitForSelector('body[data-view=home]')
+  await race.bringToFront()
+  const outcome = await playLap(0)
   assert.equal(outcome.state, 'finish')
   assert.match(outcome.text, /Gold/)
+  assert.equal(outcome.rows.length, 5)
+  assert.equal(outcome.rows.at(-1)[1], await race.locator('#timer span').innerText())
+  await other.waitForFunction(
+    (time) => document.getElementById('best').textContent.includes(time),
+    outcome.rows.at(-1)[1],
+    { polling: 100 },
+  )
+  await other.evaluate(() => document.getElementById('theme').click())
+  await other.close()
   await race.reload()
-  assert.match(await race.locator('#best').innerText(), /Best/)
-  console.log('Five-ring race, medal and persisted best passed.')
-  await race.close()
+  const oldBest = await race.locator('#best').innerText()
+  assert.match(oldBest, /Best/)
+  await race.setViewportSize({ width: 320, height: 568 })
+  const retry = await playLap(150)
+  assert.equal(retry.state, 'finish')
+  assert.ok(retry.hints.some((s) => s.includes('behind')))
+  assert.equal(retry.rows.at(-1)[2], '+0.15s')
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+  ]) {
+    await race.setViewportSize({ width, height })
+    assert.ok(
+      await race
+        .locator('#modal')
+        .evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight),
+      'Five-ring comparison at ' + width + 'x' + height,
+    )
+  }
+  await race.reload()
+  assert.equal(await race.locator('#best').innerText(), oldBest)
+  console.log('Two races, ring splits, mobile comparison and cross-tab record passed.')
+  await context.close()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

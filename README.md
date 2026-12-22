@@ -28,6 +28,8 @@ Choose a course with the arrows. The clock starts when you move. Steer toward th
 | Fountain Weave | 8 | 13 s | 23 s |
 | Comet Run | 12 | 26 s | 40 s |
 
+**Race your best lap.** Open **Ring times** at the finish to see when you reached each ring. On the next run, each crossing shows how far ahead or behind you are. The finish table compares both runs at each ring. A negative gap means you were faster. Older records keep their times and gain splits when you match or beat them.
+
 **Free flight** has no clock. Find the stars in any order, land beside a landmark and lift off again. The fountain ripples when you fly over it. Switch between day and night from the title screen or pause menu.
 
 | Action | Keyboard | Touch or mouse |
@@ -50,7 +52,7 @@ The five original checkpoints come from my portfolio’s interactive park. This 
 - [Camera and effects](./src/view) use damped tracking to ease between gates. The broom trail samples flight time so it stays the same length across refresh rates.
 - [Rider](./src/rider) banks into turns with a moving scarf, ears under a crooked hat and a swishing tail. [Audio](./src/audio.js) synthesizes wind and chimes with Web Audio.
 
-Best times, star-hunt completion, language, sound, lighting and graphics preferences stay in this browser. Storage is optional. The game makes no calls to the original portfolio site.
+Best times, ring splits, star-hunt completion, language, sound, lighting and graphics preferences stay in this browser. Storage is optional. The game makes no calls to the original portfolio site.
 
 ## Run locally
 
