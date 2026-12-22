@@ -4,6 +4,10 @@ export const labels = {
   bookPath: ['Spellbook → Companion', '魔法書 → 星伴'],
   canEvolve: ['Ready to evolve · Spellbook → Companion', '可進化 · 魔法書 → 星伴'],
   bondUp: ['Companion level up', '星伴升級'],
+  openTrails: ['Spirit atlas · J', '星伴地圖 · J'],
+  spiritTab: ['Spirits', '星伴'],
+  trailOff: ['Tracking paused', '已取消追蹤'],
+  collectLight: ['Touch the blue light', '靠近藍光'],
   companion: ['Companion', '星伴'],
   twinStrike: ['Twinstrike', '星伴合擊'],
   meetLumen: ['A dragon answers the chime', '長橋上的幼龍回應了星鈴'],
@@ -43,7 +47,7 @@ export const labels = {
   claws: ['Swipe · roll', '揮擊來襲・翻滾'],
   vitality: ['Vitality', '生命值'],
   arenas: ['Battle gates', '戰鬥傳送點'],
-  sites: ['Landmarks', '探索地標'],
+  sites: ['Sites', '地標'],
   fieldPage: ['Exploration', '探索'],
   battlePage: ['Combat', '戰鬥'],
   bolt: ['Starbolt', '星芒飛彈'],
@@ -221,7 +225,7 @@ export function instructions(touch, zh) {
         ['左鍵 / 右鍵', '攻擊與瞄準'],
         ['4 / 5 / R · Ctrl', '戰鬥魔法 · 翻滾'],
         ['B · Z / X', '背包 · 回血 / 強化攻擊'],
-        ['M · T · H', '地圖 · 天色 · 隱藏介面'],
+        ['M · J · T · H', '地圖 · 星伴 · 天色 · 隱藏介面'],
       ]
     : [
         ['W A S D · Shift', 'Move · sprint'],
@@ -232,6 +236,6 @@ export function instructions(touch, zh) {
         ['LMB / RMB', 'Fire / aim'],
         ['4 / 5 / R · Ctrl', 'Combat · dodge'],
         ['B · Z / X', 'Bag · heal / empower'],
-        ['M · T · H', 'Atlas · sky · hide HUD'],
+        ['M · J · T · H', 'Atlas · spirits · sky · hide HUD'],
       ]
 }

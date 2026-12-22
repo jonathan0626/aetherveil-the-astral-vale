@@ -1,5 +1,5 @@
 import { spirits, recruit } from './bond.js'
-import { surface, seals, home, falls } from './valley.js'
+import { surface, seals, home, falls, clamp } from './valley.js'
 import { range } from './journey.js'
 
 function point(type, x, z, en, zh, height = 0) {
@@ -204,7 +204,21 @@ export function invite(s, d, p) {
   delete s.tasks[d.id]
   return recruit(s, d.id)
 }
-export function advance(s, d, p, action = 'move', notes) {
+// At broom speed a single frame can span a whole ring. Test the closest
+// point on this movement segment without extending it past either end.
+function crosses(from, to, step, radius) {
+  const dx = to.x - from.x,
+    dy = to.y - from.y,
+    dz = to.z - from.z
+  const length2 = dx * dx + dy * dy + dz * dz
+  if (!length2) return false
+  const x = step.x - from.x,
+    y = step.y - from.y,
+    z = step.z - from.z
+  const t = clamp((x * dx + y * dy + z * dz) / length2, 0, 1)
+  return (x - t * dx) ** 2 + (y - t * dy) ** 2 + (z - t * dz) ** 2 < radius ** 2
+}
+export function advance(s, d, p, action = 'move', notes, previous) {
   const step = stepFor(s, d)
   if (!step || !visibleInWild(s, d)) return false
   const near = range(p, step)
@@ -224,10 +238,16 @@ export function advance(s, d, p, action = 'move', notes) {
         return false
       break
     case 'fly':
-      if (!p.flying || near >= 3.6) return false
+      if (!p.flying) return false
+      if (
+        near >= 3.6 &&
+        !(action === 'move' && previous?.flying && crosses(previous, p, step, 3.6))
+      )
+        return false
       break
     case 'mote':
-      if (near >= 3) return false
+      if (near >= 3 && !(action === 'move' && previous && crosses(previous, p, step, 3)))
+        return false
       break
     default:
       if (action !== step.type || near >= 5.5) return false

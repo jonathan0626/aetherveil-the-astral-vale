@@ -12,6 +12,7 @@ const defaults = {
   victories: new Set(),
   friends: new Set(),
   tasks: {},
+  trail: null,
   found: new Set(),
   places: new Set(),
   chimes: new Set(),

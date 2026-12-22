@@ -944,3 +944,95 @@ export function drawAtlas(canvas, p, found, target, zh, opened = null, pursuit =
   pilot(g, p)
   return pins
 }
+
+// Companion view reuses the baked terrain. Pins describe the current step,
+// or just a broad landmark for a rumor. No hidden coordinates are plotted.
+export function paintSpiritMap(canvas, p, entries) {
+  if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
+  const g = pen(canvas)
+  parchment ??= background()
+  g.drawImage(parchment, -half, -half, 520, 520)
+  const chosen = entries.find((e) => e.selected)
+  if (!chosen.owned) {
+    const { x, z } = chosen.point
+    const length = Math.hypot(x - p.x, z - p.z)
+    g.save()
+    g.translate(p.x, p.z)
+    g.rotate(Math.atan2(z - p.z, x - p.x))
+    g.shadowBlur = 7
+    g.shadowColor = ink
+    for (let i = 16; i < length - 23; i += 10) {
+      disk(g, i, 0, 2.1, chosen.tint, ink, 0.6)
+      if (i % 40 === 16) star(g, i, 0, 5, ivory)
+    }
+    g.restore()
+  }
+  const targets = entries.map(({ site, point, selected, tint, label, hidden, owned, glyph }) => {
+    let { x, z } = point
+    // Move a badge aside when it would hide the player's position.
+    if (Math.hypot(p.x - x, p.z - z) < 42) {
+      const side = x > 0 ? -1 : 1
+      const next = x + side * 52
+      shape(
+        g,
+        [
+          [x, z],
+          [next, z],
+        ],
+        null,
+        tint,
+        1.2,
+      )
+      x = next
+    }
+    const radius = selected ? 23 : 18
+    g.save()
+    g.translate(x, z)
+    if (selected) {
+      disk(g, 0, 0, 50, light(g, 0, 0, 50, tint + '99', tint + '00'))
+      disk(g, 0, 0, 29, null, tint, 1.3)
+      for (let i = 0; i < 4; i++) {
+        star(g, 29, 0, 5, ivory)
+        g.rotate(Math.PI / 2)
+      }
+    }
+    if (hidden) {
+      g.setLineDash([2, 6])
+      disk(g, 0, 0, 39, '#ffdf8e17', gold, 1.5)
+      g.setLineDash([])
+    }
+    disk(g, 0, 0, radius, ink, tint, selected ? 2.4 : 1.7)
+    g.save()
+    g.scale(radius / 18, radius / 18)
+    g.translate(-16, -16)
+    g.strokeStyle = tint
+    g.lineWidth = 1.85
+    g.stroke(new Path2D(glyph))
+    g.restore()
+    if (owned) {
+      disk(g, 13, 13, 7, '#96edcf', ink, 1)
+      shape(
+        g,
+        [
+          [10, 13],
+          [12, 15],
+          [16, 10],
+        ],
+        null,
+        ink,
+        2,
+      )
+    }
+    const y = z > 130 ? -radius - 11 : radius + 22
+    g.font = 'bold 19px Nunito,"Microsoft JhengHei",sans-serif'
+    g.lineWidth = 5
+    g.strokeStyle = ink
+    g.strokeText(label, 0, y)
+    g.fillStyle = selected ? tint : ivory
+    g.fillText(label, 0, y)
+    g.restore()
+    return { site, x: 0.5 + x / 520, y: 0.5 + z / 520 }
+  })
+  pilot(g, p)
+  return targets
+}

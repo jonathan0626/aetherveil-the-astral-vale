@@ -39,7 +39,11 @@ Look for a floating diamond and press **E** or tap **Greet**. Complete the spiri
 | **Rime** · Snow owl | Echo a four-note call at Frostfall. Use **1–3** or tap the glyphs. | Hoarfrost freezes a foe for a follow-up shatter |
 | **Sol** · Dawn ray | Fly through two rings over Tidal Cloister. Follow the altitude arrows. | Sunshield blocks damage without spending a parry |
 
-**G → Companion** tracks a trial, previews skills and lets you rotate each model. Open **Rumors** for three hidden encounters. Follow the clues to a general area and look around. Once you begin, the trial stays available through daybreak, travel and reloads.
+Press **J** or open **Atlas → Spirits** to pick a trial. The compass remembers your choice across reloads. Tap it to change trails or travel to a nearby unlocked landmark. Three hidden spirits leave clues about their region. You’ll need to find the last stretch yourself.
+
+<img width="100%" src="./docs/spirit-atlas.jpg" alt="Flora’s petal trial on the spirit atlas, with the player south of Wisteria Hollow">
+
+Starlight shows the next few meters and stops at obstacles. Steer around them or take flight. For musical trials, watch the glyphs light up and repeat the sequence, even with sound off. Open **G → Companion** to rotate a model, try its skill or preview an evolution.
 
 <details>
 <summary>Hidden companions · locations, skills and evolved forms</summary>
@@ -156,6 +160,7 @@ Open the spellbook to track a missing chime. Collect all six to cut the Starstep
 | Look | Mouse, drag or arrows | Swipe |
 | Talk, guide or awaken | E | Star or prompt |
 | Spells / spellbook | 1–3 / G | Spell bar / book |
+| Spirit atlas | J | Atlas → Spirits |
 | Companion | G → Companion | Book → Companion |
 | Photo mode / save | K / S | Pause → Photo mode / Save PNG |
 | First / third person | V | Eye |

@@ -134,6 +134,7 @@
       <div id="compass">
         <div id="bearing"><span id="needle">◆</span></div>
         <div id="goal"></div>
+        <button id="trailShortcut" hidden data-tip="openTrails"></button>
         <span id="chimeHint" hidden></span>
       </div>
       <nav>
@@ -344,10 +345,22 @@
         <div id="tabs">
           <button id="atlasSites" data-i="sites"></button
           ><button id="atlasGates" data-i="arenas"></button
-          ><button id="atlasLoot" data-i="chests"></button>
+          ><button id="atlasLoot" data-i="chests"></button
+          ><button id="atlasSpirits" data-i="spiritTab"></button>
         </div>
         <canvas id="chart"></canvas>
         <div id="destinations"></div>
+        <section id="spiritSheet" hidden>
+          <div id="trailIndex"></div>
+          <div id="trailDetails" aria-live="polite">
+            <div id="trailPlace"><span id="trailRegion"></span><span id="trailDistance"></span></div>
+            <header><h2 id="trailName"></h2><span id="trailStatus"></span></header>
+            <div id="trailProgress"></div>
+            <strong id="trailGoal"></strong>
+            <p id="trailHint"></p>
+          </div>
+          <div id="trailButtons"><button id="trailWarp"></button><button id="trailTrack" class="primary"></button></div>
+        </section>
         <div id="route"><span id="destination"></span><button id="go"></button></div>
       </section>
     </dialog>
