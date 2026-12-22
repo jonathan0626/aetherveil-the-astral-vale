@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { creatureRig, metal, light, lens, sail, vec } from './creature-rig.js'
+import { creatureRig, metal, light, lens, sail, pinion, vec } from './creature-rig.js'
 
 const { sin, cos, exp, PI } = Math
 const snow = 0xfff9ee,
@@ -72,7 +72,7 @@ export function createOwl(low = false, evolved = false) {
   const front = [0, 0, 1],
     back = [0, 0, -1],
     flight = [0, -0.59, 0.81]
-  function feather(joint, a, b, width, base, tip, normal = front, arch = 0.012, finish = 0) {
+  function feather(joint, a, b, width, base, tip, normal = front, arch = 0.012, finish = pinion) {
     const vane = plume(low, a, b, normal, width, base, tip, arch)
     const batch = finish === sail ? web : skin
     batch.add(vane, tip, finish, joint)
@@ -133,7 +133,27 @@ export function createOwl(low = false, evolved = false) {
     oval(head, dusk, p(0.074, 0.11, 0.139), [0.106, 0.11, 0.062], 0, turn, 10)
     oval(head, snow, p(0.071, 0.112, 0.158), [0.1, 0.105, 0.068], 0, turn, 14)
     oval(eye, night, p(0.076, 0.11, 0.216), [0.069, 0.071, 0.023], 0, turn, 11)
-    oval(eye, night, p(0.078, 0.11, 0.225), [0.059, 0.061, 0.028], lens, turn, 15)
+    oval(eye, 0x69bcff, p(0.078, 0.11, 0.225), [0.059, 0.061, 0.028], lens, turn, 15)
+    // Two rows follow the heart-shaped facial disk. The outer row
+    // fans past the cheek while the short inner row frames the bill.
+    for (let i = 0; i < 6; i++) {
+      const a = -0.24 + i * 0.438
+      const c = cos(a),
+        k = sin(a)
+      const arc = (r, z) => p(0.07 + r * c, 0.11 - r * k, z - 0.023 * c)
+      feather(
+        head,
+        arc(0.061, 0.21),
+        arc(0.116 - 0.018 * k, 0.188 + 0.014 * k),
+        0.022,
+        i % 2 ? snowcap : mist,
+        snow,
+        front,
+        0.006,
+        0,
+      )
+      feather(head, arc(0.059, 0.215), arc(0.088, 0.206), 0.019, mist, snow, front, 0.008, 0)
+    }
     // White brows dip into the bill, then break into swept ear tufts.
     tube(
       head,
@@ -148,11 +168,12 @@ export function createOwl(low = false, evolved = false) {
       0,
       6,
     )
+    const tuft = bone('Ear plume', head, p(0.098, 0.17, 0.104))
     for (let i = 0; i < 3; i++) {
       const y = 0.225 - i * 0.037
-      const extent = evolved ? 0.117 : 0.047
+      const extent = evolved ? 0.117 : 0.072
       feather(
-        head,
+        tuft,
         p(0.067 + i * 0.014, y - 0.032, 0.141),
         p(0.167 + extent - i * 0.005, y + extent - i * 0.018, 0.005),
         0.039,
@@ -271,7 +292,7 @@ export function createOwl(low = false, evolved = false) {
     const arm = bone('Wing', chest, p(0.096, -0.021, -0.008))
     const wrist = bone('Primary fan', arm, p(0.277, 0.103, 0.01))
     const wing = (x) => blend(arm, wrist, Math.abs(x), 0.218, 0.35)
-    limbs.push({ side, arm, wrist, eye, foot })
+    limbs.push({ side, arm, wrist, eye, foot, tuft })
     const reach = evolved ? 0.665 : 0.589
     const count = evolved ? 12 : 9
     // The long primaries point out, the inner secondaries fan out aft.
@@ -352,7 +373,7 @@ export function createOwl(low = false, evolved = false) {
   gem(chest, dusk, [0, -0.066, 0.169], [0.035, 0.047, 0.014])
   star(chest, [0, -0.066, 0.18], 0.033)
 
-  const glow = bind()
+  const illuminate = bind(1)
   let beat = 0.31,
     cruise = 0,
     lean = 0
@@ -361,7 +382,7 @@ export function createOwl(low = false, evolved = false) {
     cruise += (T.MathUtils.smoothstep(speed, 0.5, 16) - cruise) * response
     lean += (bank - lean) * response
     beat = (beat + dt * ((evolved ? 7.9 : 10.8) - 4.4 * cruise + 4 * burst)) % (2 * PI)
-    glow.value.set(tint).multiplyScalar(1.08 + 0.13 * sin(time * 2.6) + 2.1 * burst)
+    illuminate(tint, 1.08 + 0.13 * sin(time * 2.6) + 2.1 * burst, time, lean, burst)
     const body = boneList[chest]
     body.position.y = 0.014 * cos(beat) * (1 - cruise) + 0.009 * sin(time * 3)
     body.rotation.set(0.04 * sin(beat) + 0.53 * cruise + 0.18 * burst, 0, -lean * 0.46)
@@ -378,7 +399,9 @@ export function createOwl(low = false, evolved = false) {
     )
     const blink =
       0.025 + 0.975 * T.MathUtils.smoothstep(Math.abs((time % 4.71) - 3.79), 0.018, 0.124)
-    for (const { side, arm, wrist, eye, foot } of limbs) {
+    for (const { side, arm, wrist, eye, foot, tuft } of limbs) {
+      boneList[tuft].rotation.z =
+        side * (0.11 * sin(3.62 * time + side) + 0.24 * burst - 0.12 * cruise)
       boneList[eye].scale.y = blink
       boneList[arm].rotation.z = side * ((0.71 - 0.56 * cruise) * sin(beat) - 0.23) - 0.18 * lean
       boneList[wrist].rotation.z = side * ((0.49 - 0.39 * cruise) * sin(beat - 0.98) - 0.09)

@@ -187,6 +187,9 @@ export function photoMode(engine, settings, close) {
   $('Close').onclick = close
   zoom.oninput = () => setZoom(zoom.valueAsNumber)
   filmButtons.forEach((b, i) => (b.onclick = () => setFilm(i)))
+  panel.onclose = () => {
+    if (!panel.open && document.body.dataset.mode === 'photo') close()
+  }
   panel.oncancel = (e) => {
     e.preventDefault()
     close()

@@ -4,8 +4,10 @@
   left: var(--left);
   width: clamp(150px, 15vw, 218px);
   padding: 7px 12px 8px;
-  border-left: 2px solid #d5b57e;
-  background: linear-gradient(105deg, #081426db, #102338aa 74%, #13283e00);
+  border: 1px solid #e8ce8d57;
+  border-radius: 4px 16px;
+  box-shadow: inset 0 1px #fff3cd17, 0 5px 19px #030b1829;
+  background: linear-gradient(125deg, #071425e8, #102438c9);
   text-shadow: 0 1px 3px #050b1a;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -40,6 +42,7 @@
 }
 #vitals #life .bar i {
   border-radius: 4px;
+  background: linear-gradient(90deg, #42c596, #adfcd6);
   transition: transform 0.16s ease-out;
 }
 #vitals #life.critical .bar i {
@@ -104,10 +107,11 @@ body.touch[data-mode='play'] #prefs {
 @media (orientation: portrait), (max-width: 710px), (max-height: 480px) {
   #vitals {
     width: min(22vw, 124px);
-    padding: 3px 5px 4px;
+    padding: 4px 6px 5px;
+    border-radius: 4px 11px;
     font-size: 11px;
     border-width: 1px;
-    background: linear-gradient(115deg, #06162acd, #09152c78);
+    background: linear-gradient(115deg, #06162ae0, #09152caa);
   }
   .vitalRow {
     gap: 3px;

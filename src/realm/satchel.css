@@ -62,19 +62,32 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 27px;
-  background: linear-gradient(90deg, transparent, #081329ed 12%, #081329ed 88%, transparent);
-  border-block: 1px solid;
-  border-image: linear-gradient(90deg, transparent, #f9d999, transparent) 1;
+  padding: 11px 27px 11px 18px;
+  text-align: left;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at left, color-mix(in srgb, var(--rarity) 16%, transparent), transparent 64%),
+    linear-gradient(125deg, #101e32fa, #081120f5);
+  border: 1px solid color-mix(in srgb, var(--rarity) 50%, transparent);
+  border-radius: 5px 15px;
+  box-shadow: inset 0 0 0 3px #0b1626, inset 0 0 0 4px #c4def116, 0 6px 24px #07132555;
+}
+#haul small {
+  display: block;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: var(--rarity);
 }
 #haul strong {
   display: block;
   font-family: var(--serif);
   font-size: 21px;
-  color: var(--gold);
+  color: #fff6dc;
 }
 #haul span {
-  font-size: 14px;
+  font-size: 13px;
+  color: #d3e3f5;
 }
 #haul .item-art {
   width: 52px;
@@ -126,7 +139,7 @@ body[data-mode='pack'] #panel {
 }
 #rack > div {
   display: grid;
-  grid-template-columns: 1fr 73px 73px;
+  grid-template-columns: minmax(52px, 1fr) repeat(3, minmax(0, 59px));
   align-items: center;
   gap: 8px;
   text-align: left;
@@ -137,13 +150,29 @@ body[data-mode='pack'] #panel {
 }
 #rack button {
   border-radius: 7px;
-  min-height: 71px;
+  min-height: 65px;
+  min-width: 0;
   border: 1px solid #8eabcf55;
-  background: linear-gradient(135deg, #223555, #101d32);
+  background:
+    radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--rarity) 14%, transparent), transparent 80%),
+    linear-gradient(140deg, #1c3049, #0c182a);
+  border-bottom-color: var(--rarity);
+}
+#rack button::before,
+#crests button::before {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  top: 6px;
+  left: 6px;
+  transform: rotate(45deg);
+  background: var(--rarity);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--rarity) 60%, transparent);
 }
 #rack .item-art {
-  width: 56px;
-  height: 56px;
+  width: min(50px, 94%);
+  height: 50px;
 }
 #rack .equipped::after,
 #rack .sealed::after {
@@ -170,25 +199,26 @@ body[data-mode='pack'] #panel {
   opacity: 0.65;
 }
 #rack button[aria-pressed='true'] {
-  border: 1px solid #ffdf9b;
+  border: 1px solid var(--rarity);
   box-shadow:
-    inset 0 0 15px #f5c3734d,
-    0 0 9px #ffd28128;
+    inset 0 0 18px color-mix(in srgb, var(--rarity) 23%, transparent),
+    0 0 8px color-mix(in srgb, var(--rarity) 14%, transparent);
 }
 #examine {
-  --a: #9ce4f8;
   border: 1px solid #6981a15e;
   border-radius: 9px;
-  background: radial-gradient(ellipse at 50% 30%, #245065ad, transparent 75%), #0c182c;
+  background:
+    radial-gradient(
+      ellipse at 50% 30%,
+      color-mix(in srgb, var(--rarity) 20%, transparent),
+      transparent 75%
+    ),
+    #0c182c;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 14px;
-}
-#examine.relic {
-  --a: #e5bef8;
-  background: radial-gradient(ellipse at 50% 30%, #4e4477cc, transparent 75%), #14162f;
 }
 #specimen {
   position: relative;
@@ -196,7 +226,7 @@ body[data-mode='pack'] #panel {
 #specimen::before,
 #specimen::after {
   content: '✧';
-  color: var(--a);
+  color: var(--rarity);
   position: absolute;
   top: 8%;
   left: -14%;
@@ -213,7 +243,7 @@ body[data-mode='pack'] #panel {
   filter: drop-shadow(0 4px 10px #71d2ff38);
 }
 #itemInfo small {
-  color: var(--a);
+  color: var(--rarity);
   text-transform: uppercase;
   font-size: 12px;
   letter-spacing: 0.14em;
@@ -288,10 +318,28 @@ body[data-mode='pack'] #panel {
   font-variant-numeric: tabular-nums;
 }
 #atlas.hunting #destinations {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 2px;
 }
-#atlas.hunting #destinations .legendary {
-  color: #ecc2ff;
+#atlas.hunting #destinations button {
+  gap: 6px;
+  min-width: 0;
+  color: var(--tier, #9bb6b5);
+}
+#atlas.hunting #destinations :is(.cache, .prize)::before {
+  content: '';
+  flex: 0 0 6px;
+  height: 6px;
+  background: var(--tier);
+  transform: rotate(45deg);
+}
+#atlas.hunting #destinations .prize::before {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+#atlas.hunting #destinations .prize {
+  background: color-mix(in srgb, var(--tier) 8%, transparent);
+  border-color: color-mix(in srgb, var(--tier) 30%, transparent);
 }
 #atlas.hunting #destinations [aria-pressed='true'] {
   background: #735e392e;
@@ -349,7 +397,7 @@ body[data-mode='map'] #tabs button {
     font-size: 11px;
   }
   #atlas.hunting #chart {
-    max-width: min(100%, calc(94dvh - 259px));
+    max-width: min(100%, calc(94dvh - 334px));
   }
 }
 @media (max-width: 620px) and (orientation: portrait) {
@@ -379,7 +427,7 @@ body[data-mode='map'] #tabs button {
     gap: 7px;
   }
   #rack > div {
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1.1fr repeat(3, minmax(0, 1fr));
     text-align: left;
   }
   #rack button {
@@ -460,7 +508,8 @@ body[data-mode='map'] #tabs button {
     gap: 4px;
   }
   #rack > div {
-    grid-template-columns: 1fr 60px 60px;
+    grid-template-columns: minmax(47px, 1fr) repeat(3, minmax(0, 51px));
+    gap: 5px;
   }
   #rack button {
     min-height: 44px;
@@ -566,18 +615,37 @@ body[data-mode='map'] #tabs button {
 
 @media (min-height: 701px) and (orientation: landscape) {
   #atlas.hunting #chart {
-    max-width: calc(94dvh - 274px);
+    max-width: calc(94dvh - 323px);
   }
 }
 @media (max-width: 365px) and (orientation: portrait) {
-  #atlas.hunting #destinations {
-    grid-template-columns: repeat(3, 1fr);
-  }
   #atlas.hunting #chart {
-    max-width: min(100%, calc(94dvh - 297px));
+    max-width: min(100%, calc(94dvh - 330px));
   }
   #atlas.hunting #destinations button {
     font-size: 11px;
     min-height: 30px;
+  }
+}
+
+
+@media (orientation: landscape) and (max-height: 550px) {
+  #atlas.hunting #destinations {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px), (max-height: 550px) {
+  #atlas.hunting #destinations button {
+    padding-inline: 1px;
+    gap: 4px;
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+  #atlas.hunting #destinations .cache::before,
+  #atlas.hunting #destinations .prize::before {
+    display: none;
+  }
+  #pack #rack span {
+    font-size: 13px;
   }
 }

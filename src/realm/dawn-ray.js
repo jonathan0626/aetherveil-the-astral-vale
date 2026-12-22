@@ -238,6 +238,19 @@ export function createRay(low = false, evolved = false) {
       if (i === 2) star(wing, spot, 0.022, true)
       else gem(wing, ivory, spot, [0.005, 0.007, 0.009], light)
     }
+    // Five ventral gill openings follow the curved underside of the disc.
+    for (let j = 0; j < 5; j++) {
+      const v = 0.39 + 0.054 * j
+      const x = 0.27 - 0.012 * j
+      tube(
+        wing,
+        navy,
+        [at(0.112, v, -1, 0.002), at(x * 0.74, v - 0.012, -1, 0.004), at(x, v + 0.016, -1, 0.002)],
+        [0.001, 0.004, 0.0003],
+        0,
+        4,
+      )
+    }
     // Paired pelvic fins sweep back to a point and frame the tail.
     function fan(base, mid, end, width, joint = wing) {
       const path = new T.CatmullRomCurve3([base, mid, end].map(vec))
@@ -293,7 +306,7 @@ export function createRay(low = false, evolved = false) {
     }
     const eye = bone('Eye', torso, p(0.096, 0.05, 0.274))
     oval(eye, iris, p(0.094, 0.048, 0.264), [0.068, 0.067, 0.036], 0, side * 0.37, 12)
-    oval(eye, onyx, p(0.098, 0.05, 0.274), [0.056, 0.057, 0.033], lens, side * 0.37, 14)
+    oval(eye, 0xffb52f, p(0.098, 0.05, 0.274), [0.056, 0.057, 0.033], lens, side * 0.37, 14)
     oval(torso, coral, p(0.115, -0.021, 0.269), [0.023, 0.009, 0.005], 0, side * 0.59, 6)
     // Forward curled cephalic lobes with a luminous inner lip.
     const cheek = bone('Cephalic lobe', torso, p(0.168, -0.009, 0.187))
@@ -325,6 +338,33 @@ export function createRay(low = false, evolved = false) {
       [0.011, 0.021, 0.012, 0.001],
     )
     gem(cheek, ivory, ear[4], [0.008, 0.014, 0.011], light)
+    // A short gilded frond and white pearls curl along the outer lobe.
+    tube(
+      cheek,
+      gold,
+      [
+        p(0.198, 0.022, 0.23),
+        p(0.246, 0.013, 0.241),
+        p(0.293, 0.044, 0.225),
+        p(0.314, 0.096, 0.19),
+      ],
+      [0.008, 0.006, 0.004, 0.0004],
+      metal,
+      5,
+    )
+    star(cheek, p(0.313, 0.093, 0.193), 0.015)
+    for (let i = 0; i < 4; i++) {
+      const r = 0.008 - i * 0.001
+      gem(cheek, ivory, p(0.199 + i * 0.017, 0.019 + i * 0.021, 0.259 + i * 0.01), [r, r, r], light)
+    }
+    tube(
+      torso,
+      gold,
+      [p(0, 0.109, 0.278), p(0.041, 0.121, 0.254), p(0.084, 0.112, 0.24), p(0.13, 0.102, 0.202)],
+      [0.001, 0.006, 0.004, 0.0004],
+      metal,
+      4,
+    )
     const crown = [
       p(0, 0.113, 0.271),
       p(0.06, 0.139, 0.216),
@@ -368,7 +408,7 @@ export function createRay(low = false, evolved = false) {
     }
     limbs.push({ side, arm, elbow, tip, eye, cheek })
   }
-  const glow = bind()
+  const illuminate = bind(0.96)
   let phase = 1.06,
     lean = 0,
     cruise = 0
@@ -377,7 +417,7 @@ export function createRay(low = false, evolved = false) {
     lean += (bank - lean) * fade
     cruise += (smooth(speed, 1, 18) - cruise) * fade
     phase = (phase + dt * (4.9 - 1.46 * cruise + 3 * burst)) % (4 * PI)
-    glow.value.set(tint).multiplyScalar(1 + 0.17 * sin(2.7 * time) + burst * 2.4)
+    illuminate(tint, 1 + 0.17 * sin(2.7 * time) + burst * 2.4, time, lean, burst)
     const body = boneList[torso]
     body.position.y = 0.022 * sin(phase - 0.55) + 0.013 * cos(time * 2.16)
     body.rotation.set(
@@ -400,7 +440,11 @@ export function createRay(low = false, evolved = false) {
     const blink = 0.049 + 0.951 * smooth(abs((time % 4.48) - 3.67), 0.018, 0.139)
     for (const { side, arm, elbow, tip, eye, cheek } of limbs) {
       boneList[eye].scale.y = blink
-      boneList[cheek].rotation.x = 0.116 * sin(phase + 0.5) + 0.08 * lean * side
+      boneList[cheek].rotation.set(
+        0.116 * sin(phase + 0.5) + 0.08 * lean * side,
+        side * (0.17 * sin(phase - 0.86) - 0.13 * burst),
+        side * 0.075 * cos(phase + side),
+      )
       boneList[arm].rotation.z = side * (0.38 * sin(phase) * stroke - 0.088) - 0.115 * lean
       boneList[elbow].rotation.z = side * (0.49 * sin(phase - 0.96) * stroke - 0.055)
       boneList[tip].rotation.z = side * (0.56 * sin(phase - 1.97) * stroke - 0.114)

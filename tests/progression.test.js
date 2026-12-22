@@ -12,7 +12,7 @@ import {
   setCrest,
   stats,
 } from '../src/realm/progression.js'
-import { equip } from '../src/realm/treasure.js'
+import { equip, hasGear, loot, sourceOf } from '../src/realm/treasure.js'
 
 const journal = (data) => readJournal({ getItem: () => JSON.stringify(data) }, 'en')
 function reload(settings) {
@@ -68,7 +68,7 @@ test('experience scales with region and a boss can carry XP across two threshold
   const result = defeat(settings, regions.at(-1), true)
   assert.equal(result.levelUp, true)
   assert.deepEqual(meter(settings.progress.xp), { level: 3, earned: 21, needed: 120 })
-  assert.deepEqual(stats(settings), { attack: 4, defense: 1, flight: 0 })
+  assert.deepEqual(stats(settings), { attack: 2, defense: 1, flight: 0 })
 })
 
 test('material and crest probabilities use independent, exclusive upper bounds', () => {
@@ -146,6 +146,23 @@ test('old journals keep chest gear, victories and consumables without granting n
   assert.deepEqual(old.opened, new Set(['landing', 'plume', 'lunar']))
   assert.deepEqual(stats(old), { attack: 30, defense: 25, flight: 25 })
   assert.deepEqual(reload(old), old)
+})
+
+test('a legacy bridge owner keeps unworn Tideguard without bypassing the Glasswater lock', () => {
+  const settings = reload(journal({ opened: ['landing'], gear: { armor: 'none' } }))
+  assert.equal(settings.gear.armor, 'none')
+  assert.ok(hasGear(settings, 'aegis'))
+  assert.ok(equip(settings, 'aegis'))
+  assert.equal(stats(settings).defense, 25)
+  assert.ok(equip(settings, 'vest'))
+  const glass = sourceOf('aegis')
+  assert.equal(loot(settings, glass), null)
+  settings.victories.add('mirror')
+  assert.equal(loot(settings, glass), glass)
+  assert.equal(settings.gear.armor, 'vest')
+  assert.deepEqual(settings.stock, { tonic: 2, elixir: 1 })
+  assert.equal(loot(reload(settings), glass), null)
+  assert.ok(!hasGear(journal({ legacyAegis: true }), 'aegis'))
 })
 
 test('malformed progression is normalized field by field and capped on load and award', () => {
@@ -241,11 +258,11 @@ test('ranks stick to their slot across gear swaps and stack with XP, relics and 
     assert.ok(enhance(settings.progress, slot))
   }
   assert.deepEqual(settings.progress.ranks, { wand: 3, armor: 1, broom: 2 })
-  assert.deepEqual(stats(settings), { attack: 16, defense: 11, flight: 16 })
+  assert.deepEqual(stats(settings), { attack: 14, defense: 11, flight: 16 })
   for (const id of ['moon', 'aegis', 'phoenix']) assert.ok(equip(settings, id))
   const restored = reload(settings)
-  assert.deepEqual(stats(restored), { attack: 46, defense: 36, flight: 41 })
+  assert.deepEqual(stats(restored), { attack: 44, defense: 36, flight: 41 })
   assert.ok(equip(restored, 'oak'))
-  assert.deepEqual(stats(restored), { attack: 16, defense: 36, flight: 41 })
+  assert.deepEqual(stats(restored), { attack: 14, defense: 36, flight: 41 })
   assert.deepEqual(restored.progress, settings.progress)
 })

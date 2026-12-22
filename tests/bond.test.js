@@ -95,20 +95,20 @@ test('only an awake companion charges once per direct hit and contributes on eve
   ]) {
     const { battle, p, foes, hit, recover, events } = encounter(count)
     for (let i = 1; i <= 2; i++) {
-      assert.equal(hit(), 18)
+      assert.equal(hit(), 12)
       assert.equal(battle.cast('bolt', p), false)
       assert.equal(battle.charge, count ? i : 0)
       assert.equal(battle.hp, 75)
       assert.equal(events('assist').length, 0)
       recover()
     }
-    assert.equal(hit(), count ? 30 : 18)
+    assert.equal(hit(), count ? 24 : 12)
     assert.equal(battle.hp, 75 + heal)
     assert.equal(battle.charge, 0)
     assert.equal(events('assist').length, count ? 1 : 0)
     if (count) assert.equal(events('assist')[0].target, foes[0])
     recover()
-    assert.equal(hit(), 18)
+    assert.equal(hit(), 12)
     assert.equal(battle.charge, count ? 1 : 0)
   }
 })
@@ -122,10 +122,10 @@ test('chain lightning charges once and its secondary jumps never receive the bon
       hit()
       recover()
     }
-    assert.equal(hit('arc'), charged ? 56 : 44)
+    assert.equal(hit('arc'), charged ? 44 : 32)
     assert.deepEqual(
       foes.slice(1).map((e) => e.maxHp - e.hp),
-      [34, 34],
+      [22, 22],
     )
     assert.equal(battle.charge, charged ? 0 : 1)
     assert.equal(events('assist').length, charged ? 1 : 0)
@@ -140,7 +140,7 @@ test('an assisted frost lance freezes the target and caps healing at full health
   hit()
   recover()
   battle.hp = 98
-  assert.equal(hit('frost'), 42)
+  assert.equal(hit('frost'), 34)
   assert.ok(foes[0].frozen > 0)
   assert.equal(battle.hp, 100)
 })
@@ -161,7 +161,7 @@ test('misses, ward casts and intercepted shots never advance the bond', () => {
 test('resting disables the assist and travel clears partial charge without erasing the bond', () => {
   const { battle, p, settings, hit, recover, events } = encounter(6, { resting: true })
   for (let i = 0; i < 3; i++) {
-    assert.equal(hit(), 18)
+    assert.equal(hit(), 12)
     recover()
   }
   assert.equal(battle.hp, 75)
@@ -187,7 +187,9 @@ test('lethal assists award a single kill even when the bonus exhausts the target
   recover()
   hit()
   recover()
-  assert.equal(hit(), 30)
+  // Enough health to survive an unassisted bolt.
+  foes[0].hp = 24
+  assert.equal(hit(), 24)
   assert.equal(foes[0].alive, false)
   assert.equal(events('assist').length, 1)
   assert.equal(events('reward').length, 1)

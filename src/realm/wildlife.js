@@ -19,9 +19,9 @@ export const territories = [
 ].map(([id, x, z, dx, dz]) => ({ gate: gates.find((g) => g.id === id), x, z, dx, dz }))
 
 const species = {
-  briar: { en: 'Thorn stag', zh: '荊角鹿', health: 64, speed: 4.5, tell: 0.88, power: 16 },
-  ember: { en: 'Cinder hound', zh: '熔火獵犬', health: 78, speed: 5.4, tell: 0.73, power: 19 },
-  frost: { en: 'Rime wolf', zh: '霜原狼', health: 90, speed: 6.2, tell: 0.61, power: 21 },
+  briar: { en: 'Thorn stag', zh: '荊角鹿', health: 104, speed: 4.5, tell: 0.88, power: 16 },
+  ember: { en: 'Cinder hound', zh: '熔火獵犬', health: 128, speed: 5.4, tell: 0.73, power: 19 },
+  frost: { en: 'Rime wolf', zh: '霜原狼', health: 152, speed: 6.2, tell: 0.61, power: 21 },
 }
 export function createWildlife() {
   return territories.map((home, i) => {

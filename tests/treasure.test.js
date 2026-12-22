@@ -2,29 +2,58 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { combat, delays } from '../src/realm/combat.js'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
+import { gearTier, rarityColor, rarityName } from '../src/realm/rarity.js'
+import { crests, stats } from '../src/realm/progression.js'
+import { itemArt } from '../src/realm/item-art.js'
 import {
   bonuses,
   chests,
   drink,
   equip,
   gateFor,
+  hasGear,
   locked,
   loot,
   nearbyChest,
   reach,
+  restock,
+  slots,
   sourceOf,
 } from '../src/realm/treasure.js'
 import { flightMode, gates, newPilot, obstacles, surface, travel } from '../src/realm/valley.js'
 
 const journal = (data) => readJournal({ getItem: () => JSON.stringify(data) }, 'en')
+const reload = (settings) => {
+  const store = new Map()
+  assert.ok(saveJournal({ setItem: store.set.bind(store) }, settings))
+  return readJournal({ getItem: store.get.bind(store) }, 'en')
+}
 const basic = { wand: 'oak', broom: 'reed', armor: 'none' }
 const relics = { wand: 'moon', broom: 'phoenix', armor: 'aegis' }
 
-test('all twelve chests rest on the walkable surface and require three-dimensional proximity', () => {
+test('gear and every regional crest have a bilingual tier independent of forge rank', () => {
+  const ids = [...Object.values(slots).flat(), ...Object.keys(crests)]
+  const tiers = new Set(ids.map(gearTier))
+  assert.deepEqual(tiers, new Set(['common', 'uncommon', 'rare', 'epic', 'legendary']))
+  assert.equal(new Set([...tiers].map(rarityColor)).size, 5)
+  for (const tier of tiers) {
+    assert.match(rarityName(tier, true), /^[\u4e00-\u9fff]+$/)
+    assert.match(rarityName(tier, false), /^[A-Z][a-z]+$/)
+    assert.match(rarityColor(tier), /^#[\da-f]{6}$/)
+  }
+  for (const id of Object.values(slots).flat()) assert.match(itemArt(id), /^<svg/)
+  for (const c of chests) {
+    assert.equal(c.legendary, c.tier === 'legendary')
+    assert.equal(c.hue, parseInt(rarityColor(c.tier).slice(1), 16))
+  }
+  assert.equal(gearTier('constructor'), undefined)
+})
+
+test('all fifteen chests rest on the walkable surface and require three-dimensional proximity', () => {
   const settings = journal()
-  assert.equal(chests.length, 12)
-  assert.equal(new Set(chests.map((c) => c.id)).size, 12)
-  assert.equal(nearbyChest(newPilot(), settings), sourceOf('aegis'))
+  assert.equal(chests.length, 15)
+  assert.equal(new Set(chests.map((c) => c.id)).size, 15)
+  assert.equal(nearbyChest(newPilot(), settings), sourceOf('vest'))
   for (const c of chests) {
     assert.equal(c.y, surface(c.x, c.z))
     assert.equal(nearbyChest({ ...c, x: c.x + reach - 0.01 }, settings), c)
@@ -37,12 +66,41 @@ test('all twelve chests rest on the walkable surface and require three-dimension
   assert.equal(settings.opened.size, 0)
 })
 
-test('each gate protects its own chest and only a claimed relic can be equipped', () => {
+test('the bridge supplies a common vest only, with no boss armor after saving or reloading', () => {
+  const settings = journal()
+  assert.ok(!hasGear(settings, 'vest'))
+  const c = loot(settings, newPilot())
+  assert.equal(c.tier, 'common')
+  assert.equal(gearTier(c.gear), 'common')
+  assert.equal(settings.gear.armor, 'vest')
+  assert.equal(stats(settings).defense, 8)
+  assert.deepEqual(settings.stock, { tonic: 0, elixir: 0 })
+  assert.equal(settings.progress.shard + settings.progress.core, 0)
+  const saved = reload(settings)
+  assert.deepEqual(saved, settings)
+  assert.ok(equip(saved, 'none'))
+  assert.ok(equip(saved, 'vest'))
+  assert.ok(!equip(saved, 'aegis'))
+  assert.ok(!hasGear(saved, 'tonic'))
+  assert.ok(!hasGear(saved, undefined))
+  assert.ok(!hasGear(saved, 'constructor'))
+})
+
+test('world supplies never grant relics or forge materials, and only rare ones drop an elixir', () => {
+  const field = chests.filter((c) => !c.gate && c.id !== 'landing')
+  const drops = { common: [1, 0], uncommon: [2, 0], rare: [1, 1] }
+  assert.deepEqual(new Set(field.map((c) => c.tier)), new Set(Object.keys(drops)))
+  for (const c of field) {
+    assert.ok(!c.gear)
+    assert.deepEqual([c.tonic, c.elixir], drops[c.tier])
+    assert.equal(c.core + c.shard, 0)
+  }
+})
+
+test('each gate protects one reachable boss chest, exclusive to its own victory', () => {
   const guarded = chests.filter((c) => c.gate)
-  assert.deepEqual(
-    guarded.map((c) => gateFor(c).id),
-    ['mirror', 'ember', 'crown'],
-  )
+  assert.equal(guarded.length, gates.length)
+  assert.deepEqual(new Set(guarded.map(gateFor)), new Set(gates))
   assert.deepEqual(
     chests
       .filter((c) => c.legendary)
@@ -52,14 +110,60 @@ test('each gate protects its own chest and only a claimed relic can be equipped'
   )
   for (const c of guarded) {
     const settings = journal({ victories: gates.filter((g) => g.id !== c.gate).map((g) => g.id) })
+    const p = newPilot()
+    travel(p, gateFor(c))
+    assert.equal(nearbyChest(p, settings), c)
+    assert.ok(Math.hypot(p.x - c.x, p.z - c.z) > 2)
+    assert.equal(c.y, p.y)
+    assert.ok(['epic', 'legendary'].includes(c.tier))
+    assert.deepEqual([c.tonic, c.elixir], [2, 1])
+    if (c.gear) assert.equal(gearTier(c.gear), c.tier)
+    else assert.ok(c.core >= 1 && c.shard >= 2)
     assert.ok(locked(c, settings))
-    assert.equal(loot(settings, c), null)
+    assert.equal(loot(settings, p), null)
     assert.equal(settings.opened.size, 0)
     assert.deepEqual(settings.stock, { tonic: 0, elixir: 0 })
+    assert.equal(settings.progress.core + settings.progress.shard, 0)
     settings.victories.add(c.gate)
     if (c.gear) assert.equal(equip(settings, c.gear), false)
-    assert.equal(loot(settings, c), c)
+    assert.equal(loot(settings, p), c)
     if (c.gear) assert.ok(equip(settings, c.gear))
+  }
+})
+
+test('collecting the bridge vest late never replaces the better armor', () => {
+  const settings = journal({ victories: ['mirror'] })
+  loot(settings, sourceOf('aegis'))
+  loot(settings, newPilot())
+  assert.equal(settings.gear.armor, 'aegis')
+  assert.equal(stats(settings).defense, 25)
+  assert.ok(equip(settings, 'vest'))
+  assert.equal(stats(settings).defense, 8)
+})
+
+test('the three forge vaults award capped materials once, even after replay and reload', () => {
+  for (const [gate, shard, core] of [
+    ['briar', 2, 1],
+    ['frost', 3, 1],
+    ['storm', 4, 2],
+  ]) {
+    const c = chests.find((chest) => chest.gate === gate)
+    const settings = journal({ victories: [gate] })
+    assert.equal(loot(settings, c), c)
+    const loaded = reload(settings)
+    assert.ok(restock(loaded, gateFor(c)))
+    assert.equal(loot(loaded, c), null)
+    assert.equal(loaded.progress.shard, shard)
+    assert.equal(loaded.progress.core, core)
+    const full = journal({
+      victories: [gate],
+      progress: { shard: 9998, core: 9999 },
+      stock: { tonic: 98, elixir: 99 },
+    })
+    loot(full, c)
+    assert.equal(full.progress.shard, 9999)
+    assert.equal(full.progress.core, 9999)
+    assert.deepEqual(full.stock, { tonic: 99, elixir: 99 })
   }
 })
 
@@ -72,9 +176,7 @@ test('every reward applies exactly once and remains claimed after a reload', () 
     assert.deepEqual(settings.stock, { tonic: tonic + c.tonic, elixir: elixir + c.elixir })
   }
   assert.deepEqual(settings.gear, relics)
-  const stored = new Map()
-  assert.ok(saveJournal({ setItem: stored.set.bind(stored) }, settings))
-  const saved = readJournal({ getItem: stored.get.bind(stored) }, 'zh')
+  const saved = reload(settings)
   assert.deepEqual(saved, settings)
   for (const c of chests) assert.equal(loot(saved, c), null)
   for (const id of Object.values(basic)) assert.ok(equip(saved, id))
@@ -106,7 +208,7 @@ test('old and malformed journals cannot bypass chest locks or grant invalid supp
   })
   assert.deepEqual(capped.gear, basic)
   assert.deepEqual(capped.stock, { tonic: 99, elixir: 0 })
-  loot(capped, sourceOf('aegis'))
+  loot(capped, chests.find((c) => c.id === 'quay'))
   assert.equal(capped.stock.tonic, 99)
 })
 
@@ -137,9 +239,10 @@ test('tonics only heal a living injured player and elixirs cannot stack or refre
   assert.deepEqual(settings.stock, { tonic: 0, elixir: 0 })
 })
 
-test('Tideguard reduces the same incoming sentry shot by 25 percent with integer damage', () => {
+test('the vest and Tideguard reduce the same sentry shot by 8 and 25 percent before rounding', () => {
   function firstHit(armor) {
-    const settings = journal()
+    const settings = journal({ victories: ['mirror'] })
+    loot(settings, sourceOf('vest'))
     loot(settings, sourceOf('aegis'))
     assert.ok(equip(settings, armor))
     const battle = combat(obstacles([]), settings)
@@ -149,6 +252,7 @@ test('Tideguard reduces the same incoming sentry shot by 25 percent with integer
     return 100 - battle.hp
   }
   assert.equal(firstHit('none'), 15)
+  assert.equal(firstHit('vest'), 14)
   assert.equal(firstHit('aegis'), 11)
 })
 
@@ -168,14 +272,14 @@ test('Moonshard and the elixir add their bonuses to the original damage before r
     return enemy.maxHp - enemy.hp
   }
   for (const [kind, damage] of [
-    ['bolt', 24],
-    ['frost', 30],
-    ['arc', 44],
+    ['bolt', 16],
+    ['frost', 22],
+    ['arc', 32],
   ]) {
     assert.equal(hit('oak', false, kind), damage)
     assert.equal(hit('moon', false, kind), Math.round(damage * 1.3))
-    assert.equal(hit('oak', true, kind), Math.round(damage * 1.5))
-    assert.equal(hit('moon', true, kind), Math.round(damage * 1.8))
+    assert.equal(hit('oak', true, kind), Math.round(damage * 1.25))
+    assert.equal(hit('moon', true, kind), Math.round(damage * 1.55))
   }
 })
 

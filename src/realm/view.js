@@ -1,4 +1,3 @@
-import { chests } from './treasure.js'
 import * as T from 'three'
 import { waystones } from './waystones.js'
 import { lens } from './light.js'
@@ -119,9 +118,7 @@ export function* buildRealm(canvas, quality = 'auto') {
   const pads = waystones(scene)
   const whale = skyWhale(scene, tex, low)
   const world = obstacles(
-    [land, bridge, city, trees, magic, town, grotto, locals]
-      .flatMap((b) => b.solids)
-      .concat(chests.map((c) => ({ x: c.x, z: c.z, r: 0.59, bottom: c.y, top: c.y + 1.02 }))),
+    [land, bridge, city, trees, magic, town, grotto, locals].flatMap((b) => b.solids),
     [...city.lintels, ...town.lintels, ...grotto.lintels],
   )
   const dawn = new T.Color(0xffdeb0),

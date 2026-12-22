@@ -5,6 +5,10 @@ export const labels = {
   canEvolve: ['Ready to evolve · Spellbook → Companion', '可進化 · 魔法書 → 星伴'],
   bondUp: ['Companion level up', '星伴升級'],
   openTrails: ['Spirit atlas · J', '星伴地圖 · J'],
+  kit: ['Swap spells', '切換技能'],
+  lasso: ['Spirit lasso', '星環套索'],
+  lessons: ['First steps', '新手導引'],
+  nextStep: ['Skip step', '略過這步'],
   spiritTab: ['Spirits', '星伴'],
   trailOff: ['Tracking paused', '已取消追蹤'],
   collectLight: ['Touch the blue light', '靠近藍光'],
@@ -57,8 +61,8 @@ export const labels = {
   arc: ['Chain lightning', '連鎖閃電'],
   ward: ['Aegis', '星辰護盾'],
   frostInfo: [
-    'Freeze for 3 seconds. Hit with lightning to shatter the ice.',
-    '凍結 3 秒並打斷蓄力。接連鎖閃電可碎冰。',
+    'Freeze for 3 s. Follow with lightning to shatter. Bosses resist another freeze for 3 s after thawing.',
+    '凍結 3 秒，接閃電可碎冰。首領解凍後有 3 秒抗性。',
   ],
   arcInfo: [
     'Chain to nearby foes. +25 damage to frozen targets.',
@@ -204,6 +208,7 @@ export function instructions(touch, zh) {
           ['上下箭頭', '跳躍、上升與下降'],
           ['星芒 / 魔法書', '引路、交談與法術'],
           ['魔杖 / 準星 / 》', '攻擊、瞄準與閃避'],
+          ['雙箭頭切換 / 繩圈', '切換技能 / 套索捕捉'],
           ['地圖 / 背包', '地標、寶箱與裝備'],
         ]
       : [
@@ -213,6 +218,7 @@ export function instructions(touch, zh) {
           ['Arrows', 'Jump, climb or descend'],
           ['Star / book', 'Interact / spells'],
           ['Wand / sight / »', 'Fire, aim or dodge'],
+          ['Swap / loop', 'Switch spells / lasso'],
           ['Atlas / bag', 'Gates, treasure and gear'],
         ]
   return zh
@@ -224,6 +230,7 @@ export function instructions(touch, zh) {
         ['E / G / 1 – 3', '互動、魔法書與探索'],
         ['左鍵 / 右鍵', '攻擊與瞄準'],
         ['4 / 5 / R · Ctrl', '戰鬥魔法 · 翻滾'],
+        ['Tab · L · N', '換技能組 · 套索 · 略過步驟'],
         ['B · Z / X', '背包 · 回血 / 強化攻擊'],
         ['M · J · T · H', '地圖 · 星伴 · 天色 · 隱藏介面'],
       ]
@@ -235,6 +242,7 @@ export function instructions(touch, zh) {
         ['E / G / 1 – 3', 'Interact · book · spells'],
         ['LMB / RMB', 'Fire / aim'],
         ['4 / 5 / R · Ctrl', 'Combat · dodge'],
+        ['Tab · L · N', 'Swap spells · lasso · skip step'],
         ['B · Z / X', 'Bag · heal / empower'],
         ['M · J · T · H', 'Atlas · spirits · sky · hide HUD'],
       ]

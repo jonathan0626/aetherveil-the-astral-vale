@@ -5,7 +5,10 @@ export const vec = ([x, y, z]) => new T.Vector3(x, y, z)
 export const metal = 1,
   light = 2,
   lens = 3,
-  sail = 4
+  sail = 4,
+  pinion = 5,
+  leafVeins = 6,
+  scales = 7
 
 // Assemble in model space. Two influences per vertex are enough to
 // bend the tail and fold the wing spar without separating its membrane.
@@ -37,7 +40,7 @@ function batch() {
     for (let i = 0; i < (g.index?.count ?? p.count); i++)
       index.push(offset + (g.index ? g.index.getX(i) : i))
   }
-  function finish(root, rig, glow, web = false) {
+  function finish(root, rig, glow, gaze, web = false) {
     if (!index.length) return
     const g = new T.BufferGeometry()
     for (const [name, values] of Object.entries({
@@ -50,7 +53,7 @@ function batch() {
     g.setAttribute('skinIndex', new T.Uint8BufferAttribute(joints, 4))
     g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
     g.setIndex(index)
-    const mesh = new T.SkinnedMesh(g, drakeMaterial(glow, web))
+    const mesh = new T.SkinnedMesh(g, drakeMaterial(glow, gaze, web))
     mesh.name = web ? 'Starlit sails' : 'Starborn'
     mesh.boundingSphere = new T.Sphere(new T.Vector3(), 1.14)
     root.add(mesh)
@@ -113,16 +116,29 @@ export function creatureRig(low, name) {
   }
   const blend = (a, b, v, l, h) => [a, b, T.MathUtils.smoothstep(v, l, h)]
 
-  function bind() {
+  function bind(pupilAspect = 1) {
     // Bind at the origin; the owner is free to reparent and scale the root.
     root.updateMatrixWorld(true)
     const rig = new T.Skeleton(boneList)
     const glow = { value: new T.Color() }
 
-    skin.finish(root, rig, glow)
-    web.finish(root, rig, glow, true)
+    const gaze = { value: new T.Vector4(0, 0, 0.5, pupilAspect) }
+    skin.finish(root, rig, glow, gaze)
+    web.finish(root, rig, glow, gaze, true)
 
-    return glow
+    // Move the two irises together without rotating the lids or their reflections.
+    // Hold each glance briefly, and constrict the pupils during a skill flash.
+    return function illuminate(tint, intensity, time, lean, burst) {
+      glow.value.set(tint).multiplyScalar(intensity)
+      const idle = 1 - Math.min(1, Math.abs(lean) + burst)
+      const glance = T.MathUtils.clamp(Math.sin(1.67 * time) * 3, -1, 1)
+      gaze.value.set(
+        0.095 * glance * idle + 0.14 * lean,
+        0.041 * Math.cos(2.38 * time) * idle + 0.038 * burst,
+        0.546 + 0.024 * Math.sin(2.7 * time) - 0.112 * burst,
+        pupilAspect,
+      )
+    }
   }
   return { root, bone, boneList, skin, web, oval, gem, tube, blend, bind }
 }

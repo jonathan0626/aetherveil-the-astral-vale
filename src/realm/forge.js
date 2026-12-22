@@ -1,6 +1,7 @@
 import { huntArt } from './hunt-art.js'
 import { beastName, crestName, material, xpText } from './hunts.js'
 import { itemArt } from './item-art.js'
+import { markGear } from './rarity.js'
 import { bonuses } from './treasure.js'
 import {
   crests,
@@ -52,12 +53,16 @@ export function workshop(settings, battle, { save, locate, cue }) {
       const n = s.ranks[slot],
         cost = price(n)
       const action = $('enhance-' + slot)
+      const tier = markGear(action, gear[slot], settings.zh)
       const fee = cost ? gem('shard', cost.shard) + (cost.core ? gem('core', cost.core) : '') : ''
       const label = tr(...slots[slot])
       const effect = bonus([stat, (cost ? n + 1 : n) * step])
       action.disabled = !cost || cost.core > s.core || cost.shard > s.shard
       action.innerHTML =
         itemArt(gear[slot]) +
+        '<span class="grade">' +
+        tier +
+        '</span>' +
         '<b>' +
         label +
         ' +' +
@@ -72,7 +77,9 @@ export function workshop(settings, battle, { save, locate, cue }) {
         '</span>'
       action.setAttribute(
         'aria-label',
-        label +
+        tier +
+          ' · ' +
+          label +
           ' +' +
           n +
           ' · ' +
@@ -99,7 +106,7 @@ export function workshop(settings, battle, { save, locate, cue }) {
     }
     const info = $('crestInfo')
     info.querySelector('strong').textContent =
-      crestName(selected, zh) + (active ? tr(' · Equipped', ' · 已裝備') : '')
+      markGear(info, id, zh) + ' · ' + crestName(selected, zh)
     info.querySelector('span').textContent = Object.entries(crests[id]).map(bonus).join(' · ')
     info.querySelector('small').textContent = got
       ? tr('Duplicate crests yield a core.', '重複取得時轉為一枚晶核。')
@@ -130,7 +137,7 @@ export function workshop(settings, battle, { save, locate, cue }) {
       ...regions.map((g) => {
         const b = document.createElement('button')
         b.dataset.key = g.id
-        b.title = crestName(g, zh)
+        b.title = crestName(g, zh) + ' · ' + markGear(b, g.id, zh)
         b.style.setProperty('--accent', '#' + g.hue.toString(16).padStart(6, '0'))
         const own = s.owned.includes(g.id)
         b.innerHTML = huntArt(g.id) + '<span>' + (zh ? g.zh : g.en) + '</span>'

@@ -167,7 +167,7 @@ export function readTasks(raw, friends, journal) {
   return clean
 }
 export const visibleInWild = (s, d) =>
-  !s.friends.has(d.id) && (!d.rare || !!s.tasks[d.id] || d.appears(s))
+  !s.recovering?.has(d.id) && !s.friends.has(d.id) && (!d.rare || !!s.tasks[d.id] || d.appears(s))
 export const canGreet = (s, d, p) => visibleInWild(s, d) && range(p, d) < 4.8
 export function nearbyDen(s, p, radius = 38) {
   for (const d of dens) {

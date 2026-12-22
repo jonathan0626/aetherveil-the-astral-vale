@@ -92,10 +92,14 @@ function velvet(root) {
         outgoingLight=coatLight*(.78+.32*hairs.y)+pearl*(.31*edge+.078*pow(spec,12.));
         if(paint.z<-.5){
           float t=paint.y;
-          vec3 silk=mix(diffuseColor.rgb*.78, vec3(.83,.045,.35),smoothstep(.24,.7,t));
-          silk=mix(silk,vec3(1.,.75,.64),smoothstep(.705,.765,t));
-          float stripe=1.-smoothstep(.006,.024,abs(t-.645));
-          outgoingLight=coatLight*.17 + silk*(.47+max(0.,dot(normal,key))*.72)+.44*pearl*edge+stripe*glowColor;
+          float wisp=cos(31.416*hairs.x+2.75*sin(4.*t));
+          float curl=t+.022*wisp+.008*cos(75.4*hairs.x+5.*t);
+          vec3 silk=mix(diffuseColor.rgb*.48,vec3(.79,.045,.29),smoothstep(.22,.68,t));
+          silk=mix(silk,vec3(1.,.75,.64),smoothstep(.694,.78,curl));
+          float stripe=1.-smoothstep(.003,.015+pixel.y,abs(curl-.638));
+          float vane=smoothstep(.78,.99,wisp)*smoothstep(.56,.64,t);
+          outgoingLight=coatLight*.17 + silk*(.48+.07*wisp+max(0.,dot(normal,key))*.67)+.33*pearl*edge;
+          outgoingLight+=(vec3(.58,.37,.16)*stripe+vane*glowColor*.31)*(1.-smoothstep(.015,.075,pixel.y));
         }
         outgoingLight*=1.+visible*grain;
       }
@@ -211,6 +215,20 @@ export function createFox(low = false, evolved = false) {
       [0.023, 0.016, 0.0001],
     )
     gem(ear, gold, p(0.182, 0.371, 0.086), [0.01, 0.026, 0.012])
+    for (let i = 0; i < 2; i++) {
+      tube(
+        head,
+        pearl,
+        [
+          p(0.088, 0.093, 0.261),
+          p(0.146, 0.086 - 0.009 * i, 0.25),
+          p(0.222 - 0.023 * i, 0.098 - 0.038 * i, 0.19),
+        ],
+        [0.0026, 0.0018, 0.0001],
+        0,
+        3,
+      )
+    }
     // A pair of swept locks below the ear, visible while following in flight.
     tube(
       head,
@@ -228,7 +246,7 @@ export function createFox(low = false, evolved = false) {
     )
     // Eye mask, swept outer liner and small brows.
     oval(eye, ink, p(0.08, 0.147, 0.255), [0.054, 0.059, 0.023], 0, 0.47 * side, 12)
-    oval(eye, ink, p(0.079, 0.144, 0.259), [0.049, 0.052, 0.025], lens, 0.47 * side, 14)
+    oval(eye, 0xe979c2, p(0.079, 0.144, 0.259), [0.049, 0.052, 0.025], lens, 0.47 * side, 14)
     tube(
       eye,
       ink,
@@ -381,6 +399,21 @@ export function createFox(low = false, evolved = false) {
     )
     gem(wing, gold, p(0.2, 0.112, 0.04), [0.017, 0.017, 0.013])
   }
+  if (!evolved) {
+    floret(head, -0.107, 0.247, 0.203, 0.047)
+    tube(
+      head,
+      gold,
+      [
+        [-0.088, 0.249, 0.199],
+        [-0.046, 0.25, 0.221],
+        [0, 0.218, 0.265],
+      ],
+      [0.004, 0.003, 0.001],
+      metal,
+      4,
+    )
+  }
   if (evolved) {
     floret(head, 0, 0.258, 0.226, 0.055)
     gem(head, gold, [0, 0.309, 0.226], [0.01, 0.029, 0.009])
@@ -391,7 +424,7 @@ export function createFox(low = false, evolved = false) {
     skin.add(g, i % 2 ? blush : rose, i % 3 ? 0 : light, j)
     petals.push(boneList[j])
   }
-  const glow = bind()
+  const illuminate = bind(1.26)
   velvet(root)
   let phase = 0.36,
     banking = 0,
@@ -401,7 +434,7 @@ export function createFox(low = false, evolved = false) {
     flight += (T.MathUtils.smoothstep(speed, 1, 18) - flight) * mix
     banking += (bank - banking) * mix
     phase = (phase + dt * (9.1 - 3.7 * flight + 3.2 * burst)) % (PI * 2)
-    glow.value.set(tint).multiplyScalar(1.3 + 0.14 * sin(time * 3) + 1.7 * burst)
+    illuminate(tint, 1.3 + 0.14 * sin(time * 3) + 1.7 * burst, time, banking, burst)
     boneList[torso].position.y = 0.015 * cos(phase) + 0.013 * sin(time * 2.4)
     boneList[torso].rotation.set(
       0.025 * sin(phase) + 0.26 * flight + 0.14 * burst,
@@ -413,12 +446,17 @@ export function createFox(low = false, evolved = false) {
       0.16 * sin(time * 1.4) + 0.27 * banking,
       0.23 * banking + 0.085 * sin(time * 1.72),
     )
+    const listen = (1 - flight) * Math.max(0, cos(time * 1.74)) ** 20
     const blink = 0.023 + 0.977 * T.MathUtils.smoothstep(Math.abs((time % 4.36) - 3.6), 0.021, 0.12)
     for (const { eye, ear, hand, foot, side, shoulder, tip } of sides) {
       boneList[eye].scale.y = blink
       boneList[eye].position.z = 0.171 - 0.041 * (1 - T.MathUtils.smoothstep(blink, 0.04, 0.36))
       boneList[ear].rotation.z =
-        side * (0.041 * sin(4 * time + side) + 0.17 * flight + 0.26 * burst)
+        side *
+        (0.041 * sin(4 * time + side) +
+          0.17 * flight +
+          0.26 * burst +
+          listen * 0.21 * sin(19 * time + side))
       boneList[hand].rotation.x = 0.04 + 0.66 * flight + 0.14 * sin(time * 2.88 + side)
       boneList[foot].rotation.x = 0.47 + 0.86 * flight + 0.14 * sin(time * 2.92 - side)
       boneList[shoulder].rotation.z =

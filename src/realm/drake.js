@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { creatureRig, metal, light, lens, sail, vec } from './creature-rig.js'
+import { creatureRig, metal, light, lens, sail, scales, vec } from './creature-rig.js'
 const { cos, sin, exp, PI } = Math
 const teal = 0x157889,
   lagoon = 0x25b7b1,
@@ -18,7 +18,7 @@ export function createDrake(low = false, evolved = false) {
   const fan = bone('Tail fan', tail, [0, -0.103, -0.305])
   const tailBind = (x, y, z) =>
     z > -0.21 ? blend(torso, tail, -z, 0.12, 0.21) : blend(tail, fan, -z, 0.24, 0.36)
-  oval(torso, teal, [0, -0.027, -0.042], [0.103, 0.119, 0.173], 0, 0, 14)
+  oval(torso, teal, [0, -0.027, -0.042], [0.103, 0.119, 0.173], scales, 0, 14)
   oval(torso, ivory, [0, -0.045, 0.021], [0.084, 0.104, 0.121], 0, 0, 12)
   oval(torso, ocean, [0, 0.034, 0.057], [0.103, 0.046, 0.094], 0, 0, 12)
   gem(torso, gold, [0, -0.014, 0.142], [0.035, 0.039, 0.017])
@@ -101,9 +101,9 @@ export function createDrake(low = false, evolved = false) {
     [0.008, 0.007, 0.005, 0.001],
     metal,
   )
-  oval(head, teal, [0, 0.145, 0.14], [0.151, 0.137, 0.138], 0, 0, 18)
+  oval(head, teal, [0, 0.145, 0.14], [0.151, 0.137, 0.138], scales, 0, 18)
   oval(head, ivory, [0, 0.086, 0.218], [0.108, 0.071, 0.079], 0, 0, 12)
-  oval(head, lagoon, [0, 0.11, 0.243], [0.082, 0.048, 0.069], 0, 0, 12)
+  oval(head, lagoon, [0, 0.11, 0.243], [0.082, 0.048, 0.069], scales, 0, 12)
   tube(
     head,
     ink,
@@ -199,7 +199,18 @@ export function createDrake(low = false, evolved = false) {
     }
     const eye = bone('Eye', head, p(0.078, 0.16, 0.238))
     oval(eye, ocean, p(0.08, 0.158, 0.233), [0.07, 0.074, 0.027], 0, 0.61 * side, 12)
-    oval(eye, ink, p(0.082, 0.155, 0.239), [0.06, 0.064, 0.032], lens, 0.61 * side, 14)
+    tube(
+      eye,
+      ocean,
+      [
+        p(0.027, 0.184, 0.277),
+        p(0.072, 0.213, 0.246),
+        p(0.125, 0.198, 0.218),
+        p(0.145, 0.206, 0.188),
+      ],
+      [0.002, 0.006, 0.009, 0.001],
+    )
+    oval(eye, 0x42ead1, p(0.082, 0.155, 0.239), [0.06, 0.064, 0.032], lens, 0.61 * side, 14)
     tube(
       head,
       gold,
@@ -224,9 +235,30 @@ export function createDrake(low = false, evolved = false) {
       )
     }
     oval(head, ink, p(0.029, 0.122, 0.306), [0.008, 0.005, 0.004], 0, 0.35 * side, 6)
-    // Brushed-back ear fins with an inset lining and polished swept horns.
+    // Layer the cheek fins and give the outer membrane a delayed flick.
+    const fin = bone('Cheek fin', head, p(0.122, 0.15, 0.111))
+    for (let j = 0; j < 3; j++) {
+      const height = 0.195 - j * 0.054
+      const tip = p(0.249 - 0.015 * j, height, 0.012 - j * 0.026)
+      tube(
+        fin,
+        j === 1 ? teal : ocean,
+        [p(0.112, 0.16 - 0.023 * j, 0.133), p(0.179, height - 0.003, 0.081), tip],
+        [0.024, 0.026, 0.0003],
+        scales,
+        6,
+      )
+      tube(
+        fin,
+        j === 1 ? gold : lagoon,
+        [p(0.144, 0.167 - 0.035 * j, 0.142), p(0.191, height, 0.096), tip],
+        [0.005, 0.009, 0.0003],
+        j === 1 ? metal : 0,
+      )
+      gem(fin, ivory, tip, [0.007, 0.01, 0.008], light)
+    }
     tube(
-      head,
+      fin,
       ocean,
       [p(0.11, 0.17, 0.123), p(0.177, 0.207, 0.07), p(0.226, 0.27, 0.026)],
       [0.042, 0.033, 0.001],
@@ -234,7 +266,7 @@ export function createDrake(low = false, evolved = false) {
       8,
     )
     tube(
-      head,
+      fin,
       lagoon,
       [p(0.139, 0.191, 0.12), p(0.176, 0.212, 0.096), p(0.219, 0.26, 0.044)],
       [0.01, 0.019, 0.001],
@@ -244,15 +276,30 @@ export function createDrake(low = false, evolved = false) {
       gold,
       [
         p(0.065, 0.237, 0.135),
-        p(0.086, 0.278, 0.091),
-        p(0.093, 0.298, 0.035),
-        p(0.089, 0.316, -0.005),
-        p(0.079, 0.344, -0.041),
+        p(0.084, 0.281, 0.091),
+        p(0.102, 0.314, 0.054),
+        p(0.101, 0.353, 0.023),
+        p(0.082, 0.392, -0.017),
       ],
-      [0.032, 0.025, 0.016, 0.009, 0.001],
+      [0.032, 0.03, 0.023, 0.014, 0.001],
       metal,
       8,
     )
+    // Raised horn collars follow the sweep of the horn.
+    for (let j = 0; j < 3; j++) {
+      const y = 0.29 + j * 0.032,
+        z = 0.081 - j * 0.029
+      const x = j === 0 ? 0.089 : 0.102
+      const r = 0.032 - j * 0.007
+      tube(
+        head,
+        j === 0 ? ocean : ivory,
+        [p(x, y, z), p(x + 0.002, y + 0.006, z - 0.007)],
+        [r, r - 0.001],
+        j === 0 ? 0 : metal,
+        9,
+      )
+    }
     tube(head, ocean, [p(0.064, 0.24, 0.14), p(0.077, 0.261, 0.111)], [0.036, 0.032], 0, 8)
     tube(head, gold, [p(0.074, 0.255, 0.119), p(0.079, 0.264, 0.107)], [0.037, 0.035], metal, 8)
     tube(
@@ -327,7 +374,7 @@ export function createDrake(low = false, evolved = false) {
     const arm = bone('Wing', torso, p(0.065, 0.03, -0.04))
     const wrist = bone('Sail', arm, p(0.26, 0.154, -0.028))
     const wing = (x) => blend(arm, wrist, Math.abs(x), 0.234, 0.31)
-    limbs.push({ arm, wrist, hand, foot, eye, side })
+    limbs.push({ arm, wrist, hand, foot, eye, fin, side })
     const knuckle = p(0.26, 0.154, -0.028)
     tube(
       wing,
@@ -402,7 +449,7 @@ export function createDrake(low = false, evolved = false) {
       web.add(g, teal, sail, wing)
     }
   }
-  const glow = bind()
+  const illuminate = bind(1.43)
   let beat = 0.37,
     lean = 0,
     cruise = 0
@@ -412,7 +459,7 @@ export function createDrake(low = false, evolved = false) {
     cruise += (T.MathUtils.smoothstep(speed, 1, 18) - cruise) * fade
     // Wing frequency and wrist lag change continuously through takeoff.
     beat = (beat + dt * (12 - 6 * cruise + 5 * burst)) % (2 * PI)
-    glow.value.set(tint).multiplyScalar(1 + 0.14 * sin(3 * time) + 2 * burst)
+    illuminate(tint, 1 + 0.14 * sin(3 * time) + 2 * burst, time, lean, burst)
     if (evolved) boneList[crown].rotation.set(0.14, time * 0.49, 0.1 * sin(1.7 * time))
     const body = boneList[torso]
     body.position.y = 0.013 * cos(beat) * (1 - cruise) + 0.011 * sin(time * 3)
@@ -434,8 +481,13 @@ export function createDrake(low = false, evolved = false) {
     )
     const blink =
       0.024 + 0.976 * T.MathUtils.smoothstep(Math.abs((time % 4.15) - 3.34), 0.016, 0.126)
-    for (const { arm, wrist, foot, hand, eye, side } of limbs) {
+    for (const { arm, wrist, foot, hand, eye, fin, side } of limbs) {
       boneList[eye].scale.y = blink
+      boneList[fin].rotation.set(
+        0.07 * sin(beat - 0.83),
+        side * (0.15 * cruise - 0.18 * burst),
+        side * 0.12 * cos(time * 3.6 + side),
+      )
       boneList[arm].rotation.z = side * ((0.86 - 0.57 * cruise) * sin(beat) - 0.16) - 0.14 * lean
       boneList[wrist].rotation.z = side * ((0.56 - 0.42 * cruise) * sin(beat - 0.96) - 0.24)
       boneList[wrist].rotation.y = side * (0.23 * cruise + 0.12 * cos(beat))

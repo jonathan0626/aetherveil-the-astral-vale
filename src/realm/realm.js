@@ -1,3 +1,6 @@
+import { snare, returnDelay, spiritTier } from './snare.js'
+import { rarityColor, rarityName } from './rarity.js'
+import { fieldUI } from './field.js'
 import { earn } from './bond.js'
 import { nearbyDen, dens, denFor, stepFor, accept, invite, phaseOf, advance } from './encounters.js'
 import { spiritAtlas } from './spirit-atlas.js'
@@ -56,6 +59,8 @@ let spells,
   duel,
   treasure,
   wild,
+  hunt,
+  field,
   lightPath,
   fieldGuide,
   bag,
@@ -140,25 +145,9 @@ function localize() {
   show('down', p.flying)
   press('fly', p.flying)
   press('switch', p.third)
-  $('hotkeys').replaceChildren()
-  for (const [key, label] of [
-    ['WASD', 'speed'],
-    ['F', p.flying ? 'land' : 'fly'],
-    ['V', 'view'],
-    p.flying ? ['Space / Q', 'height'] : ['Space', 'jump'],
-    ['E', 'spell'],
-    ['G', 'book'],
-    ['M', 'map'],
-    ['J', 'spiritTab'],
-    ['Esc', 'pause'],
-  ]) {
-    const el = document.createElement('span'),
-      kbd = document.createElement('kbd')
-    kbd.textContent = key
-    el.append(kbd, t(label))
-    $('hotkeys').append(el)
-  }
+  field?.localize()
 }
+const panels = ['meeting', 'paused', 'guide', 'map', 'book', 'story', 'pack']
 function transition(next) {
   if (mode === 'meeting') renderMeeting.cancel()
   if (next !== 'play') lightPath?.hide()
@@ -173,8 +162,14 @@ function transition(next) {
   show('hud', mode === 'play' && hud)
   show('loading', mode === 'loading' || mode === 'failed' || mode === 'transfer')
   audio.pause(mode !== 'play' && mode !== 'title' && mode !== 'meeting')
-  if (mode !== 'play') input?.release()
-  const modal = ['meeting', 'paused', 'guide', 'map', 'book', 'story', 'pack'].includes(mode)
+  if (mode !== 'play') {
+    input?.release()
+    hunt?.cancel()
+    duel?.cancelFire()
+    ignoreBolt = false
+    if (mode === 'transfer' || mode === 'title') field?.select(false)
+  }
+  const modal = panels.includes(mode)
   show('pack', mode === 'pack')
   show('grimoire', mode === 'book')
   show('meeting', mode === 'meeting')
@@ -195,6 +190,7 @@ function begin() {
   if (arrival) {
     if (!settings.opened.has('landing')) p.pitch = 0.02
     audio.cue('go')
+    if (!$('lesson').hidden) return
     notice(
       name(home),
       settings.opened.has('landing') ? t('battleTip') : t(input.touch ? 'touchTip' : 'arrivalTip'),
@@ -204,6 +200,7 @@ function begin() {
 }
 function openManual() {
   const title = mode === 'title'
+  field.manual()
   show('takePhoto', !title)
   $('takePhoto').textContent = t('cameraMode') + (input.touch ? '' : '   ·   K')
   show('atlas', false)
@@ -237,6 +234,7 @@ function toggleBag() {
   panel.scrollTop = 0
 }
 function locate(site) {
+  field.event('map')
   transition('map')
   renderAtlas(site)
   panel.scrollTop = 0
@@ -281,14 +279,21 @@ function renderAtlas(site) {
     $('destination').textContent =
       (sealed ? name(gateFor(site)) : name(site)) +
       ' · ' +
-      (done ? t('taken') : distance(site) + ' m')
+      (done ? t('taken') : distance(site) + ' m') +
+      ' · ' + rarityName(site.tier, settings.zh)
     $('go').textContent = sealed ? t('arenas') : t('findLoot')
     $('go').disabled = done
     $('destinations').replaceChildren(
       ...chests.map((c) => {
         const b = document.createElement('button')
-        b.textContent = (settings.opened.has(c.id) ? '✓ ' : c.legendary ? '✦ ' : '') + name(c)
-        b.classList.toggle('legendary', c.legendary && !settings.opened.has(c.id))
+        const taken = settings.opened.has(c.id)
+        b.textContent = (taken ? '✓ ' : '') + name(c)
+        b.title = name(c) + ' · ' + (taken ? t('taken') : rarityName(c.tier, settings.zh))
+        b.setAttribute('aria-label', b.title)
+        if (!taken) {
+          b.style.setProperty('--tier', rarityColor(c.tier))
+          b.className = c.gate ? 'prize' : 'cache'
+        }
         b.setAttribute('aria-pressed', String(c === site))
         b.onclick = () => renderAtlas(c)
         return b
@@ -338,6 +343,7 @@ function trackSpirit(d, site) {
   if (!ok) notice(t('unavailable'))
 }
 function atlas() {
+  field.event('map')
   if (mode === 'map') {
     closeModal()
     return
@@ -357,6 +363,7 @@ function changeView() {
 function fly() {
   flightMode(p)
   if (p.flying) {
+    field.event('fly')
     audio.cue('takeoff')
     notice(t('pilot'), input.touch ? '' : t('climb'), 1.8)
   } else {
@@ -382,6 +389,7 @@ function meet(den) {
         if (!partner) return
         if (settings.trail === den.id) tracked = pinTrail(settings, null)
         begin()
+        field.event('friend')
         const ok = save()
         audio.cue('finish')
         spells.emit('collect', den.x, den.y, den.z, p.yaw)
@@ -424,11 +432,13 @@ function trialProgress(action = 'move') {
   }
 }
 function cast() {
+  if (hunt.phase === 'reel' || hunt.phase === 'cast') return
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
   const chest = loot(settings, p)
   if (chest) {
     if (tracked === chest) tracked = null
+    field.event('chest')
     treasure.open(chest.id)
     player.flourish()
     $('notice').classList.remove('visible')
@@ -537,6 +547,7 @@ function follow(point) {
 }
 function invoke(kind) {
   if (mode !== 'play') return
+  if (hunt.equipped) hunt.cancel()
   const { x, y, z, yaw } = p
   const result = quest.cast(kind, p, engine.world, clock)
   if (!result) return
@@ -571,6 +582,8 @@ function invoke(kind) {
       2,
     )
   }
+  field.select(false)
+  field.event(kind)
   trialProgress(kind)
 }
 function progress(dt) {
@@ -627,11 +640,60 @@ function sky() {
   press('time', settings.night)
   save()
 }
+let ignoreBolt = false
+const hostile = () => !!((duel.state.active && !duel.state.won) || duel.state.hunter)
+function spiritEvent(kind, den) {
+  const say = (en, zh) => (settings.zh ? zh : en)
+  if (kind === 'cast' || kind === 'hit') {
+    player.fire(kind === 'cast' ? 0xffcf7a : 0x89efff)
+    audio.cue(kind === 'cast' ? 'choose' : 'bolt')
+  } else if (kind === 'capture') {
+    if (settings.trail === den.id) tracked = pinTrail(settings, null)
+    field.event('friend')
+    const ok = save()
+    audio.cue('finish')
+    player.flourish()
+    notice(
+      name(den) + ' · ' + t('joined'),
+      ok ? rarityName(spiritTier(den.id), settings.zh) + ' · ' + t('bookPath') : t('unavailable'),
+      3.5,
+    )
+  } else if (kind === 'kill') {
+    notice(
+      name(den) + say(' fell', ' 已被擊敗'),
+      say('Returns in ' + returnDelay + ' s', returnDelay + ' 秒後重生'),
+      2.6,
+    )
+    audio.cue('hit')
+  } else if (kind === 'hook') audio.cue('star', 2)
+  else if (kind === 'escape' || kind === 'miss') audio.cue('blocked')
+}
+function toggleRope() {
+  if (mode !== 'play') return
+  if (!hud) show('hud', (hud = true))
+  if (hostile() && !hunt.equipped) {
+    audio.cue('blocked')
+    return
+  }
+  duel.cancelFire()
+  field.toggle()
+}
 function attack(kind) {
-  if (mode === 'play') duel.attack(kind, input)
+  if (mode !== 'play') return
+  if (kind === 'bolt') {
+    if (!hostile() && hunt.fire(p, input.aiming(), input.touch)) {
+      ignoreBolt = true
+      duel.cancelFire()
+      return
+    }
+  } else {
+    if (hunt.equipped) hunt.cancel()
+    field.select(true)
+  }
+  duel.attack(kind, input)
 }
 function dodge() {
-  if (mode === 'play') duel.state.dodge(p, input.read(0))
+  if (mode === 'play' && duel.state.dodge(p, input.read(0))) field.event('roll')
 }
 function loading(progress, label) {
   $('loadProgress').firstElementChild.style.transform = 'scaleX(' + progress + ')'
@@ -670,7 +732,7 @@ function advanceTransfer() {
     // Leave the clock and enemy wind-ups frozen until the next presented frame.
     spells.update(clock, 0, p)
     duel.update(0, input)
-    treasure.update(0, p, settings.opened, settings.victories)
+    treasure.update(0, p, settings.victories)
     bag.sync(0)
     wild.update(p, 0, clock)
     player.draw(0, false, {})
@@ -709,6 +771,12 @@ function wire() {
     cast,
     book: () => book(!!(duel.state.active || duel.state.hunter)),
     combat: attack,
+    rope: toggleRope,
+    swap: () => field.swap(),
+    skip: () => field.event('skip'),
+    closeKey: (key) => {
+      if ((key === 'KeyG' && mode === 'book') || (key === 'KeyP' && mode === 'paused')) closeModal()
+    },
     dodge,
     locking: () => mode === 'transfer',
     invoke,
@@ -718,9 +786,25 @@ function wire() {
     trails: showTrails,
     time: sky,
     hud() {
-      if (!input.touch) show('hud', (hud = !hud))
+      if (!input.touch) {
+        if (hud) hunt.cancel()
+        show('hud', (hud = !hud))
+      }
     },
   })
+  field = fieldUI(settings, hunt, input.touch, save, audio)
+  actionButton('lasso', toggleRope)
+  actionButton('kit', () => field.swap())
+  click('nextStep', () => field.event('skip'))
+  click('training', () => field.reset(!$('lesson').hidden))
+  panel.addEventListener('keydown', (event) => {
+    if (event.code === 'Escape' && !event.repeat && event.target.tagName !== 'SELECT') {
+      event.preventDefault()
+      event.stopPropagation()
+      closeModal()
+    }
+  })
+  click('resetRun', () => field.reset())
   click('takePhoto', takePhoto)
   let priorMap
   function openCompanion(site) {
@@ -856,6 +940,11 @@ function wire() {
     localize()
     transition('title')
   })
+  // Some platforms dismiss a native dialog without delivering a cancel event.
+  // Ignore delayed close events from an older panel that has already reopened.
+  panel.addEventListener('close', () => {
+    if (!panel.open && panels.includes(mode)) closeModal()
+  })
   panel.addEventListener('cancel', (e) => {
     e.preventDefault()
     closeModal()
@@ -963,15 +1052,22 @@ function compass() {
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
   $('nova').classList.toggle('calling', calling)
   show('activate', ready)
-  if (ready)
+  if (ready) {
+    const action = $('activate')
+    const tier = offer ? cache.tier : ''
+    if (action.dataset.tier !== tier) {
+      action.dataset.tier = tier
+      action.style.setProperty('--tier', offer ? rarityColor(tier) : 'var(--gold)')
+    }
+    display('chestTier', offer ? rarityName(tier, settings.zh) : '')
     display(
-      'activate',
-      (input.touch ? '' : 'E   ·   ') +
-        (visitor && !offer && !speaker
-          ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
-            name(visitor)
-          : t(offer ? 'openChest' : speaker ? 'talk' : 'activate')),
+      'actionName',
+      visitor && !offer && !speaker
+        ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
+          name(visitor)
+        : t(offer ? 'openChest' : speaker ? 'talk' : 'activate'),
     )
+  }
   if (clock >= noticeEnd) $('notice').classList.remove('visible')
   const limit = Math.hypot(p.x, p.z) > radius - 1
   if (!edge && limit) notice(t('edge'), t('backtrack'))
@@ -1029,12 +1125,20 @@ function frame(now) {
     const wasLanding = p.landing
     duel.state.steer(p, state, dt)
     if (wasLanding && !p.landing) audio.cue('land')
-    duel.update(dt, input)
+    if (!input.fireHeld()) ignoreBolt = false
+    duel.update(
+      dt,
+      input,
+      ignoreBolt || hunt.equipped || (!hostile() && hunt.locked && input.aiming()),
+    )
     if (mode === 'transfer') return
-    treasure.update(dt, p, settings.opened, settings.victories)
+    treasure.update(dt, p, settings.victories)
     bag.sync(dt)
     progress(dt)
     wild.update(p, dt, clock)
+    if (hostile() && hunt.equipped) hunt.cancel()
+    hunt.update(p, dt, input.aiming(), input.touch)
+    field.update(dt, p, hostile(), input.aiming(), state.forward || state.right)
     if (hud && settings.trail && !duel.state.active && !duel.state.hunter)
       lightPath.update(p, tracked, reducedMotion.matches ? 0 : clock, dt)
     else lightPath.hide()
@@ -1074,9 +1178,10 @@ function prepare(now) {
       player = observer(engine, settings, p)
       duel = duels(engine, p, settings, player, audio, t, notice, save, () => transfer(home, true))
       wild = wildSpirits(engine, settings)
+      hunt = snare(engine, settings, wild, spiritEvent)
       lightPath = starlight(engine)
-      treasure = chestArt(engine, chests)
-      treasure.update(0, p, settings.opened, settings.victories)
+      treasure = chestArt(engine, chests, settings.opened)
+      treasure.update(0, p, settings.victories)
       bag = satchel(settings, duel.state, {
         save,
         locate,

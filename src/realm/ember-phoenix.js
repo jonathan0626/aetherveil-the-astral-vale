@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { creatureRig, lens, light, metal, vec } from './creature-rig.js'
+import { creatureRig, lens, light, metal, pinion, vec } from './creature-rig.js'
 
 const { PI, sin, cos, exp } = Math
 const plum = 0x451332,
@@ -24,7 +24,7 @@ function quill(path, guide, width, palette, low, thickness) {
   const curve = new T.CatmullRomCurve3(path.map(vec))
   const long = path.length >= 4
   const steps = (path.length - 1) * ((low ? 2 : 3) + Number(long)),
-    sides = low ? 6 : 8
+    sides = low ? (width <= 0.031 ? 5 : 6) : 8
   const xyz = [],
     uv = [],
     rgb = [],
@@ -81,7 +81,7 @@ export function createPhoenix(low = false, evolved = false) {
     evolved ? 'Solar phoenix' : 'Cinder hatchling',
   )
   function plume(joint, path, width, palette = flame, normal = front, thickness = 0.31) {
-    skin.add(quill(path, normal, width, palette, low, thickness), coral, 0, joint)
+    skin.add(quill(path, normal, width, palette, low, thickness), coral, pinion, joint)
   }
   function fire(joint, point, size) {
     gem(joint, spark, point, [size * 0.43, size, size * 0.39], light)
@@ -187,10 +187,28 @@ export function createPhoenix(low = false, evolved = false) {
 
   for (const side of [-1, 1]) {
     const p = (x, y, z) => [x * side, y, z]
+    fire(crest, p(0.047, evolved ? 0.352 : 0.315, 0.039), 0.011)
     const eye = bone('Eye', head, p(0.078, 0.16, 0.22))
     const cheek = p(1, 0, 0.48)
     oval(eye, plum, p(0.081, 0.161, 0.205), [0.058, 0.055, 0.032], 0, side * 0.69, 12)
-    oval(eye, plum, p(0.08, 0.158, 0.222), [0.049, 0.051, 0.03], lens, side * 0.615, 15)
+    oval(eye, 0xff7e36, p(0.08, 0.158, 0.222), [0.049, 0.051, 0.03], lens, side * 0.615, 15)
+    // A warm pair of eyelid feathers tuck into the eye stripe.
+    plume(
+      eye,
+      [p(0.041, 0.195, 0.245), p(0.08, 0.21, 0.237), p(0.137, 0.217, 0.194)],
+      0.009,
+      [plum, plum, amber],
+      front,
+      0.72,
+    )
+    plume(
+      eye,
+      [p(0.046, 0.126, 0.246), p(0.091, 0.115, 0.215), p(0.129, 0.116, 0.159)],
+      0.009,
+      sun,
+      cheek,
+      0.67,
+    )
     // A dark swept eye stripe, bright brow and cheek ruff.
     plume(
       head,
@@ -278,10 +296,10 @@ export function createPhoenix(low = false, evolved = false) {
       )
     }
     for (let i = 0; i < (evolved ? 3 : 1); i++) {
-      const reach = evolved ? 0.102 : 0.062
+      const reach = evolved ? 0.102 : 0.086
       const tip = p(
         reach + 0.045 * i,
-        evolved ? 0.397 - 0.053 * i : 0.301,
+        evolved ? 0.397 - 0.053 * i : 0.348,
         evolved ? -0.132 - i * 0.026 : -0.047,
       )
       plume(
@@ -458,7 +476,7 @@ export function createPhoenix(low = false, evolved = false) {
       fire(tip, finial, 0.011)
     }
   }
-  const glow = bind()
+  const illuminate = bind(1.1)
   let beat = 0.46,
     cruise = 0,
     lean = 0
@@ -467,7 +485,7 @@ export function createPhoenix(low = false, evolved = false) {
     cruise += (smoothstep(speed, 1, 18) - cruise) * rate
     lean += (bank - lean) * rate
     beat = (beat + dt * ((evolved ? 8.9 : 11.8) - 5.1 * cruise + 4 * burst)) % (2 * PI)
-    glow.value.set(tint).multiplyScalar(1.31 + 0.23 * sin(time * 5) + 2.2 * burst)
+    illuminate(tint, 1.31 + 0.23 * sin(time * 5) + 2.2 * burst, time, lean, burst)
     boneList[body].position.y = 0.017 * cos(beat) * (1 - cruise) + 0.007 * sin(time * 4)
     boneList[body].rotation.set(0.04 * sin(beat) + 0.28 * cruise - 0.14 * burst, 0, -lean * 0.62)
     boneList[neck].rotation.set(0.13 * cruise - 0.06 * cos(beat), 0.1 * lean, 0)
@@ -477,7 +495,11 @@ export function createPhoenix(low = false, evolved = false) {
       0.21 * lean,
     )
     boneList[bill].rotation.x = 0.49 * burst + 0.15 * Math.pow(Math.max(0, sin(time * 2.1)), 18)
-    boneList[crest].rotation.set(-0.09 * sin(time * 4) - 0.19 * cruise, 0.11 * sin(time * 3), 0)
+    boneList[crest].rotation.set(
+      -0.09 * sin(time * 4) - 0.19 * cruise,
+      0.11 * sin(time * 3),
+      0.09 * sin(beat - 1.4) - 0.17 * lean,
+    )
     const blink = 0.033 + 0.967 * smoothstep(Math.abs((time % 4.22) - 3.79), 0.015, 0.107)
     for (const { side, eye, foot, arm, wrist } of limbs) {
       boneList[eye].scale.y = blink

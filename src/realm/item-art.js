@@ -7,6 +7,7 @@ const paints = {
   velvet: ['#697cdb', '#2f3b86', '#142053', '#071939'],
   tide: ['#92fffc', '#2aabb8', '#125b7c', '#142751'],
   wood: ['#ffdd8a', '#ce7536', '#9a3f23', '#602627'],
+  hides: ['#ffd69b', '#ca8351', '#8e4936', '#562b32'],
   flame: ['#fffdb5', '#ffc43a', '#fc6727', '#c51b39', '#701c43'],
   glass: ['#d8f8ff', '#6983bd', '#2c345a', '#7796c2'],
   sun: ['#fffdea', '#ffed93', '#f7ab2c', '#a64518'],
@@ -106,6 +107,26 @@ function broom(fire) {
   return handle + (fire ? feathers : twigs) + binding
 }
 
+function vest() {
+  const flax = '#ffe0a5',
+    seam = '#703b33'
+  return (
+    path('M13 9L23 5H41L51 9Q44 23 53 28L49 44L52 54L35 59L32 55L29 59L12 54L15 44L11 28Q20 23 13 9Z', '@hides', flax, 1.7) +
+    path('M23 6L32 23L41 6Z', ink, seam) +
+    pair(
+      line('M13 28L29 41M16 19L30 31M15 39L27 25M14 30L22 22M24 41L30 35', seam, 1.3) +
+        line('M14 27L29 40M17 19L30 30M17 39L28 26', '#e5ac72', 0.9) +
+        path('M14 9L23 5L32 22L26 20L19 12L15 14Z', '#fff0c9', '#be825d') +
+        line('M13 51L28 55', '#e0a272', 1.5),
+    ) +
+    path('M29 22L32 24L35 22V54L32 50L29 54Z', seam) +
+    line('M28 27L36 31M36 27L28 31M28 34L36 38M36 34L28 38', flax, 1.4) +
+    path('M13 40Q32 44 51 40V47Q32 51 13 47Z', '#342133', '#d5a36b', 1.1) +
+    path('M26 41H38V50H26Z', ink, gold, 2) +
+    line('M32 45H38', flax, 1.6)
+  )
+}
+
 function armor() {
   const sides =
     path('M24 9L14 8L6 13L2 26L15 30L21 25Z', '@steel', frost) +
@@ -201,6 +222,7 @@ const illustrations = {
   moon: wand(true),
   reed: broom(false),
   phoenix: broom(true),
+  vest: vest(),
   aegis: armor(),
   none: cloak(),
   tonic: potion(false),

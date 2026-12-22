@@ -246,15 +246,29 @@ export function flightMode(p, on = !p.flying) {
 export function obstacles(solids, lintels = []) {
   const cells = new Map()
   const key = (x, z) => Math.floor(x / 12) * 100 + Math.floor(z / 12)
-  for (const item of solids) {
+  // A removable solid can overlap several grid cells. Always visit the same
+  // cells for insertion and removal, including the player's collision margin.
+  function visit(item, operation) {
     const { x, z, r } = item
     for (let i = Math.floor((x - r - 1) / 12); i <= Math.floor((x + r + 1) / 12); i++)
-      for (let j = Math.floor((z - r - 1) / 12); j <= Math.floor((z + r + 1) / 12); j++) {
-        const k = i * 100 + j
-        if (!cells.has(k)) cells.set(k, [])
-        cells.get(k).push(item)
-      }
+      for (let j = Math.floor((z - r - 1) / 12); j <= Math.floor((z + r + 1) / 12); j++)
+        operation(i * 100 + j, item)
   }
+  function insert(k, item) {
+    const group = cells.get(k)
+    if (group) group.push(item)
+    else cells.set(k, [item])
+  }
+  function erase(k, item) {
+    const group = cells.get(k)
+    if (!group) return
+    const index = group.indexOf(item)
+    if (index >= 0) group.splice(index, 1)
+    if (!group.length) cells.delete(k)
+  }
+  const add = (item) => visit(item, insert)
+  const remove = (item) => visit(item, erase)
+  for (const item of solids) add(item)
   const empty = []
   const nearby = (x, z) => cells.get(key(x, z)) || empty
   const roofs = new Map()
@@ -321,7 +335,7 @@ export function obstacles(solids, lintels = []) {
       }
     return floor
   }
-  return { nearby, barrier, blocked, support }
+  return { nearby, barrier, blocked, support, add, remove }
 }
 export function move(p, input, dt, world) {
   if (!(dt > 0)) return

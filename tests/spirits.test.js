@@ -108,7 +108,7 @@ test('Petal storm hits the primary once and respects cover on each secondary pat
     assert.ok(battle.cast('bolt', p))
     assert.deepEqual(
       foes.map((e) => e.maxHp - e.hp),
-      [26, cover ? 0 : 12, 12],
+      [20, cover ? 0 : 12, 12],
     )
     assert.equal(battle.charge, 0)
   }
@@ -137,7 +137,7 @@ test('Hoarfrost interrupts a volley without shattering its own freeze or shorten
     foe.charge = 0.9
     foe.remaining = 2
     assert.ok(battle.cast(kind, p))
-    assert.equal(foe.maxHp - foe.hp, kind === 'arc' ? 53 : 39)
+    assert.equal(foe.maxHp - foe.hp, kind === 'arc' ? 41 : 31)
     assert.equal(foe.frozen, kind === 'arc' ? 0.9 : 3)
     assert.equal(foe.charge, 0)
     assert.equal(foe.remaining, 0)
@@ -199,6 +199,6 @@ test('Last light executes only when the target was already at or below half heal
     foe.maxHp = 160
     const before = (foe.hp = 80 + extra)
     assert.ok(battle.cast('bolt', p))
-    assert.equal(before - foe.hp, extra ? 28 : 42)
+    assert.equal(before - foe.hp, extra ? 22 : 36)
   }
 })

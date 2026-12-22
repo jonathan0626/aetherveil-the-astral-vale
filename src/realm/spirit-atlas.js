@@ -1,3 +1,5 @@
+import { spiritTier } from './snare.js'
+import { rarityName, rarityColor } from './rarity.js'
 import { crests } from './crests.js'
 import { dens, denFor } from './encounters.js'
 import { range } from './journey.js'
@@ -64,7 +66,9 @@ export function spiritAtlas(s, p, { select, track, visit, travel }) {
       ? text('Collected', '已收服')
       : Math.round(range(p, item.point)) + ' m'
     $('trailName').textContent = titleFor(s, den)
-    $('trailStatus').textContent = status
+    const tier = spiritTier(den.id)
+    $('trailStatus').textContent = rarityName(tier, s.zh) + ' · ' + status
+    $('trailStatus').style.color = rarityColor(tier)
     $('trailGoal').textContent = goal
     $('trailHint').textContent = hint
     $('trailProgress').hidden = !s.tasks[den.id]

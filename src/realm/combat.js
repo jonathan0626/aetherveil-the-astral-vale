@@ -8,6 +8,15 @@ import { gates, clamp, move, surface } from './valley.js'
 
 export const battleSpells = { frost: 4.5, arc: 6, ward: 8 }
 export const delays = { bolt: 0.29, ...battleSpells, roll: 1.35 }
+export const spellPower = {
+  bolt: 12,
+  aimed: 16,
+  frost: 22,
+  arc: 32,
+  chain: 22,
+  shatter: 25,
+  counter: 40,
+}
 const colors = { bolt: 0xffd977, frost: 0x81ebff, arc: 0xc6a2ff, ward: 0x66ffde }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 const rig = (p) => ({ x: p.x, y: p.y + 1.68, z: p.z })
@@ -52,7 +61,9 @@ function trace(world, a, b) {
 }
 function enemy(g, i, level) {
   const [dx, dz, dy] = homeOffsets[i]
-  const maxHp = (i === 2 ? 155 : 66) + level * (i === 2 ? 38 : 12)
+  // Eight aimed bolts for a new mage at the bridge gate. Later regions
+  // ramp faster so a forged wand still needs more than one spell rotation.
+  const maxHp = i === 2 ? 364 + level * (72 + 6 * level) : 124 + level * (26 + 2 * level)
   const home = { x: g.x + dx, y: g.y + dy, z: g.z + dz }
   return {
     gate: g,
@@ -66,6 +77,7 @@ function enemy(g, i, level) {
     alive: true,
     hit: 0,
     frozen: 0,
+    freezeReady: 0,
     charge: 0,
     timer: 0,
     remaining: 0,
@@ -118,6 +130,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     for (const e of enemies)
       Object.assign(e, e.home, {
         frozen: 0,
+        freezeReady: 0,
         alive: true,
         hp: e.maxHp,
         hit: 0,
@@ -226,10 +239,11 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     }
     if (dt > step) move(p, input, dt - step, world)
   }
-  function damage(e, hp, technique = '') {
+  function damage(e, hp, technique = '', assistDamage = 0) {
     if (!e.alive) return
     const bonus = stats(settings).attack + (battle.power > 0 ? bonuses.elixir : 0)
-    const amount = Math.min(e.hp, Math.round((hp * (100 + bonus)) / 100))
+    // Companions scale through their own levels, not the mage's equipment.
+    const amount = Math.min(e.hp, Math.round((hp * (100 + bonus)) / 100) + assistDamage)
     e.hp -= amount
     if (!battle.strike || battle.strike.time !== battle.time) {
       battle.strike = { time: battle.time, amount, technique }
@@ -311,10 +325,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     else if (!battle.active) start(target.gate)
     if (kind === 'frost') {
       freeze(target, 3)
-      damage(target, 30 + bonus, tag)
+      damage(target, spellPower.frost, tag, bonus)
     } else if (kind === 'arc') {
       let last = target
-      arcHit(target, 44 + bonus, tag)
+      arcHit(target, spellPower.arc, tag, bonus)
       for (const e of target.ground ? wildlife : enemies) {
         if (
           e === target ||
@@ -326,10 +340,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
           continue
         emit({ type: kind, from: last, to: e, hue, hit: true })
         if (e.ground) provoke(e)
-        arcHit(e, 34)
+        arcHit(e, spellPower.chain)
         last = e
       }
-    } else damage(target, (aim ? 24 : 18) + bonus, tag)
+    } else damage(target, aim ? spellPower.aimed : spellPower.bolt, tag, bonus)
     // Resolve after the player's hit so a new freeze cannot shatter itself.
     if (skill?.freeze && target.alive) freeze(target, skill.freeze)
     if (skill?.splash) {
@@ -345,7 +359,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
           continue
         if (e.ground) provoke(e)
         emit({ type: 'arc', from: target, to: e, hue: tintOf(settings, 'fox'), hit: true })
-        damage(e, skill.splash, 'twinStrike')
+        damage(e, 0, 'twinStrike', skill.splash)
         if (!--left) break
       }
     }
@@ -353,16 +367,22 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
   }
 
   function freeze(e, seconds) {
+    // An evolved owl can trigger every three bolts. Give the boss time
+    // to complete its next wind-up even if the player shatters early.
+    if (e.boss) {
+      if (battle.time < e.freezeReady) return
+      e.freezeReady = battle.time + seconds + 3
+    }
     if (e.ground) freezeBeast(e)
     e.frozen = Math.max(seconds, e.frozen)
     e.charge = e.remaining = 0
     e.timer = 1.5
   }
-  function arcHit(e, base, tag = '') {
-    if (e.frozen <= 0) return damage(e, base, tag)
+  function arcHit(e, base, tag = '', bonus = 0) {
+    if (e.frozen <= 0) return damage(e, base, tag, bonus)
     e.frozen = 0
     emit({ type: 'burst', from: e, to: e, hue: 0xa1faff, hit: true, shatter: true })
-    damage(e, base + 25, 'shatter')
+    damage(e, base + spellPower.shatter, 'shatter', bonus)
   }
   function receive(source, amount, point) {
     if (battle.ward > 0 || battle.sunshield > 0) {
@@ -382,7 +402,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       ) {
         battle.parry = false
         emit({ type: 'arc', from: point, to: source, hue: colors.ward, hit: true, reflected: true })
-        damage(source, 40, 'counter')
+        damage(source, spellPower.counter, 'counter')
       }
       return
     }
