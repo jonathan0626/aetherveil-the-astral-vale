@@ -9,6 +9,7 @@ const defaults = {
   gear: { armor: 'none', wand: 'oak', broom: 'reed' },
   stock: { tonic: 0, elixir: 0 },
   opened: new Set(),
+  legacyAegis: false,
   victories: new Set(),
   friends: new Set(),
   tasks: {},

@@ -81,7 +81,7 @@ export function stats({ gear, progress }) {
       (ranks?.wand || 0) * forge.wand.step +
       (crest?.attack || 0),
     defense:
-      (gear?.armor === 'aegis' ? bonuses.armor : 0) +
+      (gear?.armor === 'aegis' ? bonuses.armor : gear?.armor === 'vest' ? bonuses.vest : 0) +
       Math.floor(earned / 2) +
       (ranks?.armor || 0) * forge.armor.step +
       (crest?.defense || 0),

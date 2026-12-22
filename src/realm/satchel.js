@@ -1,12 +1,13 @@
 import { workshop } from './forge.js'
 import { itemArt } from './item-art.js'
-import { markGear } from './rarity.js'
+import { markGear, rarityColor, rarityName } from './rarity.js'
 import {
   bonuses,
   chests,
   items,
   slots,
   sourceOf,
+  hasGear,
   locked,
   gateFor,
   drink,
@@ -24,6 +25,7 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
     none: ['A cloak embroidered with the night sky.', '繡著夏夜星座的旅行斗篷。'],
     oak: ['The first wand of a young stargazer.', '觀星學徒的第一把魔杖。'],
     reed: ['Bound with reeds from Mirrorlake.', '以鏡湖畔的蘆葦紮成。'],
+    vest: [`Incoming damage −${bonuses.vest}%`, `受到的傷害 −${bonuses.vest}%`],
     aegis: [`Incoming damage −${bonuses.armor}%`, `受到的傷害 −${bonuses.armor}%`],
     moon: [`Wand and spell damage +${bonuses.wand}%`, `魔杖與法術傷害 +${bonuses.wand}%`],
     phoenix: [`Flight speed +${bonuses.broom}%`, `飛行速度 +${bonuses.broom}%`],
@@ -36,7 +38,7 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
   let chosen = gear.armor,
     fade = 0
   const previous = {}
-  const owned = (id) => !sourceOf(id) || opened.has(sourceOf(id).id)
+  const owned = (id) => hasGear(settings, id)
   const worn = (id) => Object.values(gear).includes(id)
   const key = (id) => (id === 'tonic' ? 'Z' : 'X')
   for (const id of potions) $(id).insertAdjacentHTML('afterbegin', itemArt(id))
@@ -64,27 +66,35 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
       node.setAttribute('aria-label', node.title + ' × ' + stock[id])
     }
   }
-  function notify(art, title, detail) {
+  function notify(art, title, detail, tier) {
     const el = $('haul')
-    el.innerHTML = itemArt(art) + '<div><strong></strong><span></span></div>'
-    const line = el.querySelector('strong')
-    // Put the tier on the newly created title so subsequent potions
-    // never inherit the previous item's color or status.
-    line.textContent = sourceOf(art) ? markGear(line, art, settings.zh) + ' · ' + title : title
+    el.innerHTML = itemArt(art) + '<div><small></small><strong></strong><span></span></div>'
+    el.style.setProperty('--rarity', tier ? rarityColor(tier) : 'var(--gold)')
+    el.querySelector('small').textContent = tier ? rarityName(tier, settings.zh) : ''
+    el.querySelector('strong').textContent = title
     el.querySelector('span').textContent = detail
     fade = 3.6
     el.hidden = false
   }
   function reward(c, ok) {
     if (c.gear) chosen = c.gear
-    const summary = potions
-      .filter((i) => c[i])
-      .map((i) => label(i) + ' ×' + c[i])
-      .join('  ·  ')
+    const parts = []
+    if (c.gear && !c.gate) parts.push(tr(...text[c.gear]))
+    if (c.shard) parts.push(tr('Shards', '星砂') + ' ×' + c.shard)
+    if (c.core) parts.push(tr('Cores', '晶核') + ' ×' + c.core)
+    for (const id of potions) {
+      if (c[id]) parts.push(label(id) + ' ×' + c[id])
+    }
+    const title = c.gear
+      ? label(c.gear) + (worn(c.gear) ? tr(' equipped', ' 已穿戴') : tr(' collected', ' 已收下'))
+      : c.gate
+        ? tr('Boss spoils', '首領戰利品')
+        : tr('Supplies collected', '取得補給')
     notify(
       c.gear || 'chest',
-      c.gear ? label(c.gear) + tr(' equipped', ' 已穿戴') : tr('Supplies collected', '取得補給'),
-      ok ? summary : tr('Saved for this session only', '進度僅保留到本次遊戲結束'),
+      title,
+      ok ? parts.join(' · ') : tr('Saved for this session only', '進度僅保留到本次遊戲結束'),
+      c.tier,
     )
     sync(0)
   }

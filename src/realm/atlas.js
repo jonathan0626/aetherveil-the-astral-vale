@@ -1,4 +1,5 @@
 import { territories } from './wildlife.js'
+import { rarityColor } from './rarity.js'
 import { chests } from './treasure.js'
 import { heightAt, isClear, radius, noise, sites, gates, tracks, prng, clamp } from './valley.js'
 
@@ -845,7 +846,7 @@ export function drawAtlas(canvas, p, found, target, zh, opened = null, pursuit =
     for (const c of chests) {
       const selected = target === c,
         taken = opened.has(c.id)
-      const tint = taken ? '#93ccb9' : c.legendary ? '#efb6ff' : '#ffda87'
+      const tint = taken ? '#93ccb9' : rarityColor(c.tier)
       g.save()
       g.translate(c.x, c.z)
       if (selected) disk(g, 0, 0, 24, '#18122694', ivory, 2)

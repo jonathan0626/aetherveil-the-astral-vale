@@ -39,6 +39,7 @@ async function open(touch) {
         'magic-park:vale:1',
         JSON.stringify({
           quality: touch ? 'low' : 'high',
+          stock: touch ? { elixir: 1 } : undefined,
           found: touch ? ['grove'] : [],
           roster: touch ? { xp: { fox: 88 } } : undefined,
         }),
@@ -131,9 +132,13 @@ try {
   await page.keyboard.press('e')
   assert.equal((await journal(page)).lesson, 1)
   assert.deepEqual((await journal(page)).opened, ['landing'])
-  assert.equal((await journal(page)).gear.armor, 'aegis')
+  assert.equal((await journal(page)).gear.armor, 'vest')
+  assert.deepEqual((await journal(page)).stock, { tonic: 0, elixir: 0 })
+  assert.match(await page.textContent('#haul'), /Common.*8%/)
   await page.keyboard.press('b')
   await visible(page, 'wear')
+  assert.equal(await page.locator('#rack button').count(), 7)
+  assert.ok(await page.locator('#rack [data-item=aegis].sealed').count())
   await click(page, 'showHero')
   await step(page, 2, true)
   await visible(page, 'portrait')
@@ -399,11 +404,12 @@ try {
   for (const id of ['frost', 'arc', 'ward']) await visible(phone, id)
   await phone.tap('#kit')
   await visible(phone, 'nova')
+  assert.equal(await phone.textContent('#chestTier'), '普通')
   await phone.tap('#activate')
   await step(phone)
-  assert.equal((await journal(phone)).gear.armor, 'aegis')
+  assert.equal((await journal(phone)).gear.armor, 'vest')
   await visible(phone, 'life')
-  assert.equal(await phone.textContent('#armor b'), '25%')
+  assert.equal(await phone.textContent('#armor b'), '8%')
   await phone.tap('#openBook')
   await phone.tap('#friendTab')
   await step(phone, 1, true)
@@ -451,7 +457,8 @@ try {
   assert.match(await phone.textContent('#crestInfo'), /雷翼/)
   await phone.tap('#gearTab')
   await phone.tap('#findLoot')
-  assert.equal(await phone.locator('#destinations button').count(), 12)
+  assert.equal(await phone.locator('#destinations button').count(), 15)
+  assert.equal(await phone.locator('#destinations .prize').count(), 6)
   await visible(phone, 'go')
   await phone.tap('#close')
   await step(phone)

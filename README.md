@@ -94,7 +94,11 @@ One companion travels with you. It earns **10 XP** per enemy, **30 XP** per boss
 
 ## Treasure & equipment
 
-Open the blue chest to your left on the bridge with **E** or tap **Open chest**. Gear from chests equips immediately. Press **B** or tap the backpack to switch gear, inspect locked items or use potions while the game is paused. **M → Treasure** shows all 12 chests. Choose a chest to track it, or travel to its gate if the guardians still hold the key.
+Press **E** or tap **Open chest** on the bridge for a padded vest. The first chest contains no potions. Open **B** to change gear and **M → Treasure** to track any of the 15 chests. Claimed chests vanish, leaving only a check on the map.
+
+<p align="center"><img width="100%" src="./docs/vaults.jpg" alt="Five chest tiers from common field supplies to locked epic and legendary boss vaults"></p>
+
+Field chests offer a tonic, two tonics or a tonic and an elixir, depending on tier. Each of the six gates hides a **boss vault**. Defeat the boss and both guardians for two tonics, one elixir and either gear or forging materials. Thornwood, Rimefell and Stormrest award 2, 3 and 4 shards respectively, plus 1, 1 and 2 cores.
 
 <p align="center">
   <a href="./docs/relics.png"><img width="86%" src="./docs/relics.png" alt="Phoenix broom, Moonshard wand and Tideguard armor rendered from the in-game models"></a>
@@ -102,11 +106,12 @@ Open the blue chest to your left on the bridge with **E** or tap **Open chest**.
 
 | Find | Effect | Where |
 | :--- | :--- | :--- |
-| Tideguard | Take 25% less damage | Mirrorlake Bridge |
-| Phoenix | Fly 25% faster | Emberfield · clear the gate |
-| Moonshard | Deal 30% more wand and spell damage | Northwatch · clear the gate |
+| Padded vest · Common | Take 8% less damage | Mirrorlake Bridge |
+| Tideguard · Epic | Take 25% less damage | Glasswater · clear the gate |
+| Phoenix · Legendary | Fly 25% faster | Emberfield · clear the gate |
+| Moonshard · Legendary | Deal 30% more wand and spell damage | Northwatch · clear the gate |
 
-Each legendary item has one guaranteed chest. **Z** restores up to 50 HP. **X** adds 25% damage for 25 seconds, including with Moonshard. On touch, tap the red or amber bottle. Defeat a gate's guardians again after looting its chest to replenish one of each potion. Equipment, opened chests and remaining potions persist in this browser. Temporary effects end on defeat or reload.
+Older saves keep Tideguard if it was unlocked on the bridge. **Z** restores up to 50 HP. **X** adds 25% damage for 25 seconds, including with Moonshard. On touch, tap the red or amber bottle. Defeat a gate's guardians again after looting its chest to replenish one of each potion. Equipment, opened chests and remaining potions persist in this browser. Temporary effects end on defeat or reload.
 
 ## On the trail
 

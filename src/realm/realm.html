@@ -274,7 +274,13 @@
           <svg><use href="#star" /></svg>
         </button>
       </div>
-      <button id="activate" class="primary" hidden></button>
+      <button id="activate" hidden>
+        <kbd>E</kbd>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 11V9a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v11H2Zm0 0h8m4 0h8M6 5v14m12-14v14M12 9l2.5 3-2.5 3-2.5-3z"/>
+        </svg>
+        <span id="actionName"></span><small id="chestTier"></small>
+      </button>
     </section>
     <section id="portrait" hidden>
       <div id="turntable"></div>

@@ -154,29 +154,40 @@ function craft() {
   return [assembleStatic(base), top, assembleStatic(lock)]
 }
 
-// The same meshes serve both treasures. Shift blue enamel to amethyst and
-// light the inset stones independently of the sun, including at night.
+// Pewter, bronze, platinum, rose gold and gold surround the tier's enamel.
+// Both tints are instance attributes, so all finishes share one material.
+const finishes = {
+  common: 0x92908a,
+  uncommon: 0xd4966b,
+  rare: 0xe0f1ff,
+  epic: 0xffb8ad,
+  legendary: 0xffc452,
+}
 function metal() {
   const m = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.43, roughness: 0.31 })
   m.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      'attribute float legendary;\n' +
+      'attribute vec3 enamelTint, trimTint;\nvarying float crystal;\n' +
       shader.vertexShader.replace(
         '#include <color_vertex>',
         `#include <color_vertex>
-      if (legendary > .5 && vColor.b > vColor.r) {
-        vColor.rgb = vec3(.51*vColor.b,.23*vColor.g,1.36*vColor.b);
+      crystal = step(.61, vColor.b) * step(vColor.r, .75);
+      if (vColor.r > vColor.b) {
+        vColor.rgb = mix(vColor.rgb, trimTint * vColor.r, .86);
+      } else if (vColor.b > vColor.r) {
+        vColor.rgb = mix(vColor.rgb, enamelTint * vColor.b, .68 + .32 * crystal);
       }`,
       )
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `float shine=pow(max(0.,dot(normal,normalize(vec3(-.55,.65,.5)))),10.);
-      float crystal=step(.61,diffuseColor.b)*step(diffuseColor.r,.75);
+    shader.fragmentShader =
+      'varying float crystal;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `float shine=pow(max(0.,dot(normal,normalize(vec3(-.55,.65,.5)))),10.);
       float grazing = pow(max(0.,1.-abs(normal.z)),3.);
       outgoingLight += diffuseColor.rgb*(.26 + 1.12*shine + crystal*(.31+1.5*max(0.,normal.y)));
       outgoingLight += vec3(.047,.084,.18)*grazing;
       #include <opaque_fragment>`,
-    )
+      )
   }
   return m
 }
@@ -231,14 +242,46 @@ function glints() {
   })
 }
 
-export function chestArt(engine, chests) {
+const burst = 0.96
+export function chestArt(engine, chests, opened = new Set()) {
   const motion = !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const max = chests.length,
-    count = engine.low ? 9 : 17
+  // Never build colliders or allocate instance slots for previously claimed loot.
+  const active = chests
+    .filter((c) => !opened.has(c.id))
+    .map((chest, phase) => {
+      const { x, y, z } = chest
+      const solid = { x, z, r: 0.59, bottom: y, top: y + 1.02 }
+      engine.world.add(solid)
+      const tint = new T.Color(chest.hue)
+      const trim = new T.Color(finishes[chest.tier])
+      return { chest, solid, phase, age: null, tint, trim }
+    })
+  let art = active.length ? batches(engine, active.length, motion) : null
+  function open(id) {
+    const entry = active.find((e) => e.chest.id === id)
+    if (!entry || entry.age !== null) return
+    engine.world.remove(entry.solid)
+    entry.age = motion ? 0 : burst
+  }
+  function update(dt, p, victories) {
+    if (!art) return
+    art.draw(dt, p, victories, active)
+    if (!active.length) {
+      art.dispose()
+      art = null
+    }
+  }
+  return { update, open }
+}
+
+function batches(engine, max, motion) {
+  const count = engine.low ? 9 : 17
   const material = metal()
   const banks = craft().map((g) => {
-    const flag = new T.InstancedBufferAttribute(new Uint8Array(max), 1)
-    g.setAttribute('legendary', flag.setUsage(T.DynamicDrawUsage))
+    for (const name of ['enamelTint', 'trimTint']) {
+      const tint = new T.InstancedBufferAttribute(new Uint8Array(3 * max), 3, true)
+      g.setAttribute(name, tint.setUsage(T.DynamicDrawUsage))
+    }
     return new T.InstancedMesh(g, material, max)
   })
   const [boxes, lids, locks] = banks
@@ -254,61 +297,66 @@ export function chestArt(engine, chests) {
     matrix = new T.Matrix4(),
     pivot = new T.Matrix4()
   const color = new T.Color()
-  function place(model, transform, rare) {
-    model.geometry.attributes.legendary.setX(model.count, rare ? 1 : 0)
+  const white = new T.Color(0xffffff)
+  function place(model, transform, { tint, trim }) {
+    model.geometry.attributes.enamelTint.setXYZ(model.count, tint.r, tint.g, tint.b)
+    model.geometry.attributes.trimTint.setXYZ(model.count, trim.r, trim.g, trim.b)
     model.setMatrixAt(model.count++, transform)
   }
   function spark(tint, power, x, y, z, w, h) {
     matrix.makeScale(w, h, 1).setPosition(x, y, z)
-    stars.setColorAt(stars.count, color.setHex(tint).multiplyScalar(power))
+    stars.setColorAt(stars.count, color.copy(tint).multiplyScalar(power))
     stars.setMatrixAt(stars.count++, matrix)
   }
-  const openedAt = new Map()
   let time = 0
-  function open(id) {
-    openedAt.set(id, time)
-  }
-  function update(dt, p, opened, victories) {
+  function draw(dt, p, victories, active) {
     time += dt
     for (const m of banks) m.count = 0
-    for (let i = 0; i < max; i++) {
-      const { id, x, y, z, yaw = 0, legendary, gate } = chests[i]
+    for (let i = active.length - 1; i >= 0; i--) {
+      const entry = active[i]
+      const found = entry.age !== null
+      if (found) entry.age += dt
+      if (found && entry.age >= burst) {
+        active.splice(i, 1)
+        continue
+      }
+      const { age, phase, chest, tint } = entry
+      const { x, y, z, yaw = 0, gate } = chest
       const dist = (x - p.x) ** 2 + (y - p.y) ** 2 + (z - p.z) ** 2
       if (dist > 72 ** 2) continue
-      const found = opened.has(id)
       const locked = gate && !victories.has(gate)
-      const age = found && motion ? time - (openedAt.get(id) ?? -Infinity) : Infinity
-      if (dist < (engine.low ? 29 : 42) ** 2) {
-        pose.position.set(x, y, z)
+      if ((!found || age < 0.5) && dist < (engine.low ? 29 : 42) ** 2) {
+        // Fold into the flash as the lid rises. Only the sparks outlive the box.
+        const fold = found ? Math.max(0, (age - 0.22) / 0.28) ** 2 : 0
+        pose.position.set(x, y + fold * 0.65, z)
         pose.rotation.y = yaw
+        pose.scale.setScalar(1 - fold)
         pose.updateMatrix()
-        place(boxes, pose.matrix, legendary)
-        shades.setMatrixAt(shades.count++, pose.matrix)
-        if (!found && locked) place(locks, pose.matrix, legendary)
-        const t = found ? Math.min(1, age / 0.64) : 0
+        place(boxes, pose.matrix, entry)
+        if (!fold) shades.setMatrixAt(shades.count++, pose.matrix)
+        if (!found && locked) place(locks, pose.matrix, entry)
+        const t = found ? Math.min(1, age / 0.38) : 0
         const angle = -1.82 * (1 - (1 - t) ** 3)
         pivot.makeRotationX(angle).setPosition(0, hingeY, hingeZ)
-        place(lids, matrix.multiplyMatrices(pose.matrix, pivot), legendary)
+        place(lids, matrix.multiplyMatrices(pose.matrix, pivot), entry)
       }
-      const tint = legendary ? 0xf7a3ff : 0xffd373
       if (!found) {
-        const pulse = motion ? sin(time * 2.35 + i) : 0
+        const pulse = motion ? sin(time * 2.35 + phase) : 0
         const size = (0.44 + 0.036 * pulse) * Math.max(1, Math.sqrt(dist) / 10)
         spark(tint, 2.4, x, y + 1.54 + 0.05 * pulse, z, size * 0.74, size * 1.28)
         spark(tint, 0.47, x, y + 1.16, z, 0.51, 1.93)
       } else {
-        if (age >= 1.48) continue
-        spark(tint, 4.5 * sin((PI * age) / 1.48), x, y + 0.66, z, 2.46, 3.24)
+        spark(tint, 4.5 * sin((PI * age) / burst), x, y + 0.66, z, 2.46, 3.24)
       }
       if (!motion || dist > 23 ** 2) continue
       for (let j = 0; j < count; j++) {
-        const t = found ? age / 1.48 : (time * 0.38 + j * 0.618) % 1
+        const t = found ? age / burst : (time * 0.38 + j * 0.618) % 1
         const a = j * 2.4 + t * 1.34
         const r = found ? 0.21 + 1.07 * t : 0.63 - 0.24 * t
         const h = found ? 0.56 + t * (3.1 + sin(j)) - 2 * t * t : 0.61 + t * 1.13
         const w = (found ? 0.22 : 0.086) * sin(PI * t) * (0.83 + 0.31 * cos(6 * time + j))
         spark(
-          j % 3 ? tint : 0xffffff,
+          j % 3 ? tint : white,
           2.3,
           x + r * cos(a),
           y + h,
@@ -323,8 +371,21 @@ export function chestArt(engine, chests) {
       if (!m.visible) continue
       m.instanceMatrix.needsUpdate = true
       if (m === stars) m.instanceColor.needsUpdate = true
-      else if (m !== shades) m.geometry.attributes.legendary.needsUpdate = true
+      else if (m !== shades) {
+        m.geometry.attributes.enamelTint.needsUpdate = true
+        m.geometry.attributes.trimTint.needsUpdate = true
+      }
     }
   }
-  return { update, open }
+  function dispose() {
+    for (const m of banks) {
+      m.removeFromParent()
+      m.dispose()
+      m.geometry.dispose()
+    }
+    material.dispose()
+    stars.material.dispose()
+    shades.material.dispose()
+  }
+  return { draw, dispose }
 }

@@ -1,5 +1,5 @@
 import { snare, returnDelay, spiritTier } from './snare.js'
-import { gearTier, rarityName } from './rarity.js'
+import { rarityColor, rarityName } from './rarity.js'
 import { fieldUI } from './field.js'
 import { earn } from './bond.js'
 import { nearbyDen, dens, denFor, stepFor, accept, invite, phaseOf, advance } from './encounters.js'
@@ -280,14 +280,20 @@ function renderAtlas(site) {
       (sealed ? name(gateFor(site)) : name(site)) +
       ' · ' +
       (done ? t('taken') : distance(site) + ' m') +
-      (site.gear ? ' · ' + rarityName(gearTier(site.gear), settings.zh) : '')
+      ' · ' + rarityName(site.tier, settings.zh)
     $('go').textContent = sealed ? t('arenas') : t('findLoot')
     $('go').disabled = done
     $('destinations').replaceChildren(
       ...chests.map((c) => {
         const b = document.createElement('button')
-        b.textContent = (settings.opened.has(c.id) ? '✓ ' : c.legendary ? '✦ ' : '') + name(c)
-        b.classList.toggle('legendary', c.legendary && !settings.opened.has(c.id))
+        const taken = settings.opened.has(c.id)
+        b.textContent = (taken ? '✓ ' : '') + name(c)
+        b.title = name(c) + ' · ' + (taken ? t('taken') : rarityName(c.tier, settings.zh))
+        b.setAttribute('aria-label', b.title)
+        if (!taken) {
+          b.style.setProperty('--tier', rarityColor(c.tier))
+          b.className = c.gate ? 'prize' : 'cache'
+        }
         b.setAttribute('aria-pressed', String(c === site))
         b.onclick = () => renderAtlas(c)
         return b
@@ -726,7 +732,7 @@ function advanceTransfer() {
     // Leave the clock and enemy wind-ups frozen until the next presented frame.
     spells.update(clock, 0, p)
     duel.update(0, input)
-    treasure.update(0, p, settings.opened, settings.victories)
+    treasure.update(0, p, settings.victories)
     bag.sync(0)
     wild.update(p, 0, clock)
     player.draw(0, false, {})
@@ -1046,15 +1052,22 @@ function compass() {
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
   $('nova').classList.toggle('calling', calling)
   show('activate', ready)
-  if (ready)
+  if (ready) {
+    const action = $('activate')
+    const tier = offer ? cache.tier : ''
+    if (action.dataset.tier !== tier) {
+      action.dataset.tier = tier
+      action.style.setProperty('--tier', offer ? rarityColor(tier) : 'var(--gold)')
+    }
+    display('chestTier', offer ? rarityName(tier, settings.zh) : '')
     display(
-      'activate',
-      (input.touch ? '' : 'E   ·   ') +
-        (visitor && !offer && !speaker
-          ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
-            name(visitor)
-          : t(offer ? 'openChest' : speaker ? 'talk' : 'activate')),
+      'actionName',
+      visitor && !offer && !speaker
+        ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
+          name(visitor)
+        : t(offer ? 'openChest' : speaker ? 'talk' : 'activate'),
     )
+  }
   if (clock >= noticeEnd) $('notice').classList.remove('visible')
   const limit = Math.hypot(p.x, p.z) > radius - 1
   if (!edge && limit) notice(t('edge'), t('backtrack'))
@@ -1119,7 +1132,7 @@ function frame(now) {
       ignoreBolt || hunt.equipped || (!hostile() && hunt.locked && input.aiming()),
     )
     if (mode === 'transfer') return
-    treasure.update(dt, p, settings.opened, settings.victories)
+    treasure.update(dt, p, settings.victories)
     bag.sync(dt)
     progress(dt)
     wild.update(p, dt, clock)
@@ -1167,8 +1180,8 @@ function prepare(now) {
       wild = wildSpirits(engine, settings)
       hunt = snare(engine, settings, wild, spiritEvent)
       lightPath = starlight(engine)
-      treasure = chestArt(engine, chests)
-      treasure.update(0, p, settings.opened, settings.victories)
+      treasure = chestArt(engine, chests, settings.opened)
+      treasure.update(0, p, settings.victories)
       bag = satchel(settings, duel.state, {
         save,
         locate,

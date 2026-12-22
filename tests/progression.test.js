@@ -12,7 +12,7 @@ import {
   setCrest,
   stats,
 } from '../src/realm/progression.js'
-import { equip } from '../src/realm/treasure.js'
+import { equip, hasGear, loot, sourceOf } from '../src/realm/treasure.js'
 
 const journal = (data) => readJournal({ getItem: () => JSON.stringify(data) }, 'en')
 function reload(settings) {
@@ -146,6 +146,23 @@ test('old journals keep chest gear, victories and consumables without granting n
   assert.deepEqual(old.opened, new Set(['landing', 'plume', 'lunar']))
   assert.deepEqual(stats(old), { attack: 30, defense: 25, flight: 25 })
   assert.deepEqual(reload(old), old)
+})
+
+test('a legacy bridge owner keeps unworn Tideguard without bypassing the Glasswater lock', () => {
+  const settings = reload(journal({ opened: ['landing'], gear: { armor: 'none' } }))
+  assert.equal(settings.gear.armor, 'none')
+  assert.ok(hasGear(settings, 'aegis'))
+  assert.ok(equip(settings, 'aegis'))
+  assert.equal(stats(settings).defense, 25)
+  assert.ok(equip(settings, 'vest'))
+  const glass = sourceOf('aegis')
+  assert.equal(loot(settings, glass), null)
+  settings.victories.add('mirror')
+  assert.equal(loot(settings, glass), glass)
+  assert.equal(settings.gear.armor, 'vest')
+  assert.deepEqual(settings.stock, { tonic: 2, elixir: 1 })
+  assert.equal(loot(reload(settings), glass), null)
+  assert.ok(!hasGear(journal({ legacyAegis: true }), 'aegis'))
 })
 
 test('malformed progression is normalized field by field and capped on load and award', () => {

@@ -8,21 +8,24 @@
   justify-content: center;
   padding: 7px 10px;
   gap: 6px;
-  border-radius: 19px;
-  background: linear-gradient(125deg, #122337ed, #091324e8);
+  border-radius: 6px 22px;
+  background:
+    radial-gradient(ellipse at 50% 115%, #40858436, transparent 69%),
+    linear-gradient(115deg, #102337f2, #091121f2);
   border: 1px solid #edd5a552;
   box-shadow:
     0 7px 19px #0206124d,
-    inset 0 1px #ffffff14;
+    inset 0 0 0 3px #091325,
+    inset 0 0 0 4px #fedd9424;
 }
 #hud #casting button {
   margin: 0;
-  border-radius: 12px;
+  border-radius: 4px 11px;
   width: var(--slot);
   height: var(--slot);
   color: var(--accent);
-  border: 1px solid #ffe8a929;
-  background: linear-gradient(180deg, #a3d2ff16, #a8ccff05);
+  border: 1px solid color-mix(in srgb, var(--accent) 19%, transparent);
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--accent) 15%, transparent), transparent 95%);
   box-shadow: none;
   text-shadow: none;
   gap: 3px;
@@ -53,6 +56,9 @@
   font-size: 11px;
   line-height: 1;
   color: #bff3dc;
+}
+#hud #casting.battle {
+  background: radial-gradient(ellipse at 50% 120%, #ab492a54, transparent 69%), #0e192bf5;
 }
 #hud #casting.battle #kit {
   color: #ffd09c;
@@ -118,9 +124,9 @@ body:not(.touch) #hud #casting button[data-short]:before {
   position: absolute;
   color: #fff6d8;
   border: 1px solid #cdb08180;
-  border-radius: 12px;
-  box-shadow: 0 4px 22px #03081a47;
-  background: linear-gradient(115deg, #081728eb, #10192be0);
+  border-radius: 4px 16px;
+  box-shadow: 0 4px 22px #03081a47, inset 0 1px #ffffec15;
+  background: linear-gradient(115deg, #081728f7, #10192bea);
 }
 #hud #lesson {
   left: var(--left);
@@ -137,7 +143,7 @@ body:not(.touch) #hud #casting button[data-short]:before {
   bottom: 0;
   left: 0;
   width: var(--percent);
-  background: #ffe1a0;
+  background: linear-gradient(90deg,#c4843e,#ffe6a2);
   height: 2px;
 }
 #lessonLine small {
@@ -145,7 +151,9 @@ body:not(.touch) #hud #casting button[data-short]:before {
     700 12px Nunito,
     sans-serif;
   color: #ffdf93;
-  margin-right: 9px;
+  margin-right: 10px;
+  border-right: 1px solid #eeb9686b;
+  padding-right: 10px;
 }
 #lessonLine b {
   font-weight: 800;
@@ -287,7 +295,50 @@ body:not(.touch) #hud #casting button[data-short]:before {
   overflow: visible;
 }
 #hud #activate {
-  bottom: max(22%, 120px);
+  bottom: max(20%, 116px);
+  background: linear-gradient(105deg, #0a192bf7, #142138eb);
+  min-height: 48px;
+  padding: 7px 17px 7px 12px;
+  gap: 10px;
+  border: 1px solid #ffdf9eaf;
+  border-radius: 5px 14px;
+  color: #fff1cc;
+  letter-spacing: .04em;
+  box-shadow: inset 0 1px #ffe3a92b, 0 5px 17px #070c19a1;
+  font-size: 15px;
+  font-weight: 780;
+}
+#activate kbd {
+  background: linear-gradient(#ffefbc, #e9bc6e);
+  border: 1px solid #fff4d2;
+  margin: 0;
+  border-radius: 5px;
+  color: #162237;
+  font: 900 14px/20px Nunito, sans-serif;
+}
+#activate svg {
+  color: var(--tier);
+}
+#chestTier {
+  color: var(--tier);
+  font-size: 12px;
+  padding-left: 10px;
+  border-left: 1px solid #ffffff42;
+}
+.touch #activate kbd,
+#activate[data-tier=''] svg,
+#chestTier:empty {
+  display: none;
+}
+#hud #activate.teach-action {
+  border-color: #ffe3a2;
+  box-shadow: 0 0 0 3px #100f14a3, 0 0 0 4px #edcc8085;
+}
+#hud #activate:active {
+  background: #284156;
+}
+#hud #casting button.teach-action {
+  background-color: #a4733c47;
 }
 #hud #notice {
   pointer-events: none;
@@ -400,6 +451,8 @@ body:not(.touch) #hud #casting button[data-short]:before {
   }
   .touch #hud #activate {
     bottom: 70px;
+    min-height: 40px;
+    font-size: 13px;
   }
   .touch #hud #lesson,
   body:not(.touch) #hud #lesson {
@@ -461,5 +514,21 @@ body:not(.touch) #hud #casting button[data-short]:before {
   .touch #hud #lesson {
     top: calc(var(--top) + 94px);
     width: 62vw;
+  }
+}
+
+
+@media (orientation: portrait) and (max-width: 380px) {
+  #hud #goal {
+    margin-inline: -6px;
+    font-size: 11px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  #hud #activate {
+    min-height: 44px;
+    padding-inline: 10px;
+    gap: 7px;
+    font-size: 13px;
   }
 }

@@ -16,8 +16,8 @@ export function advanceLesson(s, event) {
 }
 export const prompts = {
   chest: [
-    'First supplies',
-    '橋頭補給',
+    'First armor',
+    '第一件護甲',
     'Press E at the bridge chest',
     '靠近橋頭寶箱，按 E 開啟',
     'Tap Open chest by the bridge',

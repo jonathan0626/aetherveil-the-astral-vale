@@ -1,13 +1,14 @@
 import { gates, surface } from './valley.js'
-import { gearTier } from './rarity.js'
+import { rarityColor } from './rarity.js'
 
 export const slots = {
-  armor: ['none', 'aegis'],
+  armor: ['none', 'vest', 'aegis'],
   wand: ['oak', 'moon'],
   broom: ['reed', 'phoenix'],
 }
 export const items = {
   none: ['Starweave cloak', '星紋斗篷'],
+  vest: ['Padded vest', '軟墊背心'],
   aegis: ['Tideguard', '潮汐護甲'],
   oak: ['Sunlit oak', '日輪木杖'],
   moon: ['Moonshard', '月晶魔杖'],
@@ -16,13 +17,18 @@ export const items = {
   tonic: ['Healing tonic', '生命藥水'],
   elixir: ['Ember elixir', '熾焰藥水'],
 }
-export const bonuses = { armor: 25, wand: 30, broom: 25, tonic: 50, elixir: 25, duration: 25 }
+export const bonuses = { vest: 8, armor: 25, wand: 30, broom: 25, tonic: 50, elixir: 25, duration: 25 }
 export const reach = 5.5
 
-// Fixed rewards give every save one copy of each relic. Chest ids are stable
-// journal keys and deliberately distinct from seal and gate ids.
-function cache(id, en, zh, x, z, tonic, elixir, gear, gate, yaw = 0) {
-  const legendary = gearTier(gear) === 'legendary'
+// Stock is fixed by tier. Revisiting a save cannot reroll a chest.
+const supplies = {
+  common: { tonic: 1, elixir: 0 },
+  uncommon: { tonic: 2, elixir: 0 },
+  rare: { tonic: 1, elixir: 1 },
+  epic: { tonic: 2, elixir: 1 },
+  legendary: { tonic: 2, elixir: 1 },
+}
+function cache(id, en, zh, x, z, tier, reward) {
   return {
     id,
     en,
@@ -30,31 +36,52 @@ function cache(id, en, zh, x, z, tonic, elixir, gear, gate, yaw = 0) {
     x,
     z,
     y: surface(x, z),
-    yaw,
-    tonic,
-    elixir,
-    gear,
-    gate,
-    legendary,
-    hue: legendary ? 0xd3a4ff : 0xffcf62,
+    yaw: 0,
+    tier,
+    legendary: tier === 'legendary',
+    hue: parseInt(rarityColor(tier).slice(1), 16),
+    shard: 0,
+    core: 0,
+    ...supplies[tier],
+    ...reward,
   }
 }
+// Reserve the same spot on the level ground just right of each arrival pad.
+// Chest IDs stay distinct from the gates used for victory checks.
+function vault(id, en, zh, gate, tier, reward) {
+  const { x, z } = gates.find((g) => g.id === gate)
+  return cache(id, en, zh, x + 2.4, z - 2, tier, { gate, yaw: -0.55, ...reward })
+}
 export const chests = [
-  cache('landing', 'Bridge', '長橋', -1.17, 72.72, 2, 1, 'aegis'),
-  cache('quay', 'Market', '市集', 68.7, 157, 2, 0),
-  cache('cascade', 'Waterfall', '月瀑', -168.5, -70, 1, 2),
-  cache('wisteria', 'Hollow', '聖林', -121, 16, 1, 1),
-  cache('coast', 'Cloister', '修院', 113, 103, 2, 0),
-  cache('palace', 'Court', '王庭', -2.7, -69, 1, 2),
-  cache('sun', 'Sun Dial', '日晷', -76, 158, 2, 1),
-  cache('ice', 'Frostfall', '冰谷', 136, -76, 1, 2),
-  cache('ridge', 'High pass', '山徑', -72, -135, 1, 2),
-  cache('glass', 'Glasswater', '鏡湖', -31.6, 12, 3, 2, null, 'mirror', -0.55),
-  cache('plume', 'Emberfield', '原野', -29.6, 158, 1, 1, 'phoenix', 'ember', -0.55),
-  cache('lunar', 'Northwatch', '哨塔', 59.4, -152, 1, 1, 'moon', 'crown', -0.55),
+  cache('landing', 'Bridge', '長橋', -1.17, 72.72, 'common', { gear: 'vest', tonic: 0 }),
+  cache('quay', 'Market', '市集', 68.7, 157, 'common'),
+  cache('cascade', 'Waterfall', '月瀑', -168.5, -70, 'rare'),
+  cache('wisteria', 'Hollow', '聖林', -121, 16, 'common'),
+  cache('coast', 'Cloister', '修院', 113, 103, 'common'),
+  cache('palace', 'Court', '王庭', -2.7, -69, 'uncommon'),
+  cache('sun', 'Sun Dial', '日晷', -76, 158, 'uncommon'),
+  cache('ice', 'Frostfall', '冰谷', 136, -76, 'uncommon'),
+  cache('ridge', 'High pass', '山徑', -72, -135, 'rare'),
+  vault('glass', 'Glasswater', '鏡湖', 'mirror', 'epic', { gear: 'aegis' }),
+  vault('thorn', 'Thornwood', '荊棘', 'briar', 'epic', { shard: 2, core: 1 }),
+  vault('plume', 'Emberfield', '原野', 'ember', 'legendary', { gear: 'phoenix' }),
+  vault('rime', 'Rimefell', '霜牙', 'frost', 'epic', { shard: 3, core: 1 }),
+  vault('lunar', 'Northwatch', '哨塔', 'crown', 'legendary', { gear: 'moon' }),
+  vault('thunder', 'Stormrest', '雷鳴', 'storm', 'epic', { shard: 4, core: 2 }),
 ]
-export const sourceOf = (id) => chests.find((c) => c.gear === id)
+const slotOf = new Map(Object.entries(slots).flatMap(([slot, ids]) => ids.map((id) => [id, slot])))
+const sources = new Map(chests.filter((c) => c.gear).map((c) => [c.gear, c]))
+export const sourceOf = (id) => sources.get(id)
 export const locked = (c, settings) => !!c.gate && !settings.victories.has(c.gate)
+export function hasGear(settings, id) {
+  const slot = slotOf.get(id)
+  if (!slot) return false
+  return (
+    id === slots[slot][0] ||
+    (id === 'aegis' && settings.legacyAegis === true) ||
+    settings.opened.has(sourceOf(id).id)
+  )
+}
 export function readPack(data, victories) {
   const opened = new Set(
     chests
@@ -64,25 +91,26 @@ export function readPack(data, victories) {
       )
       .map((c) => c.id),
   )
+  // The old bridge chest granted Tideguard. Preserve previously owned armor
+  // even when unequipped, without marking Glasswater as beaten or looted.
+  const legacyAegis =
+    opened.has('landing') && (!Object.hasOwn(data, 'legacyAegis') || data.legacyAegis === true)
   const gear = {}
-  for (const [slot, [basic, rare]] of Object.entries(slots)) {
-    gear[slot] = data?.gear?.[slot] === rare && opened.has(sourceOf(rare).id) ? rare : basic
+  for (const [slot, [basic]] of Object.entries(slots)) {
+    const id = data?.gear?.[slot]
+    gear[slot] = slotOf.get(id) === slot && hasGear({ opened, legacyAegis }, id) ? id : basic
   }
   const stock = {}
   for (const id of ['tonic', 'elixir']) {
     const count = data?.stock?.[id]
     stock[id] = Number.isSafeInteger(count) && count > 0 ? Math.min(count, 99) : 0
   }
-  return { opened, gear, stock }
+  return { opened, gear, stock, legacyAegis }
 }
 export function equip(settings, id) {
-  for (const [slot, [basic, rare]] of Object.entries(slots)) {
-    if (id === basic || (id === rare && settings.opened.has(sourceOf(id).id))) {
-      settings.gear[slot] = id
-      return true
-    }
-  }
-  return false
+  if (!hasGear(settings, id)) return false
+  settings.gear[slotOf.get(id)] = id
+  return true
 }
 export function nearbyChest(p, settings) {
   return chests.find(
@@ -94,21 +122,20 @@ export function nearbyChest(p, settings) {
 export function loot(settings, p) {
   const c = nearbyChest(p, settings)
   if (!c || locked(c, settings)) return null
+  const firstGear = c.gear && !hasGear(settings, c.gear)
   settings.opened.add(c.id)
-  if (c.gear) equip(settings, c.gear)
+  if (firstGear && !(c.gear === 'vest' && settings.gear.armor === 'aegis')) equip(settings, c.gear)
   for (const id of ['tonic', 'elixir'])
     settings.stock[id] = Math.min(99, settings.stock[id] + c[id])
+  for (const id of ['shard', 'core'])
+    if (c[id]) settings.progress[id] = Math.min(9999, settings.progress[id] + c[id])
   return c
 }
 // The world has a finite number of chests. Replaying a cleared gate
 // replenishes consumables without duplicating the chest or its equipment.
 export function restock(settings, gate) {
   const chest = chests.find((c) => c.gate === gate.id)
-  if (
-    !settings.stock ||
-    (chest ? !settings.opened?.has(chest.id) : !settings.victories.has(gate.id))
-  )
-    return false
+  if (!settings.stock || !chest || !settings.opened?.has(chest.id)) return false
   for (const id of ['tonic', 'elixir']) settings.stock[id] = Math.min(99, settings.stock[id] + 1)
   return true
 }
