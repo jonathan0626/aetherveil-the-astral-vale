@@ -146,9 +146,20 @@ export function* buildRealm(canvas, quality = 'auto') {
     camera.updateProjectionMatrix()
   }
   resize()
+  let frozenTime = 0,
+    frozenDusk = 0
+  function snapshot(view, boom = 0) {
+    renderer.info.reset()
+    if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
+    trees.update(frozenTime, view, boom)
+    land.update(frozenTime, frozenDusk, view.position, true, view)
+    light.render(scene, view, sun, frozenDusk, frozenTime)
+  }
   function paint(time, position, yaw, pitch, found, dusk = 0, fov = 61, roll = 0, boom = 0) {
     renderer.info.reset()
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
+    frozenTime = time
+    frozenDusk = dusk
     camera.position.copy(position)
     camera.rotation.set(pitch, -yaw, roll, 'YXZ')
     if (camera.fov !== fov) {
@@ -162,7 +173,7 @@ export function* buildRealm(canvas, quality = 'auto') {
     sky(time, dusk, found.size === 5)
     trees.update(time, camera, boom)
     fauna(time, camera.position)
-    land.update(time, dusk, position)
+    land.update(time, dusk, position, false, camera)
     city.update(time)
     bridge.update(time)
     magic.update(time, found)
@@ -183,6 +194,7 @@ export function* buildRealm(canvas, quality = 'auto') {
     world,
     buffer,
     paint,
+    snapshot,
     camera,
     scene,
     renderer,

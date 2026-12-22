@@ -1,3 +1,5 @@
+import { photoMode } from './photo.js'
+import { sanctum } from './sanctum.js'
 import { chests, nearbyChest, loot, locked, gateFor } from './treasure.js'
 import { chestArt } from './chest-art.js'
 import { satchel } from './satchel.js'
@@ -58,6 +60,8 @@ let mode = 'loading',
   engine,
   player,
   studio,
+  den,
+  photo,
   input,
   frameId,
   ambient
@@ -141,6 +145,8 @@ function localize() {
 }
 function transition(next) {
   if (mode === 'portrait') studio.leave()
+  if (mode === 'photo') photo.leave()
+  if (mode === 'den') den.leave()
   mode = next
   document.body.dataset.mode = mode
   show('title', mode === 'title')
@@ -178,6 +184,8 @@ function begin() {
 }
 function openManual() {
   const title = mode === 'title'
+  show('takePhoto', !title)
+  $('takePhoto').textContent = t('cameraMode') + (input.touch ? '' : '   ·   K')
   show('atlas', false)
   show('manual', true)
   show('returnHome', !title)
@@ -348,7 +356,7 @@ function cast() {
   }
 }
 function book(battle = false) {
-  if (mode !== 'book') fromTitle = mode === 'title'
+  if (mode !== 'book' && mode !== 'den') fromTitle = mode === 'title'
   press('fieldPage', !battle)
   press('battlePage', battle)
   const spells = Object.keys(battle ? battleSpells : spellbook)
@@ -447,11 +455,26 @@ function progress(dt) {
     const { site, note } = event
     if (tracked === (site || note)) tracked = null
     const ok = save()
-    if (note) spells.emit('collect', note.x, note.y, note.z, p.yaw)
+    if (note) {
+      spells.emit('collect', note.x, note.y, note.z, p.yaw)
+      $('haul').hidden = true
+    }
     audio.cue(site ? 'go' : quest.done() ? 'finish' : 'star', settings.chimes.size)
     notice(
-      site ? name(site) : t('chime') + '  ·  ' + settings.chimes.size + ' / ' + echoes.length,
-      !ok ? t('unavailable') : site ? t('unlocked') : quest.done() ? t('noHint') : name(note),
+      site
+        ? name(site)
+        : settings.chimes.size === 1
+          ? t('meetLumen')
+          : t('chime') + '  ·  ' + settings.chimes.size + ' / ' + echoes.length,
+      !ok
+        ? t('unavailable')
+        : site
+          ? t('unlocked')
+          : settings.chimes.size === 1
+            ? t('teachLumen')
+            : quest.done()
+              ? t('noHint')
+              : name(note),
     )
   }
   for (const [k, end] of Object.entries(quest.ready)) {
@@ -524,6 +547,19 @@ function advanceTransfer() {
   audio.cue('choose')
   notice(name(site), defeated ? t('defeat') : gates.includes(site) ? t('protection') : '', 2)
 }
+function takePhoto() {
+  if (mode !== 'play' && mode !== 'paused') return
+  const paused = mode === 'paused'
+  photo ||= photoMode(engine, settings, () => {
+    if (!photoPaused) return begin()
+    transition('paused')
+    $('takePhoto').focus({ preventScroll: true })
+  })
+  photoPaused = paused
+  transition('photo')
+  photo.open()
+}
+let photoPaused = false
 function wire() {
   input = controls(canvas, p, {
     playing: () => mode === 'play',
@@ -532,6 +568,7 @@ function wire() {
     sip: (id) => bag.sip(id, mode === 'pack'),
     mapping: () => mode === 'map',
     pause: openManual,
+    photo: takePhoto,
     cast,
     book: () => book(!!(duel.state.active || duel.state.hunter)),
     combat: attack,
@@ -545,6 +582,29 @@ function wire() {
     hud() {
       if (!input.touch) show('hud', (hud = !hud))
     },
+  })
+  click('takePhoto', takePhoto)
+  click('friendTab', () => {
+    den ||= sanctum(engine, settings, player.friend, {
+      save,
+      resetCharge() {
+        duel.state.charge = 0
+      },
+      close() {
+        book($('battlePage').getAttribute('aria-pressed') === 'true')
+        $('friendTab').focus({ preventScroll: true })
+      },
+      track() {
+        const note = quest.next(p)
+        book(false)
+        follow(note)
+      },
+      sound() {
+        audio.cue('star', 2)
+      },
+    })
+    transition('den')
+    den.open()
   })
   click('openBag', toggleBag)
   click('showHero', () => {
@@ -689,6 +749,16 @@ function compass() {
   const cache = nearbyChest(p, settings)
   const offer = cache && !locked(cache, settings)
   const ready = offer || speaker || (nearby && !found.has(nearby.id))
+  const calling =
+    !ready &&
+    !settings.chimes.size &&
+    !quest.visible(echoes[0]) &&
+    !duel.state.hunter &&
+    !p.flying &&
+    distance(echoes[0]) <= 10
+  show('chimeHint', calling && !$('nova').disabled)
+  if (calling) $('chimeHint').textContent = t(input.touch ? 'firstCall' : 'callDesktop')
+  $('nova').classList.toggle('calling', calling)
   show('activate', ready)
   if (ready)
     $('activate').textContent =
@@ -714,9 +784,14 @@ function adapt(ms) {
 function frame(now) {
   frameId = requestAnimationFrame(frame)
   if (document.hidden) return
-  if (mode === 'portrait') {
+  if (mode === 'photo') {
+    photo.draw()
+    return
+  }
+  if (mode === 'portrait' || mode === 'den') {
     if (now - last >= 1000 / 30) {
-      studio.draw(clamp((now - last) / 1000, 0, 0.1))
+      const viewer = mode === 'den' ? den : studio
+      viewer.draw(clamp((now - last) / 1000, 0, 0.1))
       last = now
     }
     return

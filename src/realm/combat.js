@@ -1,3 +1,4 @@
+import { assist } from './bond.js'
 import { wardDuration, perfectWard } from './timing.js'
 import { fireVolley, nextAttack, orbCapacity, pursue } from './attacks.js'
 import { createWildlife, advanceBeast, resetBeast, provoke, freezeBeast } from './wildlife.js'
@@ -82,6 +83,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     wildlife,
     hunter: null,
     orbs,
+    charge: 0,
     parry: false,
     strike: null,
 
@@ -128,6 +130,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     Object.assign(battle, {
       active: null,
       hunter: null,
+      charge: 0,
       parry: false,
       strike: null,
       hp: 100,
@@ -293,6 +296,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     emit({ type: kind, primary: true, from, to: cover || point, hue, hit: !!hit })
     if (!hit) return true
     signal('impact')
+    // Only direct casts count. Resolve the bonus and kill credit in one hit.
+    const bonus = assist(battle, settings)
+    if (bonus) signal('assist', target)
+    const tag = bonus ? 'twinStrike' : ''
     if (target.ground) provoke(target)
     else if (!battle.active) start(target.gate)
     if (kind === 'frost') {
@@ -301,10 +308,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       target.charge = 0
       target.remaining = 0
       target.timer = 1.5
-      damage(target, 30)
+      damage(target, 30 + bonus, tag)
     } else if (kind === 'arc') {
       let last = target
-      arcHit(target, 44)
+      arcHit(target, 44 + bonus, tag)
       for (const e of target.ground ? wildlife : enemies) {
         if (
           e === target ||
@@ -319,12 +326,12 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         arcHit(e, 34)
         last = e
       }
-    } else damage(target, aim ? 24 : 18)
+    } else damage(target, (aim ? 24 : 18) + bonus, tag)
     return true
   }
 
-  function arcHit(e, base) {
-    if (e.frozen <= 0) return damage(e, base)
+  function arcHit(e, base, tag = '') {
+    if (e.frozen <= 0) return damage(e, base, tag)
     e.frozen = 0
     emit({ type: 'burst', from: e, to: e, hue: 0xa1faff, hit: true, shatter: true })
     damage(e, base + 25, 'shatter')

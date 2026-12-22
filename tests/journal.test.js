@@ -13,6 +13,7 @@ const defaults = {
   found: new Set(),
   places: new Set(),
   chimes: new Set(),
+  drake: { color: 'tide', resting: false },
   zh: false,
   sound: true,
   night: false,

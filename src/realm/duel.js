@@ -1,3 +1,4 @@
+import { awake, tintOf } from './bond.js'
 import { combat, delays } from './combat.js'
 import { battleArt } from './battle-art.js'
 import { beastName, experienceHud } from './hunts.js'
@@ -26,7 +27,19 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
   let previous,
     pending = 0
   const controls = ['frost', 'arc', 'ward', 'roll'].map((id) => [id, $(id)])
+  const meter = $('bondMeter')
   function signal(kind, val) {
+    if (kind === 'assist') {
+      art.emit({
+        type: 'bolt',
+        from: player.friend.pulse(),
+        to: val,
+        hue: tintOf(settings),
+        hit: true,
+      })
+      audio.cue('star', 2)
+      return
+    }
     if (['bolt', 'frost', 'arc', 'ward'].includes(kind)) player.fire(val)
     if (kind === 'reward') {
       xp.collect(val, save())
@@ -56,6 +69,11 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     } else if (kind === 'bolt' && state.cooldown.bolt < 0.12 && state.roll <= 0) pending = 0.13
   }
   function vitals() {
+    meter.hidden = !awake(settings)
+    if (!meter.hidden && meter.dataset.charge !== String(state.charge)) {
+      meter.dataset.charge = String(state.charge)
+      meter.setAttribute('aria-valuenow', String(state.charge))
+    }
     const hp = Math.ceil(state.hp)
     const defense = stats(settings).defense
     if (count.textContent !== String(hp)) {

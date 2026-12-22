@@ -1,4 +1,14 @@
 export const labels = {
+  cameraMode: ['Photo mode', '拍照模式'],
+  companion: ['Companion', '星伴'],
+  twinStrike: ['Twinstrike', '星伴合擊'],
+  meetLumen: ['Lumen has awakened', '星鈴幼龍・流光甦醒'],
+  teachLumen: [
+    'Three hits call a starbolt · Spellbook → Companion',
+    '每命中三次觸發合擊・魔法書 → 星伴',
+  ],
+  firstCall: ['Cast Resonance', '施放星鈴共鳴'],
+  callDesktop: ['3  ·  Call Lumen', '3  ·  星鈴共鳴喚醒幼龍'],
   character: ['Starling', '星靈法師'],
   heroTab: ['Hero', '角色'],
   rotateLeft: ['Rotate left', '向左旋轉'],
@@ -99,7 +109,7 @@ export const labels = {
     '六枚星鈴一同響起，星隙瞬移幾乎不需等待就能再用。',
   ],
   guideHint: [
-    'Watch for blue sparks. The first chime lies between the banners on the bridge.',
+    'Cast Resonance between the bridge banners and collect the first chime to awaken Lumen.',
     '留意藍色星火。第一枚星鈴就在長橋的兩面旗幟之間。',
   ],
   revealed: ['Follow the blue light to the chime', '靠近藍光，拾取現形的星鈴'],

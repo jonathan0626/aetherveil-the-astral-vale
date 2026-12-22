@@ -1,3 +1,4 @@
+import { familiar } from './familiar.js'
 import { createRider } from '../rider/index.js'
 import { createWand } from './wand.js'
 import { guidingLight } from './guide.js'
@@ -13,6 +14,7 @@ export function observer(engine, settings, p) {
   rider.root.visible = false
   rider.root.traverse((n) => (n.castShadow = false))
   scene.add(rider.root)
+  const friend = familiar(engine, settings)
   const guide = guidingLight(scene, tex)
   const wake = traces(scene, tex)
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -39,6 +41,7 @@ export function observer(engine, settings, p) {
     rider.root.visible = false
     guide.update(preview ? 10 : dt)
     if (preview) {
+      friend.update(p, dt, clock, true)
       wake(p, clock, false, 0)
       const sway = motion ? Math.sin(clock * 0.11) : 0
       if (portrait) {
@@ -114,6 +117,7 @@ export function observer(engine, settings, p) {
       })
     } else offset = 0
     engine.chasing = rider.root.visible
+    friend.update(p, dt, clock, false, rider.root.visible, input.aim)
     wake(p, clock, rider.root.visible, speed, contact && motion)
     if (motion) eye.y -= (chase ? 0.24 : 0.59) * Math.abs(roll) + (chase ? 0.04 : 0.105) * impact
     paint(
@@ -142,6 +146,7 @@ export function observer(engine, settings, p) {
   }
   return {
     draw,
+    friend,
     rider,
     fire(color) {
       hue = color
@@ -151,6 +156,7 @@ export function observer(engine, settings, p) {
       aim = shot = offset = cast = lens = bank = 0
       previousFall = settle = 0
       descending = false
+      friend.reset()
       guide.update(10)
     },
     flourish() {

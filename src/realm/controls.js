@@ -69,6 +69,7 @@ export function controls(canvas, p, actions) {
     KeyT: actions.time,
     KeyP: actions.pause,
     KeyH: actions.hud,
+    KeyK: actions.photo,
   }
   const movement = [
     'KeyW',
