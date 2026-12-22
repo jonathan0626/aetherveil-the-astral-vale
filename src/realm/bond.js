@@ -4,8 +4,6 @@ export const plumage = [
   { id: 'lilac', tint: 0xe4a1ff, need: 6, en: 'Nebula', zh: '星雲' },
 ]
 
-// Ownership comes from the journal's landmarks, so old saves gain the
-// corresponding companions without a migration or a second unlock list.
 export const spirits = [
   {
     id: 'lumen',
@@ -46,12 +44,42 @@ export const spirits = [
     site: 'abbey',
     tint: 0xffbf68,
   },
+
+  {
+    id: 'hare',
+    en: 'Luna',
+    zh: '月白',
+    rare: true,
+    kind: ['Moonveil hare', '月紗靈兔'],
+    elder: ['Keeper of eclipses', '月蝕仙兔'],
+    spell: ['Moonskip', '弦月步'],
+    tint: 0xe2c0ff,
+  },
+  {
+    id: 'ember',
+    en: 'Cinder',
+    zh: '燼羽',
+    rare: true,
+    kind: ['Cinder fledgling', '赤焰雛鳳'],
+    elder: ['Phoenix of the dial', '日晷神凰'],
+    spell: ['Last light', '殘陽焚心'],
+    tint: 0xff7549,
+  },
+  {
+    id: 'hart',
+    en: 'Sylvan',
+    zh: '森曜',
+    rare: true,
+    kind: ['Fern fawn', '星蕨幼鹿'],
+    elder: ['Crowned forest hart', '翠冠聖鹿'],
+    spell: ['Heartwood', '翠心祝福'],
+    tint: 0x8fff9b,
+  },
 ]
 const catalogue = new Map(spirits.map((s) => [s.id, s]))
 export const levels = [0, 25, 55, 95, 145]
 export const evolveAt = 4
-export const unlocked = (s, id) =>
-  id === 'lumen' ? !!s.chimes?.size : !!(catalogue.has(id) && s.found?.has(catalogue.get(id).site))
+export const unlocked = (s, id) => catalogue.has(id) && !!s.friends?.has(id)
 const preferred = (s, id) =>
   unlocked(s, id) ? id : (spirits.find((d) => unlocked(s, d.id))?.id ?? 'lumen')
 export function readBond(raw, count, any = count > 0) {
@@ -103,11 +131,11 @@ export function earn(s, amount) {
     ready: level > start && level === evolveAt,
   }
 }
-// A new friend joins the active slot only if it was empty. In particular,
-// collecting the first chime must not dismiss an already equipped fox.
+// A new friend only takes the active slot if no other friend was equipped.
 export function recruit(s, id) {
-  if (!unlocked(s, id)) return
+  if (!catalogue.has(id) || unlocked(s, id)) return
   if (!unlocked(s, activeId(s))) s.roster.selected = id
+  s.friends.add(id)
   return catalogue.get(id)
 }
 export function ability(s, id = activeId(s), ascended = evolved(s, id)) {
@@ -116,6 +144,10 @@ export function ability(s, id = activeId(s), ascended = evolved(s, id)) {
   if (id === 'fox') return { damage: 8 + bonus, splash: 12 + bonus, radius: ascended ? 19 : 14 }
   if (id === 'owl') return { damage: 9 + bonus, freeze: (ascended ? 1.5 : 0.9) + (lv - 1) * 0.2 }
   if (id === 'ray') return { damage: 10 + bonus, shield: (ascended ? 1.1 : 0.7) + (lv - 1) * 0.1 }
+  if (id === 'hare') return { damage: 11 + bonus, roll: (ascended ? 1.05 : 0.6) + (lv - 1) * 0.075 }
+  if (id === 'ember') return { damage: 10 + bonus, execute: 14 + bonus }
+  if (id === 'hart')
+    return { damage: 6 + bonus, heal: 6 + lv + (ascended ? 4 : 0), ward: ascended ? 2 : 1 }
   const n = s.chimes.size
   return { damage: 12 + bonus, heal: (n >= 6 ? 8 : n >= 3 ? 4 : 0) + (ascended ? 4 : 0) }
 }
@@ -127,5 +159,7 @@ export function assist(battle, s) {
   const skill = ability(s)
   if (skill.heal && battle.hp > 0) battle.hp = Math.min(100, battle.hp + skill.heal)
   if (skill.shield) battle.sunshield = skill.shield
+  if (skill.roll) battle.cooldown.roll = Math.max(0, battle.cooldown.roll - skill.roll)
+  if (skill.ward) battle.cooldown.ward = Math.max(0, battle.cooldown.ward - skill.ward)
   return skill
 }

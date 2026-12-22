@@ -303,7 +303,8 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     signal('impact')
     // Only direct casts count. Resolve the bonus and kill credit in one hit.
     const skill = assist(battle, settings)
-    const bonus = skill?.damage ?? 0
+    const bonus =
+      (skill?.damage ?? 0) + (skill?.execute && target.hp <= target.maxHp * 0.5 ? skill.execute : 0)
     if (bonus) signal('assist', target)
     const tag = bonus ? 'twinStrike' : ''
     if (target.ground) provoke(target)

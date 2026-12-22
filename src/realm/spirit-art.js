@@ -63,13 +63,32 @@ export function spiritArt(scene, preview = false) {
        field+=traceLine(abs(b.x-.48-b.y),.011)*step(b.y,.18);
        field+=traceLine(abs(b.x-.73),.007);
        field+=traceLine(abs(b.x-1.)+b.y-.09,.014);
-      }else{
+      }else if(shape<3.5){
        // A solar dial with a broken inner band and long gilded rays.
        vec2 b=fold(turn(.3*age)*q,16.);
        field=traceLine(abs(b.x-.926)*.29+b.y-.063,.009);
        field+=traceLine(b.y,.008)*step(.61,b.x)*step(b.x,.89);
        field+=traceLine(r-.74,.018)*smoothstep(-.93,-.7,cos(8.*a+2.4*age));
        field+=traceLine(r-.61,.008);
+      }else if(shape<4.5){
+       // A procession of four waxing moons.
+       vec2 m=fold(turn(.62*age)*q,4.)-vec2(.64,0.);
+       float arc=length(m)-.28,cut=length(m+vec2(.1,0.))-.3;
+       field=traceLine(max(arc,-cut),.013)+.4*step(arc,0.)*step(0.,cut);
+       field+=traceLine(r-.895,.006);
+      }else if(shape<5.5){
+       // Swept pinions, with a rising inner flame.
+       vec2 f=fold(turn(r*1.35-age*.9)*q,11.);
+       field=traceLine(abs(f.x-.66)*.37+f.y-.122,.014);
+       field+=traceLine(f.y,.009)*smoothstep(.38,.85,r);
+       field+=traceLine(r-.48-.035*sin(a*11.+age*8.),.015);
+      }else{
+       // Leaf pairs growing along a spiral.
+       vec2 l=fold(turn(.25*age)*q,7.);
+       field=traceLine(l.y,.008)*step(.23,l.x);
+       vec2 v=turn(-.75)*(l-vec2(.63,.13));
+       field+=traceLine(length(v*vec2(1.,2.5))-.2,.012);
+       field+=traceLine(length((l-vec2(.91,0.))*vec2(1.,1.7))-.095,.012);
       }
       vec2 dust=fold(turn(-age*.68)*q,23.)-vec2(1.08-.13*cos(a*11.+age*4.),0.);
       field+=.00032/(dot(dust,dust)+.0002);

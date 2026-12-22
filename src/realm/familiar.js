@@ -6,9 +6,20 @@ import { createRay } from './dawn-ray.js'
 import { awake, tintOf, activeId, evolved } from './bond.js'
 import { surface } from './valley.js'
 
-const makers = { lumen: createDrake, fox: createFox, owl: createOwl, ray: createRay }
+import { createHare } from './lunar-hare.js'
+import { createPhoenix } from './ember-phoenix.js'
+import { createHart } from './verdant-hart.js'
+export const makers = {
+  hare: createHare,
+  ember: createPhoenix,
+  hart: createHart,
+  lumen: createDrake,
+  fox: createFox,
+  owl: createOwl,
+  ray: createRay,
+}
 
-function release(model) {
+export function release(model) {
   const skeletons = new Set()
   model.root.traverse((o) => {
     if (!o.isSkinnedMesh) return
@@ -19,7 +30,7 @@ function release(model) {
   for (const rig of skeletons) rig.dispose()
 }
 // Only one creature is attached to either scene. Keep the most recent
-// alternate for quick previews without retaining all eight skinned rigs.
+// alternate for quick previews without retaining all skinned rigs.
 export function familiar(engine, settings) {
   let drake,
     burst = 0,

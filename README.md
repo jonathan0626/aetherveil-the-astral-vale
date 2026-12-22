@@ -30,7 +30,30 @@ Press **V** to walk in third person. **F** takes off or starts a controlled desc
 
 ## Companions of the Vale
 
-Open **G → Companion** to rotate each model, try a skill or preview an evolution. Select an undiscovered friend to track its home. Previously collected chimes and seals count.
+Look for a floating diamond and press **E** or tap **Greet**. Complete the spirit’s request, return and choose **Invite companion**. Seals unlock travel. Older journals keep all previous companions, levels and evolutions.
+
+| Companion | Field trial | Every third direct hit |
+| --- | --- | --- |
+| **Lumen** · Celestial drake | Cast Resonance (**3**) at the bridge banners. Collect a chime and bring it to Lumen. | Starfall heals 4 or 8 HP at three or six chimes |
+| **Flora** · Wisteria fox | Recover a lost petal at Wisteria Hollow. Cast Wildbloom (**2**) by Flora. | Petal Storm hits up to two more foes |
+| **Rime** · Snow owl | Echo a four-note call at Frostfall. Use **1–3** or tap the glyphs. | Hoarfrost freezes a foe for a follow-up shatter |
+| **Sol** · Dawn ray | Fly through two rings over Tidal Cloister. Follow the altitude arrows. | Sunshield blocks damage without spending a parry |
+
+**G → Companion** tracks a trial, previews skills and lets you rotate each model. Open **Rumors** for three hidden encounters. Follow the clues to a general area and look around. Once you begin, the trial stays available through daybreak, travel and reloads.
+
+<details>
+<summary>Hidden companions · locations, skills and evolved forms</summary>
+
+<img src="./docs/elusive-spirits.jpg" alt="Luna with a lunar halo, Cinder with five tail feathers and Sylvan with branching golden antlers">
+
+- **Luna** appears behind Moonveil Falls at night after three chimes. Gather both reflections and cast Resonance. Moonskip shortens dodge recovery.
+- **Cinder** appears west of the Sun Dial by day after the Emberfield boss falls. Ride the updrafts and answer a six-note song. Last Light deals extra damage at half health or below.
+- **Sylvan** waits on the western stretch of the north ridge once all five seals shine. Wake the seeds with Wildbloom, follow the sparks and cast Resonance. Heartwood heals you and shortens the ward cooldown.
+
+</details>
+
+<details>
+<summary>Regional companions · skill gallery</summary>
 
 <p align="center">
   <a href="./docs/lumen.jpg"><img width="49%" src="./docs/lumen.jpg" alt="Starfall with Lumen"></a>
@@ -39,12 +62,7 @@ Open **G → Companion** to rotate each model, try a skill or preview an evoluti
   <a href="./docs/sol.jpg"><img width="49%" src="./docs/sol.jpg" alt="Sunshield with Sol"></a>
 </p>
 
-| Companion | How to meet | Every third direct hit |
-| --- | --- | --- |
-| **Lumen** · Celestial drake | Cast Resonance (**3**) near the bridge banners and collect a chime | Starfall deals bonus damage and heals 4 or 8 HP at three or six chimes |
-| **Flora** · Wisteria fox | Light the seal at Wisteria Hollow | Petal Storm hits up to two more nearby enemies |
-| **Rime** · Snow owl | Light the seal at Frostfall | Hoarfrost interrupts the target. Follow with **5** to shatter |
-| **Sol** · Dawn ray | Light the seal at Tidal Cloister | Sunshield briefly blocks damage without consuming a manual parry |
+</details>
 
 One companion travels with you. It earns **10 XP** per enemy, **30 XP** per boss and **12 XP** for opening a new chest, lighting a new seal or discovering a landmark. At **level 4**, select **Evolve** for a new form and a permanent skill upgrade. Each companion keeps its own progress up to **level 5**, including when resting.
 

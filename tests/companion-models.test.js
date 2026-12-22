@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { wildSpirits } from '../src/realm/wild-spirits.js'
+import { dens } from '../src/realm/encounters.js'
 import { familiar } from '../src/realm/familiar.js'
 import { spirits } from '../src/realm/bond.js'
 
@@ -58,3 +60,31 @@ for (const low of [true, false]) {
     },
   )
 }
+
+test('wild encounters render only one nearby rig and release it on region changes', () => {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera()
+  const settings = { friends: new Set(), tasks: {}, chimes: new Set() }
+  const wild = wildSpirits({ scene, camera }, settings)
+  const [bridge, grove] = dens
+  const tick = (p) => wild.update(p, 1 / 60, 7)
+  tick(bridge)
+  const rendered = () => scene.children.filter((o) => o.visible)
+  assert.equal(rendered().length, 2)
+  const root = rendered().find((o) => o.children.some((c) => c.isSkinnedMesh))
+  assert.ok(root)
+  let disposed = 0
+  root.traverse((o) => o.geometry?.addEventListener('dispose', () => disposed++))
+  tick({ ...bridge, y: bridge.y + 54 })
+  assert.equal(rendered().length, 0)
+  tick(bridge)
+  assert.ok(rendered().includes(root))
+  settings.tasks.fox = 1
+  tick(grove)
+  assert.ok(disposed > 0)
+  assert.equal(scene.children.length, 3)
+  assert.equal(rendered().length, 3)
+  settings.friends.add('fox')
+  tick(grove)
+  assert.equal(rendered().length, 0)
+})

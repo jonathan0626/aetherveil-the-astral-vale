@@ -1,4 +1,17 @@
-import { spirits, earn, recruit, activeId } from './bond.js'
+import { earn } from './bond.js'
+import {
+  nearbyDen,
+  dens,
+  pending,
+  stepFor,
+  accept,
+  invite,
+  phaseOf,
+  objective,
+  advance,
+} from './encounters.js'
+import { wildSpirits } from './wild-spirits.js'
+import { meeting } from './meeting.js'
 import { photoMode } from './photo.js'
 import { sanctum } from './sanctum.js'
 import { chests, nearbyChest, loot, locked, gateFor } from './treasure.js'
@@ -49,6 +62,7 @@ const quest = journey(settings)
 let spells,
   duel,
   treasure,
+  wild,
   bag,
   transit,
   fromTitle = false
@@ -67,7 +81,7 @@ let mode = 'loading',
   frameId,
   ambient
 let selected = seals[0],
-  tracked = seals.find((s) => !found.has(s.id)) || null
+  tracked = pending(settings) || seals.find((s) => !found.has(s.id)) || null
 let pins = [],
   clock = 0,
   last = 0,
@@ -155,11 +169,13 @@ function transition(next) {
   show('language', mode === 'title')
   show('hud', mode === 'play' && hud)
   show('loading', mode === 'loading' || mode === 'failed' || mode === 'transfer')
-  audio.pause(mode !== 'play' && mode !== 'title')
+  audio.pause(mode !== 'play' && mode !== 'title' && mode !== 'meeting')
   if (mode !== 'play') input?.release()
-  const modal = ['paused', 'guide', 'map', 'book', 'story', 'pack'].includes(mode)
+  const modal = ['meeting', 'paused', 'guide', 'map', 'book', 'story', 'pack'].includes(mode)
   show('pack', mode === 'pack')
   show('grimoire', mode === 'book')
+  show('meeting', mode === 'meeting')
+  if (mode === 'title') wild?.hide()
   show('story', mode === 'story')
   show('manual', mode === 'guide' || mode === 'paused')
   show('atlas', mode === 'map')
@@ -239,6 +255,7 @@ function renderAtlas(site) {
     site,
     settings.zh,
     hunting ? settings.opened : null,
+    !challenges && tracked?.type ? tracked : null,
   )
   if (hunting) {
     const done = settings.opened.has(site.id)
@@ -316,6 +333,59 @@ function fly() {
 function levelNotice(bond) {
   notice(bond.name + ' · Lv.' + bond.level, bond.ready ? t('canEvolve') : t('bondUp'))
 }
+const renderMeeting = meeting(settings, (n) => audio.cue('star', n * 2 + 1))
+function meet(den) {
+  const phase = phaseOf(settings, den)
+  transition('meeting')
+  renderMeeting(
+    den,
+    phase,
+    () => {
+      if (mode !== 'meeting') return
+      if (phase === 'ready') {
+        const partner = invite(settings, den, p)
+        if (!partner) return
+        tracked = pending(settings) || null
+        begin()
+        const ok = save()
+        audio.cue('finish')
+        spells.emit('collect', den.x, den.y, den.z, p.yaw)
+        player.flourish()
+        notice(name(partner) + ' · ' + t('joined'), ok ? t('bookPath') : t('unavailable'), 4)
+        return
+      }
+      if (phase === 'offer') {
+        if (!accept(settings, den, p)) return
+        save()
+      }
+      tracked = objective(settings, den)
+      if (stepFor(settings, den)?.type === 'tune') return meet(den)
+      follow(tracked)
+    },
+    (notes) => {
+      if (mode !== 'meeting' || !advance(settings, den, p, 'tune', notes)) return
+      tracked = den
+      save()
+      audio.cue('go')
+      meet(den)
+    },
+  )
+}
+function trialProgress(action) {
+  for (const den of dens) {
+    const step = stepFor(settings, den)
+    if (!step || !advance(settings, den, p, action)) continue
+    tracked = objective(settings, den)
+    const ok = save()
+    spells.emit('collect', step.x, step.y, step.z, p.yaw)
+    audio.cue('star', settings.tasks[den.id])
+    const ready = phaseOf(settings, den) === 'ready'
+    notice(
+      name(den) + '  ·  ' + (settings.tasks[den.id] - 1) + ' / ' + den.steps.length,
+      !ok ? t('unavailable') : ready ? t('invite') + name(den) : name(stepFor(settings, den)),
+    )
+  }
+}
 function cast() {
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
@@ -336,12 +406,12 @@ function cast() {
     talk(speaker)
     return
   }
+  const visitor = nearbyDen(settings, p, 4.8)
+  if (visitor) return meet(visitor)
   const s = seals[inReach(p)]
   if (s && !found.has(s.id)) {
     const bond = earn(settings, 12)
     found.add(s.id)
-    const newId = spirits.find((d) => d.site === s.id)?.id
-    const partner = newId && recruit(settings, newId)
     player.cast(s, true)
     if (tracked === s) tracked = null
     const done = found.size === seals.length
@@ -353,14 +423,7 @@ function cast() {
       !saved ? t('unavailable') : done ? t('freed') : t('lit') + '  ·  ' + found.size + ' / 5',
       done ? 6 : 3,
     )
-    if (saved && partner) {
-      notice(
-        name(partner) + ' · ' + t('joined'),
-        (done ? t('complete') : name(s)) + '  ·  ' + t('bookPath'),
-        4,
-      )
-      spells.emit('collect', s.x, s.y, s.z, p.yaw)
-    } else if (saved && !done && bond?.up) levelNotice(bond)
+    if (saved && !done && bond?.up) levelNotice(bond)
     audio.cue(done ? 'finish' : 'star', found.size)
   } else {
     const next = target()
@@ -453,7 +516,7 @@ function invoke(kind) {
   } else {
     spells.emit(kind, x, y, z, yaw)
     const clue = quest.next(p)
-    if (clue && result.revealed) tracked = clue
+    if (clue && result.revealed && !tracked?.type) tracked = clue
     audio.cue('star', settings.chimes.size + 1)
     notice(
       t(kind),
@@ -465,15 +528,15 @@ function invoke(kind) {
       2,
     )
   }
+  trialProgress(kind)
 }
 function progress(dt) {
   const event = quest.tick(p, clock)
   if (event) {
     const { site, note } = event
-    const first = note && settings.chimes.size === 1
-    if (first) recruit(settings, 'lumen')
-    const bond = !first && earn(settings, 12)
+    const bond = earn(settings, 12)
     if (tracked === (site || note)) tracked = null
+    if (note && settings.chimes.size === 1 && !settings.friends.has('lumen')) tracked = dens[0]
     const ok = save()
     if (note) {
       spells.emit('collect', note.x, note.y, note.z, p.yaw)
@@ -498,6 +561,7 @@ function progress(dt) {
     )
     if (ok && bond?.up) levelNotice(bond)
   }
+  trialProgress()
   for (const [k, end] of Object.entries(quest.ready)) {
     const remain = end - clock
     if (remain > 0 || $(k).disabled) {
@@ -537,7 +601,7 @@ function advanceTransfer() {
     duel.clear()
     bag.clear()
     travel(p, site)
-    tracked = null
+    tracked = tracked?.type ? tracked : pending(settings) || null
     hud = true
     localize()
     loading(0.4, 'crossing')
@@ -557,6 +621,7 @@ function advanceTransfer() {
     duel.update(0, input)
     treasure.update(0, p, settings.opened, settings.victories)
     bag.sync(0)
+    wild.update(p, 0, clock)
     player.draw(0, false, {})
     loading(1, 'arrival')
     transit.step++
@@ -715,7 +780,7 @@ function wire() {
     duel.clear()
     bag.clear()
     hud = true
-    tracked = seals.find((s) => !found.has(s.id)) || null
+    tracked = pending(settings) || seals.find((s) => !found.has(s.id)) || null
     localize()
     transition('title')
   })
@@ -744,8 +809,20 @@ function wire() {
   })
   actionButton('fly', () => fly())
   actionButton('switch', changeView)
-  actionButton('spell', cast)
-  actionButton('activate', cast)
+  // These actions can open a native dialog under the player's finger.
+  // Cancel the compatibility click before replacing the touch target, or
+  // one tap could both visit a spirit and confirm its invitation.
+  for (const id of ['spell', 'activate']) {
+    $(id).addEventListener(
+      'touchstart',
+      (event) => {
+        event.preventDefault()
+        cast()
+      },
+      { passive: false },
+    )
+    click(id, cast)
+  }
   addEventListener('resize', () => {
     engine.resize()
     last = 0
@@ -770,7 +847,8 @@ function compass() {
   const speaker = hostNear(p)
   const cache = nearbyChest(p, settings)
   const offer = cache && !locked(cache, settings)
-  const ready = offer || speaker || (nearby && !found.has(nearby.id))
+  const visitor = nearbyDen(settings, p, 4.8)
+  const ready = offer || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
     !ready &&
     !settings.chimes.size &&
@@ -778,13 +856,29 @@ function compass() {
     !duel.state.hunter &&
     !p.flying &&
     distance(echoes[0]) <= 10
-  show('chimeHint', calling && !$('nova').disabled)
+  const tip =
+    tracked?.type === 'fly'
+      ? (settings.zh ? '騎乘掃帚 · ' : 'Broom · ') +
+        (tracked.y - p.y > 2 ? '↑' : tracked.y - p.y < -2 ? '↓' : '◆') +
+        ' ' +
+        Math.round(Math.abs(tracked.y - p.y)) +
+        ' m'
+      : tracked?.type === 'bloom' || tracked?.type === 'nova' || tracked?.type === 'chime'
+        ? (input.touch ? '' : tracked.type === 'bloom' ? '2  ·  ' : '3  ·  ') +
+          t(tracked.type === 'bloom' ? 'bloom' : 'nova')
+        : ''
+  show('chimeHint', (calling && !$('nova').disabled) || !!tip)
+  if (tip) $('chimeHint').textContent = tip
   if (calling) $('chimeHint').textContent = t(input.touch ? 'firstCall' : 'callDesktop')
   $('nova').classList.toggle('calling', calling)
   show('activate', ready)
   if (ready)
     $('activate').textContent =
-      (input.touch ? '' : 'E   ·   ') + t(offer ? 'openChest' : speaker ? 'talk' : 'activate')
+      (input.touch ? '' : 'E   ·   ') +
+      (visitor && !offer && !speaker
+        ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
+          name(visitor)
+        : t(offer ? 'openChest' : speaker ? 'talk' : 'activate'))
   if (clock >= noticeEnd) $('notice').classList.remove('visible')
   const limit = Math.hypot(p.x, p.z) > radius - 1
   if (!edge && limit) notice(t('edge'), t('backtrack'))
@@ -843,6 +937,7 @@ function frame(now) {
     treasure.update(dt, p, settings.opened, settings.victories)
     bag.sync(dt)
     progress(dt)
+    wild.update(p, dt, clock)
     compass()
     audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
     ambient ||= audio.layer(ambience)
@@ -878,6 +973,7 @@ function prepare(now) {
       spells = resonance(engine, quest, settings)
       player = observer(engine, settings, p)
       duel = duels(engine, p, settings, player, audio, t, notice, save, () => transfer(home, true))
+      wild = wildSpirits(engine, settings)
       treasure = chestArt(engine, chests)
       treasure.update(0, p, settings.opened, settings.victories)
       bag = satchel(settings, duel.state, {

@@ -834,7 +834,7 @@ export function prepareAtlas() {
   parchment ??= background()
 }
 // Coordinates returned to the UI deliberately ignore display resolution.
-export function drawAtlas(canvas, p, found, target, zh, opened = null) {
+export function drawAtlas(canvas, p, found, target, zh, opened = null, pursuit = null) {
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
@@ -920,6 +920,27 @@ export function drawAtlas(canvas, p, found, target, zh, opened = null) {
   }
   for (const site of sites) marker(g, site, found.has(site.id), site.id === target?.id)
   for (const site of sites) label(g, site, zh)
+  if (pursuit) {
+    const { x, z } = pursuit
+    disk(g, x, z, 10, ink, '#ffde9f', 1)
+    g.save()
+    g.translate(x, z)
+    shape(
+      g,
+      [
+        [0, -9],
+        [2, -2],
+        [8, 0],
+        [2, 2],
+        [0, 9],
+        [-2, 2],
+        [-8, 0],
+        [-2, -2],
+      ],
+      '#ffde9f',
+    )
+    g.restore()
+  }
   pilot(g, p)
   return pins
 }
