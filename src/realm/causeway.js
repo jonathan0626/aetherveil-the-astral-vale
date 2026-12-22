@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { assembleStatic } from '../garden/static-batch.js'
+import { assembleStatic } from './static-batch.js'
 import {
   dressStone,
   glass,
@@ -10,6 +10,7 @@ import {
   windRose,
 } from './causeway-finishes.js'
 import { surface } from './valley.js'
+import { erosion, weather } from './causeway-weather.js'
 
 const tau = 2 * Math.PI
 const deck = (z) => surface(0, z)
@@ -27,7 +28,7 @@ const station = (i) => north + span * i
 
 // A single batch for each shared finish, including the stone voussoirs,
 // railing tracery, gilded metalwork and glass of all eighteen lamps.
-function workshop(scene) {
+function workshop(scene, patina) {
   const unit = new T.BoxGeometry()
   const rod = new T.CylinderGeometry(1, 1, 1, 5, 1, true)
   const up = new T.Vector3(0, 1, 0)
@@ -55,11 +56,15 @@ function workshop(scene) {
     put(bronze, rod, color, mid.x, mid.y, mid.z, radius, length, radius, rotation)
   }
   function finish() {
-    const wall = new T.MeshLambertMaterial({
-      map: limestone(),
-      vertexColors: true,
-      side: T.DoubleSide,
-    })
+    const wall = weather(
+      new T.MeshLambertMaterial({
+        map: limestone(),
+        vertexColors: true,
+        side: T.DoubleSide,
+      }),
+      patina,
+      'masonry',
+    )
     function bake(batch, mat, textured = false) {
       const mesh = new T.Mesh(assembleStatic(batch, textured), mat)
       if (mat === wall) dressStone(mesh.geometry, batch)
@@ -70,18 +75,22 @@ function workshop(scene) {
     bake(arches, wall)
     bake(
       bronze,
-      new T.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.36,
-        metalness: 0.38,
-      }),
+      weather(
+        new T.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.36,
+          metalness: 0.38,
+        }),
+        patina,
+        'brass',
+      ),
     )
     bake(panes, glass(), true)
   }
   return { put, block, join, finish, masonry, bronze, arches, panes }
 }
 
-function road(scene, low) {
+function road(scene, low, patina) {
   const g = new T.BufferGeometry()
   const positions = [],
     uv = []
@@ -95,9 +104,9 @@ function road(scene, low) {
   g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   g.computeVertexNormals()
-  const mesh = new T.Mesh(g, paving(low))
+  const mesh = new T.Mesh(g, weather(paving(low), patina, 'road'))
   mesh.receiveShadow = true
-  const inlay = new T.Mesh(new T.CircleGeometry(2.18, 64), windRose())
+  const inlay = new T.Mesh(new T.CircleGeometry(2.18, 64), weather(windRose(), patina, 'rose'))
   inlay.position.set(0, 5.002, 71)
   inlay.rotation.x = -Math.PI / 2
   inlay.receiveShadow = true
@@ -291,7 +300,9 @@ function halos(scene, lamps) {
     const attr = g.attributes.position
     for (let i = 0; i < 4; i++) attr.setXYZ(i, x, y, z)
     planes.push({ g })
-    // Project warm bounce onto the road without eighteen dynamic point lights.
+    // The optical material lights the paving. Extend the warm falloff over
+    // the grass outside the two lanterns at either end of the approach.
+    if (z <= 54) continue
     const w = scale * 3.9
     const ground = new T.PlaneGeometry(w, w * 2)
     const p = ground.attributes.position
@@ -299,8 +310,8 @@ function halos(scene, lamps) {
     for (let i = 0; i < 4; i++) {
       const a = z + p.getY(i)
       const side = Math.sign(x)
-      p.setXYZ(i, x - (side * w) / 2 + p.getX(i), deck(a) + 0.013, a)
-      uv.setX(i, side > 0 ? uv.getX(i) / 2 : 0.5 + uv.getX(i) / 2)
+      p.setXYZ(i, side * (4.58 + w / 2) + p.getX(i), 4.978, a)
+      uv.setX(i, side > 0 ? 0.5 + uv.getX(i) / 2 : uv.getX(i) / 2)
     }
     puddles.push({ g: ground })
   }
@@ -321,7 +332,7 @@ function halos(scene, lamps) {
     scene.add(mesh)
     return mesh.material
   }
-  haze(puddles, 0.25)
+  haze(puddles, 0.164)
   const aura = haze(planes, 0.64)
   aura.onBeforeCompile = (shader) => {
     // Expand each halo in camera space, all in one draw call.
@@ -335,7 +346,7 @@ function halos(scene, lamps) {
     )
   }
   return (t) => {
-    aura.opacity = 0.59 + 0.035 * Math.sin(t * 3) + 0.022 * Math.cos(t * 6.1)
+    aura.opacity = 0.37 + 0.026 * Math.sin(t * 3) + 0.018 * Math.cos(t * 6.1)
   }
 }
 
@@ -404,9 +415,10 @@ function standards(shop, scene, solids) {
 }
 
 export function createCauseway(scene, { low = false } = {}) {
-  const shop = workshop(scene)
+  const patina = erosion()
+  const shop = workshop(scene, patina)
   const solids = []
-  road(scene, low)
+  road(scene, low, patina)
   viaduct(shop, low)
   const lamp = lampWorks(shop, low)
   const lights = []

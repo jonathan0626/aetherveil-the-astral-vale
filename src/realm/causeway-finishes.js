@@ -29,12 +29,13 @@ function lozenge(c, x, y, w, h) {
 // mineral inclusions, chipped edges and a brass inlay along each shoulder.
 export function paving(low) {
   const rand = prng(1793)
+  const fleck = prng(4461)
   const size = low ? 512 : 1024
   const map = paint(size, size, (c) => {
     c.scale(size / 1024, size / 1024)
     c.fillStyle = '#282b3a'
     c.fillRect(0, 0, 1024, 1024)
-    const slate = ['#868581', '#78777a', '#686d77', '#797b7e', '#7c818c', '#8c8c8e']
+    const slate = ['#858482', '#78777a', '#686d77', '#797b7e', '#737a84', '#8c8c8e']
     function slab(x, y, w, h, color) {
       // Each corner has its own bevel, but neighbouring courses share a seam.
       const edge = () => 1 + rand() * 4
@@ -56,6 +57,40 @@ export function paving(low) {
       c.fillStyle = '#ffe6c872'
       c.fillRect(x + 4, y + 1, w - 8, 1.4)
       c.fillRect(x + 1, y + 3, 1.1, h - 6)
+      c.save()
+      c.clip()
+      // Fine planes of cleavage are aligned within a slab. The softer edges
+      // pick up pale mineral seams, while flakes detach along the joints.
+      const slope = (fleck() - 0.5) * 0.47
+      for (let j = 0; j < 18; j++) {
+        const a = x + fleck() * w
+        const b = y + fleck() * h
+        const l = (fleck() - 0.5) * w
+        c.beginPath()
+        c.moveTo(a, b)
+        c.lineTo(a + l * 0.34, b + l * slope * 0.35 + 2 * fleck())
+        c.lineTo(a + l, b + l * slope)
+        c.lineTo(a + l * 0.45, b + l * slope * 0.47 + fleck() * 3)
+        c.closePath()
+        c.fillStyle = j % 2 ? '#d1cfc22b' : '#2a303d35'
+        c.fill()
+      }
+      for (let j = 0; j < 9; j++) {
+        const a = x + fleck() * w
+        const top = j % 2 ? 1 : -1
+        const b = top > 0 ? y : y + h
+        const n = fleck() ** 2 * 5
+        c.beginPath()
+        c.moveTo(a - n * 1.5, b)
+        c.lineTo(a, b + n * top)
+        c.lineTo(a + n * 1.7, b)
+        c.strokeStyle = '#eee5d860'
+        c.lineWidth = 0.76
+        c.stroke()
+        c.fillStyle = '#252c34b0'
+        c.fill()
+      }
+      c.restore()
       if (rand() > 0.83) {
         let a = x + w * (0.3 + 0.4 * rand())
         c.beginPath()
@@ -104,11 +139,11 @@ export function paving(low) {
     map,
     roughness: 0.64,
     metalness: 0.08,
-    ...(low ? {} : { bumpMap: map, bumpScale: 0.16 }),
+    ...(low ? {} : { bumpMap: map, bumpScale: 0.042 }),
   })
 }
 
-function grain(c, size, rand) {
+function grain(c, size, rand, height = size) {
   c.save()
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.globalCompositeOperation = 'overlay'
@@ -123,7 +158,7 @@ function grain(c, size, rand) {
       pixels.data[k + 3] = n === size ? 73 : 39
     }
     ctx.putImageData(pixels, 0, 0)
-    c.drawImage(noise, 0, 0, size, size)
+    c.drawImage(noise, 0, 0, size, height)
   }
   c.restore()
 }
@@ -177,13 +212,24 @@ export function glass() {
   const texture = paint(128, 256, (c) => {
     const g = c.createRadialGradient(64, 106, 9, 64, 123, 139)
     g.addColorStop(0, '#ffffef')
-    g.addColorStop(0.44, '#ffe27c')
-    g.addColorStop(0.78, '#ff9730')
-    g.addColorStop(1, '#952f16')
+    g.addColorStop(0.36, '#ffdc81')
+    g.addColorStop(0.69, '#d78432')
+    g.addColorStop(1, '#633121')
     c.fillStyle = g
     c.fillRect(0, 0, 128, 256)
-    c.strokeStyle = '#461e10'
-    c.lineWidth = 6
+    // Small air bubbles and lead-came reflections in the cast panels.
+    const glassRandom = prng(428)
+    grain(c, 128, glassRandom, 256)
+    for (let i = 0; i < 84; i++) {
+      const x = glassRandom() * 128,
+        y = glassRandom() * 256
+      c.fillStyle = '#54240d44'
+      c.fillRect(x, y, 1.2, 2.3)
+      c.fillStyle = '#fff6c98a'
+      c.fillRect(x + 1, y, 1, 1.8)
+    }
+    c.strokeStyle = '#33180d'
+    c.lineWidth = 7
     for (const off of [0, 17]) {
       c.beginPath()
       c.moveTo(0, 145)
@@ -200,10 +246,16 @@ export function glass() {
     c.beginPath()
     c.arc(64, 114, 34, 0, tau)
     c.stroke()
+    c.strokeStyle = '#fffbde6d'
+    c.lineWidth = 3
+    c.beginPath()
+    c.moveTo(12, 123)
+    c.quadraticCurveTo(14, 59, 63, 30)
+    c.stroke()
   })
   texture.wrapS = T.RepeatWrapping
   texture.repeat.x = 6
-  return new T.MeshBasicMaterial({ map: texture, color: new T.Color(3.8, 2.5, 1.25) })
+  return new T.MeshBasicMaterial({ map: texture, color: new T.Color(2.43, 1.82, 1.01) })
 }
 
 // A bronze compass set flush with the paving between the two gate lamps.
@@ -256,11 +308,21 @@ export function windRose() {
     c.fillStyle = '#54a3b4'
     c.fill()
     c.stroke()
-    grain(c, 512, prng(436))
+    const rub = prng(436)
+    // Scuffs are short in the traffic direction. Oxide sits in the engraving.
+    for (let i = 0; i < 1100; i++) {
+      const x = rub() * 492 - 246,
+        y = rub() * 492 - 246
+      c.fillStyle = i % 4 ? '#18192955' : '#bdc9cd4d'
+      c.fillRect(x, y, 0.82, 1 + rub() ** 4 * 17)
+    }
+    grain(c, 512, rub)
   })
   return new T.MeshStandardMaterial({
     map,
-    roughness: 0.57,
+    roughness: 0.6,
+    bumpMap: map,
+    bumpScale: 0.009,
     metalness: 0.19,
     polygonOffset: true,
     polygonOffsetFactor: -1,

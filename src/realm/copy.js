@@ -1,7 +1,51 @@
 export const labels = {
   vale: ['The Astral Vale', '星穹秘境'],
   enter: ['Enter the Vale', '進入秘境'],
-  race: ['Starflight races', '掃帚競速'],
+  book: ['Spellbook', '魔法書'],
+  blink: ['Starstep', '星隙瞬移'],
+  nova: ['Resonance', '星鈴共鳴'],
+  bloom: ['Wildbloom', '繁花之息'],
+  bloomInfo: [
+    'A garden springs up and you move faster for 5 seconds.',
+    '讓花叢綻放，接下來 5 秒移動速度提升。',
+  ],
+  novaInfo: [
+    'Reveal hidden chimes within 22 m. Reach one within 25 seconds to claim it.',
+    '使 22 公尺內的星鈴現形，25 秒內靠近即可拾取。',
+  ],
+  blinkInfo: [
+    'Slip forward up to 12 m, stopping short of walls. Works in midair.',
+    '向前瞬移最多 12 公尺，遇牆停下。空中也能使用。',
+  ],
+  spellIntro: ['Lost chimes', '遺落的星鈴'],
+  hint: ['Track a chime', '追蹤星鈴'],
+  noHint: [
+    'Six chimes sing together. Starstep now recharges in a heartbeat.',
+    '六枚星鈴一同響起，星隙瞬移幾乎不需等待就能再用。',
+  ],
+  guideHint: [
+    'Watch for blue sparks. The first chime lies between the banners on the bridge.',
+    '留意藍色星火。第一枚星鈴就在長橋的兩面旗幟之間。',
+  ],
+  revealed: ['Follow the blue light to the chime', '靠近藍光，拾取現形的星鈴'],
+  untuned: ['No chime nearby', '附近沒有星鈴'],
+  chime: ['Chime recovered', '拾獲星鈴'],
+  pathBlocked: ['Path blocked', '前方有障礙'],
+  quick: ['Quickened for 5 seconds', '移動加速 5 秒'],
+  unlocked: ['Fast travel unlocked', '已開啟快速傳送'],
+  talk: ['Talk', '交談'],
+  next: ['Follow the clue', '追蹤線索'],
+  owl: [
+    'I once heard six bells in the wind. Sound your Resonance near a blue spark, then catch the chime before it fades.',
+    '我曾在風裡聽見六種鈴聲。遇到藍色星火時施展星鈴共鳴，趁鈴聲消散前靠近它。',
+  ],
+  fox: [
+    'My flowers lend speed to your footsteps. Try Wildbloom, then head northwest to a hidden waterfall.',
+    '我的花能讓腳步變輕。試試繁花之息，再往西北方去，穿過月瀑的水簾看看。',
+  ],
+  pulseHint: ['Cast Resonance here', '在這裡施展星鈴共鳴'],
+  flyToFalls: ['Track Moonveil Falls', '追蹤月瀑洞窟'],
+  explore: ['Explore', '開始探索'],
   help: ['Field guide', '探索指南'],
   guide: ['Field guide', '探索指南'],
   pause: ['Pause', '暫停'],
@@ -34,10 +78,13 @@ export const labels = {
   lit: ['Seal awakened', '星印已點亮'],
   complete: ['The sky awakens', '極光甦醒'],
   freed: [
-    'All five seals shine. The Vale is yours to explore.',
-    '五枚星印已連結，群星將為你照亮旅途。',
+    'Five seals shine. Look up for the meteor shower.',
+    '五枚星印已連結，抬頭看看劃過夜空的流星雨。',
   ],
-  intro: ['Follow the golden mark. Cast at the crystal.', '循著金色標記前進，在水晶旁施法。'],
+  intro: [
+    'Press 3 to reveal a hidden chime. G opens your spellbook.',
+    '按 3 讓隱藏的星鈴現形。按 G 翻開魔法書。',
+  ],
   tap: ['Drag to look. Tap the wing to fly.', '滑動畫面轉向，輕觸羽翼起飛。'],
   pilot: ['Broom flight', '掃帚飛行'],
   climb: ['Space to climb · Q to descend · V for chase view', '空白鍵上升 · Q 下降 · V 切換視角'],
@@ -62,7 +109,7 @@ export function instructions(touch, zh) {
           ['滑動畫面', '轉動視角'],
           ['羽翼 / 眼睛', '飛行 / 切換視角'],
           ['上下箭頭', '跳躍、上升與下降'],
-          ['星芒', '引路或喚醒星印'],
+          ['星芒 / 魔法書', '引路、交談與法術'],
           ['地圖', '追蹤地標或傳送'],
         ]
       : [
@@ -70,7 +117,7 @@ export function instructions(touch, zh) {
           ['Swipe', 'Look around'],
           ['Wing / eye', 'Fly / switch view'],
           ['Arrows', 'Jump, climb or descend'],
-          ['Star', 'Guide or awaken'],
+          ['Star / book', 'Interact / spells'],
           ['Atlas', 'Track or travel'],
         ]
   return zh
@@ -79,7 +126,7 @@ export function instructions(touch, zh) {
         ['滑鼠或方向鍵', '轉向，按 Esc 暫停'],
         ['F · V', '飛行或降落 · 切換視角'],
         ['空白鍵 · Q', '跳躍或上升 · 下降'],
-        ['E 或滑鼠左鍵', '引路或喚醒星印'],
+        ['E / G / 1 – 3', '互動、魔法書與法術'],
         ['M · T · H', '地圖 · 天色 · 隱藏介面'],
       ]
     : [
@@ -87,7 +134,7 @@ export function instructions(touch, zh) {
         ['Mouse or arrows', 'Look · Esc to pause'],
         ['F · V', 'Fly or land · change view'],
         ['Space · Q', 'Jump or climb · descend'],
-        ['E or click', 'Guide or awaken'],
+        ['E / G / 1 – 3', 'Interact · book · spells'],
         ['M · T · H', 'Atlas · sky · hide HUD'],
       ]
 }

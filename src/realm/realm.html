@@ -51,10 +51,7 @@
     <div id="shade"></div>
     <section id="loading" role="status">
       <svg><use href="#star" /></svg><span>Magic Park</span>
-      <p id="failure" hidden>
-        WebGL 2 · <a href="./index.html" data-i="reload"></a> ·
-        <a href="./starflight.html">Starflight</a>
-      </p>
+      <p id="failure" hidden>WebGL 2 · <a href="./index.html" data-i="reload"></a></p>
     </section>
     <nav id="prefs" hidden>
       <button id="time" data-tip="time">
@@ -83,9 +80,9 @@
       <div id="subtitle" data-i="vale"></div>
       <button class="primary" id="enter" data-i="enter"></button>
       <div class="links">
-        <a href="./starflight.html" id="classic"
-          ><svg><use href="#wing" /></svg><span data-i="race"></span
-        ></a>
+        <button id="read">
+          <svg><use href="#star" /></svg><span data-i="book"></span>
+        </button>
         <button id="help">
           <svg><use href="#book" /></svg><span data-i="help"></span>
         </button>
@@ -113,6 +110,30 @@
         <span></span>
       </div>
       <div id="hotkeys"></div>
+      <div id="casting">
+        <button id="blink" data-tip="blink">
+          <svg viewBox="0 0 28 28">
+            <path d="M2 24 14 14 8 12 26 4 14 15 20 17Z M5 6h6 M8 3v6 M20 22h6 M23 19v6" /></svg
+          ><small>1</small>
+        </button>
+        <button id="bloom" data-tip="bloom">
+          <svg viewBox="0 0 28 28">
+            <path
+              d="M14 24Q2 10 14 3Q26 10 14 24Zm0 0Q3 24 2 11Q12 12 14 24Q16 12 26 11Q25 24 14 24Z"
+            /></svg
+          ><small>2</small>
+        </button>
+        <button id="nova" data-tip="nova">
+          <svg viewBox="0 0 28 28">
+            <path
+              d="M14 5 19 14 14 23 9 14Z M7 10Q4 14 7 18 M21 10Q24 14 21 18 M4 6Q-2 14 4 22 M24 6Q30 14 24 22"
+            /></svg
+          ><small>3</small>
+        </button>
+        <button id="openBook" data-tip="book">
+          <svg><use href="#book" /></svg><small>G</small>
+        </button>
+      </div>
       <div id="stick"><i></i></div>
       <div id="pad">
         <button id="switch" data-tip="camera">
@@ -135,6 +156,18 @@
     </section>
     <dialog id="panel">
       <button id="close" data-tip="back">×</button>
+      <section id="grimoire" hidden>
+        <h2 data-i="book"></h2>
+        <div id="spells"></div>
+        <div id="lost"></div>
+        <p id="clue"></p>
+        <button id="trackChime" class="primary" data-i="hint"></button>
+      </section>
+      <section id="story" hidden>
+        <h2 id="speakerName"></h2>
+        <p id="words"></p>
+        <button class="primary" id="accept"></button>
+      </section>
       <section id="manual">
         <h2 data-i="guide"></h2>
         <p data-i="quest"></p>
@@ -156,6 +189,6 @@
         <div id="route"><span id="destination"></span><button id="go"></button></div>
       </section>
     </dialog>
-    <noscript>Magic Park requires JavaScript and WebGL 2.</noscript>
+    <noscript>請啟用 JavaScript 和 WebGL 2。Magic Park requires JavaScript and WebGL 2.</noscript>
   </body>
 </html>

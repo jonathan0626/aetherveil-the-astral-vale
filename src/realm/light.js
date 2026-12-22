@@ -10,6 +10,7 @@ export function lens(renderer, low) {
   const supported = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)
   const frame = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
+    depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
     samples: supported?.length ? 2 : 0,
   })
   const scales = [2, 4, 8, 16, 32]
@@ -41,17 +42,87 @@ export function lens(renderer, low) {
       gl_FragColor=vec4(min(vec3(5.),c)*mix(1.,smoothstep(.56,1.36,l),cut),1.);
     }`,
   )
+  const depth = { value: frame.depthTexture },
+    invProjection = { value: new T.Matrix4() },
+    worldFromView = { value: new T.Matrix4() },
+    shadowTransform = { value: new T.Matrix4() },
+    mapDepth = { value: null },
+    skyTime = { value: 0 },
+    fogLight = { value: new T.Color() },
+    pixel = { value: new T.Vector2() }
   const output = stage(
-    { base: { value: frame.texture }, glow: { value: pyramid.map((p) => p.texture) } },
+    {
+      depth,
+      invProjection,
+      worldFromView,
+      shadowTransform,
+      mapDepth,
+      skyTime,
+      fogLight,
+      pixel,
+      base: { value: frame.texture },
+      glow: { value: pyramid.map((p) => p.texture) },
+    },
     `
-    uniform sampler2D base,glow[5];
+    #include <packing>
+    uniform sampler2D base,glow[5],depth,mapDepth;
+    uniform mat4 invProjection,worldFromView,shadowTransform;
+    uniform vec2 pixel;
+    uniform float skyTime;
+    uniform vec3 fogLight;
+    vec3 viewPos(vec2 uv){
+      vec4 v=invProjection*vec4(uv*2.-1.,texture2D(depth,uv).r*2.-1.,1.);
+      return v.xyz/v.w;
+    }
+    // Screen-space contact shadow between nearby surfaces. Reject
+    // depth discontinuities so the skyline cannot bleed onto the buildings.
+    float contact(vec3 p,vec3 n,float seed){
+      if(p.z< -85.)return 1.;
+      float span=clamp(-.034*p.z,.18,1.35);
+      vec2 d=vec2(cos(seed),sin(seed));
+      vec2 width=vec2(pixel.x/pixel.y,1.)*clamp(span*1.45/-p.z,.006,.085);
+      float sum=0.;
+      for(int i=0;i<9;i++){
+        vec3 v=viewPos(vUv+d*width*(.095+float(i)*.097))-p;
+        float dist=length(v);
+        sum+=max(dot(n,v)/(dist+.001)-.16,0.)*(1.-smoothstep(span*.45,span*2.75,dist));
+        d=mat2(-.7374,.6755,-.6755,-.7374)*d;
+      }
+      return 1.-min(.51,sum*.169);
+    }
+    // Integrate illuminated mist along the camera ray with the same
+    // shadow projection used by the opaque scene. Jitter removes bands.
+    vec3 haze(vec3 eye,vec3 ray,float lengthInAir,float seed){
+      float total=0.,weight=0.;
+      vec3 stepVec=ray*min(lengthInAir,190.)/12.;
+      for(int i=0;i<12;i++){
+        vec3 pos=eye+stepVec*(float(i)+seed);
+        vec3 proj=(shadowTransform*vec4(pos,1.)).xyz;
+        float cloud=sin(pos.x*.132+skyTime*.1)*sin(pos.z*.091+pos.y*.086);
+        float vapor=exp(-max(0.,pos.y-2.)*.062)*(.85+.15*cloud);
+        float reach=1.-smoothstep(.415,.5,max(abs(proj.x-.5),abs(proj.y-.5)));
+        float lit=step(proj.z-.0007,unpackRGBAToDepth(texture2D(mapDepth,proj.xy)));
+        total+=mix(.6,lit,reach)*vapor;
+        weight+=vapor;
+      }
+      return (fogLight*total+vec3(.05,.084,.145)*weight)*length(stepVec)*.00185;
+    }
     void main(){
+      float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      vec3 eye=worldFromView[3].xyz;
+      vec3 vp=viewPos(vUv);
+      vec3 ray=mat3(worldFromView)*normalize(vp);
+      vec3 normal=normalize(cross(dFdx(vp),dFdy(vp))+vec3(0.,0.,1e-9));
       vec3 c=texture2D(base,vUv).rgb;
+      c*=contact(vp,normal,jitter*6.283);
+      c+=haze(eye,ray,length(vp),jitter);
       vec3 mist=texture2D(glow[0],vUv).rgb*.09+texture2D(glow[1],vUv).rgb*.12+
         texture2D(glow[2],vUv).rgb*.16+texture2D(glow[3],vUv).rgb*.2+texture2D(glow[4],vUv).rgb*.23;
       vec2 d=vUv-.5;
-      c=(c+mist*.47)*(1.03-.59*dot(d,d));
-      c*=vec3(.99,.995,1.04);
+      c=(c+mist*.39)*(1.03-.63*dot(d,d));
+      float luma=dot(c,vec3(.2126,.7152,.0722));
+      c=mix(vec3(luma),c,.94)*mix(vec3(.87,.97,1.09),vec3(1.055,1.012,.967),smoothstep(0.,.53,luma));
+      c=max(vec3(0.),c*(1.05-.115*exp(-luma*7.)));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -59,14 +130,21 @@ export function lens(renderer, low) {
   )
   return {
     resize(w, h) {
+      pixel.value.set(1 / w, 1 / h)
       frame.setSize(w, h)
       pyramid.forEach((p, i) =>
         p.setSize(Math.max(1, (w / scales[i]) | 0), Math.max(1, (h / scales[i]) | 0)),
       )
     },
-    render(scene, camera) {
+    render(scene, camera, sun, dusk, time) {
       renderer.setRenderTarget(frame)
       renderer.render(scene, camera)
+      invProjection.value.copy(camera.projectionMatrixInverse)
+      worldFromView.value.copy(camera.matrixWorld)
+      shadowTransform.value.copy(sun.shadow.matrix)
+      mapDepth.value = sun.shadow.map.texture
+      skyTime.value = time
+      fogLight.value.copy(sun.color).multiplyScalar(0.53 - 0.31 * dusk)
       let prev = frame
       for (const p of pyramid) {
         src.value = prev.texture

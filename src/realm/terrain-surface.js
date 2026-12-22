@@ -1,0 +1,200 @@
+import * as T from 'three'
+import { ease, noise, prng } from './valley.js'
+
+// Height, aggregate and fine grit in one seamless linear tile. Irregular
+// flecks have a brighter lip and a dark lower rim even on the mobile tier.
+export function mineral() {
+  const random = prng(28191)
+  const size = 512
+  const bytes = new Uint8Array(size * size * 4)
+  for (let z = 0; z < size; z++) {
+    for (let x = 0; x < size; x++) {
+      const k = 4 * (x + size * z)
+      const patch = noise(x * 0.25, z * 0.25)
+      const fine = noise(x * 0.5 + 34, z * 0.5 + 28)
+      bytes[k] = 126 + 35 * patch + 21 * fine + (random() - 0.5) * 53
+      bytes[k + 1] = 126 + 41 * patch
+      bytes[k + 2] = 106 + 62 * fine + random() * 65
+      bytes[k + 3] = 255
+    }
+  }
+  for (let i = 0; i < 2900; i++) {
+    const u = Math.floor(random() * size),
+      v = Math.floor(random() * size)
+    const h = 1.1 + 4.8 * random() ** 3,
+      w = h * (0.56 + random())
+    const light = random() * 70
+    const skew = random() - 0.5
+    for (let j = -Math.ceil(h); j <= h; j++)
+      for (let k = -Math.ceil(w); k <= w; k++) {
+        const y = j / h,
+          x = k / w + skew * y
+        const radius = x * x + y * y
+        if (radius > 1) continue
+        const n = 4 * (((u + k) & 511) + size * ((v + j) & 511))
+        const raise = 1 - radius
+        bytes[n] = Math.min(255, bytes[n] * 0.48 + 44 + 104 * raise)
+        bytes[n + 1] = Math.min(255, 51 + (125 + light) * raise - 45 * y)
+      }
+  }
+  const tex = new T.DataTexture(bytes, size, size)
+  tex.generateMipmaps = true
+  tex.magFilter = T.LinearFilter
+  tex.minFilter = T.LinearMipmapLinearFilter
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.anisotropy = 4
+  tex.needsUpdate = true
+  return tex
+}
+
+export function groundMaterial(tex, low) {
+  const material = new T.MeshStandardMaterial({
+    map: tex,
+    vertexColors: true,
+    bumpMap: tex,
+    bumpScale: low ? 0.017 : 0.029,
+    roughness: 0.94,
+  })
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'attribute vec2 trail; varying vec3 hill;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n hill=vec3(trail,position.y);',
+      )
+    shader.fragmentShader =
+      'varying vec3 hill;\n' +
+      shader.fragmentShader
+        .replace('#include <map_fragment>', '')
+        .replace(
+          '#include <color_fragment>',
+          `
+        #include <color_fragment>
+        vec3 small = texture2D(map, vMapUv).rgb;
+        vec2 offset = vMapUv * mat2(.79,.37,-.37,.79);
+        vec3 grit = texture2D(map, offset*2.31).rgb;
+        vec3 large = texture2D(map, offset*.096).rgb;
+        float gritValue = small.g*.72 + grit.g*.28;
+        float pattern = large.r*.53 + small.r*.28 + grit.b*.19;
+        float altitude = hill.z + (pattern-.5)*1.6;
+        float gradient = hill.y + (pattern-.5)*1.35;
+        float face = smoothstep(.21,.83,gradient);
+        float edge = hill.x + (small.g-.5)*.46 + (large.b-.5)*1.95;
+        float track = 1.-smoothstep(1.37,2.23,edge);
+        float waterline = 1.-smoothstep(.65,2.15,altitude);
+        float wet = 1.-smoothstep(.09,1.1,altitude);
+        float scree = max(face,max(track,waterline));
+        vec3 grass = diffuseColor.rgb * (.58+large.r*.67+grit.g*.32);
+        vec3 stone = mix(vec3(.042,.041,.063),vec3(.21,.212,.23),large.g);
+        stone *= .54+small.b*.71+.48*(large.r-.5)+.37*(large.b-.5);
+        vec3 dirt = mix(vec3(.205,.138,.079),vec3(.442,.347,.227),pattern);
+        dirt *= .81+.25*smoothstep(.64,1.2,abs(edge-.93)+.49);
+        vec3 sand = mix(vec3(.17,.119,.087),vec3(.51,.425,.277),smoothstep(.16,1.7,altitude));
+        vec3 soil = mix(mix(grass,stone,face),sand,waterline);
+        diffuseColor.rgb = mix(soil,dirt,track);
+        diffuseColor.rgb *= (.57+.38*grit.r+.47*small.r) * (1.+(gritValue-.5)*scree*1.29);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.59,.65,.72),
+          smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient)));
+      `,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `
+        float roughnessFactor = mix(.93,.26+.26*small.g,wet);
+      `,
+        )
+  }
+  return material
+}
+
+function alpineMaterial(tex) {
+  const m = new T.MeshLambertMaterial({ map: tex, vertexColors: true, side: T.DoubleSide })
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 ridge;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n ridge = vec3(position.y,normal.y,normal.x);',
+      )
+    shader.fragmentShader =
+      'varying vec3 ridge;\n' +
+      shader.fragmentShader
+        .replace('#include <map_fragment>', '')
+        .replace(
+          '#include <color_fragment>',
+          `
+        #include <color_fragment>
+        vec3 grain=texture2D(map,vMapUv).rgb;
+        vec3 bands=texture2D(map,vMapUv*.32+grain.rg*.013).rgb;
+        float rugged=bands.r*.66+grain.g*.34;
+        float snowline=ridge.x+ridge.y*102.-ridge.z*15.+(rugged-.5)*120.;
+        float snow=smoothstep(186.,211.,snowline);
+        vec3 rock=diffuseColor.rgb*(.29+1.24*rugged);
+        diffuseColor.rgb=mix(rock,vec3(.77,.83,.93)*(.78+.42*grain.r),snow);
+      `,
+        )
+        // Thin high air keeps the crowns legible above the valley haze.
+        .replace(
+          '#include <fog_fragment>',
+          `
+        #ifdef USE_FOG
+          float air=mix(.91,.39,smoothstep(49.,172.,ridge.x));
+          float veil=1.-exp(-pow(fogDensity*vFogDepth*air,2.));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,min(.83,veil));
+        #endif
+      `,
+        )
+  }
+  return m
+}
+
+// A folded ridge rises behind the playable foothills. Two warped crests
+// share runoff channels, so every height has a continuous face on both sides.
+export function peaks(scene, low, texture) {
+  const columns = low ? 446 : 856,
+    rows = low ? 46 : 96
+  const geom = new T.PlaneGeometry(1, 1, columns, rows)
+  const { position, uv } = geom.attributes
+  const colors = new Float32Array(position.count * 3)
+  const slate = new T.Color(0x35384e),
+    granite = new T.Color(0x958c8d),
+    c = new T.Color()
+  for (let i = 0; i <= columns; i++) {
+    const angle = ((i % columns) / columns) * Math.PI * 2
+    const x = Math.sin(angle),
+      z = Math.cos(angle)
+    const rise = noise(x * 3.5, z * 3.5)
+    const shoulder = 384 + 32 * noise(x * 4, z * 4)
+    const distant = 581 + 56 * noise(x * 4 + 43, z * 4)
+    const wind = noise(x * 6 + 24, z * 6) * 16
+    for (let j = 0; j <= rows; j++) {
+      const k = i + j * (columns + 1)
+      const d = 252 + (j / rows) * 548
+      const u = x * d,
+        v = z * d
+      const wobble = noise(u / 79, v / 79) * 8
+      const radial = (d - 230) * 0.32
+      const a = (u - radial * x + wind + wobble) / 64
+      const b = (v - radial * z - wind + wobble * 0.33) / 64
+      const strata =
+        Math.abs(noise(a, b)) * 0.55 +
+        Math.abs(noise(a * 2.1, b * 2.1)) * 0.26 +
+        Math.abs(noise(a * 4.38, b * 4.38)) * 0.13 +
+        Math.abs(noise(a * 8.8, b * 8.8)) * 0.06
+      const lowRidge = 92 + rise * 41 - 0.51 * Math.abs(shoulder - d)
+      const highRidge = 184 + rise * 37 - 0.53 * Math.abs(distant - d)
+      const h = Math.max(lowRidge, highRidge) * (1.04 - 0.71 * strata)
+      const altitude =
+        (h + noise(u * 0.17, v * 0.17) * 3) * ease(260, 330, d) - 26 * (1 - ease(260, 305, d))
+      position.setXYZ(k, u, altitude, v)
+      uv.setXY(k, (u * 0.89 - v * 0.39) / 420, (altitude * 0.94 + v * 0.31) / 374)
+      c.copy(slate)
+        .lerp(granite, 0.32 + (1 - strata) * 0.46)
+        .multiplyScalar(0.86 + 0.16 * noise(u / 12, v / 12))
+      c.toArray(colors, k * 3)
+    }
+  }
+  geom.setAttribute('color', new T.BufferAttribute(colors, 3))
+  geom.computeVertexNormals()
+  scene.add(new T.Mesh(geom, alpineMaterial(texture)))
+}

@@ -75,7 +75,8 @@ async function open(touch) {
   await page.goto(url)
   await page.evaluate(() => window.draw(3, true))
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
-  assert.equal(await page.getAttribute('#classic', 'href'), './starflight.html')
+  assert.equal(await page.locator('#classic').count(), 0)
+  assert.equal(await page.locator('#casting button').count(), 4)
   return page
 }
 const step = (page, n = 1, test = false) =>
@@ -151,12 +152,42 @@ try {
   await step(page, 3, true)
   assert.deepEqual(await score(), { displayed: '1 / 5', saved: ['spire'] })
   console.log('Bridge crossing, palace seal and saved progress passed.')
+  await click(page, 'language')
+  assert.equal(await page.getAttribute('html', 'lang'), 'zh-Hant')
+  await click(page, 'read')
+  assert.equal(await page.textContent('#grimoire h2'), '魔法書')
+  await click(page, 'close')
+  await click(page, 'enter')
+  await step(page, 1, true)
+  await page.keyboard.press('3')
+  await step(page, 2, true)
+  await page.keyboard.press('1')
+  await step(page, 2, true)
+  assert.deepEqual(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')).chimes),
+    ['bridge'],
+  )
+  await page.keyboard.press('2')
+  await step(page, 2, true)
+  assert.equal(await page.locator('#bloom').isDisabled(), true)
+  console.log('Language switch, spellbook, all spells and first chime passed.')
   await page.close()
   console.log('Walking, guidance, ascent, chase view, atlas, sky and resume passed.')
   const phone = await open(true)
   await phone.tap('#enter')
   await step(phone, 1, true)
-  for (const id of ['stick', 'fly', 'switch', 'spell', 'pauseGame']) await visible(phone, id)
+  for (const id of [
+    'stick',
+    'fly',
+    'switch',
+    'spell',
+    'pauseGame',
+    'blink',
+    'nova',
+    'bloom',
+    'openBook',
+  ])
+    await visible(phone, id)
   await phone.tap('#fly')
   await phone.tap('#switch')
   await step(phone, 2, true)
@@ -174,6 +205,12 @@ try {
   await visible(phone, 'go')
   await phone.tap('#close')
   await step(phone, 1, true)
+  await phone.tap('#openBook')
+  assert.equal(await phone.getAttribute('body', 'data-mode'), 'book')
+  await phone.tap('#close')
+  await phone.tap('#nova')
+  await step(phone, 1, true)
+  assert.ok(await phone.locator('#nova').isDisabled())
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')

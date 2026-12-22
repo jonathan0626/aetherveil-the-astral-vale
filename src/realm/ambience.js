@@ -1,4 +1,4 @@
-import { clamp, ease, prng, seals } from './valley.js'
+import { clamp, ease, falls, prng, seals, village } from './valley.js'
 
 const tau = 2 * Math.PI
 const { sin, exp } = Math
@@ -56,7 +56,10 @@ function footing(p, bank) {
   if (p.y <= 0.13) return bank.splash
   const bridge = Math.abs(p.x) <= 4.58 && p.z >= -60 && p.z <= 100
   const court = Math.abs(p.x) < 51 && Math.abs(p.z + 96) < 36
-  return bridge || court ? bank.stone : bank.grass
+  const town = Math.abs(p.x - village.x) < 18 && Math.abs(p.z - village.z) < 20
+  if (Math.hypot((p.x - falls.x) / 13.6, (p.z - falls.z + 1.4) / 9.25) < 1)
+    return Math.abs(p.x - falls.x) < 1.15 ? bank.stone : bank.splash
+  return bridge || court || town ? bank.stone : bank.grass
 }
 
 function bearing(p, x, z) {
@@ -89,6 +92,7 @@ export function ambience(ctx, bus) {
 
   let previousStep,
     fall = 0,
+    nextSurge = 0,
     nextLap = 1.8,
     nextChime = 3
   return (p, time, dusk = 0) => {
@@ -102,6 +106,17 @@ export function ambience(ctx, bus) {
     previousStep = step
     fall = p.flying || p.onGround ? 0 : p.vy
 
+    if (time >= nextSurge) {
+      const x = falls.x - p.x,
+        z = falls.z - 6.35 - p.z
+      const level = 1 - ease(2, 39, Math.hypot(x, falls.y + 3 - p.y, z))
+      nextSurge = time + 0.83
+      if (level > 0) {
+        const pan = bearing(p, x, z)
+        play(bank.lap, 0.185 * level, pan, 0.72 + random() * 0.14)
+        play(bank.lap, 0.087 * level, pan * 0.72, 1.2 + random() * 0.17)
+      }
+    }
     if (time >= nextLap) {
       nextLap = time + 2.2 + random() * 2.1
       const lake = Math.hypot(p.x / 70, p.z / 46)

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Explore the Astral Vale on foot and by broom, or race through the floating gardens of Starflight.",
+  "description": "A bilingual open-world fantasy game with first-person magic, free flight and hidden trails in a living valley.",
   "engines": {
     "node": ">=22"
   },
@@ -11,7 +11,7 @@
     "build": "node scripts/build.mjs",
     "start": "npm run build && node scripts/serve.mjs",
     "test": "node --test",
-    "smoke": "node scripts/smoke.mjs && node scripts/realm-smoke.mjs"
+    "smoke": "node scripts/realm-smoke.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

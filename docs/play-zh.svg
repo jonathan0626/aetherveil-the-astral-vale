@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="302" height="66" viewBox="0 0 302 66" role="img" aria-label="進入星穹秘境">
+  <defs>
+    <linearGradient id="foil" x2="0" y2="1"><stop stop-color="#fff3cc"/><stop offset=".52" stop-color="#f8d98f"/><stop offset="1" stop-color="#d8a252"/></linearGradient>
+  </defs>
+  <rect x="8" y="2" width="286" height="62" rx="8" fill="#0a1022" stroke="#dcb776" stroke-width="1.5"/>
+  <rect x="13" y="7" width="276" height="52" rx="4" fill="url(#foil)"/>
+  <path fill="#ffe4a3" d="m8 25 8 8-8 8-8-8zm286 0 8 8-8 8-8-8z"/>
+  <path fill="#2a2031" d="m52 18 3.6 11.4L67 33l-11.4 3.6L52 48l-3.6-11.4L37 33l11.4-3.6zM246 26l11 7-11 7z"/>
+  <text x="151" y="40.5" fill="#271d26" font-family="Georgia, 'Noto Serif TC', serif" font-weight="bold" font-size="20" text-anchor="middle" letter-spacing="3">進入星穹秘境</text>
+</svg>

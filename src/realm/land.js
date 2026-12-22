@@ -1,50 +1,12 @@
 import * as T from 'three'
 import { Water } from 'three/addons/objects/Water.js'
 import { prng, heightAt, pathDistance, noise, ease, mix, isClear } from './valley.js'
+import { mineral, groundMaterial, peaks } from './terrain-surface.js'
 
-function mineral() {
-  const size = 512,
-    random = prng(28191)
-  const bytes = new Uint8Array(size * size * 4)
-  for (let j = 0; j < size; j++)
-    for (let i = 0; i < size; i++) {
-      const x = i / size,
-        z = j / size,
-        k = 4 * (j * size + i)
-      const a = noise(x * 128, z * 128)
-      const b = noise(x * 26, z * 26)
-      const fine = random() ** 3
-      const v = 148 + 46 * a + 18 * b + 36 * fine
-      bytes[k] = v + 5 * b
-      bytes[k + 1] = v
-      bytes[k + 2] = v - 10 * a
-      bytes[k + 3] = 255
-    }
-  const tex = new T.DataTexture(bytes, size, size)
-  tex.generateMipmaps = true
-  tex.minFilter = T.LinearMipmapLinearFilter
-  tex.magFilter = T.LinearFilter
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  tex.anisotropy = 4
-  tex.needsUpdate = true
-  return tex
-}
-
-function terrain(scene, low) {
-  // Independent chunks allow the frustum to skip the far side of the valley.
-  const tex = mineral()
-  const soil = new T.MeshStandardMaterial({
-    vertexColors: true,
-    map: tex,
-    bumpMap: tex,
-    bumpScale: 0.135,
-    roughness: 0.94,
-  })
+function terrain(scene, low, texture) {
+  const soil = groundMaterial(texture, low)
   const turf = new T.Color(0x31594b),
-    sunny = new T.Color(0x94a550),
-    rock = new T.Color(0x615865)
-  const clay = new T.Color(0xb6a181),
-    shore = new T.Color(0xbdb199)
+    sunny = new T.Color(0x94a550)
   const c = new T.Color()
   const n = low ? 34 : 48,
     size = 72
@@ -53,75 +15,29 @@ function terrain(scene, low) {
       const geom = new T.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2)
       const { position, uv } = geom.attributes
       const colors = new Float32Array(position.count * 3)
+      const trail = new Float32Array(position.count * 2)
       geom.translate((a + 0.5) * size, 0, (b + 0.5) * size)
       for (let k = 0; k < position.count; k++) {
         const x = position.getX(k),
           z = position.getZ(k)
         const y = heightAt(x, z)
-        position.setY(k, y)
-        uv.setXY(k, (x + y * 0.49) / 6, (z + y * 0.36) / 6)
-        const trail = pathDistance(x, z)
-        const slope = Math.hypot(heightAt(x + 0.9, z) - y, heightAt(x, z + 0.9) - y)
+        // Beyond the last playable vertex, taper the square tile corners into the foothills.
+        position.setY(k, mix(y, 0, ease(253, 286, Math.hypot(x, z))))
+        uv.setXY(k, (x + y * 0.49) / 4, (z + y * 0.36) / 4)
+        trail[k * 2] = Math.min(6, pathDistance(x, z))
+        trail[k * 2 + 1] = Math.hypot(heightAt(x + 0.9, z) - y, heightAt(x, z + 0.9) - y)
         c.copy(turf)
           .lerp(sunny, 0.44 + 0.48 * noise(x / 12, z / 12))
-          .lerp(rock, ease(0.34, 0.9, slope))
-          .lerp(shore, 1 - ease(0.45, 2.25, y))
-          .lerp(clay, 1 - ease(1.25, 2.65, trail + 0.22 * noise(x, z)))
-          .multiplyScalar(1.13 + 0.27 * noise(x * 0.41, z * 0.41) + 0.27 * noise(x / 47, z / 47))
+          .multiplyScalar(1.04 + 0.27 * noise(x * 0.41, z * 0.41) + 0.27 * noise(x / 47, z / 47))
         c.toArray(colors, 3 * k)
       }
+      geom.setAttribute('trail', new T.BufferAttribute(trail, 2))
       geom.setAttribute('color', new T.BufferAttribute(colors, 3))
       geom.computeVertexNormals()
       const chunk = new T.Mesh(geom, soil)
       chunk.receiveShadow = true
       scene.add(chunk)
     }
-}
-
-function peaks(scene, low) {
-  // Radial mountain ranges with ridged silhouettes and lee-side snow pockets.
-  for (let ring = 0; ring < 2; ring++) {
-    const columns = low ? 420 : 808,
-      rows = low ? 24 : 56
-    const geo = new T.PlaneGeometry(1, 1, columns, rows)
-    const pos = geo.attributes.position
-    const colors = new Float32Array(pos.count * 3)
-    const c = new T.Color(),
-      shale = new T.Color(0x514966),
-      flint = new T.Color(0x817a98)
-    const snow = new T.Color(0xece0ec)
-    for (let i = 0; i <= columns; i++) {
-      const a = ((i % columns) / columns) * Math.PI * 2
-      const dx = Math.sin(a),
-        dz = Math.cos(a)
-      const crag = (k) => noise(dx * k + ring * 16.7, dz * k)
-      const uplift = 0.5 + 0.5 * crag(6)
-      const peak = (ring ? 150 : 64) + uplift * 88 + crag(21) * 41 + crag(66) * 14 + crag(143) * 7
-      for (let j = 0; j <= rows; j++) {
-        const f = j / rows,
-          k = j * (columns + 1) + i
-        const r = (ring ? 735 : 490) - f * (ring ? 345 : 241) + crag(11) * 39 + crag(39) * 16
-        const x = dx * r,
-          z = dz * r
-        const rough = Math.abs(noise(x / 23, z / 23)) * 0.64 + Math.abs(noise(x / 9, z / 9)) * 0.36
-        const ridge = Math.abs(noise((dx + dz * 0.4) * 70 + f * 3, (dz - dx * 0.3) * 78 + f * 4))
-        const h = mix(peak, -18, f) + 19 * (rough - 0.38) + 6 * noise(x / 4, z / 4) - 29 * ridge
-        pos.setXYZ(k, x, h, z)
-        c.copy(shale)
-          .lerp(flint, rough)
-          .lerp(snow, ease(91, 107, h + 51 * rough - 16 * crag(82) - 35 * ridge))
-          .multiplyScalar(0.85 + 0.26 * noise(x / 7, z / 8) - 0.5 * ridge)
-        c.toArray(colors, k * 3)
-      }
-    }
-    geo.setAttribute('color', new T.BufferAttribute(colors, 3))
-    geo.computeVertexNormals()
-    const range = new T.Mesh(
-      geo,
-      new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
-    )
-    scene.add(range)
-  }
 }
 
 function lake(scene, low) {
@@ -161,10 +77,21 @@ function lake(scene, low) {
     'vec3(0.002,0.011,0.026) + reflectionSample * vec3(.57,.76,.90)',
   )
   const draw = water.onBeforeRender
+  const lastEye = new T.Vector3()
+  const lastView = new T.Quaternion()
   let last = -1,
     stamp = 0
   water.onBeforeRender = function (...args) {
-    if (stamp - last > (low ? 0.18 : 0.046)) {
+    // Refresh immediately after a fast-travel cut, even on a paused clock.
+    const eye = args[2]
+    if (
+      stamp - last > (low ? 0.18 : 0.046) ||
+      stamp < last ||
+      lastEye.distanceToSquared(eye.position) > 64 ||
+      Math.abs(lastView.dot(eye.quaternion)) < 0.966
+    ) {
+      lastEye.copy(eye.position)
+      lastView.copy(eye.quaternion)
       last = stamp
       draw.apply(this, args)
     }
@@ -176,10 +103,100 @@ function lake(scene, low) {
     water.material.uniforms.time.value = t * 0.44
   }
 }
+// Short, tapered rushes rooted in irregular patches of wet sand.
+function reeds() {
+  const vertices = [],
+    colors = []
+  const random = prng(371)
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.398,
+      x = Math.sin(a),
+      z = Math.cos(a)
+    const d = random() * 0.36,
+      k = 0.45 + 0.82 * random()
+    const up = (u, h, w) => {
+      vertices.push(x * (d + u) + z * w, k * h, z * (d + u) - x * w)
+      colors.push(0.19 + h * 0.76, 0.31 + h * 0.67, 0.15 + h * 0.52)
+    }
+    up(0, 0, -0.034)
+    up(0, 0, 0.034)
+    up(0.12, 0.64, -0.031)
+    up(0.12, 0.64, -0.031)
+    up(0, 0, 0.034)
+    up(0.12, 0.64, 0.031)
+    up(0.12, 0.64, -0.031)
+    up(0.12, 0.64, 0.031)
+    up(0.41, 1, 0)
+  }
+  const shape = new T.BufferGeometry()
+  shape.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  shape.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  shape.computeVertexNormals()
+  return shape
+}
+
+function shoreline(scene, low) {
+  const random = prng(56282)
+  const n = low ? 77 : 152
+  const sprouts = new T.InstancedMesh(
+    reeds(),
+    new T.MeshLambertMaterial({
+      color: 0xaec565,
+      side: T.DoubleSide,
+      vertexColors: true,
+    }),
+    n,
+  )
+  const gravel = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 0),
+    new T.MeshStandardMaterial({ roughness: 0.52, flatShading: true }),
+    n * 4,
+  )
+  const item = new T.Object3D()
+  gravel.count = sprouts.count = 0
+  for (let i = 0; i < n; i++) {
+    const a = random() * Math.PI * 2
+    const dx = Math.sin(a),
+      dz = Math.cos(a)
+    let l = 27,
+      r = 89
+    for (let j = 0; j < 8; j++) {
+      const d = (l + r) / 2
+      if (heightAt(dx * d, dz * d) < 0.13) l = d
+      else r = d
+    }
+    const x = dx * r,
+      z = dz * r
+    if (isClear(x, z, 1.3)) continue
+    if (noise(dx * 7, dz * 7) > -0.24) {
+      item.position.set(x, 0.015, z)
+      item.rotation.set(0, a, 0)
+      item.scale.setScalar(0.48 + random() * 0.56)
+      item.updateMatrix()
+      sprouts.setMatrixAt(sprouts.count++, item.matrix)
+    }
+    for (let j = 0; j < 4; j++) {
+      const u = x + random() * 2 - 1,
+        v = z + random() * 2 - 1
+      const size = 0.09 + random() ** 2 * 0.51
+      item.position.set(u, heightAt(u, v) - 0.019, v)
+      item.rotation.set(0.2 * random(), random() * 6, 0.47 * random())
+      item.scale.set(size, 0.42 * size, 1.26 * size)
+      item.updateMatrix()
+      gravel.setColorAt(gravel.count, new T.Color(0x837c73).multiplyScalar(0.4 + 0.9 * random()))
+      gravel.setMatrixAt(gravel.count++, item.matrix)
+    }
+  }
+  gravel.receiveShadow = sprouts.receiveShadow = true
+  scene.add(gravel, sprouts)
+}
+
 export function landscape(scene, low) {
-  terrain(scene, low)
-  peaks(scene, low)
+  const texture = mineral()
+  terrain(scene, low, texture)
+  peaks(scene, low, texture)
   const ripples = lake(scene, low)
+  shoreline(scene, low)
   const random = prng(6211)
   const boulders = []
   for (let i = 0; i < 950; i++) {
@@ -191,11 +208,14 @@ export function landscape(scene, low) {
     if (h < -0.75 || isClear(x, z, 2)) continue
     boulders.push([x, h, z, random() ** 2 * 2.4 + 0.17])
   }
-  const rocks = new T.InstancedMesh(
-    new T.DodecahedronGeometry(1, 0),
-    new T.MeshStandardMaterial({ roughness: 0.93, flatShading: true }),
-    boulders.length,
-  )
+  const stone = new T.MeshStandardMaterial({ roughness: 0.88, flatShading: true, map: texture })
+  stone.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      'vec3 grain=texture2D(map,vMapUv).rgb; diffuseColor.rgb*=.38+grain.r*.68+grain.b*.36;',
+    )
+  }
+  const rocks = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), stone, boulders.length)
   const item = new T.Object3D()
   const solids = []
   boulders.forEach(([x, y, z, r], i) => {

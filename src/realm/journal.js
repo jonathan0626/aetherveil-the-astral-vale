@@ -1,4 +1,5 @@
-import { seals } from './valley.js'
+import { seals, landmarks } from './valley.js'
+import { echoes } from './journey.js'
 
 const storageKey = 'magic-park:vale:1'
 export function readJournal(storage, defaultLanguage) {
@@ -7,8 +8,14 @@ export function readJournal(storage, defaultLanguage) {
     data = JSON.parse(storage.getItem(storageKey))
   } catch {}
   const ids = Array.isArray(data?.found) ? data.found : []
+  const known = (list, key) =>
+    new Set(
+      list.filter((s) => Array.isArray(data?.[key]) && data[key].includes(s.id)).map((s) => s.id),
+    )
   return {
     found: new Set(seals.filter((s) => ids.includes(s.id)).map((s) => s.id)),
+    chimes: known(echoes, 'chimes'),
+    places: known(landmarks, 'places'),
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),
     sound: data?.sound !== false,
     night: data?.night === true,
@@ -17,7 +24,10 @@ export function readJournal(storage, defaultLanguage) {
 }
 export function saveJournal(storage, settings) {
   try {
-    storage.setItem(storageKey, JSON.stringify({ ...settings, found: [...settings.found] }))
+    storage.setItem(
+      storageKey,
+      JSON.stringify(settings, (_, v) => (v instanceof Set ? [...v] : v)),
+    )
     return true
   } catch {
     return false
