@@ -28,6 +28,19 @@ Press **V** to walk in third person. **F** takes off or starts a controlled desc
   <a href="./docs/on-foot.jpg"><img width="49%" src="./docs/on-foot.jpg" alt="Walking to the palace in third person with health and armor visible"></a>
 </p>
 
+## Meet Lumen
+
+Between the bridge banners, cast **Resonance (3)** and walk into the blue light to wake **Lumen**. Open **G → Companion** to rotate the drake, follow the next chime or let Lumen rest.
+
+<p align="center">
+  <a href="./docs/lumen.jpg"><img width="49%" src="./docs/lumen.jpg" alt="Lumen spreading both wings in the companion viewer"></a>
+  <a href="./docs/starbound.jpg"><img width="49%" src="./docs/starbound.jpg" alt="A photo from the bridge with Starling and Lumen"></a>
+</p>
+
+Every third direct hit calls a starbolt for **12 extra base damage**. At three chimes, the strike also restores **4 HP**. At six, it restores **8 HP**. Chimes unlock Tide, Ember and Nebula colors, including those found in older saves.
+
+**Photo mode** freezes the action. Press **K** or use the pause menu, drag to look around in first person or orbit your mage in third person. Try the four film looks, then press **S** or **Save PNG**. The grid and controls stay out of the picture.
+
 ## Treasure & equipment
 
 Open the blue chest to your left on the bridge with **E** or tap **Open chest**. Gear from chests equips immediately. Press **B** or tap the backpack to switch gear, inspect locked items or use potions while the game is paused. **M → Treasure** shows all 12 chests. Choose a chest to track it, or travel to its gate if the guardians still hold the key.
@@ -116,6 +129,8 @@ Open the spellbook to track a missing chime. Collect all six to cut the Starstep
 | Look | Mouse, drag or arrows | Swipe |
 | Talk, guide or awaken | E | Star or prompt |
 | Spells / spellbook | 1–3 / G | Spell bar / book |
+| Companion | G → Companion | Book → Companion |
+| Photo mode / save | K / S | Pause → Photo mode / Save PNG |
 | First / third person | V | Eye |
 | Fly / glide down | F | Wing |
 | Jump or climb / descend | Space / Q | ↑ / ↓ |
@@ -150,6 +165,6 @@ Node tests cover combat, leveling, loot, forging, movement, collision, travel, s
 
 </details>
 
-[Find a task to contribute](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
+[Contribution guide](./CONTRIBUTING.md)　·　[Find a task to contribute](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
 
 <sub>Three.js　·　Fraunces &amp; Nunito　·　[Third-party notices](./THIRD_PARTY.md)</sub>

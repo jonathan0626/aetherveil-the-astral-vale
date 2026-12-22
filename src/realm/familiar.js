@@ -1,0 +1,76 @@
+import * as T from 'three'
+import { createDrake } from './drake.js'
+import { awake, tintOf } from './bond.js'
+import { surface } from './valley.js'
+
+// Keep one set of bones. The spellbook borrows the rig while the valley is paused.
+export function familiar(engine, settings) {
+  let drake,
+    burst = 0,
+    heading = 0,
+    drifting = 0
+  const goal = new T.Vector3()
+  const rest = new T.Vector3()
+  const ensure = () => {
+    if (!drake) {
+      drake = createDrake(engine.low)
+      drake.root.visible = false
+      engine.scene.add(drake.root)
+    }
+    return drake
+  }
+  function update(p, dt, time, preview, third, aim) {
+    if (preview || !awake(settings)) {
+      if (drake) drake.root.visible = false
+      return
+    }
+    const { root, update } = ensure()
+    const speed = Math.hypot(p.vx, p.vz, p.vy)
+    const c = Math.cos(p.yaw),
+      s = Math.sin(p.yaw)
+    const narrow = engine.camera.aspect < 0.85
+    // In first person the companion scouts ahead on the left. Keep the
+    // reticle clear while aiming, including on narrow touch viewports.
+    const forward = third ? 0.22 : aim ? 0.28 : narrow ? 3.25 : 2.62
+    const side = third ? 1.12 : narrow ? 0.7 : 1.47
+    const above = third ? 1.76 : 1.91
+    goal.set(
+      p.x + c * -side + s * forward,
+      p.y + above + 0.105 * Math.sin(time * 2.42) + 0.17 * burst,
+      p.z + s * -side - c * forward,
+    )
+    goal.y = Math.max(goal.y, surface(goal.x, goal.z) + 0.59)
+    if (engine.world.blocked(goal.x, goal.y - 0.23, goal.z)) {
+      goal.set(p.x - c * 0.45, p.y + 2.16, p.z - s * 0.45)
+    }
+    const dist = root.position.distanceToSquared(goal)
+    const reset = !root.visible || dist > 8 ** 2 || dt === 0
+    rest.copy(root.position)
+    if (reset) root.position.copy(goal)
+    else root.position.lerp(goal, 1 - Math.exp(-dt * (speed > 12 ? 12 : 7.5)))
+    const want = (third || speed > 0.7 || burst > 0.1 ? Math.PI : -0.33) - p.yaw
+    const delta = Math.atan2(Math.sin(want - heading), Math.cos(want - heading))
+    heading += reset ? delta : delta * (1 - Math.exp(-5.6 * dt))
+    const bank = reset
+      ? 0
+      : T.MathUtils.clamp((root.position.x - rest.x) * c + (root.position.z - rest.z) * s, -1, 1)
+    drifting += (bank - drifting) * (1 - Math.exp(-6 * dt))
+    root.rotation.set(0, heading, 0)
+    root.scale.setScalar(third ? 1.02 : narrow ? 0.59 : 0.74)
+    root.visible = true
+    burst = Math.max(0, burst - 2.4 * dt)
+    update(time, dt, { speed, bank: drifting, burst, tint: tintOf(settings) })
+  }
+  return {
+    ensure,
+    update,
+    pulse() {
+      burst = 1
+      return ensure().root.position
+    },
+    reset() {
+      if (drake) drake.root.visible = false
+      burst = 0
+    },
+  }
+}

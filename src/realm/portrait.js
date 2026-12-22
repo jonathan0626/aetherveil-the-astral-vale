@@ -4,7 +4,7 @@ import { items } from './treasure.js'
 
 // A turntable lit independently of the valley. The actual equipped rig moves
 // here while the game is paused. No second GL context or copy of the skin.
-function studio() {
+export function studio() {
   const scene = new T.Scene()
   const key = new T.DirectionalLight(0xffedd5, 2.35)
   key.position.set(-4, 6, 5)
@@ -138,7 +138,7 @@ export function wardrobe(engine, rider, settings, close) {
     const center = zoom ? (flying ? 1.65 : 1.44) : flying ? 1.29 : 1.04
     const scale = zoom
       ? Math.max(1.54, 1.27 / aspect)
-      : Math.max(2.96, (flying ? 2.84 : 2.32) / aspect)
+      : Math.max(2.96, (flying ? (settings.gear.broom === 'phoenix' ? 3.44 : 2.84) : 2.32) / aspect)
     const dist = scale / (2 * Math.tan((16 * Math.PI) / 180))
     camera.position.set(0, center + 0.14 * dist, dist)
     camera.lookAt(0, center, 0)

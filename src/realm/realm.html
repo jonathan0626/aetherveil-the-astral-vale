@@ -119,11 +119,22 @@
         </div>
         <div id="counter">
           <svg><use href="#crystal" /></svg><span id="score"></span>
+          <div
+            id="bondMeter"
+            hidden
+            role="meter"
+            aria-valuemin="0"
+            aria-valuemax="3"
+            data-tip="twinStrike"
+          >
+            <i></i><i></i><i></i>
+          </div>
         </div>
       </section>
       <div id="compass">
         <div id="bearing"><span id="needle">◆</span></div>
         <div id="goal"></div>
+        <span id="chimeHint" hidden></span>
       </div>
       <nav>
         <button id="openBag" data-tip="bag">
@@ -298,7 +309,8 @@
         <h2 data-i="book"></h2>
         <div id="bookTabs">
           <button id="fieldPage" data-i="fieldPage"></button
-          ><button id="battlePage" data-i="battlePage"></button>
+          ><button id="battlePage" data-i="battlePage"></button
+          ><button id="friendTab" data-i="companion"></button>
         </div>
         <div id="spells"></div>
         <div id="lost"></div>
@@ -322,7 +334,10 @@
             <option value="high" data-i="high"></option></select
         ></label>
         <button id="resume" class="primary"></button>
-        <button id="returnHome" data-i="home"></button>
+        <div id="manualLinks">
+          <button id="takePhoto" data-i="cameraMode"></button
+          ><button id="returnHome" data-i="home"></button>
+        </div>
       </section>
       <section id="atlas" hidden>
         <div id="tabs">

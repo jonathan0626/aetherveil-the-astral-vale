@@ -67,6 +67,9 @@ function terrain(scene, low, texture, pass) {
       tiles.push(tile)
       const chunk = new T.Mesh(geom, soil)
       chunk.receiveShadow = true
+      // Let the foreground populate depth before evaluating the layered soil
+      // shader. The ridge and skydome are farther back in the same pass.
+      chunk.renderOrder = 2
       // The default bounding spheres overestimate long, flat tiles, especially
       // at grazing angles. Test the box in each pass, including water reflections.
       chunk.onBeforeRender = (_, __, camera) => {
@@ -169,7 +172,9 @@ function lake(scene, low, pass) {
     }
   }
   scene.add(water)
-  return (t, dusk) => {
+  return (t, dusk, force) => {
+    // A photo can reframe a frozen instant without advancing the clock.
+    if (force) last = -Infinity
     stamp = t
     water.material.uniforms.sunColor.value.lerpColors(light, night, dusk)
     water.material.uniforms.time.value = t * 0.44
@@ -261,6 +266,55 @@ function shoreline(scene, low) {
   }
   gravel.receiveShadow = sprouts.receiveShadow = true
   scene.add(gravel, sprouts)
+  return [gravel, sprouts]
+}
+
+// Keep the original transforms for collision-independent, lossless restore
+// after a camera cut. Repack only when a sphere enters or leaves either view.
+export function sceneryBatch(mesh) {
+  const { count, instanceMatrix, instanceColor } = mesh
+  const transforms = instanceMatrix.array.slice()
+  const tints = instanceColor?.array.slice()
+  const visible = new Uint8Array(count).fill(1)
+  const matrix = new T.Matrix4()
+  mesh.computeBoundingSphere()
+  const bounds = Array.from({ length: count }, (_, i) => {
+    mesh.getMatrixAt(i, matrix)
+    return mesh.geometry.boundingSphere.clone().applyMatrix4(matrix)
+  })
+  const mirror = new T.Sphere()
+  instanceMatrix.setUsage(T.DynamicDrawUsage)
+  if (instanceColor) instanceColor.setUsage(T.DynamicDrawUsage)
+  return (frustum) => {
+    let dirty = false
+    for (let i = 0; i < count; i++) {
+      const sphere = bounds[i]
+      let inside = !frustum || frustum.intersectsSphere(sphere)
+      if (!inside) {
+        mirror.copy(sphere)
+        mirror.center.y *= -1
+        inside = frustum.intersectsSphere(mirror)
+      }
+      if (visible[i] !== +inside) {
+        visible[i] = +inside
+        dirty = true
+      }
+    }
+    if (!dirty) return
+    let dest = 0
+    for (let i = 0; i < count; i++) {
+      if (!visible[i]) continue
+      for (let k = 0; k < 16; k++) instanceMatrix.array[dest * 16 + k] = transforms[i * 16 + k]
+      if (tints) {
+        for (let k = 0; k < 3; k++) instanceColor.array[dest * 3 + k] = tints[i * 3 + k]
+      }
+      dest++
+    }
+    mesh.count = dest
+    mesh.visible = dest > 0
+    instanceMatrix.needsUpdate = true
+    if (instanceColor) instanceColor.needsUpdate = true
+  }
 }
 
 export function landscape(scene, low) {
@@ -269,7 +323,7 @@ export function landscape(scene, low) {
   const detail = terrain(scene, low, texture, pass)
   peaks(scene, low, texture, pass)
   const ripples = lake(scene, low, pass)
-  shoreline(scene, low)
+  const shore = shoreline(scene, low)
   const random = prng(6211)
   const boulders = []
   for (let i = 0; i < 950; i++) {
@@ -302,10 +356,23 @@ export function landscape(scene, low) {
   })
   rocks.castShadow = rocks.receiveShadow = true
   scene.add(rocks)
+  const batches = [rocks, ...shore].map(sceneryBatch)
+  const frustum = new T.Frustum(),
+    projection = new T.Matrix4()
+  let baked = false
   return {
-    update(time, dusk, eye) {
+    update(time, dusk, eye, force = false, camera) {
       detail(eye)
-      ripples(time, dusk)
+      ripples(time, dusk, force)
+      // All rocks must participate in the initial static shadow map.
+      if (baked) {
+        if (camera)
+          frustum.setFromProjectionMatrix(
+            projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+          )
+        for (const cull of batches) cull(camera && frustum)
+      }
+      baked = true
     },
     solids,
   }

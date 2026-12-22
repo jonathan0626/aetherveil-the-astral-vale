@@ -299,16 +299,40 @@ function meadow(scene, low, heightAt, isClear, time) {
   }
 }
 
+// A bilinear 2x2 depth footprint softens the edge on near leaf cards
+// while avoiding the 16-read kernel on each overlapping layer. If the
+// renderer changes its filter branches, keep the default shadow shader.
+const leafShadows = T.ShaderChunk.shadowmap_pars_fragment.replace(
+  /#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?#elif defined\( SHADOWMAP_TYPE_VSM \)/,
+  `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+    vec2 pos = shadowCoord.xy * shadowMapSize - .5;
+    vec2 texel = 1. / shadowMapSize;
+    vec2 base = (floor(pos) + .5) * texel;
+    vec2 f = fract(pos);
+    shadow = mix(
+      mix(texture2DCompare(shadowMap,base,shadowCoord.z),
+          texture2DCompare(shadowMap,base+vec2(texel.x,0.),shadowCoord.z),f.x),
+      mix(texture2DCompare(shadowMap,base+vec2(0.,texel.y),shadowCoord.z),
+          texture2DCompare(shadowMap,base+texel,shadowCoord.z),f.x),
+      f.y);
+  #elif defined( SHADOWMAP_TYPE_VSM )`,
+)
+
 // Trim only the tree fragments between the chase camera and its subject.
 // Reciprocal clip w gives view depth for both perspective cameras. Leave
 // the shadow pass, grass and distant canopies intact.
-function clearance(material, gap) {
+function clearance(material, gap, low = false) {
   const prepare = material.onBeforeCompile
   const key = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => key + '-canopy'
+  material.customProgramCacheKey = () => key + (low ? '-canopy-mobile' : '-canopy')
   material.onBeforeCompile = (shader, renderer) => {
     prepare.call(material, shader, renderer)
     shader.uniforms.canopyGap = gap
+    if (low)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <shadowmap_pars_fragment>',
+        leafShadows,
+      )
     shader.fragmentShader =
       'uniform float canopyGap;\n' +
       shader.fragmentShader.replace(
@@ -368,11 +392,11 @@ export function createForest(scene, { heightAt, isClear, low }) {
   )
   const groups = [broadleaf, conifer].map((build, i) => {
     const make = i ? firPlate : crownPlate
-    const crown = clearance(foliage(make(random, low), time, i ? 0.09 : 0.194), gap)
+    const crown = clearance(foliage(make(random, low), time, i ? 0.09 : 0.194), gap, low)
     return [false, true].map((detail) => {
       const shape = build(generator(247), detail)
       if (shape.flowers) {
-        const cascade = clearance(foliage(blossomPlate(generator(17)), time, 0.39), gap)
+        const cascade = clearance(foliage(blossomPlate(generator(17)), time, 0.39), gap, low)
         const clusters = instances(scene, shape.flowers, cascade, trees.length, 'Wisteria', false)
         for (const tree of trees) {
           if (!tree.magic) continue

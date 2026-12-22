@@ -1,0 +1,305 @@
+body[data-mode='den'] #shade {
+  opacity: 0;
+}
+#den {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  color: #fdf5e2;
+  background: linear-gradient(90deg, #030b1bd1, transparent 54%);
+}
+#denStage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#denStage:active {
+  cursor: grabbing;
+}
+#den header,
+#denSheet {
+  position: absolute;
+  left: 7%;
+  width: 32%;
+  max-width: 432px;
+}
+#den header {
+  bottom: 54%;
+  pointer-events: none;
+}
+#denRank {
+  letter-spacing: 0.14em;
+  color: #9feddd;
+  font-size: clamp(11px, 1vw, 15px);
+  font-weight: 800;
+}
+#denName {
+  font: 700 clamp(42px, 6vw, 92px) / 1.1 var(--serif);
+  letter-spacing: -0.02em;
+  color: #ffedc8;
+  margin: 14px 0 9px;
+}
+#denSheet {
+  top: 49%;
+}
+#denChimes {
+  display: flex;
+  gap: 16px;
+  height: 12px;
+  align-items: center;
+}
+#denChimes i {
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  border: 1px solid #dfbd7a8a;
+}
+#denChimes i.lit {
+  background: #ffdf9d;
+  box-shadow: 0 0 11px #ffb654aa;
+}
+#denNote {
+  font-size: clamp(14px, 1.35vw, 18px);
+  line-height: 1.65;
+  color: #d2e0f2;
+  margin: 20px 0;
+}
+#denClose {
+  position: absolute;
+  right: var(--right);
+  top: var(--top);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  font-size: 25px;
+}
+#denColors,
+#denButtons,
+#manualLinks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#denColors {
+  justify-content: space-between;
+  gap: 4px;
+}
+#denButtons {
+  margin-top: 16px;
+}
+#denColors button {
+  font-size: 14px;
+  gap: 6px;
+  border-bottom: 1px solid transparent;
+  min-height: 42px;
+}
+#denColors button::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  background: var(--tint);
+  box-shadow:
+    inset 2px 2px #ffffff7a,
+    inset -2px -2px #0004,
+    0 0 9px color-mix(in srgb, var(--tint), transparent 60%);
+}
+#denColors button[aria-pressed='true'] {
+  color: var(--tint);
+  border-color: currentColor;
+}
+#denColors button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+#denButtons button {
+  border: 1px solid var(--edge);
+  min-height: 44px;
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 15px;
+  margin: 0;
+  border-radius: 7px;
+}
+#denStatus {
+  color: var(--gold);
+}
+#panel #manualLinks {
+  justify-content: center;
+  gap: 20px;
+  grid-area: 5/1;
+  margin: 4px auto;
+}
+#manualLinks #returnHome,
+#manualLinks #takePhoto {
+  color: var(--gold);
+  min-height: 40px;
+  margin: 0;
+  font-size: 14px;
+}
+#panel #friendTab {
+  color: #8ff4df;
+}
+#casting #nova.calling {
+  box-shadow:
+    0 0 19px #54fbd5,
+    inset 0 0 12px #54fbd58c;
+  border-color: #cfffe3;
+}
+#bondMeter {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#bondMeter i {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid #7ad4c3;
+}
+#bondMeter:is([data-charge='1'], [data-charge='2']) i:first-child,
+#bondMeter[data-charge='2'] i:nth-child(2) {
+  background: #8affdf;
+  box-shadow: 0 0 8px #55ffe4;
+}
+#strike.twinStrike {
+  color: #75ffe1;
+}
+@media (max-width: 720px), (max-height: 540px) {
+  #bondMeter {
+    gap: 4px;
+  }
+  #bondMeter i {
+    width: 5px;
+    height: 5px;
+  }
+  #panel #manualLinks {
+    gap: 20px;
+  }
+  #manualLinks #returnHome,
+  #manualLinks #takePhoto {
+    font-size: 12px;
+    min-height: 34px;
+  }
+  #denColors button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #denButtons button {
+    font-size: 13px;
+    min-height: 39px;
+  }
+  #denNote {
+    font-size: 13px;
+    margin: 10px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  #den header {
+    top: 8%;
+    bottom: auto;
+  }
+  #den header,
+  #denSheet {
+    width: 36%;
+    left: 5%;
+  }
+  #denName {
+    margin-top: 4px;
+    font-size: clamp(28px, 10vh, 54px);
+  }
+  #denSheet {
+    top: 34%;
+  }
+  #denNote {
+    font-size: 13px;
+    margin: 10px 0;
+    line-height: 1.45;
+  }
+  #denButtons {
+    margin-top: 6px;
+  }
+  #denColors button {
+    min-height: 34px;
+  }
+}
+@media (orientation: portrait) {
+  #den {
+    background: linear-gradient(0deg, #030a19f7, transparent 50%);
+  }
+  #den header,
+  #denSheet {
+    left: 7%;
+    width: 86%;
+    max-width: none;
+  }
+  #den header {
+    top: var(--top);
+    bottom: auto;
+  }
+  #denName {
+    font-size: clamp(32px, 5vh, 60px);
+    margin: 6px 0;
+  }
+  #denSheet {
+    top: auto;
+    bottom: var(--bottom);
+  }
+  #denNote {
+    margin: 10px 0;
+  }
+  #denButtons {
+    margin-top: 10px;
+  }
+  #denColors button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 420px) {
+  #vitals #counter {
+    gap: 3px;
+  }
+  #bondMeter {
+    gap: 3px;
+  }
+  #panel #bookTabs {
+    gap: 1px;
+  }
+  #panel #bookTabs button {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+}
+
+@media (max-height: 560px) and (min-width: 550px) {
+  #panel #instructions {
+    margin-top: 36px;
+  }
+}
+@media (max-width: 360px) {
+  #vitals #counter svg {
+    display: none;
+  }
+  #denColors button {
+    font-size: 12px;
+  }
+}
+
+#chimeHint {
+  display: inline-block;
+  margin-top: 6px;
+  color: #a6ffef;
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #051630c9;
+}
+@media (max-width: 420px) {
+  #chimeHint {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+}

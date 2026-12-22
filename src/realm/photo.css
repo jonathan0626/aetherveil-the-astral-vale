@@ -1,0 +1,203 @@
+body[data-mode='photo'] #shade {
+  opacity: 0;
+}
+#photo {
+  --panel: #080f21df;
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  outline: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+#photoPad {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  outline: 0;
+}
+#photoPad:active {
+  cursor: grabbing;
+}
+#photoLines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #fff8 1px, transparent 1px) 0 0 / calc(100% / 3) 100%,
+    linear-gradient(#fff8 1px, transparent 1px) 0 0 / 100% calc(100% / 3);
+}
+#photo header {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: var(--top) var(--right) 35px var(--left);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  background: linear-gradient(#060c21b0, transparent);
+  pointer-events: none;
+}
+#photo header div {
+  margin-right: auto;
+  text-shadow:
+    0 2px 8px #000,
+    0 0 4px #0008;
+}
+#photoTitle {
+  display: block;
+  font: 650 clamp(18px, 2.2vw, 27px) var(--serif);
+}
+#photoHint {
+  font-size: 13px;
+  color: #fff0cd;
+}
+#photo button {
+  min-width: 44px;
+  height: 44px;
+  pointer-events: auto;
+  border-radius: 100px;
+  color: #fff5d9;
+}
+#photo header button {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+#photoBar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--bottom);
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 27px);
+  border-radius: 35px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  box-shadow: 0 6px 34px #03061566;
+  padding: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#photoFilms {
+  display: flex;
+}
+#photoFilms button {
+  padding-inline: clamp(10px, 1.3vw, 20px);
+  gap: 7px;
+}
+#photoFilms button::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 100%;
+  border: 1px solid #fff9;
+  background: linear-gradient(145deg, #ffe9b7, #629c98);
+}
+#photoFilms [data-film='1']::before {
+  background: linear-gradient(145deg, #ffd675, #c56030);
+}
+#photoFilms [data-film='2']::before {
+  background: linear-gradient(145deg, #a6f6ff, #3e71d7);
+}
+#photoFilms [data-film='3']::before {
+  background: linear-gradient(145deg, #fff, #575660);
+}
+#photo button[aria-pressed='true'] {
+  color: var(--gold);
+  background: #3a3131;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+#photoBar label {
+  display: flex;
+  flex: auto;
+  align-items: center;
+  gap: 8px;
+}
+#photoZoom {
+  accent-color: var(--gold);
+  cursor: pointer;
+  height: 40px;
+  width: clamp(88px, 12vw, 165px);
+  margin: 0;
+}
+#photoRatio {
+  width: 47px;
+  font-variant-numeric: tabular-nums;
+}
+#photo #photoSave {
+  background: linear-gradient(110deg, #ffecbf, #f3be78);
+  color: #24192b;
+  font-weight: 850;
+  padding-inline: 18px;
+}
+#photoSave:disabled {
+  opacity: 0.68;
+}
+#photoStatus:not(:empty) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 23%;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: var(--panel);
+  pointer-events: none;
+  font-size: 14px;
+}
+@media (max-width: 730px) {
+  #photoBar {
+    font-size: 13px;
+    gap: 10px;
+  }
+  #photoFilms button {
+    padding-inline: 8px;
+  }
+  #photoFilms button::before {
+    display: none;
+  }
+  #photo #photoSave {
+    padding-inline: 13px;
+  }
+}
+@media (max-width: 570px) {
+  #photoBar {
+    width: min(360px, 94vw);
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    border-radius: 28px;
+  }
+  #photoFilms {
+    width: 100%;
+  }
+  #photoFilms button {
+    flex: 1;
+  }
+  #photoBar label {
+    margin-left: 12px;
+  }
+  #photoZoom {
+    width: 70px;
+    flex: auto;
+  }
+}
+@media (max-height: 480px) {
+  #photoBar {
+    bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  #photo header {
+    padding-top: max(7px, env(safe-area-inset-top));
+  }
+  #photo button {
+    height: 40px;
+  }
+  #photoBar {
+    padding: 4px;
+  }
+}

@@ -103,6 +103,13 @@ export function groundMaterial(tex, low) {
         float roughnessFactor = mix(.93,.26+.26*small.g,wet);
       `,
         )
+    // The mineral red channel is also the bump height. Reuse its filtered
+    // sample on mobile instead of reading three more anisotropic texels.
+    if (low)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        'normal = perturbNormalArb(-vViewPosition, normal, bumpScale * vec2(dFdx(small.r), dFdy(small.r)), faceDirection);',
+      )
   }
   return material
 }
@@ -278,6 +285,7 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
   geom.setAttribute('color', new T.BufferAttribute(colors, 3))
   geom.computeVertexNormals()
   const range = new T.Mesh(geom, alpineMaterial(texture))
+  range.renderOrder = 3
   sectorCulling(range, columns, rows, pass)
   scene.add(range)
 }

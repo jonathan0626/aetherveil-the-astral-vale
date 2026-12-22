@@ -1,0 +1,234 @@
+import { Vector3 } from 'three'
+import { clamp } from './valley.js'
+
+// Grade the same pixel buffer we export. Compositing supports browsers
+// without CanvasRenderingContext2D.filter and avoids a CPU pixel loop.
+const films = [
+  ['Natural', '原色'],
+  ['Amber', '琥珀', ['multiply', '#ffe8cf'], ['screen', '#311103'], ['soft-light', '#d99e61']],
+  ['Glacier', '冰川', ['multiply', '#cbe6ff'], ['screen', '#071731'], ['soft-light', '#5498cf']],
+  ['Silver', '銀鹽', ['color', '#777777'], ['multiply', '#fff4ed'], ['screen', '#08091c']],
+]
+
+const icon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+const cameraIcon = icon(
+  'M2 6h5l2-3h6l2 3h5v14H2ZM16.5 13a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M18 9h1',
+)
+
+export function photoMode(engine, settings, close) {
+  const panel = document.createElement('dialog')
+  panel.id = 'photo'
+  panel.setAttribute('aria-labelledby', 'photoTitle')
+  panel.innerHTML = `
+    <canvas id="photoPad" tabindex="0" autofocus></canvas>
+    <div id="photoLines" hidden></div>
+    <header>
+      <div><strong id="photoTitle"></strong><small id="photoHint"></small></div>
+      <button id="photoGrid">${icon('M3 3h18v18H3ZM9 3v18m6 0V3M3 9h18m0 6H3')}</button>
+      <button id="photoReset">${icon('M4 4v6h6M4 10a8.5 8.5 0 1 1 .5 6')}</button>
+      <button id="photoClose">${icon('M5 5l14 14M5 19 19 5')}</button>
+    </header>
+    <div id="photoBar">
+      <div id="photoFilms">${films.map((_, i) => `<button data-film="${i}"></button>`).join('')}</div>
+      <label><input id="photoZoom" type="range" min="80" max="300" step="1"><output id="photoRatio" for="photoZoom"></output></label>
+      <button id="photoSave">${cameraIcon}<span></span></button>
+    </div>
+    <span id="photoStatus" role="status"></span>`
+  document.body.append(panel)
+  const $ = (id) => panel.querySelector('#photo' + id)
+  const filmButtons = [...panel.querySelectorAll('[data-film]')]
+  const pad = $('Pad'),
+    ctx = pad.getContext('2d', { alpha: false })
+  const source = engine.renderer.domElement
+  const zoom = $('Zoom')
+  const touches = new Map()
+  const pivot = new Vector3(),
+    offset = new Vector3(),
+    probe = new Vector3()
+  const t = (en, zh) => (settings.zh ? zh : en)
+  let camera, radius, pitch, yaw, film, dirty, message
+
+  function setZoom(value) {
+    zoom.value = String(Math.round(value))
+    $('Ratio').textContent = (zoom.valueAsNumber / 100).toFixed(2) + '×'
+    dirty = true
+  }
+  function rotate(dx, dy) {
+    const step = 310 / (zoom.valueAsNumber * Math.max(360, pad.clientHeight))
+    yaw -= dx * step
+    pitch = clamp(pitch - dy * step, -1.48, 1.48)
+    dirty = true
+  }
+  function setFilm(i) {
+    film = films[i]
+    filmButtons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
+    dirty = true
+  }
+  function recenter() {
+    camera = engine.camera.clone()
+    const hero = engine.chasing && engine.scene.getObjectByName('Starling')
+    if (hero) {
+      hero.getWorldPosition(pivot)
+      pivot.y += 0.32
+      radius = camera.position.distanceTo(pivot)
+      camera.lookAt(pivot)
+    } else radius = 0
+    camera.rotation.reorder('YXZ')
+    pitch = camera.rotation.x
+    yaw = camera.rotation.y
+    setZoom(100)
+  }
+  function draw() {
+    if (!panel.open || (!dirty && pad.width === source.width && pad.height === source.height))
+      return
+    dirty = false
+    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    let arm = 0
+    if (radius) {
+      // Keep the camera outside walls as it orbits a stationary subject.
+      camera.getWorldDirection(offset).negate()
+      while (arm < radius) {
+        const step = Math.min(radius, arm + 0.18)
+        probe.copy(pivot).addScaledVector(offset, step)
+        if (engine.world.blocked(probe.x, probe.y - 0.18, probe.z)) break
+        arm = step
+      }
+      if (arm < 1.1) {
+        offset.subVectors(camera.position, pivot)
+        arm = offset.length()
+        offset.normalize()
+        camera.lookAt(pivot)
+      }
+      camera.position.copy(pivot).addScaledVector(offset, arm)
+    }
+    camera.zoom = zoom.valueAsNumber / 100
+    camera.aspect = source.clientWidth / Math.max(1, source.clientHeight)
+    camera.updateProjectionMatrix()
+    engine.snapshot(camera, arm)
+    if (pad.width !== source.width) pad.width = source.width
+    if (pad.height !== source.height) pad.height = source.height
+    // WebGL's drawing buffer need not survive the next browser paint.
+    ctx.drawImage(source, 0, 0)
+    ctx.save()
+    for (let i = 2; i < film.length; i++) {
+      const [mode, color] = film[i]
+      ctx.globalCompositeOperation = mode
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, pad.width, pad.height)
+    }
+    ctx.restore()
+  }
+  function grid(on) {
+    $('Lines').hidden = !on
+    $('Grid').setAttribute('aria-pressed', String(on))
+  }
+  function open() {
+    recenter()
+    grid(false)
+    setFilm(0)
+    $('Title').textContent = t('Photo mode', '拍照模式')
+    $('Hint').textContent = radius
+      ? t('Drag to orbit', '拖曳環繞角色')
+      : t('Drag to look', '拖曳取景')
+    for (const [key, label] of [
+      ['Grid', t('Rule of thirds', '三分構圖線')],
+      ['Reset', t('Recenter', '重設構圖')],
+      ['Close', t('Close camera', '關閉相機')],
+      ['Zoom', t('Zoom', '縮放')],
+      ['Pad', t('Drag or use arrow keys to frame', '拖曳或按方向鍵取景')],
+    ]) {
+      $(key).setAttribute('aria-label', label)
+      if ($(key).tagName === 'BUTTON') $(key).title = label
+    }
+    filmButtons.forEach((b, i) => (b.textContent = films[i][+settings.zh]))
+    $('Save').querySelector('span').textContent = t('Save PNG', '儲存 PNG')
+    $('Status').textContent = ''
+    panel.showModal()
+    draw()
+  }
+  function leave() {
+    panel.close()
+    touches.clear()
+    clearTimeout(message)
+    pad.width = pad.height = 1
+    camera = null
+  }
+  function save() {
+    if ($('Save').disabled) return
+    draw()
+    $('Save').disabled = true
+    function finish(blob) {
+      $('Save').disabled = false
+      if (blob) {
+        const anchor = document.createElement('a')
+        const url = URL.createObjectURL(blob)
+        anchor.href = url
+        anchor.download = 'Magic-Park-' + Date.now() + '.png'
+        anchor.click()
+        setTimeout(() => URL.revokeObjectURL(url), 30000)
+      }
+      if (!panel.open) return
+      $('Status').textContent = blob
+        ? t('PNG ready', '相片已匯出')
+        : t('Could not create PNG', '無法匯出相片')
+      clearTimeout(message)
+      message = setTimeout(() => ($('Status').textContent = ''), 2000)
+    }
+    try {
+      pad.toBlob(finish, 'image/png')
+    } catch (error) {
+      if (error.name !== 'SecurityError') throw error
+      finish(null)
+    }
+  }
+  $('Grid').onclick = () => grid($('Lines').hidden)
+  $('Reset').onclick = recenter
+  $('Save').onclick = save
+  $('Close').onclick = close
+  zoom.oninput = () => setZoom(zoom.valueAsNumber)
+  filmButtons.forEach((b, i) => (b.onclick = () => setFilm(i)))
+  panel.oncancel = (e) => {
+    e.preventDefault()
+    close()
+  }
+  panel.onkeydown = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return
+    if (e.code === 'KeyK' || e.key === 'Escape') {
+      if (!e.repeat) close()
+    } else if (e.code === 'KeyS') {
+      if (!e.repeat) save()
+    } else if (e.target === zoom) return
+    else if (e.key === '+' || e.key === '=') setZoom(zoom.valueAsNumber + 10)
+    else if (e.key === '-') setZoom(zoom.valueAsNumber - 10)
+    else if (e.key === 'ArrowLeft') rotate(-18, 0)
+    else if (e.key === 'ArrowRight') rotate(18, 0)
+    else if (e.key === 'ArrowUp') rotate(0, -18)
+    else if (e.key === 'ArrowDown') rotate(0, 18)
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  pad.onwheel = (e) => {
+    e.preventDefault()
+    setZoom(zoom.valueAsNumber - 8 * Math.sign(e.deltaY))
+  }
+  pad.onpointerdown = (e) => {
+    if (touches.size === 2 || e.button !== 0) return
+    pad.setPointerCapture(e.pointerId)
+    touches.set(e.pointerId, e)
+  }
+  pad.onpointermove = (e) => {
+    const prev = touches.get(e.pointerId)
+    if (!prev) return
+    if (touches.size === 2) {
+      const [a, b] = touches.values()
+      const other = prev === a ? b : a
+      const distance = (point) =>
+        Math.hypot(point.clientX - other.clientX, point.clientY - other.clientY)
+      setZoom((zoom.valueAsNumber * distance(e)) / Math.max(1, distance(prev)))
+    } else rotate(e.clientX - prev.clientX, e.clientY - prev.clientY)
+    touches.set(e.pointerId, e)
+  }
+  pad.onlostpointercapture = (e) => touches.delete(e.pointerId)
+  return { open, leave, draw }
+}
