@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { assembleStatic } from '../garden/static-batch.js'
+import { assembleStatic } from './static-batch.js'
 import { halo } from './sanctuaries.js'
 
 const gold = 0xe3a54e,

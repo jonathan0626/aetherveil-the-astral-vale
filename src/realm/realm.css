@@ -915,3 +915,271 @@ body {
     font-size: 13px;
   }
 }
+
+#casting {
+  pointer-events: auto;
+  display: flex;
+  gap: 13px;
+  position: fixed;
+  bottom: calc(var(--bottom) + 47px);
+  left: var(--left);
+}
+#casting button {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  --accent: #9ae7ff;
+  color: var(--accent);
+  background: radial-gradient(circle at 49% 27%, #243c51f2, #081022ed 74%);
+  border: 1px solid #ffe5aaab;
+  box-shadow:
+    inset 0 0 0 3px #0e1729,
+    inset 0 0 0 4px #e6b77b52,
+    0 3px 16px #03061373;
+}
+#casting svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.52;
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+#casting small {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  background: #141a2e;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  padding: 0 5px;
+  color: #fff2d5;
+  font:
+    700 12px/16px Nunito,
+    sans-serif;
+}
+#casting #bloom {
+  --accent: #ffb6ca;
+}
+#casting #nova {
+  --accent: #87ffe1;
+}
+#casting #openBook {
+  --accent: #ffe0a4;
+}
+#casting button:disabled:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#030a20c9 var(--cool), transparent 0);
+}
+#casting button:disabled {
+  cursor: default;
+}
+.touch #casting {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(9px, env(safe-area-inset-bottom));
+  gap: 8px;
+}
+.touch #casting small {
+  display: none;
+}
+.touch #casting button {
+  width: 45px;
+  height: 45px;
+}
+.touch #stick,
+.touch #pad {
+  bottom: max(73px, calc(env(safe-area-inset-bottom) + 60px));
+}
+.touch #activate {
+  bottom: calc(max(64px, env(safe-area-inset-bottom)) + 182px);
+}
+#grimoire h2,
+#story h2 {
+  font-size: 25px;
+  color: #ffe9bd;
+}
+#spells {
+  margin: 15px auto 18px;
+}
+#spells > div {
+  display: grid;
+  grid-template-columns: minmax(125px, 35%) 1fr;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  border-bottom: 1px solid #f3d99338;
+  padding: 13px 0;
+}
+#spells strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: #c2ebff;
+}
+#spells svg {
+  width: 24px;
+  flex-shrink: 0;
+}
+#spells > div:nth-child(2) strong {
+  color: #ffc8d8;
+}
+#spells > div:nth-child(3) strong {
+  color: #98ffe8;
+}
+#spells p,
+#clue,
+#words {
+  color: #f3efe5;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+}
+#clue,
+#words {
+  margin: 10px auto 25px;
+}
+#words {
+  font-size: 17px;
+  line-height: 1.8;
+  margin-top: 24px;
+}
+#lost {
+  color: #ffdb97;
+}
+#panel .primary {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  min-height: 43px;
+}
+#destinations {
+  grid-template-columns: repeat(4, 1fr);
+}
+#destinations button {
+  padding: 2px;
+  font-size: 13px;
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  #destinations button {
+    font-size: 12px;
+    min-height: 42px;
+  }
+  #compass {
+    width: 34vw;
+  }
+  #spells > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 10px 0;
+  }
+  #spells p {
+    font-size: 13px;
+  }
+  #grimoire {
+    padding-top: 14px;
+    padding-bottom: 8px;
+  }
+}
+@media (max-height: 700px) and (orientation: landscape) {
+  .touch #casting {
+    bottom: var(--bottom);
+  }
+  .touch #stick,
+  .touch #pad {
+    bottom: max(16px, var(--bottom));
+  }
+  .touch #activate {
+    bottom: 78px;
+  }
+  #destinations {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #destinations button {
+    font-size: 12px;
+    min-height: 34px;
+  }
+  #chart {
+    max-width: 79dvh;
+  }
+  #atlas {
+    grid-template-columns: min(47%, 79dvh) 1fr;
+  }
+  #route {
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  #go {
+    padding: 8px 12px;
+  }
+  #destinations button {
+    min-height: clamp(28px, 10vh, 42px);
+  }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #casting {
+    gap: 5px;
+  }
+  #casting button {
+    width: 40px;
+    height: 40px;
+  }
+  #hotkeys {
+    display: none;
+  }
+  #casting {
+    bottom: var(--bottom);
+  }
+  #atlas {
+    grid-template-columns: min(43%, 76dvh) 1fr;
+    column-gap: 12px;
+  }
+  #route {
+    padding-top: 5px;
+  }
+  #atlas h2 {
+    font-size: 17px;
+  }
+  #chart {
+    max-width: 74dvh;
+  }
+  #spells {
+    display: flex;
+    gap: 18px;
+    margin: 8px 0;
+  }
+  #spells > div {
+    display: block;
+    flex: 1;
+    align-content: start;
+  }
+  #spells p {
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  #spells strong {
+    font-size: 12px;
+  }
+  #spells svg {
+    max-width: 18px;
+  }
+  #clue {
+    font-size: 13px;
+    margin: 6px auto 12px;
+  }
+  #panel:has(#grimoire:not([hidden])) {
+    width: min(93vw, 700px);
+  }
+}
+@media (max-width: 590px) and (orientation: landscape) {
+  .touch #casting {
+    left: 46%;
+    gap: 5px;
+  }
+  .touch #casting button {
+    width: 39px;
+    height: 39px;
+  }
+}

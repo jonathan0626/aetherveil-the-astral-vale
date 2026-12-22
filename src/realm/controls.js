@@ -34,6 +34,10 @@ export function controls(canvas, p, actions) {
   }
   const keys = {
     KeyE: actions.cast,
+    Digit1: () => actions.invoke('blink'),
+    Digit2: () => actions.invoke('bloom'),
+    Digit3: () => actions.invoke('nova'),
+    KeyG: actions.book,
     KeyF: actions.fly,
     KeyV: actions.view,
     KeyM: actions.map,

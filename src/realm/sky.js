@@ -14,6 +14,10 @@ export function firmament(scene) {
   noise.wrapS = noise.wrapT = T.RepeatWrapping
   noise.minFilter = noise.magFilter = T.LinearFilter
   noise.needsUpdate = true
+  // A meteor is a short arc at infinity. Move the head in angular units so
+  // its tail stays fixed in the sky while the player turns or flies.
+  const shower = Array.from({ length: 4 }, () => new T.Vector4())
+  const tangent = shower.map(() => new T.Vector3())
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
@@ -23,6 +27,8 @@ export function firmament(scene) {
       clock: { value: 0 },
       dusk: { value: 0 },
       aurora: { value: 0 },
+      shower: { value: shower },
+      tangent: { value: tangent },
     },
     vertexShader: `
       varying vec3 dir;
@@ -35,6 +41,20 @@ export function firmament(scene) {
       varying vec3 dir;
       uniform sampler2D noiseMap;
       uniform float clock,dusk,aurora;
+      uniform vec4 shower[4];
+      uniform vec3 tangent[4];
+      vec3 meteor(vec3 d,vec4 head,vec3 along){
+        vec3 delta=head.xyz-d;
+        float t=dot(delta,along);
+        float trail=clamp(t,0.,.216);
+        float w=length(delta-trail*along-.5*trail*trail*head.xyz);
+        float fade=1.-smoothstep(.0,.216,trail);
+        float grain=1.+.13*sin(trail*361.+clock*32.);
+        float core=1.-smoothstep(.0,.0021,w);
+        float light=exp(-w*190.);
+        return head.w*fade*grain*((.18*light+.62*core)*vec3(.54,.82,1.)+
+          vec3(1.,.87,.64)*exp(-length(delta)*178.));
+      }
       float n(vec2 p){return texture2D(noiseMap,(p+.5)/256.).r;}
       float fb(vec2 p){
         mat2 m=mat2(1.64,1.21,-1.21,1.64);
@@ -43,7 +63,7 @@ export function firmament(scene) {
       vec3 sky(vec3 d){
         float h=max(0.,d.y);
         vec3 moon=normalize(vec3(.49,.4,-1.));
-        vec3 sun=normalize(vec3(-.73,.16,-.66));
+        vec3 sun=normalize(vec3(-.83,.39,.39));
         float s=max(0.,dot(sun,d));
         float m=length(d-moon);
         float u=pow(s,4.);
@@ -71,6 +91,10 @@ export function firmament(scene) {
         float dotStar=1.-smoothstep(.0,.31,length(fract(pix)-.5));
         c+=vec3(.95,.94,1.)*dotStar*step(.979,rnd)*(.55+.38*sin(270.*rnd+clock*1.3))
           *smoothstep(.10,.51,h);
+        if(h>.11)for(int i=0;i<4;i++){
+          if(shower[i].w>0.&&dot(d,shower[i].xyz)>.967)
+            c+=meteor(d,shower[i],tangent[i])*(1.-v);
+        }
         // A ringed satellite. Front and back halves of the ring occult the disk.
         vec3 east=normalize(cross(moon,vec3(0.,1.,0.)));
         vec2 uv=vec2(dot(d,east),dot(d,cross(east,moon)))/.094;
@@ -103,6 +127,26 @@ export function firmament(scene) {
   dome.renderOrder = 100
   scene.add(dome)
   return (time, dusk, completed) => {
+    for (let i = 0; i < shower.length; i++) {
+      const head = shower[i]
+      const epoch = time + 0.58 + i * 2.25,
+        cycle = completed ? 4.7 : 10.2
+      const age = epoch % cycle
+      if (age > 1.68 || (!completed && i > 1)) {
+        head.w = 0
+        continue
+      }
+      const azimuth = -0.74 + Math.floor(epoch / cycle) * 2.4 + i * 1.09 + age * 0.38
+      const elevation = 0.65 - age * 0.225 + 0.09 * Math.sin(i * 43)
+      const x = Math.sin(azimuth),
+        z = -Math.cos(azimuth)
+      const h = Math.sin(elevation),
+        r = Math.cos(elevation)
+      head.set(x * r, h, z * r, Math.min(1, age * 4, (1.68 - age) * 1.8) * (0.45 + 0.58 * dusk))
+      tangent[i]
+        .set(-z * r * 0.38 + x * h * 0.225, -r * 0.225, x * r * 0.38 + z * h * 0.225)
+        .normalize()
+    }
     material.uniforms.clock.value = time
     material.uniforms.dusk.value = dusk
     material.uniforms.aurora.value = completed ? 1 : 0

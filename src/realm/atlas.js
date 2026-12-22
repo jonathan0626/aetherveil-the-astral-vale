@@ -436,7 +436,55 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site.id === 'grove') {
+    if (site.id === 'village') {
+      for (const [x, y] of [
+        [-12, -20],
+        [12, -21],
+        [0, -31],
+      ]) {
+        shape(
+          g,
+          [
+            [x - 7, y],
+            [x + 7, y],
+            [x + 7, y + 14],
+            [x - 7, y + 14],
+          ],
+          '#604633',
+          gold,
+          1,
+        )
+        shape(
+          g,
+          [
+            [x - 10, y],
+            [x, y - 10],
+            [x + 10, y],
+          ],
+          '#79372a',
+          gold,
+          1,
+        )
+        disk(g, x, y + 7, 2.65, '#ffda8f')
+      }
+    } else if (site.id === 'falls') {
+      for (let i = -3; i <= 3; i++) {
+        const x = i * 5
+        shape(
+          g,
+          [
+            [x * 1.2, -30],
+            [x, -26],
+            [x * 0.85, -9],
+            [x * 1.4, -4],
+          ],
+          null,
+          i % 2 ? '#70d1d9' : '#d1ffff',
+          3,
+        )
+        disk(g, x * 1.5, -4, 4, '#7cd5dc')
+      }
+    } else if (site.id === 'grove') {
       for (const side of [-1, 1]) {
         shape(
           g,
@@ -724,6 +772,8 @@ function label(g, site, zh) {
     rift: [126, -130],
     abbey: [130, 128],
     observatory: [-76, 181],
+    village: [72, 192],
+    falls: [-166, -43],
   }[site.id]
   const text = zh ? site.zh : site.en
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

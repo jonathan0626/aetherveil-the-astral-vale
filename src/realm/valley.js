@@ -10,8 +10,64 @@ export const seals = [
   { id: 'rift', zh: '冰晶裂谷', en: 'Frostfall', x: 136, z: -87, y: 16, hue: 0x86caff },
 ]
 export const home = { id: 'home', ...spawn, zh: '湖光長橋', en: 'Mirrorlake Bridge', y: 5 }
-export const sites = [home, ...seals]
+export const village = {
+  id: 'village',
+  zh: '暮燈市集',
+  en: 'Lamplight',
+  x: 66,
+  y: 15,
+  z: 164,
+  hue: 0xffbc6a,
+}
+export const falls = {
+  id: 'falls',
+  zh: '月瀑洞窟',
+  en: 'Moonveil Falls',
+  x: -171,
+  y: 19,
+  z: -78,
+  hue: 0x83f8de,
+}
+export const landmarks = [village, falls]
+export const sites = [home, ...seals, ...landmarks]
 export const tracks = [
+  [
+    [-76, 148],
+    [-47, 161],
+    [-21, 142],
+    [3, 108],
+    [0, 86],
+  ],
+  [
+    [3, 108],
+    [42, 124],
+    [66, 132],
+    [66, 164],
+    [66, 196],
+    [112, 162],
+    [135, 126],
+    [113, 92],
+  ],
+  [
+    [-121, 6],
+    [-150, -22],
+    [-171, -41],
+    [-171, -78],
+  ],
+  [
+    [-171, -41],
+    [-141, -48],
+    [-104, -45],
+  ],
+  [
+    [-104, -45],
+    [-99, -102],
+    [-72, -135],
+    [-40, -150],
+    [35, -162],
+    [90, -152],
+    [110, -118],
+  ],
   [
     [0, 86],
     [-30, 89],
@@ -99,6 +155,8 @@ export function heightAt(x, z) {
     const s = seals[i]
     h = mix(s.y, h, ease(13, 40, Math.hypot(x - s.x, z - s.z)))
   }
+  h = mix(village.y, h, ease(31, 47, Math.hypot(x - village.x, z - village.z)))
+  h = mix(falls.y, h, ease(23, 39, Math.hypot(x - falls.x, z - falls.z)))
   return h
 }
 export function isClear(x, z, r = 0) {
@@ -106,6 +164,8 @@ export function isClear(x, z, r = 0) {
     (Math.abs(x) < 7 + r && z >= -61 - r && z < 105 + r) ||
     box(x, z + 96, 55, 39) < r + 1 ||
     pathDistance(x, z) < r + 2.4 ||
+    Math.hypot(x - village.x, z - village.z) < 32 + r ||
+    Math.hypot(x - falls.x, z - falls.z) < 28 + r ||
     seals.some((p) => Math.hypot(p.x - x, p.z - z) < 15 + r)
   )
 }
@@ -136,9 +196,10 @@ export function travel(p, site) {
   Object.assign(p, newPilot())
   if (site === home) return
   p.x = site.x
-  p.z = site.z + 4.5
+  // The waterfall chime behind the curtain should be in range on arrival.
+  p.z = site.z + (site === falls ? 9.5 : 4.5)
   p.y = surface(p.x, p.z)
-  p.pitch = 0
+  p.pitch = site === falls ? 0.22 : 0
 }
 export function flightMode(p, on = !p.flying) {
   p.flying = on
@@ -193,7 +254,8 @@ export function move(p, input, dt, world) {
   const tick = clamp(dt, 0, 0.15) / steps
   const { forward = 0, right = 0, rise = 0, fast = false } = input
   const speed =
-    (p.flying ? (fast ? 32 : 14) : fast ? 9 : 4.8) / Math.max(1, Math.hypot(forward, right))
+    ((p.flying ? (fast ? 32 : 14) : fast ? 9 : 4.8) * (input.bloom ? 1.25 : 1)) /
+    Math.max(1, Math.hypot(forward, right))
   const dirX = Math.sin(p.yaw),
     dirZ = Math.cos(p.yaw)
   const u = speed * (forward * dirX + right * dirZ),

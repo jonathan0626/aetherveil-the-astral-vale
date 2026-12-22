@@ -2,7 +2,7 @@ import { cloister } from './cloister.js'
 import { orrery } from './orrery.js'
 import { frost } from './frost.js'
 import * as T from 'three'
-import { assembleStatic } from '../garden/static-batch.js'
+import { assembleStatic } from './static-batch.js'
 import { seals, prng } from './valley.js'
 import { hangingGardens } from './hanging-gardens.js'
 

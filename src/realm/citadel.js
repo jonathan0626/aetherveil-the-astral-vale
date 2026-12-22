@@ -1,13 +1,13 @@
 import * as T from 'three'
 import { frame, masonry } from './citadel-mesh.js'
-import { finishes } from './citadel-finishes.js'
+import { palaceFinishes } from './citadel-finishes.js'
 
 const pi = Math.PI
-const limestone = 0xd2bda0,
-  marble = 0xf7dfbb,
-  granite = 0x786b65
-const gold = 0xffbd55,
-  slate = 0x335276,
+const limestone = 0xd6c9b1,
+  marble = 0xf3e7d0,
+  granite = 0x756f70
+const gold = 0xe9b561,
+  slate = 0x405e78,
   lead = 0x172d4e,
   bright = 0xffda89
 const origin = frame(0, 0, 0)
@@ -21,7 +21,7 @@ export function createCitadel(scene, { low = false } = {}) {
   scene.add(root)
   const solids = [],
     lintels = []
-  const materials = finishes(low)
+  const materials = palaceFinishes(low)
   const { panel, spandrel, block, lathe, build } = masonry(materials)
   const solid = (x, z, r, h) => solids.push({ x, z, r, top: h + 8 })
   const box = (...args) => block(origin, ...args)
@@ -59,10 +59,31 @@ export function createCitadel(scene, { low = false } = {}) {
   // and illuminated hands distinct when seen from the sides of the court.
   function rose(x, y, z, r) {
     const p = (u, v, d) => [x + u * r, y + v * r, z + d * r]
+    // Carved radial surround and a deep shadow rebate for the dial.
+    for (let i = 0; i < 48; i++) {
+      const edge = (n, k, d) => p(k * Math.cos((n * pi) / 24), k * Math.sin((n * pi) / 24), d)
+      const relief = i % 4 ? 0.071 : 0.105
+      const outer = i % 4 ? 1.135 : 1.189
+      const slab = (material, tint, lo, hi, z0, z1) =>
+        panel(
+          material,
+          tint,
+          edge(i, lo, z0),
+          edge(i, hi, z1),
+          edge(i + 1, hi, z1),
+          edge(i + 1, lo, z0),
+          0.25,
+          0.28,
+        )
+      slab('trim', granite, 1.02, 1.06, 0.026, relief)
+      slab('trim', i % 4 ? limestone : marble, 1.06, outer, relief, relief)
+      slab('trim', granite, outer, outer + 0.024, relief, -0.013)
+      if (i % 4 === 0) slab('brass', gold, 1.097, 1.139, relief + 0.003, relief + 0.003)
+    }
     ring(p, 'trim', granite, 0, 1.08, 0.015)
     ring(p, 'brass', gold, 0.94, 1.02, 0.04)
-    ring(p, 'glow', 0xffce6e, 0.9, 0.94, 0.055)
-    ring(p, 'glow', 0x17385c, 0, 0.9, 0.06)
+    ring(p, 'glow', 0xe1b165, 0.9, 0.94, 0.055)
+    ring(p, 'glow', 0x182942, 0, 0.9, 0.06)
     ring(p, 'brass', gold, 0.73, 0.76, 0.068)
     ring(p, 'glow', 0xffc057, 0.67, 0.69, 0.076)
     for (let i = 0; i < 48; i++) {
@@ -81,7 +102,7 @@ export function createCitadel(scene, { low = false } = {}) {
       )
       if (i % 4) continue
       const o = (u, v, d) => polar(0.425 + u * 0.23, v * 0.104, d)
-      ring(o, 'glow', 0x50cef2, 0, 1, 0.086, 16)
+      ring(o, 'glow', i % 8 ? 0x589ab1 : 0x437996, 0, 1, 0.086, 16)
       ring(o, 'brass', gold, 0.82, 1, 0.094, 16)
       panel(
         'glow',
@@ -116,22 +137,51 @@ export function createCitadel(scene, { low = false } = {}) {
   function lancet(p, x, y, z, w, h, sill = true) {
     // Recessed unlit rooms break up the regular pattern of lit windows.
     const light = (++count * 31) % 19
-    const lum = light < 3 ? 0.025 : light < 7 ? 0.52 : 1.62
+    const lum = light < 3 ? 0.041 : light < 8 ? 0.24 + light * 0.067 : 0.86 + light * 0.077
     const a = w / 2
     panel(
       'glass',
-      0xffeedb,
+      light % 3 ? 0xffebcb : 0xffcda8,
       p(x - a, y, z),
       p(x + a, y, z),
       p(x + a, y + h, z),
       p(x - a, y + h, z),
       1,
       1,
-      lum,
+      lum * 0.67,
       lum,
     )
     if (sill) block(p, 'trim', marble, x, y - 0.14, z, w * 1.2, 0.16, 0.34)
-    if (lum > 1 && h > 2.9) halo(p(x, y + h * 0.45, z + 0.08), h * 1.36)
+    if (lum > 1 && h > 2.9) halo(p(x, y + h * 0.45, z + 0.08), h * 1.16)
+    if (h < 4) return
+    // Splayed reveals give tall windows a shadow line at grazing angles.
+    for (const side of [-1, 1]) {
+      const point = (t, r, d) =>
+        p(
+          x + side * (a * 0.96 + r) * (1 - t * t),
+          y + h * (0.646 + 0.37 * t - 0.029 * t * t) + r * t,
+          z + d,
+        )
+      const border = (a, b, c, d) =>
+        panel('trim', marble, ...(side > 0 ? [a, b, c, d] : [d, c, b, a]), 0.27, 0.3)
+      border(
+        p(x + side * a * 0.96, y, z),
+        p(x + side * (a * 0.96 + 0.12), y, z + 0.125),
+        point(0, 0.12, 0.125),
+        point(0, 0, 0),
+      )
+      for (let i = 0; i < 7; i++) {
+        const t = i / 7,
+          u = (i + 1) / 7
+        border(point(t, 0, 0), point(t, 0.12, 0.125), point(u, 0.12, 0.125), point(u, 0, 0))
+        border(
+          point(t, 0.12, 0.125),
+          point(t, 0.17, -0.023),
+          point(u, 0.17, -0.023),
+          point(u, 0.12, 0.125),
+        )
+      }
+    }
   }
 
   // Each arch has a recessed intrados and two rings of dressed voussoirs.
@@ -149,8 +199,37 @@ export function createCitadel(scene, { low = false } = {}) {
         e = point(i, 0, -depth)
       spandrel(limestone, a, b, top(i + 1, 0), top(i, 0))
       spandrel(limestone, c, e, top(i, -depth), top(i + 1, -depth))
-      panel('trim', granite, a, e, c, b)
+      panel('stone', granite, a, e, c, b, depth / 5, 0.16)
       const outer = i === segments / 2 || i === segments / 2 - 1 ? 0.72 : 0.52
+      panel(
+        'trim',
+        marble,
+        point(i, outer, 0.07),
+        point(i + 1, outer, 0.07),
+        point(i + 1, outer + 0.08, -0.012),
+        point(i, outer + 0.08, -0.012),
+      )
+      if (r > 3) {
+        // Three recessed bands cross the tunnel vault.
+        for (const d of [-0.2, -depth * 0.5, -depth + 0.2]) {
+          panel(
+            'trim',
+            limestone,
+            point(i, -0.11, d + 0.18),
+            point(i, -0.11, d - 0.18),
+            point(i + 1, -0.11, d - 0.18),
+            point(i + 1, -0.11, d + 0.18),
+          )
+          panel(
+            'brass',
+            gold,
+            point(i, -0.11, d + 0.18),
+            point(i + 1, -0.11, d + 0.18),
+            point(i + 1, 0, d + 0.18),
+            point(i, 0, d + 0.18),
+          )
+        }
+      }
       panel(
         'trim',
         i % 2 ? limestone : marble,
@@ -175,9 +254,12 @@ export function createCitadel(scene, { low = false } = {}) {
     lathe(x, y, z, sideCount, [
       [0, 0],
       [0, r, 'trim', lead],
+      [0.012 * h, r, 'brass', gold],
+      [0.031 * h, 0.991 * r, 'trim', lead],
       [0.043 * h, 0.99 * r, 'brass', gold],
       [0.14 * h, r * 0.73, 'roof', slate],
       [0.32 * h, 0.53 * r, 'roof', slate],
+      [0.329 * h, 0.552 * r, 'trim', lead],
       [0.335 * h, 0.546 * r, 'brass', gold],
       [0.78 * h, r * 0.116, 'roof', slate],
       [0.79 * h, r * 0.145, 'trim', granite],
@@ -230,6 +312,22 @@ export function createCitadel(scene, { low = false } = {}) {
     for (let i = 0; i < n; i += step) {
       const p = frame(x, 0, z, (i * 2 * pi) / n)
       lancet(p, 0, eave + 0.52, r * 1.14 * f + 0.022, span * 0.8, 3.0, false)
+      if (!low || !(i % 2)) {
+        block(
+          p,
+          'trim',
+          limestone,
+          span * 0.52,
+          eave - 0.54,
+          r * f + 0.07,
+          0.23,
+          0.69,
+          0.19,
+          0.47,
+          0.74,
+        )
+        block(p, 'trim', marble, span * 0.52, h - 1.06, r * 1.14 * f, 0.29, 0.67, 0.24, 0.43, 0.63)
+      }
       if (i % 2) continue
       for (let level = eave - 4; level > 2; level -= 6) {
         lancet(p, 0, level, r * f + 0.025, span * 0.67, 2.95, !low)
@@ -264,7 +362,7 @@ export function createCitadel(scene, { low = false } = {}) {
         const hem = (u) => 1 - u * 0.13
         panel(
           'cloth',
-          i === 5 ? gold : 0x283677,
+          i === 5 ? gold : 0x253955,
           at(a, 0, fold(a)),
           at(b, 0, fold(b)),
           at(b, hem(b), fold(b)),
@@ -279,6 +377,27 @@ export function createCitadel(scene, { low = false } = {}) {
         at(0, 0.73, w * 0.05),
         at(0.19, 0.43, w * 0.05),
       )
+      for (let j = 0; j < 4; j++) {
+        const v = 0.26 + j * 0.114
+        panel(
+          'cloth',
+          gold,
+          at(0.51, v, 0.062 * w),
+          at(0.71, v + 0.07, 0.062 * w),
+          at(0.66, v - 0.02, 0.062 * w),
+        )
+      }
+      for (const v of [0.02, 0.79, 0.82]) {
+        const tip = v < 0.1 ? 0 : 0.085
+        panel(
+          'cloth',
+          gold,
+          at(0, v + tip, w * 0.047),
+          at(0.87, v, w * 0.047),
+          at(0.87, v + 0.007, w * 0.047),
+          at(0, v + tip + 0.007, w * 0.047),
+        )
+      }
     }
   }
 
@@ -338,6 +457,49 @@ export function createCitadel(scene, { low = false } = {}) {
       column(s * 3.94, -97.1, 7.03, 0.36)
       sconce(s * 3.94, 3.07, -96.3)
       solid(s * 3.94, -97.15, 0.66, 7)
+      // Black iron straps, brass rivets and ring pulls stand off the oak.
+      for (const y of [0.98, 4.54, 8.03]) {
+        block(center, 'trim', 0x3b3030, s * 1.55, y - 0.135, 0.139, 3.04, 0.28, 0.108)
+        for (let i = 0; i < 8; i++)
+          block(
+            center,
+            'brass',
+            gold,
+            s * (0.24 + i * 0.381),
+            y - 0.044,
+            0.208,
+            0.087,
+            0.087,
+            0.036,
+          )
+      }
+      const handle = (u, v, d) => center(s * 0.64 + u, 3.26 + v, d)
+      ring(handle, 'trim', 0x3f3034, 0, 0.49, 0.118, 24)
+      ring(handle, 'brass', gold, 0.451, 0.49, 0.135, 24)
+      ring(handle, 'brass', gold, 0.316, 0.403, 0.272, 28)
+      ring(handle, 'trim', granite, 0.294, 0.316, 0.27, 28)
+      block(center, 'brass', gold, s * 0.64, 3.53, 0.198, 0.17, 0.247, 0.307)
+      for (const y of [2.54, 6.11]) {
+        const at = (a, b, d) => center(s * 1.47 + a, y + b, d)
+        panel(
+          'brass',
+          gold,
+          at(0, -0.91, 0.116),
+          at(0.56, 0, 0.116),
+          at(0, 0.91, 0.116),
+          at(-0.56, 0, 0.116),
+        )
+        panel(
+          'trim',
+          lead,
+          at(0, -0.8, 0.131),
+          at(0.48, 0, 0.131),
+          at(0, 0.8, 0.131),
+          at(-0.48, 0, 0.131),
+        )
+        ring(at, 'brass', gold, 0.277, 0.333, 0.148, 24)
+        ring(at, 'brass', gold, 0, 0.143, 0.152, 18)
+      }
       // The pointed stone surround follows the quadratic arch of the doors.
       const at = (t, r, d) =>
         center(s * (3.56 + r) * (1 - t * t), 7.03 + (4.15 + r) * t - 0.54 * t * t, d)
@@ -460,6 +622,25 @@ export function createCitadel(scene, { low = false } = {}) {
     lintels.push({ x: 0, z: -68, w: 9.1, d: 4, bottom: 16.4, top: 21.24 })
     box('trim', marble, 0, 12.4, -68, 14, 0.52, 4.73)
     box('trim', granite, 0, 12.92, -68, 14.6, 0.32, 4.89)
+    const seal = frame(0, 11.83, -65.61)
+    ring(seal, 'trim', granite, 0, 0.963, 0.027)
+    ring(seal, 'brass', gold, 0.763, 0.903, 0.054)
+    ring(seal, 'trim', lead, 0, 0.752, 0.083)
+    ring(seal, 'glow', bright, 0, 0.231, 0.129, 24)
+    for (let i = 0; i < 12; i++) {
+      const petal = (u, v) => {
+        const a = (pi * i) / 6
+        return seal(Math.cos(a) * u - Math.sin(a) * v, Math.sin(a) * u + Math.cos(a) * v, 0.145)
+      }
+      panel(
+        'brass',
+        gold,
+        petal(0.146, 0),
+        petal(0.293, -0.084),
+        petal(i % 2 ? 0.539 : 0.722, 0),
+        petal(0.293, 0.084),
+      )
+    }
     for (let i = -4; i <= 4; i++) box('trim', limestone, i * 1.25, 13.24, -66.2, 0.69, 0.81, 0.74)
     for (const s of [-1, 1]) {
       box('stone', limestone, s * 5.52, -0.5, -68, 2.46, 13, 4)
@@ -470,6 +651,11 @@ export function createCitadel(scene, { low = false } = {}) {
       tower(s * 9.1, -68, 3.87, 15.7, 13.4)
       banner(p, s * 5.69, 9.69, 0.64, 1.36, 6.58)
       const mid = s * 22.8
+      for (const x of [16.3, 23.62, 30.94]) {
+        box('trim', granite, s * x, 8.95, -68.27, 1.45, 1.01, 1.32)
+        box('trim', limestone, s * x, 9.96, -68.27, 1.49, 0.162, 1.42)
+        spire(s * x, 10.12, -68.27, 0.96, 3.63, 8)
+      }
       box('stone', limestone, mid, -0.8, -70, 22, 9.34, 4.2)
       box('trim', marble, mid, 8.54, -70, 22.44, 0.43, 4.68)
       box('trim', granite, mid, 8.97, -70, 22.58, 0.21, 4.98)
@@ -478,7 +664,12 @@ export function createCitadel(scene, { low = false } = {}) {
         const x = s * (12.64 + i * 1.83)
         box('trim', limestone, x, 9.18, -68.21, 1.02, 1.13, 0.72)
         if (i % 2) lancet(origin, x, 2.71, -67.87, 1.54, 4.32)
-        else box('stone', marble, x, 0, -67.95, 1.22, 8.54, 1.16, 0.71, 0.93)
+        else {
+          box('stone', marble, x, 0, -67.95, 1.22, 8.54, 1.16, 0.71, 0.93)
+          box('trim', granite, x, 0.04, -67.95, 1.45, 0.62, 1.53)
+          box('trim', marble, x, 0.66, -67.95, 1.45, 0.36, 1.53, 1.14, 1.14)
+          box('trim', limestone, x, 7.97, -67.95, 0.76, 0.59, 0.94, 1.33, 1.64)
+        }
       }
       tower(s * 36, -71, 4.46, 11.9, 11.2)
       banner(p, s * 9.1, 10.6, 2.11, 2.08, 7.52)
@@ -537,8 +728,26 @@ export function createCitadel(scene, { low = false } = {}) {
   gate()
   build(root)
   glow(root, halos)
+  const breeze = { value: 0 }
+  materials.cloth.onBeforeCompile = (shader) => {
+    shader.uniforms.breeze = breeze
+    shader.vertexShader =
+      'uniform float breeze;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      float hanger=position.z < -78.?10.:(position.z < -65.?9.69:10.6);
+      float drop=max(0.,hanger-position.y)/7.;
+      float phase=breeze*1.46+sign(position.x)*1.23+hanger;
+      transformed.z+=drop*(.16+.14*sin(phase));
+      transformed.x+=drop*.096*sin(phase*.71);
+      `,
+      )
+  }
   // A minute passes each real second. The clock can be read from the valley.
   function update(t) {
+    breeze.value = t
     for (const { hand, a, rate } of hands) hand.rotation.z = a - (rate * pi * t) / 360
   }
   return { solids, lintels, update }

@@ -14,7 +14,7 @@ export function observer(engine, settings, p) {
   const guide = guidingLight(scene, tex)
   const wake = traces(scene, tex)
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  let dusk = settings.night ? 1 : 0.42,
+  let dusk = settings.night ? 1 : 0.29,
     clock = 0,
     cast = 0,
     bank = 0,
@@ -22,7 +22,7 @@ export function observer(engine, settings, p) {
     offset = 0
   function draw(dt, preview, input) {
     clock += dt
-    dusk = mix(dusk, settings.night ? 1 : 0.42, 1 - Math.exp(-dt * 2.5))
+    dusk = mix(dusk, settings.night ? 1 : 0.29, 1 - Math.exp(-dt * 2.5))
     const aspect = engine.camera.aspect,
       portrait = aspect < 1
     const paint = (pos, yaw, pitch, fov, roll = 0) =>
@@ -33,7 +33,7 @@ export function observer(engine, settings, p) {
       wake(p, clock, false, 0)
       const sway = motion ? Math.sin(clock * 0.11) : 0
       if (portrait) {
-        paint({ x: -5 + sway * 1.8, y: 16, z: 69 }, 0.035, -0.152, Math.max(65, 83 - 24 * aspect))
+        paint({ x: -12 + sway * 1.6, y: 15, z: 57 }, 0.078, -0.062, clamp(94 - 31 * aspect, 72, 88))
       } else {
         const yaw = 0.18 - Math.atan(Math.min(aspect, 2) * 0.202)
         paint({ x: -22 + sway * 2.6, y: 18 + sway * 0.55, z: 47 }, yaw, 0.1, 57)
@@ -73,6 +73,9 @@ export function observer(engine, settings, p) {
   }
   return {
     draw,
+    flourish() {
+      cast = 1
+    },
     cast(site, awaken) {
       cast = 1
       guide.cast(p, site, awaken)

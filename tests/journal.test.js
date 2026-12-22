@@ -3,7 +3,15 @@ import assert from 'node:assert/strict'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
 
 const key = 'magic-park:vale:1'
-const defaults = { found: new Set(), zh: false, sound: true, night: false, quality: 'auto' }
+const defaults = {
+  found: new Set(),
+  places: new Set(),
+  chimes: new Set(),
+  zh: false,
+  sound: true,
+  night: false,
+  quality: 'auto',
+}
 
 function memory(data = {}) {
   return {
@@ -19,6 +27,8 @@ test('saving snapshots the discovered seals and restores explicit preferences ov
   for (const quality of ['high', 'low']) {
     const settings = {
       found: new Set(['grove', 'spire']),
+      chimes: new Set(['summit']),
+      places: new Set(['falls']),
       zh: false,
       sound: false,
       night: true,
@@ -78,5 +88,5 @@ test('the valley journal neither reads nor overwrites legacy race and hunt progr
   assert.equal(saveJournal(storage, defaults), true)
   const { [key]: journal, ...unchanged } = data
   assert.deepEqual(unchanged, legacy)
-  assert.deepEqual(JSON.parse(journal), { ...defaults, found: [] })
+  assert.deepEqual(JSON.parse(journal), { ...defaults, found: [], places: [], chimes: [] })
 })

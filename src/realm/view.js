@@ -7,7 +7,11 @@ import { createForest } from './forest.js'
 import { createCitadel } from './citadel.js'
 import { createCauseway } from './causeway.js'
 import { sanctuaries, gleam } from './sanctuaries.js'
-import { obstacles, heightAt, isClear, clamp, mix } from './valley.js'
+import { obstacles, heightAt, isClear, clamp, mix, village, falls } from './valley.js'
+import { hamlet } from './hamlet.js'
+import { spring } from './spring.js'
+import { keepers } from './keepers.js'
+import { skyWhale } from './whale.js'
 
 export function createRealm(canvas, quality = 'auto') {
   const low =
@@ -29,10 +33,10 @@ export function createRealm(canvas, quality = 'auto') {
   renderer.info.autoReset = false
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(61, 1, 0.055, 1260)
-  scene.fog = new T.FogExp2(0xb9add3, 0.00315)
+  scene.fog = new T.FogExp2(0xb9add3, 0.00258)
   const hemi = new T.HemisphereLight(0xc6dbff, 0x91889b, 1.35)
   const sun = new T.DirectionalLight(0xffdeb0, 2.45)
-  sun.position.set(-162, 243, 121.5)
+  sun.position.set(-256, 160, 110)
   sun.castShadow = true
   const shadow = sun.shadow
   shadow.mapSize.setScalar(low ? 1024 : 2048)
@@ -56,14 +60,18 @@ export function createRealm(canvas, quality = 'auto') {
   const trees = createForest(scene, { low, heightAt, isClear })
   const magic = sanctuaries(scene, tex, low)
   const fauna = createFauna(scene, low)
+  const town = hamlet(scene, tex, village, low)
+  const grotto = spring(scene, tex, falls, low)
+  const locals = keepers(scene, tex, low)
+  const whale = skyWhale(scene, tex, low)
   const world = obstacles(
-    [land, bridge, city, trees, magic].flatMap((b) => b.solids),
-    city.lintels,
+    [land, bridge, city, trees, magic, town, grotto, locals].flatMap((b) => b.solids),
+    [...city.lintels, ...town.lintels, ...grotto.lintels],
   )
   const dawn = new T.Color(0xffdeb0),
     moon = new T.Color(0x9eaeff)
-  const mist = new T.Color(0xb9add3),
-    cold = new T.Color(0x5d628c)
+  const mist = new T.Color(0x9cacc2),
+    cold = new T.Color(0x394b72)
   let scale = 1,
     w,
     h
@@ -91,8 +99,8 @@ export function createRealm(canvas, quality = 'auto') {
       camera.fov = fov
       camera.updateProjectionMatrix()
     }
-    hemi.intensity = mix(1.35, 0.56, dusk)
-    sun.intensity = mix(2.45, 1.23, dusk)
+    hemi.intensity = mix(1.14, 0.49, dusk)
+    sun.intensity = mix(3.35, 1.32, dusk)
     sun.color.lerpColors(dawn, moon, dusk)
     scene.fog.color.lerpColors(mist, cold, dusk)
     sky(time, dusk, found.size === 5)
@@ -102,7 +110,11 @@ export function createRealm(canvas, quality = 'auto') {
     city.update(time)
     bridge.update(time)
     magic.update(time, found)
-    light.render(scene, camera)
+    town.update(time, dusk)
+    grotto.update(time, dusk)
+    whale(time)
+    locals.update(time, camera.position)
+    light.render(scene, camera, sun, dusk, time)
   }
   return {
     world,
