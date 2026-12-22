@@ -1,3 +1,4 @@
+import { readTrail } from './trails.js'
 import { readTasks } from './encounters.js'
 import { spirits, readBond, readRoster, unlocked } from './bond.js'
 import { readProgress } from './progression.js'
@@ -30,12 +31,14 @@ export function readJournal(storage, defaultLanguage) {
       : known(spirits, 'friends')
   const roster = readRoster(data?.roster, { friends })
   const victories = known(gates, 'victories')
+  const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
   return {
     ...readPack(data, victories),
     progress: readProgress(data?.progress),
     found,
     friends,
-    tasks: readTasks(data?.tasks, friends, { found, chimes, victories }),
+    tasks,
+    trail: readTrail(data?.trail, tasks, friends),
     roster,
     chimes,
     drake: readBond(data?.drake, chimes.size, unlocked({ friends }, roster.selected)),

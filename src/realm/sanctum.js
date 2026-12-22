@@ -14,7 +14,7 @@ import {
   evolved,
   ability,
 } from './bond.js'
-import { denFor, objective, stepFor } from './encounters.js'
+import { denFor, stepFor } from './encounters.js'
 import { crests } from './crests.js'
 import { spiritArt } from './spirit-art.js'
 
@@ -311,7 +311,7 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     renderer.render(room.scene, camera)
   }
   $('Close').onclick = close
-  $('Track').onclick = () => track(owned() ? null : objective(settings, site))
+  $('Track').onclick = () => track(owned() ? null : site)
   $('Preview').onclick = () => select(entry, !form)
   $('Try').onclick = pulse
   $('Rest').onclick = () => {
@@ -352,9 +352,9 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     e.preventDefault()
   })
   return {
-    open() {
+    open(id = activeId(settings)) {
       panel.hidden = false
-      select(spirits.find((d) => d.id === activeId(settings)) || spirits[0])
+      select(spirits.find((d) => d.id === id) || spirits[0])
       $('Close').focus({ preventScroll: true })
     },
     draw,

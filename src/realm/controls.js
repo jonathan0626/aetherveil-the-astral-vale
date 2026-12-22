@@ -66,6 +66,7 @@ export function controls(canvas, p, actions) {
     KeyF: actions.fly,
     KeyV: actions.view,
     KeyM: actions.map,
+    KeyJ: actions.trails,
     KeyT: actions.time,
     KeyP: actions.pause,
     KeyH: actions.hud,
@@ -94,7 +95,10 @@ export function controls(canvas, p, actions) {
       return
     if (!actions.playing()) {
       if (!e.repeat && actions.packed() && ['KeyB', 'KeyZ', 'KeyX'].includes(e.code)) keys[e.code]()
-      if (e.code === 'KeyM' && !e.repeat && actions.mapping()) actions.map()
+      if (!e.repeat && actions.mapping()) {
+        if (e.code === 'KeyM') actions.map()
+        if (e.code === 'KeyJ') actions.trails()
+      }
       return
     }
     if (e.code === 'Escape') {
