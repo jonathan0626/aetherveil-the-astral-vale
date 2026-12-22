@@ -1,3 +1,5 @@
+@import './view/hunt-map.css';
+
 @font-face {
   font-family: Fraunces;
   src: url(../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
@@ -370,6 +372,12 @@ h2 {
 }
 #explored:empty {
   display: none;
+}
+.checkpoint #explored {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9em;
+  padding-left: 9px;
+  border-left: 1px solid #ffffff42;
 }
 #play {
   pointer-events: none;
@@ -746,6 +754,29 @@ button:disabled {
   background: #ffffff11;
   border: 1px solid #ffffff20;
 }
+#buttons:has(#dialog-map) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#buttons:has(#dialog-map) .primary {
+  grid-column: auto;
+  margin: 0;
+}
+#dialog-map {
+  color: var(--gold);
+}
+body[data-view='map'] #badge {
+  display: none;
+}
+body[data-view='map'] #modal {
+  padding: 18px 20px;
+}
+body[data-view='map'] #modal-title {
+  font-size: 24px;
+  margin: 0 0 10px;
+}
+body[data-view='map'] #buttons {
+  margin-top: 12px;
+}
 @media (pointer: coarse), (max-width: 900px) {
   #keys {
     display: none;
@@ -959,6 +990,13 @@ button:disabled {
   }
 }
 @media (max-height: 680px) and (max-aspect-ratio: 11/10) {
+  #selection .checkpoint {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .checkpoint svg {
+    display: none;
+  }
   #selection {
     width: min(89%, 330px);
     gap: 8px;
@@ -1091,5 +1129,29 @@ button:disabled {
   body[data-view='pause'] #buttons .primary {
     grid-column: span 2;
     margin-bottom: 0;
+  }
+  body[data-view='pause'] #buttons:has(#dialog-map) .primary {
+    grid-column: auto;
+  }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  body[data-view='map'] #modal[open] {
+    width: min(96%, 540px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 37%;
+    align-items: center;
+    column-gap: 12px;
+    padding: 10px 14px;
+    --hunt-map-size: min(60dvh, 220px);
+  }
+  body[data-view='map'] #details {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  body[data-view='map'] #modal-title {
+    align-self: end;
+    margin-bottom: 0;
+  }
+  body[data-view='map'] #buttons {
+    align-self: start;
   }
 }
