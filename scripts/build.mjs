@@ -8,7 +8,9 @@ process.chdir(root)
 await rm(dist, { recursive: true, force: true })
 await mkdir(dist + '/licenses', { recursive: true })
 const result = await build({
-  entryPoints: ['src/main.js', 'src/style.css'],
+  entryPoints: ['src/main.js', 'src/style.css', 'src/realm/realm.js', 'src/realm/realm.css'],
+  splitting: true,
+  chunkNames: 'shared-[hash]',
   entryNames: '[name]-[hash]',
   outdir: dist,
   format: 'esm',
@@ -21,12 +23,17 @@ const result = await build({
   assetNames: '[name]-[hash]',
   logLevel: 'info',
 })
-let html = await readFile('src/index.html', 'utf8')
-for (const [file, info] of Object.entries(result.metafile.outputs)) {
-  if (info.entryPoint)
-    html = html.replace('./' + path.basename(info.entryPoint), './' + path.basename(file))
+for (const [source, page] of [
+  ['src/realm/realm.html', 'index.html'],
+  ['src/index.html', 'starflight.html'],
+]) {
+  let html = await readFile(source, 'utf8')
+  for (const [file, info] of Object.entries(result.metafile.outputs)) {
+    if (info.entryPoint)
+      html = html.replace('./' + path.basename(info.entryPoint), './' + path.basename(file))
+  }
+  await writeFile(path.join(dist, page), html)
 }
-await writeFile(dist + '/index.html', html)
 await copyFile('src/icon.svg', dist + '/icon.svg')
 for (const dep of ['three', '@fontsource-variable/fraunces', '@fontsource-variable/nunito']) {
   await copyFile(

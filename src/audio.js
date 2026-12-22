@@ -116,6 +116,25 @@ export function createAudio() {
   return {
     unlock,
     cue,
+    layer(make) {
+      if (!bus || !enabled || paused || ctx.state !== 'running') return
+      // Share the unlocked master bus. A failed optional sound layer must
+      // neither interrupt the game nor retry unavailable effects every frame.
+      let play
+      try {
+        play = make(ctx, bus)
+      } catch {
+        return () => {}
+      }
+      return (...args) => {
+        if (!play || !enabled || paused || ctx.state !== 'running') return
+        try {
+          play(...args)
+        } catch {
+          play = null
+        }
+      }
+    },
     setEnabled(value) {
       enabled = Boolean(value)
       sync()

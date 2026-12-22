@@ -1,0 +1,393 @@
+import { createRealm } from './view.js'
+import { controls } from './controls.js'
+import { createAudio } from '../audio.js'
+import { ambience } from './ambience.js'
+import {
+  clamp,
+  move,
+  flightMode,
+  travel,
+  newPilot,
+  nearest,
+  inReach,
+  sites,
+  seals,
+  home,
+  radius,
+} from './valley.js'
+import { drawAtlas } from './atlas.js'
+import { observer } from './observer.js'
+import { labels, instructions } from './copy.js'
+import { readJournal, saveJournal } from './journal.js'
+
+const $ = (id) => document.getElementById(id)
+const canvas = $('world'),
+  panel = $('panel')
+let storage
+try {
+  storage = localStorage
+} catch {}
+const settings = readJournal(storage, navigator.language)
+const { found } = settings
+const t = (key) => labels[key][+settings.zh]
+const name = (s) => (settings.zh ? s.zh : s.en)
+const audio = createAudio()
+const p = newPilot()
+let mode = 'loading',
+  engine,
+  player,
+  input,
+  frameId,
+  ambient
+let selected = seals[0],
+  tracked = seals.find((s) => !found.has(s.id)) || null
+let pins = [],
+  clock = 0,
+  last = 0,
+  noticeEnd = 0,
+  lastCast = -1,
+  edge = false,
+  hud = true
+const quality = settings.quality
+const save = () => saveJournal(storage, settings)
+const distance = (s) => Math.round(Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z))
+const accessible = (s) => s === home || found.has(s.id)
+const target = () => tracked || seals[nearest(p, found)] || null
+const show = (id, visible) => ($(id).hidden = !visible)
+const press = (id, on) => $(id).setAttribute('aria-pressed', String(on))
+const click = (id, run) => $(id).addEventListener('click', run)
+const heading = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((text) => {
+  const el = document.createElement('b')
+  el.textContent = text
+  $('bearing').append(el)
+  return el
+})
+function notice(title, detail = '', length = 3) {
+  $('notice').firstElementChild.textContent = title
+  $('notice').lastElementChild.textContent = detail
+  $('notice').classList.add('visible')
+  noticeEnd = clock + length
+}
+function localize() {
+  document.documentElement.lang = settings.zh ? 'zh-Hant' : 'en'
+  document.querySelectorAll('[data-i]').forEach((el) => (el.textContent = t(el.dataset.i)))
+  document.querySelectorAll('[data-tip]').forEach((el) => {
+    el.title = t(el.dataset.tip)
+    el.setAttribute('aria-label', el.title)
+  })
+  $('language').textContent = settings.zh ? 'EN' : '繁中'
+  press('sound', settings.sound)
+  press('time', settings.night)
+  $('quality').value = quality
+  $('score').textContent = found.size + ' / ' + seals.length
+  show('down', p.flying)
+  press('fly', p.flying)
+  press('switch', p.third)
+  $('hotkeys').replaceChildren()
+  for (const [key, label] of [
+    ['WASD', 'speed'],
+    ['F', p.flying ? 'land' : 'fly'],
+    p.flying ? ['Space / Q', 'height'] : ['Space', 'jump'],
+    ['E', 'spell'],
+    ['V', 'view'],
+    ['M', 'map'],
+    ['Esc', 'pause'],
+  ]) {
+    const el = document.createElement('span'),
+      kbd = document.createElement('kbd')
+    kbd.textContent = key
+    el.append(kbd, t(label))
+    $('hotkeys').append(el)
+  }
+}
+function transition(next) {
+  mode = next
+  document.body.dataset.mode = mode
+  show('title', mode === 'title')
+  show('prefs', mode === 'title' || mode === 'play')
+  show('language', mode === 'title')
+  show('hud', mode === 'play' && hud)
+  show('loading', mode === 'loading' || mode === 'failed')
+  audio.pause(mode !== 'play' && mode !== 'title')
+  if (mode !== 'play') input?.release()
+  const modal = ['paused', 'guide', 'map'].includes(mode)
+  if (modal && !panel.open) panel.showModal()
+  else if (!modal && panel.open) panel.close()
+  last = 0
+}
+function begin() {
+  const arrival = mode === 'title' || mode === 'guide'
+  audio.unlock()
+  transition('play')
+  document.activeElement?.blur()
+  input.lock()
+  if (arrival) {
+    audio.cue('go')
+    notice(name(home), input.touch ? t('tap') : found.size === 5 ? t('free') : t('intro'), 5)
+  }
+}
+function openManual() {
+  const title = mode === 'title'
+  show('atlas', false)
+  show('manual', true)
+  show('returnHome', !title)
+  $('quality').value = quality
+  $('resume').textContent = t(title ? 'enter' : 'resume')
+  $('instructions').replaceChildren(
+    ...instructions(input.touch, settings.zh).map((pair) => {
+      const row = document.createElement('div')
+      for (const v of pair) {
+        const el = document.createElement('span')
+        el.textContent = v
+        row.append(el)
+      }
+      return row
+    }),
+  )
+  transition(title ? 'guide' : 'paused')
+  panel.scrollTop = 0
+}
+function closeModal() {
+  if (mode === 'guide') transition('title')
+  else begin()
+}
+function renderAtlas(site) {
+  selected = site
+  pins = drawAtlas($('chart'), p, found, site, settings.zh)
+  $('destination').textContent = name(site) + '  ·  ' + distance(site) + ' m'
+  $('go').textContent = t(accessible(site) ? 'warp' : 'target')
+  $('destinations').replaceChildren(
+    ...sites.map((s) => {
+      const b = document.createElement('button')
+      b.textContent = (found.has(s.id) ? '✓ ' : '') + name(s)
+      b.setAttribute('aria-pressed', String(s === site))
+      b.onclick = () => renderAtlas(s)
+      return b
+    }),
+  )
+}
+function atlas() {
+  if (mode === 'map') {
+    closeModal()
+    return
+  }
+  show('manual', false)
+  show('atlas', true)
+  transition('map')
+  renderAtlas(target() || home)
+  panel.scrollTop = 0
+}
+function fly(view = false) {
+  if (!view || !p.flying) flightMode(p)
+  if (view) p.third = !p.third
+  audio.cue(p.flying ? 'takeoff' : 'land')
+  notice(t(p.flying ? 'pilot' : 'onFoot'), p.flying && !input.touch ? t('climb') : '', 2.4)
+  localize()
+}
+function cast() {
+  if (mode !== 'play' || clock - lastCast < 0.45) return
+  lastCast = clock
+  const s = seals[inReach(p)]
+  if (s && !found.has(s.id)) {
+    found.add(s.id)
+    player.cast(s, true)
+    if (tracked === s) tracked = null
+    const done = found.size === seals.length
+    if (done) settings.night = true
+    const saved = save()
+    localize()
+    notice(
+      done ? t('complete') : name(s),
+      !saved ? t('unavailable') : done ? t('freed') : t('lit') + '  ·  ' + found.size + ' / 5',
+      done ? 6 : 3,
+    )
+    audio.cue(done ? 'finish' : 'star', found.size)
+  } else {
+    const next = target()
+    player.cast(next || s || { x: p.x, y: p.y, z: p.z, hue: 0x7fffe6 }, !next)
+    if (next) {
+      tracked = next
+      notice(name(next), t('guideStar') + '  ·  ' + distance(next) + ' m', 2.15)
+    }
+    audio.cue('ring', found.size + 1)
+  }
+}
+function sky() {
+  settings.night = !settings.night
+  press('time', settings.night)
+  save()
+}
+function wire() {
+  input = controls(canvas, p, {
+    playing: () => mode === 'play',
+    mapping: () => mode === 'map',
+    pause: openManual,
+    cast,
+    fly: () => fly(),
+    view: () => fly(true),
+    map: atlas,
+    time: sky,
+    hud() {
+      if (!input.touch) show('hud', (hud = !hud))
+    },
+  })
+  click('language', () => {
+    settings.zh = !settings.zh
+    localize()
+    save()
+  })
+  click('sound', () => {
+    settings.sound = !settings.sound
+    audio.setEnabled(settings.sound)
+    audio.unlock()
+    audio.cue('choose')
+    press('sound', settings.sound)
+    save()
+  })
+  click('time', sky)
+  click('help', openManual)
+  click('pauseGame', openManual)
+  click('enter', begin)
+  click('openMap', atlas)
+  click('close', closeModal)
+  click('chart', (e) => {
+    const rect = $('chart').getBoundingClientRect()
+    const d = (pin) =>
+      Math.hypot(
+        pin.x - (e.clientX - rect.left) / rect.width,
+        pin.y - (e.clientY - rect.top) / rect.height,
+      )
+    const pin = pins.find((pin) => d(pin) < 0.065)
+    if (pin) renderAtlas(pin.site)
+  })
+  click('go', () => {
+    const warp = accessible(selected)
+    if (warp) {
+      travel(p, selected)
+      tracked = null
+      localize()
+    } else tracked = selected
+    begin()
+    audio.cue('choose')
+    notice(name(selected), warp ? '' : t('target') + '  ·  ' + distance(selected) + ' m', 2.5)
+  })
+  click('returnHome', () => {
+    travel(p, home)
+    hud = true
+    tracked = seals.find((s) => !found.has(s.id)) || null
+    localize()
+    transition('title')
+  })
+  panel.addEventListener('cancel', (e) => {
+    e.preventDefault()
+    closeModal()
+  })
+  $('quality').onchange = () => {
+    $('resume').textContent = t(
+      $('quality').value === quality ? (mode === 'guide' ? 'enter' : 'resume') : 'apply',
+    )
+  }
+  click('resume', () => {
+    if ($('quality').value === quality) {
+      begin()
+      return
+    }
+    settings.quality = $('quality').value
+    if (save()) location.reload()
+    else {
+      settings.quality = quality
+      $('quality').value = quality
+      begin()
+      notice(t('unavailable'))
+    }
+  })
+  click('fly', () => fly())
+  click('switch', () => fly(true))
+  click('spell', cast)
+  click('activate', cast)
+  addEventListener('resize', () => {
+    engine.resize()
+    last = 0
+  })
+}
+function compass() {
+  const relative = (a) => Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw))
+  for (const [i, el] of heading.entries()) {
+    const dx = relative((i * Math.PI) / 4)
+    el.hidden = Math.abs(dx) > 1.43
+    if (!el.hidden) el.style.left = 50 + 31.83 * dx + '%'
+  }
+  const s = target()
+  show('needle', !!s)
+  if (s) {
+    const dx = relative(Math.atan2(s.x - p.x, p.z - s.z))
+    $('needle').style.left = 50 + clamp(31.83 * dx, -48, 48) + '%'
+    $('needle').textContent = dx > 1.51 ? '▶' : dx < -1.51 ? '◀' : '◆'
+    $('goal').textContent = name(s) + '  ·  ' + distance(s) + ' m'
+  } else $('goal').textContent = t('free')
+  const nearby = seals[inReach(p)]
+  const ready = nearby && !found.has(nearby.id)
+  show('activate', ready)
+  if (ready) $('activate').textContent = (input.touch ? '' : 'E   ·   ') + t('activate')
+  if (clock >= noticeEnd) $('notice').classList.remove('visible')
+  const limit = Math.hypot(p.x, p.z) > radius - 1
+  if (!edge && limit) notice(t('edge'), t('backtrack'))
+  edge = limit
+}
+let slow = 0,
+  scale = 1,
+  fast = 0
+function adapt(ms) {
+  if (quality !== 'auto' || ms > 500) return
+  slow = ms > 35 ? slow + 1 : Math.max(0, slow - 1)
+  fast = ms < 20 ? fast + 1 : 0
+  if (slow >= 13 || fast >= 160) {
+    scale = clamp(scale + (slow >= 13 ? -0.12 : 0.06), 0.58, 1)
+    engine.setScale(scale)
+    slow = fast = 0
+  }
+}
+function frame(now) {
+  frameId = requestAnimationFrame(frame)
+  if (document.hidden) return
+  const play = mode === 'play'
+  if (last && !play && mode !== 'title') return
+  const elapsed = last ? now - last : 0
+  if (last && elapsed < (play ? 6 : 32)) return
+  last = now
+  const dt = clamp(elapsed * 0.001, 0, 0.14)
+  let state
+  if (play) {
+    clock += dt
+    state = input.read(dt)
+    move(p, state, dt, engine.world)
+    compass()
+    audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
+    ambient ||= audio.layer(ambience)
+    ambient?.(p, clock, settings.night ? 1 : 0)
+    if (elapsed) adapt(elapsed)
+  }
+  player.draw(dt, mode === 'title' || mode === 'guide', state || {})
+}
+function failure() {
+  cancelAnimationFrame(frameId)
+  transition('failed')
+  show('failure', true)
+}
+localize()
+audio.setEnabled(settings.sound)
+canvas.addEventListener('webglcontextlost', failure)
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    try {
+      engine = createRealm(canvas, quality)
+      player = observer(engine, settings, p)
+      wire()
+      transition('title')
+      frame(performance.now())
+    } catch (error) {
+      failure()
+      console.error(error)
+    }
+  }),
+)

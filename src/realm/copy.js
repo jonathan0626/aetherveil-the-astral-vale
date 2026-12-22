@@ -1,0 +1,93 @@
+export const labels = {
+  vale: ['The Astral Vale', '星穹秘境'],
+  enter: ['Enter the Vale', '進入秘境'],
+  race: ['Starflight races', '掃帚競速'],
+  help: ['Field guide', '探索指南'],
+  guide: ['Field guide', '探索指南'],
+  pause: ['Pause', '暫停'],
+  resume: ['Resume', '繼續探索'],
+  home: ['Title screen', '回到主選單'],
+  reload: ['Reload', '重新載入'],
+  back: ['Back', '返回'],
+  time: ['Change the sky', '切換天色'],
+  sound: ['Sound', '音效'],
+  language: ['Language', '語言'],
+  map: ['Atlas', '星穹地圖'],
+  camera: ['Change view', '切換視角'],
+  fly: ['Fly / land', '飛行／降落'],
+  up: ['Jump / ascend', '跳躍／上升'],
+  down: ['Descend', '下降'],
+  spell: ['Cast', '施法'],
+  land: ['Land', '降落'],
+  target: ['Track', '追蹤'],
+  warp: ['Travel', '傳送'],
+  activate: ['Awaken seal', '喚醒星印'],
+  quest: [
+    'Follow the compass to five seals. Cast near each crystal to light the northern sky. Travel between awakened seals on the atlas.',
+    '順著羅盤找出五座星印，在水晶旁施法喚醒極光。已點亮的星印可在地圖上直接傳送。',
+  ],
+  quality: ['Graphics', '畫質'],
+  auto: ['Adaptive', '自動'],
+  high: ['High', '精緻'],
+  low: ['Performance', '流暢'],
+  apply: ['Apply & reload', '套用並重載'],
+  lit: ['Seal awakened', '星印已點亮'],
+  complete: ['The sky awakens', '極光甦醒'],
+  freed: [
+    'All five seals shine. The Vale is yours to explore.',
+    '五枚星印已連結，群星將為你照亮旅途。',
+  ],
+  intro: ['Follow the golden mark. Cast at the crystal.', '循著金色標記前進，在水晶旁施法。'],
+  tap: ['Drag to look. Tap the wing to fly.', '滑動畫面轉向，輕觸羽翼起飛。'],
+  pilot: ['Broom flight', '掃帚飛行'],
+  climb: ['Space to climb · Q to descend · V for chase view', '空白鍵上升 · Q 下降 · V 切換視角'],
+  speed: ['Move', '移動'],
+  aim: ['Look', '視角'],
+  view: ['View', '切換視角'],
+  jump: ['Jump', '跳躍'],
+  height: ['Altitude', '升降'],
+  sky: ['Sky', '切換天色'],
+  onFoot: ['On foot', '步行探索'],
+  unavailable: ['Progress saved for this session only', '進度僅保留到本次遊戲結束'],
+  edge: ['The edge of the Vale', '秘境邊界'],
+  backtrack: ['Turn back toward the valley', '請轉向山谷內側'],
+  guideStar: ['Guiding star', '引路星光'],
+  free: ['Free exploration', '自由探索'],
+}
+export function instructions(touch, zh) {
+  if (touch)
+    return zh
+      ? [
+          ['左搖桿', '移動，推到底加速'],
+          ['滑動畫面', '轉動視角'],
+          ['羽翼 / 眼睛', '飛行 / 切換視角'],
+          ['上下箭頭', '跳躍、上升與下降'],
+          ['星芒', '引路或喚醒星印'],
+          ['地圖', '追蹤地標或傳送'],
+        ]
+      : [
+          ['Joystick', 'Move · push fully to sprint'],
+          ['Swipe', 'Look around'],
+          ['Wing / eye', 'Fly / switch view'],
+          ['Arrows', 'Jump, climb or descend'],
+          ['Star', 'Guide or awaken'],
+          ['Atlas', 'Track or travel'],
+        ]
+  return zh
+    ? [
+        ['W A S D · Shift', '移動與加速'],
+        ['滑鼠或方向鍵', '轉向，按 Esc 暫停'],
+        ['F · V', '飛行或降落 · 切換視角'],
+        ['空白鍵 · Q', '跳躍或上升 · 下降'],
+        ['E 或滑鼠左鍵', '引路或喚醒星印'],
+        ['M · T · H', '地圖 · 天色 · 隱藏介面'],
+      ]
+    : [
+        ['W A S D · Shift', 'Move · sprint'],
+        ['Mouse or arrows', 'Look · Esc to pause'],
+        ['F · V', 'Fly or land · change view'],
+        ['Space · Q', 'Jump or climb · descend'],
+        ['E or click', 'Guide or awaken'],
+        ['M · T · H', 'Atlas · sky · hide HUD'],
+      ]
+}

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#131626" />
+    <meta
+      name="description"
+      content="Explore the Astral Vale, awaken five ancient seals and fly among sky islands in Magic Park."
+    />
+    <title>Magic Park · The Astral Vale</title>
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./realm.css" />
+    <script type="module" src="./realm.js"></script>
+  </head>
+  <body data-mode="loading">
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol viewBox="0 0 24 24" id="map">
+        <path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16" />
+      </symbol>
+      <symbol viewBox="0 0 24 24" id="pause"><path stroke-width="3" d="M8 5v14M16 5v14" /></symbol>
+      <symbol viewBox="0 0 24 24" id="moon">
+        <path d="M19 15A10 10 0 0 1 9 3a9 9 0 1 0 10 12ZM17 2v6m-3-3h6" />
+      </symbol>
+      <symbol viewBox="0 0 24 24" id="speaker">
+        <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14" />
+      </symbol>
+      <symbol viewBox="0 0 24 24" id="book">
+        <path d="M12 6Q6 2 2 5v14q5-2 10 1 5-3 10-1V5q-4-3-10 1v14" />
+      </symbol>
+      <symbol viewBox="0 0 24 24" id="star">
+        <path
+          d="m12 1 2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2zM4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"
+        />
+      </symbol>
+      <symbol viewBox="0 0 24 24" id="wing">
+        <path
+          d="M3 20c2-3 0-9 5-11C15 6 17 6 22 3c-1 5-4 7-9 9l6-1c-3 4-7 5-10 5l4 1-6 2M3 20q3-7 8-9"
+        />
+      </symbol>
+      <symbol viewBox="0 0 24 24" id="eye">
+        <path d="M2 12q10-15 20 0Q12 27 2 12Z" />
+        <circle cx="12" cy="12" r="3.5" />
+      </symbol>
+      <symbol viewBox="0 0 24 24" id="rise"><path d="m5 14 7-7 7 7m-7-6v12" /></symbol>
+      <symbol viewBox="0 0 24 24" id="crystal">
+        <path d="m12 1 7 8-7 14L5 9zM5 9h14m-7-8-3 8 3 14 3-14z" />
+      </symbol>
+    </svg>
+    <canvas id="world" aria-label="Magic Park"></canvas>
+    <div id="shade"></div>
+    <section id="loading" role="status">
+      <svg><use href="#star" /></svg><span>Magic Park</span>
+      <p id="failure" hidden>
+        WebGL 2 · <a href="./index.html" data-i="reload"></a> ·
+        <a href="./starflight.html">Starflight</a>
+      </p>
+    </section>
+    <nav id="prefs" hidden>
+      <button id="time" data-tip="time">
+        <svg><use href="#moon" /></svg>
+      </button>
+      <button id="sound" data-tip="sound">
+        <svg><use href="#speaker" /></svg>
+      </button>
+      <button id="language" data-tip="language">繁中</button>
+    </nav>
+    <main id="title" hidden>
+      <svg id="crest" viewBox="0 0 280 82" aria-hidden="true">
+        <g fill="none" stroke="currentColor">
+          <path d="M3 49h99m76 0h99M55 54h39m92 0h39M39 44h60m82 0h60" />
+          <circle cx="140" cy="41" r="29" />
+          <circle cx="140" cy="41" r="24" stroke-dasharray="2 3" />
+          <path d="m140 2 10 29 29 10-29 10-10 29-10-29-29-10 29-10zM117 18l46 46m0-46-46 46" />
+          <path d="m104 43 6 6-6 6-6-6zm72 0 6 6-6 6-6-6z" />
+        </g>
+        <path
+          fill="currentColor"
+          d="m140 13 4 24 18 4-18 4-4 24-4-24-18-4 18-4zM68 39l2 8 8 2-8 2-2 8-2-8-8-2 8-2zm144 0 2 8 8 2-8 2-2 8-2-8-8-2 8-2z"
+        />
+      </svg>
+      <h1>Magic Park</h1>
+      <div id="subtitle" data-i="vale"></div>
+      <button class="primary" id="enter" data-i="enter"></button>
+      <div class="links">
+        <a href="./starflight.html" id="classic"
+          ><svg><use href="#wing" /></svg><span data-i="race"></span
+        ></a>
+        <button id="help">
+          <svg><use href="#book" /></svg><span data-i="help"></span>
+        </button>
+      </div>
+    </main>
+    <section id="hud" hidden>
+      <div id="counter">
+        <svg><use href="#crystal" /></svg><span id="score"></span>
+      </div>
+      <div id="compass">
+        <div id="bearing"><span id="needle">◆</span></div>
+        <div id="goal"></div>
+      </div>
+      <nav>
+        <button id="openMap" data-tip="map">
+          <svg><use href="#map" /></svg>
+        </button>
+        <button id="pauseGame" data-tip="pause">
+          <svg><use href="#pause" /></svg>
+        </button>
+      </nav>
+      <div id="focus"></div>
+      <div id="notice" role="status">
+        <h2></h2>
+        <span></span>
+      </div>
+      <div id="hotkeys"></div>
+      <div id="stick"><i></i></div>
+      <div id="pad">
+        <button id="switch" data-tip="camera">
+          <svg><use href="#eye" /></svg>
+        </button>
+        <button id="fly" data-tip="fly">
+          <svg><use href="#wing" /></svg>
+        </button>
+        <button id="up" data-tip="up">
+          <svg><use href="#rise" /></svg>
+        </button>
+        <button id="down" data-tip="down">
+          <svg><use href="#rise" /></svg>
+        </button>
+        <button id="spell" data-tip="spell">
+          <svg><use href="#star" /></svg>
+        </button>
+      </div>
+      <button id="activate" class="primary" hidden></button>
+    </section>
+    <dialog id="panel">
+      <button id="close" data-tip="back">×</button>
+      <section id="manual">
+        <h2 data-i="guide"></h2>
+        <p data-i="quest"></p>
+        <div id="instructions"></div>
+        <label
+          ><span data-i="quality"></span
+          ><select id="quality">
+            <option value="auto" data-i="auto"></option>
+            <option value="low" data-i="low"></option>
+            <option value="high" data-i="high"></option></select
+        ></label>
+        <button id="resume" class="primary"></button>
+        <button id="returnHome" data-i="home"></button>
+      </section>
+      <section id="atlas" hidden>
+        <h2 data-i="map"></h2>
+        <canvas id="chart"></canvas>
+        <div id="destinations"></div>
+        <div id="route"><span id="destination"></span><button id="go"></button></div>
+      </section>
+    </dialog>
+    <noscript>Magic Park requires JavaScript and WebGL 2.</noscript>
+  </body>
+</html>
