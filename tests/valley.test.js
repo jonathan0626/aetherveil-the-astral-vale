@@ -151,8 +151,8 @@ test('flight stays within the valley and returns to the local surface on foot', 
   assert.ok(Math.abs(Math.hypot(p.x, p.z) - radius) < 1e-6)
   assert.ok(p.y > 80 && p.y <= 115)
   flightMode(p, false)
-  walk(p, {}, 12)
-  assert.ok(!p.third && !p.flying && p.onGround)
+  walk(p, {}, 16)
+  assert.ok(p.third && !p.flying && !p.landing && p.onGround)
   assert.equal(p.y, surface(p.x, p.z))
 })
 
@@ -177,4 +177,49 @@ test('every destination is reachable, resets flight and drops out of guidance af
   assert.equal(nearest(p, found), -1)
   travel(p, home)
   assert.deepEqual(p, newPilot())
+})
+
+test('dismount glides, flares and lands without touching the camera setting', () => {
+  for (const fps of [10, 30, 120]) {
+    const p = { ...newPilot(), third: true }
+    flightMode(p)
+    walk(p, { rise: 1 }, 3, empty, fps)
+    flightMode(p)
+    assert.ok(p.landing && !p.flying)
+    const altitude = p.y
+    let quickest = 0,
+      lastSpeed
+    for (let i = 0; i < fps * 6 && p.landing; i++) {
+      const height = p.y
+      lastSpeed = -p.vy
+      move(p, {}, 1 / fps, empty)
+      assert.ok(p.y <= height && p.vy >= -10)
+      quickest = Math.max(quickest, -p.vy)
+    }
+    assert.ok(p.third && p.onGround && !p.landing && !p.flying)
+    assert.ok(quickest > 8 && lastSpeed < 1.8 && altitude > p.y + 20)
+    assert.equal(p.y, surface(p.x, p.z))
+    assert.equal(p.clearance, 0)
+    assert.equal(p.vy, 0)
+  }
+})
+
+test('the broom brakes above a roof and can resume flight before touching down', () => {
+  const p = newPilot()
+  const roof = { x: p.x, z: p.z, bottom: 12, top: 15, w: 10, d: 10 }
+  const world = obstacles([], [roof])
+  assert.equal(world.support(p.x, 6, p.z, 5), 5)
+  Object.assign(p, { y: 32, onGround: false, flying: true, clearance: 17 })
+  flightMode(p, false)
+  walk(p, {}, 1, world)
+  const at = p.y
+  assert.ok(p.landing && at > 15 && at < 32)
+  assert.equal(p.clearance, at - 15)
+  flightMode(p, true)
+  walk(p, { rise: 1 }, 0.5, world)
+  assert.ok(!p.landing && p.flying && p.y > at)
+  flightMode(p, false)
+  walk(p, {}, 5, world)
+  assert.ok(p.onGround && !p.landing && !p.third)
+  assert.equal(p.y, roof.top)
 })

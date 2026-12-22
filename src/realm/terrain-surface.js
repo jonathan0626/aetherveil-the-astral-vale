@@ -152,10 +152,13 @@ function alpineMaterial(tex) {
 // lets any sector, including one crossing north, use one draw call. Only
 // the longest fully clipped arc is skipped. Recompute for the actual
 // camera because a lake reflection has its own oblique projection.
-function sectorCulling(mesh, columns, rows) {
+function sectorCulling(mesh, columns, rows, pass) {
   const geom = mesh.geometry
   const old = geom.index.array
-  const ordered = new old.constructor(old.length * 2)
+  // The rippled reflection has a fraction of the display resolution.
+  // Reuse the same vertices with a second index range at half grid density.
+  const coarse = old.length / 4
+  const ordered = new old.constructor((old.length + coarse) * 2)
   const sectors = 32
   const bounds = []
   const point = new T.Vector3()
@@ -176,6 +179,21 @@ function sectorCulling(mesh, columns, rows) {
     bounds.push(box)
   }
   ordered.set(ordered.subarray(0, cursor), cursor)
+  const offset = 2 * cursor
+  let index = offset
+  for (let i = 0; i < columns; i += 2) {
+    for (let j = 0; j < rows; j += 2) {
+      const a = i + j * (columns + 1),
+        b = a + 2 * (columns + 1)
+      ordered[index++] = a
+      ordered[index++] = b
+      ordered[index++] = a + 2
+      ordered[index++] = b
+      ordered[index++] = b + 2
+      ordered[index++] = a + 2
+    }
+  }
+  ordered.set(ordered.subarray(offset, index), index)
   geom.setIndex(new T.BufferAttribute(ordered, 1))
   geom.setDrawRange(0, cursor)
   const clip = new T.Frustum()
@@ -201,6 +219,11 @@ function sectorCulling(mesh, columns, rows) {
       begin = first
       skip = first + sectors - last - 1
     }
+    if (pass.mirror) {
+      const start = Math.floor(at(begin) / 2) * rows * 3
+      const end = Math.ceil(at(begin + sectors - skip) / 2) * rows * 3
+      return geom.setDrawRange(offset + start, Math.min(coarse, end - start))
+    }
     const start = at(begin) * rows * 6
     geom.setDrawRange(start, at(begin + sectors - skip) * rows * 6 - start)
   }
@@ -208,7 +231,7 @@ function sectorCulling(mesh, columns, rows) {
 
 // A folded ridge rises behind the playable foothills. Two warped crests
 // share runoff channels, so every height has a continuous face on both sides.
-export function peaks(scene, low, texture) {
+export function peaks(scene, low, texture, pass = { mirror: false }) {
   const columns = low ? 446 : 856,
     rows = low ? 46 : 96
   const geom = new T.PlaneGeometry(1, 1, columns, rows)
@@ -255,6 +278,6 @@ export function peaks(scene, low, texture) {
   geom.setAttribute('color', new T.BufferAttribute(colors, 3))
   geom.computeVertexNormals()
   const range = new T.Mesh(geom, alpineMaterial(texture))
-  sectorCulling(range, columns, rows)
+  sectorCulling(range, columns, rows, pass)
   scene.add(range)
 }

@@ -2,12 +2,12 @@ import { createRider } from '../rider/index.js'
 import { createWand } from './wand.js'
 import { guidingLight } from './guide.js'
 import { traces } from './traces.js'
-import { mix, clamp } from './valley.js'
+import { mix, clamp, ease } from './valley.js'
 
 export function observer(engine, settings, p) {
   const { scene, renderer, tex, world } = engine
   const rider = createRider(),
-    wand = createWand(tex)
+    wand = createWand(tex, engine.low)
   engine.wandTip = wand.tip
   engine.riderTip = rider.tip
   rider.root.visible = false
@@ -23,6 +23,10 @@ export function observer(engine, settings, p) {
     lens = 0,
     offset = 0,
     aim = 0,
+    descending = false,
+    previousFall = 0,
+    settle = 0,
+    strength = 0,
     shot = 0,
     hue = 0xffd977
   function draw(dt, preview, input) {
@@ -31,7 +35,7 @@ export function observer(engine, settings, p) {
     const aspect = engine.camera.aspect,
       portrait = aspect < 1
     const paint = (pos, yaw, pitch, fov, roll = 0) =>
-      engine.paint(clock, pos, yaw, pitch, settings.found, dusk, fov, roll)
+      engine.paint(clock, pos, yaw, pitch, settings.found, dusk, fov, roll, preview ? 0 : offset)
     rider.root.visible = false
     guide.update(preview ? 10 : dt)
     if (preview) {
@@ -49,34 +53,69 @@ export function observer(engine, settings, p) {
     const speed = Math.hypot(p.vx, p.vz)
     aim = mix(aim, input.aim ? 1 : 0, 1 - Math.exp(-dt * 15))
     const fast = !!input.fast && speed > 6
+    const roll = input.dodge || 0
+    const landing = p.landing ? ease(0, 1.4, p.clearance) : 0
+    const contact = !!(p.onGround && !p.flying && (descending || previousFall < -3.8))
+    if (contact) {
+      settle = 1
+      strength = descending ? 0.95 : clamp(-previousFall / 9, 0.4, 1)
+    }
+    descending = !!p.landing
+    previousFall = p.vy
+    settle = Math.max(0, settle - dt / 0.36)
+    const impact = strength * Math.sin((1 - settle) * Math.PI) * settle * 1.54
     bank = mix(bank, p.flying ? -(input.right || 0) * 0.18 : 0, rate)
     lens = mix(lens, Number(p.flying) * 4 + Number(fast) * 5, rate)
     const amount = p.onGround && !p.flying && motion ? Math.min(1, speed / 5) : 0
-    const eye = { x: p.x, y: p.y + 1.68 + Math.sin(p.stride * 2) * amount * 0.042, z: p.z }
     const chase = p.third && !input.aim
+    // The camera and the combat ray share the same near-plane origin, even
+    // when a wall forces the boom shorter than its preferred length.
+    const bob = Math.sin(p.stride * 2) * amount * 0.037
+    const eye = { x: p.x, y: p.y + 1.68 + (chase ? 0.72 : bob), z: p.z }
     const pitch = chase ? clamp(p.pitch - 0.18, -1.25, 1.07) : p.pitch
     if (chase) {
       const dx = -Math.sin(p.yaw) * Math.cos(pitch),
         dz = Math.cos(p.yaw) * Math.cos(pitch)
       const dy = -Math.sin(pitch)
+      const reach = p.flying ? 6.6 : 5.35 + landing * 1.25
       let distance = 0
-      for (let d = 0.2; d <= 6.6; d += 0.2) {
-        if (world.blocked(p.x + dx * d, eye.y + (dy + 0.109) * d - 0.25, p.z + dz * d)) break
+      for (let d = 0.2; d <= Math.max(offset, reach) + 0.2; d += 0.2) {
+        if (world.blocked(p.x + dx * d, eye.y + dy * d - 0.25, p.z + dz * d)) break
         distance = d
       }
-      offset = Math.min(distance, mix(offset, 6.6, rate))
+      offset = Math.min(distance, mix(offset, reach, rate))
       eye.x += dx * offset
-      eye.y += (dy + 0.109) * offset
+      eye.y += dy * offset
       eye.z += dz * offset
       rider.root.visible = offset > 2.15
-      rider.root.position.set(p.x, p.y + 0.86, p.z)
+      rider.root.position.set(
+        p.x,
+        p.y + 0.86 + (motion && !p.flying ? 0.18 * Math.abs(roll) : 0),
+        p.z,
+      )
       rider.root.rotation.set(0, Math.PI - p.yaw, motion ? input.turn || 0 : 0, 'YXZ')
-      rider.update(clock, dt, { speed, bank, boosting: fast, aim, shot, hue, gear: settings.gear })
+      const sin = Math.sin(p.yaw),
+        cos = Math.cos(p.yaw)
+      rider.update(clock, dt, {
+        speed,
+        bank,
+        boosting: fast,
+        aim,
+        shot,
+        hue,
+        gear: settings.gear,
+        landed: p.onGround && !p.flying,
+        flying: p.flying,
+        landing,
+        forward: p.vx * sin - p.vz * cos,
+        right: p.vx * cos + p.vz * sin,
+        impact,
+        roll: Math.abs(roll),
+      })
     } else offset = 0
     engine.chasing = rider.root.visible
-    wake(p, clock, rider.root.visible, speed)
-    const roll = input.dodge || 0
-    if (motion) eye.y -= 0.66 * Math.abs(roll)
+    wake(p, clock, rider.root.visible, speed, contact && motion)
+    if (motion) eye.y -= (chase ? 0.24 : 0.59) * Math.abs(roll) + (chase ? 0.04 : 0.105) * impact
     paint(
       eye,
       p.yaw,
@@ -103,12 +142,15 @@ export function observer(engine, settings, p) {
   }
   return {
     draw,
+    rider,
     fire(color) {
       hue = color
       shot = 1
     },
     reset() {
       aim = shot = offset = cast = lens = bank = 0
+      previousFall = settle = 0
+      descending = false
       guide.update(10)
     },
     flourish() {

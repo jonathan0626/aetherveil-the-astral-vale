@@ -1,4 +1,6 @@
+import { wardDuration, perfectWard } from './timing.js'
 import { fireVolley, nextAttack, orbCapacity, pursue } from './attacks.js'
+import { createWildlife, advanceBeast, resetBeast, provoke, freezeBeast } from './wildlife.js'
 import { award, stats } from './progression.js'
 import { bonuses, restock } from './treasure.js'
 import { gates, clamp, move, surface } from './valley.js'
@@ -71,11 +73,18 @@ function enemy(g, i, level) {
 }
 export function combat(world, settings, signal = () => {}, emit = () => {}, random = Math.random) {
   const enemies = gates.flatMap((g) => homeOffsets.map((_, k) => enemy(g, k, g.rank - 1)))
+  const wildlife = createWildlife()
+  const targets = [...enemies, ...wildlife]
   const orbs = Array.from({ length: orbCapacity }, () => ({ alive: false }))
   const cooldown = { bolt: 0, frost: 0, arc: 0, ward: 0, roll: 0 }
   const battle = {
     enemies,
+    wildlife,
+    hunter: null,
     orbs,
+    parry: false,
+    strike: null,
+
     cooldown,
     active: null,
     focus: null,
@@ -114,9 +123,13 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         remaining: 0,
         enraged: false,
       })
+    for (const e of wildlife) if (e.alive) resetBeast(e)
     for (const o of orbs) o.alive = false
     Object.assign(battle, {
       active: null,
+      hunter: null,
+      parry: false,
+      strike: null,
       hp: 100,
       ward: 0,
       immune: 0,
@@ -141,19 +154,21 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     const eye = rig(p)
     // Chase camera looks slightly downward, from above and behind the rider.
     const third = p.third && !aim
-    const ray = aimVector(p, p.pitch - (third ? 0.18 : 0))
+    const ray = aimVector(p, third ? clamp(p.pitch - 0.18, -1.25, 1.07) : p.pitch)
     if (third) eye.y += 0.72
+    if (battle.won) return null
     let nearest = Infinity,
       best = null
-    for (const e of enemies) {
-      if (!e.alive || (battle.active && e.gate !== battle.active)) continue
+    for (const e of targets) {
+      if (!e.alive || (battle.active && (e.ground || e.gate !== battle.active))) continue
       const x = e.x - eye.x,
         y = e.y - eye.y,
         z = e.z - eye.z
       const t = x * ray.x + y * ray.y + z * ray.z
       if (t <= 0 || t > 43) continue
       const d2 = Math.max(0, x * x + y * y + z * z - t * t)
-      const radius = (e.boss ? 2 : 1.28) + t * (touch ? 0.058 : aim ? 0.021 : 0.009)
+      const radius =
+        (e.boss ? 2 : e.ground && third ? 1.54 : 1.28) + t * (touch ? 0.058 : aim ? 0.021 : 0.009)
       const score = d2 / (radius * radius) + t * 0.0004
       if (d2 < radius * radius && score < nearest) {
         nearest = score
@@ -206,10 +221,17 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     }
     if (dt > step) move(p, input, dt - step, world)
   }
-  function damage(e, hp) {
+  function damage(e, hp, technique = '') {
     if (!e.alive) return
     const bonus = stats(settings).attack + (battle.power > 0 ? bonuses.elixir : 0)
-    e.hp = Math.max(0, e.hp - Math.round((hp * (100 + bonus)) / 100))
+    const amount = Math.min(e.hp, Math.round((hp * (100 + bonus)) / 100))
+    e.hp -= amount
+    if (!battle.strike || battle.strike.time !== battle.time) {
+      battle.strike = { time: battle.time, amount, technique }
+    } else {
+      battle.strike.amount += amount
+      if (technique) battle.strike.technique = technique
+    }
     e.hit = 1
     battle.marked = 0.16
     if (e.hp > 0) {
@@ -224,11 +246,19 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       return
     }
     e.alive = false
+    if (battle.focus === e) battle.focus = null
+    if (battle.hunter === e) battle.hunter = null
     if (settings.progress) {
       const reward = award(settings, e, random)
       if (reward) signal('reward', reward)
     }
     emit({ type: 'burst', from: e, to: e, hue: e.gate.hue, hit: true })
+    if (e.ground) {
+      e.hunting = false
+      e.deadUntil = battle.time + 50
+      signal('break')
+      return
+    }
     if (!enemies.some((other) => other.gate === e.gate && other.alive)) {
       restock(settings, e.gate)
       settings.victories.add(e.gate.id)
@@ -245,11 +275,12 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     signal(kind, hue)
     const eye = rig(p)
     if (kind === 'ward') {
-      battle.ward = 2.1
+      battle.parry = true
+      battle.ward = wardDuration
       emit({ type: 'guard', from: eye, to: eye, hue, hit: true })
       return true
     }
-    const ray = aimVector(p, p.pitch - (p.third && !aim ? 0.18 : 0))
+    const ray = aimVector(p, p.third && !aim ? clamp(p.pitch - 0.18, -1.25, 1.07) : p.pitch)
     const from = ahead(eye, ray, 1.1)
     const right = aim ? 0.14 : 0.34
     from.x += Math.cos(p.yaw) * right
@@ -261,8 +292,11 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     const hit = target && !cover
     emit({ type: kind, primary: true, from, to: cover || point, hue, hit: !!hit })
     if (!hit) return true
-    if (!battle.active) start(target.gate)
+    signal('impact')
+    if (target.ground) provoke(target)
+    else if (!battle.active) start(target.gate)
     if (kind === 'frost') {
+      if (target.ground) freezeBeast(target)
       target.frozen = 3
       target.charge = 0
       target.remaining = 0
@@ -270,22 +304,62 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       damage(target, 30)
     } else if (kind === 'arc') {
       let last = target
-      damage(target, 44)
-      for (const e of enemies) {
+      arcHit(target, 44)
+      for (const e of target.ground ? wildlife : enemies) {
         if (
           e === target ||
           !e.alive ||
-          e.gate !== target.gate ||
+          (!target.ground && e.gate !== target.gate) ||
           distance(e, last) > 19 ||
           trace(world, last, e)
         )
           continue
         emit({ type: kind, from: last, to: e, hue, hit: true })
-        damage(e, 34)
+        if (e.ground) provoke(e)
+        arcHit(e, 34)
         last = e
       }
     } else damage(target, aim ? 24 : 18)
     return true
+  }
+
+  function arcHit(e, base) {
+    if (e.frozen <= 0) return damage(e, base)
+    e.frozen = 0
+    emit({ type: 'burst', from: e, to: e, hue: 0xa1faff, hit: true, shatter: true })
+    damage(e, base + 25, 'shatter')
+  }
+  function receive(source, amount, point) {
+    if (battle.ward > 0) {
+      emit({ type: 'guard', from: point, to: point, hue: colors.ward, hit: true })
+      signal('block')
+      if (
+        battle.parry &&
+        battle.ward >= wardDuration - perfectWard &&
+        source?.alive &&
+        !trace(world, point, source)
+      ) {
+        battle.parry = false
+        emit({ type: 'arc', from: point, to: source, hue: colors.ward, hit: true, reflected: true })
+        damage(source, 40, 'counter')
+      }
+      return
+    }
+    if (battle.immune || battle.grace || battle.hp <= 0) return
+    const defense = stats(settings).defense
+    battle.hp = Math.max(0, battle.hp - Math.round((amount * (100 - defense)) / 100))
+    battle.hurt = 0.45
+    battle.immune = 0.46
+    lastDamage = battle.time
+    if (!battle.hp) {
+      battle.power = 0
+      signal('defeat', battle.active)
+    } else signal('hurt')
+  }
+  function slash(e, hit, eye) {
+    emit({ type: 'cleave', from: e, to: eye, hue: e.gate.hue, hit })
+    signal('cleave')
+    if (hit) receive(e, e.kind.power, eye)
   }
   function update(p, dt, aim = false, touch = false) {
     battle.aim = aim
@@ -317,6 +391,19 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       }
     }
     const time = battle.time
+    const previous = battle.hunter
+    battle.hunter = null
+    for (const e of wildlife) {
+      advanceBeast(e, world, p, eye, time, dt, !!battle.active || battle.grace > 0, trace, slash)
+      if (!battle.hp) return
+      if (
+        e.alive &&
+        e.hunting &&
+        (!battle.hunter || distance(e, eye) < distance(battle.hunter, eye))
+      )
+        battle.hunter = e
+    }
+    if (!previous && battle.hunter) signal('engage', battle.hunter.gate)
     for (const e of enemies) {
       if (!e.alive || e.gate !== battle.active) continue
       e.hit = Math.max(0, e.hit - 5 * dt)
@@ -325,7 +412,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         continue
       }
       if (battle.grace > 0) continue
-      pursue(e, eye, time, dt)
+      pursue(e, eye, time, dt, world)
       e.timer -= dt
       if (e.timer <= 0) {
         if (trace(world, e, eye)) e.remaining = 0
@@ -360,22 +447,8 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         if (Math.hypot(eye.x - o.x, clamp(o.y, p.y + 0.4, eye.y) - o.y, eye.z - o.z) > reach)
           continue
         o.alive = false
-        if (battle.ward > 0) {
-          emit({ type: 'guard', from: o, to: o, hue: colors.ward, hit: true })
-          signal('block')
-        } else if (!battle.immune && !battle.grace) {
-          const defense = stats(settings).defense
-          battle.hp = Math.max(0, battle.hp - Math.round((o.damage * (100 - defense)) / 100))
-          battle.hurt = 0.45
-          battle.immune = 0.46
-          lastDamage = time
-          if (battle.hp === 0) {
-            battle.power = 0
-            signal('defeat', battle.active)
-            return
-          }
-          signal('hurt')
-        }
+        receive(o.source, o.damage, o)
+        if (!battle.hp || battle.won) return
       }
     }
     if (time - lastDamage > 6) battle.hp = Math.min(100, battle.hp + dt * 4)

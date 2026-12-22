@@ -215,7 +215,7 @@ export function controls(canvas, p, actions) {
     knob.style.transform = ''
   })
   function jump() {
-    if (p.onGround && !p.flying) {
+    if (p.onGround && !p.flying && !p.landing) {
       p.vy = 6.3
       p.onGround = false
     }

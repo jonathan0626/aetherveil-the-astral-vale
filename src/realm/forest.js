@@ -299,6 +299,31 @@ function meadow(scene, low, heightAt, isClear, time) {
   }
 }
 
+// Trim only the tree fragments between the chase camera and its subject.
+// Reciprocal clip w gives view depth for both perspective cameras. Leave
+// the shadow pass, grass and distant canopies intact.
+function clearance(material, gap) {
+  const prepare = material.onBeforeCompile
+  const key = material.customProgramCacheKey()
+  material.customProgramCacheKey = () => key + '-canopy'
+  material.onBeforeCompile = (shader, renderer) => {
+    prepare.call(material, shader, renderer)
+    shader.uniforms.canopyGap = gap
+    shader.fragmentShader =
+      'uniform float canopyGap;\n' +
+      shader.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+       if ((canopyGap + .85) * gl_FragCoord.w > 1.0) {
+         float reveal = smoothstep(0., .85, 1. / gl_FragCoord.w - canopyGap);
+         float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))));
+         if (grain >= reveal) discard;
+       }`,
+      )
+  }
+  return material
+}
+
 export function createForest(scene, { heightAt, isClear, low }) {
   const time = { value: 0 }
   const random = generator(8821)
@@ -336,14 +361,18 @@ export function createForest(scene, { heightAt, isClear, low }) {
     plant(x, z, pine, s, pick(pine ? evergreen : magic ? blossoms : spring), magic)
   }
 
-  const wood = new T.MeshLambertMaterial({ map: barkPlate(random), vertexColors: true })
+  const gap = { value: 0.5 }
+  const wood = clearance(
+    new T.MeshLambertMaterial({ map: barkPlate(random), vertexColors: true }),
+    gap,
+  )
   const groups = [broadleaf, conifer].map((build, i) => {
     const make = i ? firPlate : crownPlate
-    const crown = foliage(make(random, low), time, i ? 0.09 : 0.194)
+    const crown = clearance(foliage(make(random, low), time, i ? 0.09 : 0.194), gap)
     return [false, true].map((detail) => {
       const shape = build(generator(247), detail)
       if (shape.flowers) {
-        const cascade = foliage(blossomPlate(generator(17)), time, 0.39)
+        const cascade = clearance(foliage(blossomPlate(generator(17)), time, 0.39), gap)
         const clusters = instances(scene, shape.flowers, cascade, trees.length, 'Wisteria', false)
         for (const tree of trees) {
           if (!tree.magic) continue
@@ -359,7 +388,8 @@ export function createForest(scene, { heightAt, isClear, low }) {
   const beds = meadow(scene, low, heightAt, isClear, time)
   const view = visibility()
   const reach = low ? 43 : 68
-  function update(t, eye = { x: 0, y: 7, z: 78 }) {
+  function update(t, eye = { x: 0, y: 7, z: 78 }, boom = 0) {
+    gap.value = boom + 0.5
     time.value = t
     bugs(t)
     const p = eye.position || eye

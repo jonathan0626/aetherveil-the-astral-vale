@@ -18,10 +18,14 @@ const phrases = {
   pause: [74, 69],
 }
 
-function breeze(ctx, bus) {
+function windNoise(ctx) {
   const wave = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
   const samples = wave.getChannelData(0)
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  return wave
+}
+
+function breeze(ctx, bus, wave) {
   const noise = ctx.createBufferSource()
   noise.buffer = wave
   noise.loop = true
@@ -44,7 +48,7 @@ function breeze(ctx, bus) {
 }
 
 export function createAudio() {
-  let ctx, bus, wind
+  let ctx, bus, wind, noise
   let enabled = true,
     paused = false
   const voices = new Set()
@@ -71,7 +75,8 @@ export function createAudio() {
         ctx = new Audio()
         bus = ctx.createGain()
         bus.gain.value = 0
-        wind = breeze(ctx, bus)
+        noise = windNoise(ctx)
+        wind = breeze(ctx, bus, noise)
         bus.connect(ctx.destination)
         sync()
       }
@@ -82,17 +87,20 @@ export function createAudio() {
     }
   }
 
-  function partial(pitch, start, level, duration) {
-    const voice = ctx.createOscillator()
+  // Every transient shares the master bus and the same voice limit. The
+  // existing two-second wind sample doubles as the source of short swishes.
+  function play(voice, start, duration, level, filter) {
+    if (voices.size >= 32) return
     const gain = ctx.createGain()
-    voice.frequency.value = pitch
     gain.gain.setValueAtTime(0, start)
-    gain.gain.linearRampToValueAtTime(level, start + 0.008)
+    gain.gain.linearRampToValueAtTime(level, start + Math.min(0.008, duration * 0.05))
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
-    voice.connect(gain).connect(bus)
+    const source = filter ? voice.connect(filter) : voice
+    source.connect(gain).connect(bus)
     voice.onended = () => {
       voices.delete(voice)
       gain.disconnect()
+      filter?.disconnect()
       voice.disconnect()
     }
     voices.add(voice)
@@ -100,10 +108,36 @@ export function createAudio() {
     voice.stop(start + duration + 0.01)
   }
 
+  function swish(hi, lo, length, volume) {
+    const source = ctx.createBufferSource()
+    source.buffer = noise
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.Q.value = 1.8
+    filter.frequency.setValueAtTime(hi, ctx.currentTime)
+    filter.frequency.exponentialRampToValueAtTime(lo, ctx.currentTime + length)
+    play(source, ctx.currentTime, length, volume, filter)
+  }
+  function partial(pitch, start, level, duration) {
+    const voice = ctx.createOscillator()
+    voice.frequency.value = pitch
+    play(voice, start, duration, level)
+  }
+
   function cue(name, number = 0) {
     if (!bus || !enabled || paused || ctx.state === 'closed' || voices.size >= 32) return
+    if (name === 'bolt') {
+      swish(1560, 6200, 0.185, 0.29)
+      partial(1174.66, ctx.currentTime + 0.019, 0.036, 0.24)
+    } else if (name === 'impact') swish(3600, 340, 0.12, 0.38)
+    else if (name === 'cleave') swish(2600, 145, 0.34, 0.58)
+    else if (name === 'frost') swish(8100, 1750, 0.52, 0.3)
+    else if (name === 'arc') swish(7300, 460, 0.3, 0.44)
+    else if (name === 'ward') swish(760, 3600, 0.32, 0.27)
     const sweep = {
-      bolt: [600, 145, 0.14],
+      bolt: [475, 113, 0.16],
+      impact: [184, 72, 0.105],
+      cleave: [146, 52, 0.26],
       launch: [245, 123, 0.32],
       hurt: [145, 48, 0.25],
       roll: [204, 80, 0.18],
@@ -111,23 +145,11 @@ export function createAudio() {
     if (sweep) {
       const [hi, lo, length] = sweep
       const tone = ctx.createOscillator(),
-        gain = ctx.createGain(),
         start = ctx.currentTime
       tone.type = 'triangle'
       tone.frequency.setValueAtTime(hi, start)
       tone.frequency.exponentialRampToValueAtTime(lo, start + length)
-      gain.gain.setValueAtTime(0, start)
-      gain.gain.linearRampToValueAtTime(0.18, start + 0.01)
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
-      tone.connect(gain).connect(bus)
-      voices.add(tone)
-      tone.onended = () => {
-        voices.delete(tone)
-        tone.disconnect()
-        gain.disconnect()
-      }
-      tone.start(start)
-      tone.stop(start + length)
+      play(tone, start, length, name === 'bolt' ? 0.124 : 0.18)
       return
     }
     let notes = phrases[name]

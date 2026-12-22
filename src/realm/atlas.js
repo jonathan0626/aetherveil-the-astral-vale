@@ -1,3 +1,4 @@
+import { territories } from './wildlife.js'
 import { chests } from './treasure.js'
 import { heightAt, isClear, radius, noise, sites, gates, tracks, prng, clamp } from './valley.js'
 
@@ -870,6 +871,20 @@ export function drawAtlas(canvas, p, found, target, zh, opened = null) {
       targets.push({ site: c, x: 0.5 + c.x / 520, y: 0.5 + c.z / 520 })
     }
     return targets
+  }
+  if (gates.includes(target)) {
+    // Wildlife is found on foot. Keep these smaller than travel destinations.
+    for (const h of territories) {
+      g.save()
+      g.translate(h.x, h.z)
+      disk(g, 0, 0, 8.35, ink, '#cc966b', 0.86)
+      disk(g, 0, 2.15, 3.1, '#ffcc91')
+      for (const side of [-1, 1]) {
+        disk(g, 4.2 * side, -1.2, 1.2, ivory)
+        disk(g, 1.65 * side, -3.8, 1.36, ivory)
+      }
+      g.restore()
+    }
   }
   for (const s of gates) {
     const selected = s === target,

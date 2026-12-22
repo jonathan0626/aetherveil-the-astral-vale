@@ -1,0 +1,302 @@
+import * as T from 'three'
+import { perfectWard, wardDuration, cleaveReach } from './timing.js'
+import { ease, surface } from './valley.js'
+
+const { sin, cos, PI } = Math
+const tau = PI * 2
+const gold = new T.Color(0xff9418),
+  frost = new T.Color(0x009aff),
+  violet = new T.Color(0x840bff)
+const ivory = new T.Color(0xffefd4),
+  ward = new T.Color(0x13fdc2),
+  slash = new T.Color(0xff4409)
+const east = new T.Vector3(1, 0, 0),
+  up = new T.Vector3(0, 1, 0)
+
+// All spells write to the same two dynamic buffers as enemy fire. No particle
+// objects, lights, timers or additional draw calls, even for a full chain.
+export function castArt({ line, glow, eye, low, camera }) {
+  const along = new T.Vector3(),
+    u = new T.Vector3(),
+    v = new T.Vector3()
+  const a = new T.Vector3(),
+    b = new T.Vector3(),
+    c = new T.Vector3(),
+    d = new T.Vector3()
+  const center = new T.Vector3(),
+    ray = new T.Vector3(),
+    last = new T.Vector3()
+  function basis(from, to) {
+    along.subVectors(to, from).normalize()
+    u.crossVectors(along, Math.abs(along.y) < 0.9 ? up : east).normalize()
+    v.crossVectors(u, along)
+  }
+  function polar(out, origin, angle, r) {
+    return out
+      .copy(origin)
+      .addScaledVector(u, r * cos(angle))
+      .addScaledVector(v, r * sin(angle))
+  }
+  function ring(origin, r, n, angle, tint, power, width, skip = 0) {
+    polar(a, origin, angle, r)
+    for (let j = 1; j <= n; j++) {
+      polar(b, origin, angle + (j * tau) / n, r)
+      if (!skip || j % skip) line(a, b, tint, power, width)
+      a.copy(b)
+    }
+  }
+  function sigil(origin, r, power, angle, n) {
+    ring(origin, r, n * 4, angle, ward, power, r * 0.008, 4)
+    ring(origin, r * 0.89, n, angle + PI / n, ward, power * 0.53, r * 0.011)
+    for (let i = 0; i < n; i++) {
+      const theta = angle + (i * tau) / n
+      polar(c, origin, theta, r * 0.77)
+      polar(d, origin, theta, r * 1.08)
+      line(c, d, i % 2 ? ward : gold, power, r * 0.021, 0)
+      polar(b, origin, theta - 0.061, r * 0.93)
+      line(b, d, ivory, power * 0.74, r * 0.011, 0)
+      polar(b, origin, theta + 0.061, r * 0.93)
+      line(b, d, ivory, power * 0.74, r * 0.011, 0)
+      glow(c, ward, power * 0.98, r * 0.32)
+    }
+  }
+  // The perfect parry draws the inner gilded rim. The remaining cyan shell
+  // fades with actual guard time, including during aim and camera changes.
+  function shield(time, p, chase, remaining, parry) {
+    const power = ease(0, 0.25, remaining)
+    const age = Math.max(0, wardDuration - remaining)
+    const perfect = parry && age <= perfectWard
+    const open = 1 - (1 - ease(0, 0.22, age)) * 0.18
+    const angle = 0.32 * time
+    if (chase) {
+      center.set(p.x, p.y + 1.05, p.z)
+      u.set(1, 0, 0)
+      v.set(0, 0.18, 1).normalize()
+      if (perfect) sigil(center, 1.5 * open, power, angle, 10)
+      else ring(center, 1.5 * open, 40, angle, ward, 0.67 * power, 0.019, 8)
+      v.set(0, 0.8, 0.6)
+      ring(center, 1.55 * open, 40, -angle, ward, 0.56 * power, 0.019, 10)
+      v.y *= -1
+      ring(center, 1.55 * open, 40, angle, ward, 0.56 * power, 0.019, 10)
+    } else {
+      u.set(1, 0, 0).applyQuaternion(camera.quaternion)
+      v.set(0, 1, 0).applyQuaternion(camera.quaternion)
+      center.set(0, 0, -0.86).applyQuaternion(camera.quaternion).add(eye)
+      const size = (0.86 * open * Math.min(1, camera.aspect)) / camera.projectionMatrix.elements[5]
+      // Leave the central half of the screen clear while aiming.
+      for (let i = 0; i < 2; i++) {
+        const radius = size * (0.88 + i * 0.08)
+        for (let j = 0; j <= 16; j++) {
+          const theta = 1.05 + (j * 1.03) / 16 + i * PI
+          polar(b, center, theta, radius)
+          if (j && j % 5) line(a, b, ward, power * 0.41, radius * 0.0047)
+          if (j % 4 === 0) glow(b, ward, power * 0.46, radius * 0.13)
+          a.copy(b)
+        }
+      }
+      if (perfect) sigil(center, size * 0.68, 0.55 * power, angle, 12)
+    }
+  }
+  function streak(e, t, origin) {
+    const arc = e.type === 'arc',
+      cold = e.type === 'frost'
+    const fade = 1 - ease(0.02, arc ? 0.86 : cold ? 0.54 : 0.78, t)
+    if (fade <= 0) return
+    basis(origin, e.to)
+    const tint = e.reflected ? ward : arc ? violet : cold ? frost : gold
+    const n = low ? 16 : 26
+    const length = origin.distanceTo(e.to)
+    const near = Math.max(0.4, origin.distanceTo(eye)),
+      far = Math.max(0.4, e.to.distanceTo(eye))
+    const seed = Math.floor(t * 9) * 5.38
+    const head = ease(0, arc ? 0.084 : cold ? 0.105 : 0.19, t)
+    const tail = ease(arc ? 0.4 : 0.17, arc ? 0.94 : cold ? 0.6 : 0.82, t)
+    const power = fade * (arc ? 0.58 + 0.42 * cos(t * 24) ** 2 : 1)
+    // Space samples in projection. Uniform world spacing puts almost all the
+    // bolt's vertices on the last few pixels at the end of a long shot.
+    for (let i = 0; i <= n; i++) {
+      const s = i / n
+      const q = tail + (head - tail) * s
+      const f = (q * near) / ((1 - q) * far + q * near)
+      const depth = near + (far - near) * f
+      const wobble = sin(q * PI)
+      const spread = Math.min(length * 0.06, depth * 0.053) * wobble
+      const phase = 5 * PI * q - t * 15
+      b.lerpVectors(origin, e.to, f)
+      if (arc) {
+        b.addScaledVector(
+          u,
+          spread * (0.75 * sin(i * 17.18 + seed) + 0.43 * sin(q * 11)),
+        ).addScaledVector(v, spread * cos(i * 27.56 + seed))
+        if (i % 5 === 2) {
+          c.copy(b)
+            .addScaledVector(u, spread * sin(i) * 1.2)
+            .addScaledVector(v, spread * cos(i) * 1.9)
+            .addScaledVector(along, 0.04 * depth)
+          d.copy(c)
+            .addScaledVector(u, -spread * 0.78)
+            .addScaledVector(along, 0.17 * depth)
+          line(b, c, tint, power, 0.004 * depth, 0.0015 * depth)
+          line(c, d, e.color, power, 0.0015 * depth, 0)
+        }
+      } else {
+        b.addScaledVector(v, spread * (cold ? 0.17 : 0.46))
+        c.copy(b)
+          .addScaledVector(u, spread * 0.7 * cos(phase))
+          .addScaledVector(v, spread * 0.7 * sin(phase))
+        if (i) line(last, c, tint, power * 0.94, depth * 0.0019 * fade)
+        last.copy(c)
+        if (cold && i % 3 === 1) {
+          d.copy(c).addScaledVector(along, -depth * 0.16)
+          line(c, d, e.color, power * 0.87, depth * 0.008 * fade, 0)
+        }
+        glow(c, tint, power, 0.042 * depth)
+      }
+      const r = depth * (cold ? 0.005 : 0.003) * (0.26 + 0.74 * s) * fade
+      if (i) {
+        line(a, b, tint, power * 0.33, r * 3.8)
+        line(a, b, tint, power * 1.8, r * 1.51)
+        line(a, b, e.color, power * 1.68, r * 0.64)
+      }
+      if (!(i % 2)) glow(b, tint, power * 0.62, depth * 0.056)
+      a.copy(b)
+    }
+    if (head < 1) {
+      glow(b, e.color, 2.1, Math.min(1.65, 0.174 * eye.distanceTo(b)))
+    }
+  }
+  function impact(e, t) {
+    const burst = e.type === 'burst',
+      block = e.type === 'guard',
+      cold = e.type === 'frost' || e.shatter
+    const tint =
+      burst || block || e.reflected ? e.color : cold ? frost : e.type === 'arc' ? violet : gold
+    const d2 = eye.distanceToSquared(e.to)
+    if (d2 < 0.36) return
+    const size = Math.min(
+      0.32 * Math.sqrt(d2),
+      burst ? 3.55 : block ? 0.9 : cold ? 2.15 : e.type === 'arc' ? 1.48 : 1.32,
+    )
+    basis(eye, e.to)
+    center.copy(e.to)
+    if (!burst && !block) center.addScaledVector(along, -Math.min(e.extent, Math.sqrt(d2) * 0.35))
+    const fade = (1 - t) ** 2
+    const radius = size * (1 - (1 - t) ** 3)
+    const flash = 1 - ease(0.02, 0.36, t)
+    glow(center, tint, flash * 1.55, size * 1.42)
+    if (block) {
+      sigil(center, radius, fade * 1.7, t, 6)
+    } else if (cold) {
+      // An expanding sextant of branching ice needles surrounds the target.
+      const r = size * ease(0, 0.31, t)
+      ring(center, r * 0.84, 6, PI / 6, tint, 0.55 * fade, 0.026 * fade)
+      for (let i = 0; i < 6; i++) {
+        const theta = PI / 6 + (i * PI) / 3
+        polar(a, center, theta, r * 0.52)
+        polar(b, center, theta, r * 1.18)
+        line(a, b, tint, 1.6 * fade, 0.045 * size * fade, 0)
+        line(a, b, e.color, 1.22 * fade, 0.023 * size * fade, 0)
+        for (let j = -1; j <= 1; j += 2) {
+          polar(d, center, theta + j * 0.23, r * 0.82)
+          line(a, d, e.color, fade, 0.025 * size * fade, 0)
+        }
+        glow(b, tint, 1.2 * fade, size * 0.25)
+      }
+    } else {
+      ring(center, radius, low ? 20 : 32, t * 0.62, tint, 1.45 * fade, size * 0.016 * fade, 5)
+      for (let i = 0; i < 4; i++) {
+        polar(b, center, 0.27 + PI * 0.5 * i, size * (i % 2 ? 0.65 : 1.25) * flash)
+        line(center, b, tint, 2 * flash, size * 0.046 * flash, 0)
+        line(center, b, ivory, 2 * flash, size * 0.016 * flash, 0)
+      }
+    }
+    // Radial embers fall under gravity. Delayed shards survive the first flash.
+    const count = (low ? 10 : 18) * (burst ? 2 : 1)
+    for (let i = 0; i < count; i++) {
+      const delay = (i % 3) * 0.068
+      if (t < delay) continue
+      const age = (t - delay) / (1 - delay),
+        strength = (1 - age) ** 2
+      const theta = i * 2.39996,
+        y = 1 - ((i + 0.5) * 2) / count,
+        h = Math.sqrt(1 - y * y)
+      ray.set(sin(theta) * h, y, cos(theta) * h)
+      const distance = size * (1 - strength) * (0.8 + 0.42 * sin(i * 171))
+      a.copy(center).addScaledVector(ray, distance)
+      a.y -= age * age * size * 0.71
+      b.copy(a).addScaledVector(ray, size * (cold ? 0.49 : 0.29) * strength)
+      glow(a, tint, 2.7 * strength, 0.16 + 0.19 * strength)
+      line(a, b, i % 3 ? tint : ivory, 1.85 * strength, size * (cold ? 0.049 : 0.026) * strength, 0)
+    }
+  }
+  function groundPoint(out, e, theta, distance) {
+    const x = e.x + sin(theta) * distance,
+      z = e.z + cos(theta) * distance
+    out.set(x, surface(x, z) + 0.155, z)
+  }
+  function warning(e) {
+    const progress = e.charge
+    if (progress <= 0 || e.frozen > 0) return
+    // The floor may be below a first-person camera when standing nose-to-nose.
+    // Converging sparks just above the shoulders remain legible at close range.
+    for (let i = -1; i <= 1; i += 2) {
+      const span = i * (1.28 - 0.54 * progress)
+      a.set(e.x + span * cos(e.yaw), e.y + 0.45, e.z - span * sin(e.yaw))
+      b.copy(a).addScaledVector(up, 0.19 + progress * 0.35)
+      line(a, b, slash, 0.85 + progress, 0.046 * progress, 0)
+      glow(a, slash, 0.9 + progress, 0.54)
+    }
+    const n = low ? 12 : 20
+    const power = 0.48 + 0.95 * progress
+    for (let i = 0; i <= n; i++) {
+      const theta = e.yaw + (((2 * i) / n - 1) * PI) / 3
+      groundPoint(b, e, theta, cleaveReach)
+      // Interpolate heights along the advancing wave, sampling only the outside edge.
+      ray.set(e.x, e.floor + 0.155, e.z)
+      d.lerpVectors(ray, b, 0.29 + 0.71 * progress)
+      if (i) {
+        line(a, b, slash, power, 0.043)
+        line(c, d, slash, power * 0.34, 0.1)
+      }
+      if (i === 0 || i === n) {
+        ray.set(e.x + sin(theta) * 0.85, e.floor + 0.15, e.z + cos(theta) * 0.85)
+        line(ray, b, slash, power, 0.024)
+      }
+      a.copy(b)
+      c.copy(d)
+      glow(b, slash, power * 0.52, 0.52)
+    }
+  }
+  function cleave(e, t) {
+    const fade = 1 - ease(0.12, 1, t)
+    const angle = e.yaw
+    // Never swing behind the near plane when the target is at point-blank range.
+    const size = Math.min(1, Math.max(0.28, Math.hypot(eye.x - e.from.x, eye.z - e.from.z) / 3.4))
+    const head = 0.27 + 0.73 * ease(0, 0.43, t)
+    const tail = ease(0.14, 1, t)
+    const count = low ? 14 : 22
+    for (let j = 0; j < 3; j++) {
+      let prev = 0
+      for (let i = 0; i <= count; i++) {
+        const s = i / count
+        const q = tail + s * (head - tail)
+        const theta = angle + ((q * 2 - 1) * PI) / 3
+        const r = size * (1.45 + 0.79 * sin(q * PI) + 0.14 * j)
+        b.set(
+          e.from.x + r * sin(theta),
+          e.from.y + 0.92 - q * 1.28 - j * 0.21,
+          e.from.z + r * cos(theta),
+        )
+        const width = sin(s * PI) * fade * size
+        if (i) {
+          line(a, b, slash, fade, 0.042 * prev, 0.042 * width)
+          line(a, b, e.color, fade * 0.92, 0.012 * prev, 0.012 * width)
+        }
+        prev = width
+        if (i % 2 === 0) glow(b, slash, fade * 0.73, 0.43 * size)
+        a.copy(b)
+      }
+    }
+  }
+  return { streak, impact, shield, warning, cleave }
+}

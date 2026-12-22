@@ -1,5 +1,6 @@
 @import './satchel.css';
 @import './hunts.css';
+@import './vitals.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
@@ -329,23 +330,6 @@ nav button,
     0 0 6px #0005;
   border-radius: 50%;
 }
-#counter {
-  position: absolute;
-  top: var(--top);
-  left: var(--left);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 19px;
-  font-variant-numeric: tabular-nums;
-  height: 42px;
-}
-#counter svg {
-  color: var(--gold);
-  height: 28px;
-  width: 28px;
-  filter: drop-shadow(0 2px 3px #000);
-}
 #compass {
   position: absolute;
   top: var(--top);
@@ -657,13 +641,6 @@ body[data-mode='map'] dialog {
   #compass {
     width: 37vw;
     left: 45%;
-  }
-  #counter {
-    font-size: 15px;
-    gap: 3px;
-  }
-  #counter svg {
-    width: 21px;
   }
   nav {
     gap: 6px;
@@ -1320,17 +1297,6 @@ body {
 .fighting :is(#compass, #notice) {
   display: none;
 }
-#life {
-  position: absolute;
-  top: calc(var(--top) + 53px);
-  left: var(--left);
-  width: min(154px, 19vw);
-}
-#life label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-}
 .bar {
   height: 8px;
   background: #0a0e20cc;
@@ -1391,14 +1357,6 @@ body {
   position: relative;
 }
 .touch #mouseHelp {
-  display: none;
-}
-.touch #life {
-  top: var(--top);
-  left: var(--left);
-  width: 18vw;
-}
-.touch .fighting #counter {
   display: none;
 }
 .touch #casting {
@@ -1472,8 +1430,8 @@ body {
   color: #11223a;
 }
 @media (max-width: 1060px) {
-  #hotkeys span:nth-child(3),
-  #hotkeys span:nth-child(7) {
+  #hotkeys span:nth-child(4),
+  #hotkeys span:nth-child(8) {
     display: none;
   }
   #mouseHelp {
@@ -1517,9 +1475,7 @@ body {
   #foe .bar {
     height: 7px;
   }
-  .touch #life label {
-    font-size: 11px;
-  }
+
   #notice {
     top: 24%;
   }
@@ -1572,9 +1528,7 @@ body {
   #atlas #go {
     min-height: 33px;
   }
-  .touch #life {
-    width: 112px;
-  }
+
   .touch #activate {
     bottom: 70px;
   }
@@ -1663,5 +1617,153 @@ body {
   #pad {
     transform: scale(0.87);
     transform-origin: bottom right;
+  }
+}
+
+#pack #showHero {
+  font: 600 20px var(--serif);
+  min-height: 40px;
+  color: #a9eced;
+  border-bottom: 2px solid transparent;
+}
+body[data-mode='portrait'] #shade {
+  opacity: 0;
+}
+#portrait {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  user-select: none;
+}
+#turntable {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#turntable:active {
+  cursor: grabbing;
+}
+#portraitHeading {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  pointer-events: none;
+  text-shadow: 0 3px 10px #070a11;
+}
+#portraitHeading small {
+  color: var(--gold);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+#portraitHeading h2 {
+  font: 600 clamp(22px, 3vw, 41px) var(--serif);
+  margin: 0.18em 0;
+}
+#portraitHeading span {
+  color: #cee2fc;
+  font-size: 14px;
+}
+#portraitBack {
+  position: absolute;
+  right: var(--right);
+  top: var(--top);
+  font: 400 28px Nunito;
+}
+#portraitControls {
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+#portrait button {
+  background: #0a1528ba;
+  border: 1px solid var(--edge);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 30px;
+}
+#portraitControls button {
+  padding: 0 16px;
+  font-size: 15px;
+}
+#portraitControls button[data-tip] {
+  font: 400 30px/1 Georgia;
+  padding-bottom: 4px;
+}
+#portrait button[aria-pressed='true'] {
+  color: var(--ink);
+  background: #ffe4af;
+}
+@media (max-width: 1060px) and (min-width: 801px) {
+  body:not(.touch) #casting {
+    gap: 8px;
+    bottom: calc(var(--bottom) + 36px);
+  }
+  body:not(.touch) #casting button {
+    width: 37px;
+    height: 37px;
+  }
+  body:not(.touch) #casting svg {
+    width: 21px;
+    height: 21px;
+  }
+  #hotkeys {
+    font-size: 12px;
+    gap: 6px;
+  }
+}
+@media (max-width: 640px) {
+  #portraitHeading span {
+    font-size: 12px;
+  }
+  #pack #showHero {
+    font-size: 15px;
+  }
+  #panel #pack header {
+    gap: 10px;
+  }
+  #pack #findLoot .item-art {
+    display: none;
+  }
+  #panel #pack #findLoot {
+    font-size: 12px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  #portraitControls button {
+    font-size: 13px;
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 380px) {
+  #panel #pack header {
+    gap: 7px;
+    padding-right: 43px;
+  }
+  #panel #pack #findLoot {
+    font-size: 11px;
+  }
+  #pack #showHero,
+  #pack #gearTab,
+  #pack #forgeTab {
+    font-size: 14px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #portraitHeading {
+    width: 25vw;
+  }
+  #portraitHeading span {
+    font-size: 11px;
+  }
+  #portraitControls {
+    bottom: 8px;
+  }
+  #portraitControls button {
+    min-height: 36px;
   }
 }

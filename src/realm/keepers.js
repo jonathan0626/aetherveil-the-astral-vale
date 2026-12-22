@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { keeperMaterial, addFinishes } from './keeper-art.js'
 import { assembleStatic } from './static-batch.js'
 import { clamp, ease, village } from './valley.js'
 
@@ -29,25 +30,27 @@ function atelier(low) {
   const cone = new T.ConeGeometry(1, 1, 10)
   const hoop = new T.TorusGeometry(1, 0.055, 5, low ? 16 : 28)
   let parts = []
-  const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  // Keep the expressive details legible underneath the awning and inn roof.
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-      float fillLight = dot(normal, normalize(vec3(-.57,.92,.73)));
-      float rim = pow(1. - abs(normal.z), 3.);
-      outgoingLight += diffuseColor.rgb*(.37+.48*max(0.,fillLight)+.53*rim);
-      #include <opaque_fragment>
-    `,
-    )
-  }
+  const material = keeperMaterial()
+  const palette = [
+    [],
+    [0xffbb44, 0x6df7bf],
+    [0x151120, dark],
+    [powder, blue, navy],
+    [tawny, cream, rust, 0xf4b097],
+    [brass, gold],
+    [teal, leaf, 0x16544d, 0x892f48, 0x593034],
+    [0x783e26],
+  ]
   function put(g, color, x, y, z, w, h, d, roll = 0, pitch = 0, yaw = 0) {
     shape.position.set(x, y, z)
     shape.scale.set(w, h, d)
     shape.rotation.set(pitch, yaw, roll, 'ZXY')
     shape.updateMatrix()
-    parts.push({ g, color: new T.Color(color), matrix: shape.matrix.clone() })
+    const finish = Math.max(
+      0,
+      palette.findIndex((group) => group.includes(color)),
+    )
+    parts.push({ g, finish, color: new T.Color(color), matrix: shape.matrix.clone() })
   }
   function form(color, x, y, z, w, h, d, ...angles) {
     put(low || Math.max(w, h, d) < 0.044 ? oval : ball, color, x, y, z, w, h, d, ...angles)
@@ -60,7 +63,7 @@ function atelier(low) {
     put(g, color, x, y, z, 1, 1, 1, roll, pitch)
   }
   function finish(parent, name, y = 0) {
-    const mesh = new T.Mesh(assembleStatic(parts), material)
+    const mesh = new T.Mesh(addFinishes(assembleStatic(parts, true), parts), material)
     mesh.name = name
     mesh.position.y = y
     parent.add(mesh)
@@ -77,9 +80,9 @@ function eyes(head, tools, owl) {
       z = owl ? 0.37 : 0.302
     const w = owl ? 0.098 : 0.073
     form(dark, x, 0, z, w, 0.112, 0.026)
-    form(owl ? amber : mint, x, -0.002, z + 0.021, w * 0.91, 0.098, 0.024)
-    form(0x151120, x - s * 0.003, 0.009, z + 0.04, w * 0.68, 0.078, 0.019)
-    form(snow, x - 0.019, 0.04, z + 0.058, 0.018, 0.02, 0.009)
+    form(owl ? 0xffbb44 : 0x6df7bf, x, -0.002, z + 0.021, w * 0.91, 0.098, 0.024)
+    form(0x151120, x - s * 0.003, 0.009, z + 0.04, w * 0.64, 0.074, 0.019)
+    form(snow, x - 0.019, 0.036, z + 0.058, 0.016, 0.02, 0.009)
     form(snow, x + 0.021, -0.016, z + 0.057, 0.008, 0.009, 0.006)
   }
   return finish(head, 'Eyes')
@@ -142,6 +145,12 @@ function owlKeeper(root, tools) {
       put(bead, k ? blue : powder, x, 0.879 + k * 0.09, 0.33 - x * x * 2.05, 0.032, 0.041, 0.017)
     }
   form(0x892f48, 0, 1.096, 0.03, 0.374, 0.089, 0.313)
+  for (const s of sides) {
+    for (let i = 0; i < 4; i++) {
+      const x = 0.101 + 0.057 * i
+      put(bead, gold, s * x, 1.108 + 0.137 * x, 0.343 - x * x * 1.4, 0.013, 0.02, 0.009)
+    }
+  }
   put(bead, gold, 0, 1.052, 0.352, 0.064, 0.084, 0.019)
   put(bead, mint, 0, 1.052, 0.367, 0.039, 0.054, 0.017)
   const body = finish(root, 'Innkeeper · mantle')
@@ -153,8 +162,33 @@ function owlKeeper(root, tools) {
     put(cone, powder, s * 0.318, 0.266, 0.108, 0.068, 0.24, 0.048, -s * 0.54)
     form(powder, s * 0.151, -0.002, 0.179, 0.24, 0.238, 0.16)
     form(cream, s * 0.163, -0.012, 0.251, 0.194, 0.191, 0.126)
+    for (let i = 0; i < 3; i++) {
+      put(
+        cone,
+        i === 1 ? powder : blue,
+        s * (0.352 + 0.012 * i),
+        0.064 - i * 0.055,
+        0.17,
+        0.034,
+        0.117,
+        0.028,
+        -s * (1.49 + 0.28 * i),
+      )
+      put(
+        bead,
+        cream,
+        s * (0.107 + 0.052 * i),
+        0.196,
+        0.259 - i * 0.022,
+        0.021,
+        0.042,
+        0.025,
+        -s * 0.44,
+      )
+    }
     form(navy, s * 0.147, 0.148, 0.302, 0.172, 0.046, 0.041, s * 0.26)
     form(snow, s * 0.17, 0.168, 0.322, 0.182, 0.029, 0.041, s * 0.26)
+    put(bead, gold, s * 0.305, -0.004, 0.443, 0.015, 0.02, 0.012)
     put(hoop, brass, s * 0.158, -0.004, 0.443, 0.142, 0.142, 0.142)
     form(brass, s * 0.307, 0.015, 0.29, 0.014, 0.013, 0.157)
   }
@@ -215,6 +249,15 @@ function foxKeeper(root, tools) {
     [0.041, 0.033],
     [0.042, 0],
   ])
+  put(bead, mint, 0, 0.612, 0.27, 0.022, 0.025, 0.009)
+  for (const s of sides) {
+    for (let i = 0; i < 3; i++) {
+      const x = 0.048 + 0.054 * i
+      put(bead, leaf, x * s, 0.409 + 0.056 * x, 0.28 - x * x * 2.2, 0.015, 0.033, 0.013, -s * 0.48)
+    }
+    put(bead, gold, s * 0.095, 0.617, 0.228, 0.012, 0.013, 0.012)
+    put(bead, gold, s * 0.094, 0.744, 0.229, 0.015, 0.02, 0.011)
+  }
   const body = finish(root, 'Apothecary · moss coat')
 
   form(tawny, 0, 0.005, 0, 0.392, 0.288, 0.318)
@@ -226,6 +269,30 @@ function foxKeeper(root, tools) {
     form(cream, s * 0.223, -0.116, 0.135, 0.216, 0.092, 0.14, s * 0.26)
     form(cream, s * 0.082, -0.129, 0.259, 0.134, 0.1, 0.116)
     form(boot, s * 0.168, 0.125, 0.269, 0.069, 0.021, 0.023, -s * 0.23)
+    for (let i = 0; i < 3; i++) {
+      put(
+        cone,
+        cream,
+        s * (0.353 + 0.016 * i),
+        -0.149 + 0.036 * i,
+        0.151,
+        0.037,
+        0.143,
+        0.044,
+        -s * (1.89 - i * 0.2),
+      )
+
+      put(
+        bead,
+        rust,
+        s * (0.079 + i * 0.024),
+        -0.137 + 0.015 * (i % 2),
+        0.375 - i * 0.004,
+        0.005,
+        0.005,
+        0.004,
+      )
+    }
     form(0xf79876, s * 0.249, -0.092, 0.271, 0.042, 0.018, 0.019)
   }
   form(dark, 0, -0.095, 0.388, 0.064, 0.045, 0.033)

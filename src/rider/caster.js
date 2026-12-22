@@ -4,9 +4,10 @@ import { parts, joint, honey, milk, deep } from './shapes.js'
 
 // In first person the player sees the top of the right paw, then the
 // gauntlet and the cuff as the wrist rolls forward into the aiming pose.
-export function gauntlet(wand) {
+export function gauntlet(wand, engraveGrip) {
   const paw = joint(wand, 'Gripping paw', [0, -0.375, 0])
-  const { oval, shell, add, finish } = parts(paw)
+  const kit = parts(paw)
+  const { oval, shell, add, finish } = kit
   oval('#f7e2bc', [0.057, -0.049, 0.006], [0.083, 0.097, 0.075], [0.18, -0.1, 0.31], 'wool', 16)
   for (let i = -1; i <= 1; i++) {
     const y = -0.038 + i * 0.039
@@ -37,6 +38,7 @@ export function gauntlet(wand) {
       honey,
       'metal',
     )
+  engraveGrip?.(kit)
   finish()
   return paw
 }
@@ -174,20 +176,26 @@ export function caster(parent) {
     }),
   )
   tip.add(glimmer)
-  function cast(time, lean, aim, shot, hue, gear) {
+  function cast(time, lean, aim, shot, hue, gear, seat, swing, lift) {
     const active = moon.update(gear, time)
     core.visible = oak.visible = !active
     if (active && !shot) hue = 0x45efff
     const pulse = 0.05 * Math.sin(time * 2.4)
+    const walk = 1 - seat
+    // Snap the elbow out first. The focus follows through and eases back
+    // into a relaxed carry so successive starbolts have a readable rhythm.
+    const reach = shot * (2 - shot)
+    const snap = Math.sin(shot * Math.PI)
     arm.rotation.set(
-      0.13 * aim - 0.21 * shot,
-      pulse - 0.084 * aim,
-      -0.075 - lean * 0.23 - 0.41 * aim - 0.12 * shot,
+      walk * 0.53 + aim * 0.13 - 0.54 * reach + 0.26 * swing - lift * 0.41,
+      pulse - 0.084 * aim + 0.26 * reach,
+      walk * 0.44 - 0.075 - lean * 0.23 - 0.41 * aim - 0.29 * reach,
+      'ZXY',
     )
     wrist.rotation.set(
-      0.42 + 0.86 * aim - 0.38 * shot + pulse,
+      0.45 + 0.52 * aim + 0.95 * reach + 0.11 * snap + pulse - walk * 0.41 - 0.14 * swing,
       0.11 * Math.sin(time * 1.75),
-      0.56 - 0.12 * aim + 0.055 * shot,
+      0.56 - 0.12 * aim - 0.19 * shot - 0.29 * walk,
     )
     core.material.color.setHex(hue).multiplyScalar(2.15 + shot * 3)
     tip.scale.setScalar(1 + 0.08 * aim + 0.34 * shot)

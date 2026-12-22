@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { PerspectiveCamera, Scene } from 'three'
+import { peaks } from '../src/realm/terrain-surface.js'
 import { distantGrid } from '../src/realm/terrain-lod.js'
 for (const n of [34, 48]) {
   test(
@@ -44,3 +46,35 @@ for (const n of [34, 48]) {
     },
   )
 }
+
+test('the reflected ridge covers the visible arc through north without changing the main pass', () => {
+  for (const low of [true, false]) {
+    const scene = new Scene(),
+      pass = { mirror: false }
+    peaks(scene, low, null, pass)
+    const ridge = scene.children[0],
+      { index, drawRange, parameters } = ridge.geometry
+    const camera = new PerspectiveCamera(61, 1.78, 0.05, 1260)
+    const stride = parameters.widthSegments + 1
+    camera.position.set(-10, 8, 64)
+    function draw(mirror) {
+      pass.mirror = mirror
+      ridge.onBeforeRender(null, scene, camera)
+      const { start, count } = drawRange
+      assert.ok(count > 0 && start + count <= index.count)
+      const begin = index.array[start],
+        end = index.array[start + count - 2]
+      return { count, start, left: begin % stride, right: end % stride }
+    }
+    for (let i = 0; i < 32; i++) {
+      camera.rotation.y = (i * Math.PI) / 16
+      camera.updateMatrixWorld()
+      const main = draw(false),
+        reflection = draw(true)
+      assert.ok(reflection.count <= main.count * 0.28)
+      assert.ok(main.left - reflection.left >= 0 && main.left - reflection.left <= 1)
+      assert.ok(reflection.right - main.right >= 0 && reflection.right - main.right <= 1)
+      assert.deepEqual(draw(false), main)
+    }
+  }
+})

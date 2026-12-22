@@ -19,8 +19,8 @@ export function joint(parent, name, offset = [0, 0, 0]) {
   return group
 }
 
-// One indexed mesh per articulated piece. A byte per vertex selects the
-// cloth, luminous inlay or brass finish without a material draw break.
+// A byte per vertex selects cloth, brass, inlay, fur or leather without
+// splitting each articulated piece into material groups.
 export function parts(parent) {
   const batch = { pos: [], norm: [], rgb: [], indices: [] }
   const { pos, norm, rgb, indices } = batch
@@ -40,7 +40,8 @@ export function parts(parent) {
       indices.push(offset + (shape.index ? shape.index.getX(i) : i))
     }
     if (fur) groom(shape, batch, color, color === milk ? 0.024 : 0.038)
-    const code = finish === 'metal' ? 1 : finish === 'light' ? 2 : 0
+    const code =
+      finish === 'metal' ? 1 : finish === 'light' ? 2 : fur ? 3 : finish === 'leather' ? 4 : 0
     if (code !== 0) mixed = true
     for (let j = offset; j < pos.length / 3; j++) finishes.push(code)
   }

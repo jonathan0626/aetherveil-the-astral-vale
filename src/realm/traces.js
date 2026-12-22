@@ -19,17 +19,40 @@ export function traces(scene, texture) {
     scene.add(mesh)
     return { mesh, age: 2 }
   })
+  // A soft elliptical contact patch, separate from the four-point star
+  // used for magic. Keep the same texture through jumps and dismounts.
+  const pixels = new Uint8Array(48 * 48 * 4)
+  for (let y = 0; y < 48; y++)
+    for (let x = 0; x < 48; x++) {
+      const r = ((x - 23.5) ** 2 + (y - 23.5) ** 2) / (24 * 24)
+      pixels.set([255, 255, 255, 255 * Math.max(0, 1 - r) ** 3], 4 * (y * 48 + x))
+    }
+  const shade = new T.DataTexture(pixels, 48, 48)
+  shade.magFilter = shade.minFilter = T.LinearFilter
+  shade.needsUpdate = true
   const shadow = new T.Mesh(
-    new T.PlaneGeometry(4, 4).rotateX(-Math.PI / 2),
+    new T.PlaneGeometry(1.41, 1.07).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({
-      map: texture,
-      color: 0x150922,
+      map: shade,
+      color: 0x0f1025,
       transparent: true,
       depthWrite: false,
     }),
   )
   shadow.visible = false
   scene.add(shadow)
+  const pulse = new T.Mesh(
+    ring,
+    new T.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      color: 0x8effe9,
+    }),
+  )
+  scene.add(pulse)
+  pulse.visible = false
+  let landed = 0
   const history = Array.from({ length: 32 }, () => new T.Vector3())
   const geo = new T.BufferGeometry()
   const count = 156
@@ -58,12 +81,52 @@ export function traces(scene, texture) {
   dust.frustumCulled = false
   dust.visible = false
   scene.add(dust)
+  // A single burst at contact reuses the trail's point sprite. The taller
+  // filaments reach the bottom of the first-person view during touchdown.
+  const rays = 28
+  const embers = new T.BufferAttribute(new Float32Array(rays * 3), 3)
+  const spray = new T.Points(
+    new T.BufferGeometry().setAttribute('position', embers),
+    new T.PointsMaterial({
+      map: texture,
+      color: 0xffdc94,
+      size: 0.132,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  )
+  spray.frustumCulled = false
+  spray.visible = false
+  scene.add(spray)
   let index = 0,
     step = -1,
-    previous = 0
+    previous = 0,
+    trailing = false
   const tail = new T.Vector3()
   const node = new T.Vector3()
-  return (p, time, riding, speed) => {
+  return (p, time, visible, speed, contact = false) => {
+    const dt = time - previous
+    if (contact) {
+      landed = 1
+      pulse.position.set(p.x, p.y + 0.064, p.z)
+    }
+    pulse.visible = spray.visible = landed > 0
+    if (pulse.visible) {
+      const u = 1 - landed
+      pulse.material.opacity = landed * 0.7
+      pulse.scale.setScalar(0.26 + 1.5 * u)
+      spray.position.copy(pulse.position)
+      spray.material.opacity = landed
+      for (let i = 0; i < rays; i++) {
+        const angle = i * 2.4 + 0.28 * u
+        const radius = 0.24 + (1.16 + 0.105 * (i % 7)) * u
+        const rise = 0.76 + 0.152 * (i % 5)
+        embers.setXYZ(i, radius * Math.cos(angle), 4 * u * landed * rise, radius * Math.sin(angle))
+      }
+      embers.needsUpdate = true
+      landed = Math.max(0, landed - 1.64 * dt)
+    }
     const beat = Math.floor(p.stride / Math.PI)
     if (!p.flying && p.onGround && p.y === 0.12 && step !== beat) {
       const item = wakes[index++ % wakes.length]
@@ -80,16 +143,23 @@ export function traces(scene, texture) {
         mesh.material.opacity = 0.67 * (1 - item.age) ** 2
       }
     }
-    const ground = surface(p.x, p.z)
-    shadow.visible = riding && p.y - ground < 7
+    const ground = p.onGround ? p.y : p.flying || p.landing ? p.y - p.clearance : surface(p.x, p.z)
+    shadow.visible = visible && p.y - ground < 7
     if (shadow.visible) {
-      shadow.position.set(p.x, ground + 0.045, p.z)
-      shadow.material.opacity = 0.93 * (1 - clamp((p.y - ground) / 7, 0, 1))
+      const height = clamp((p.y - ground) / 7, 0, 1)
+      shadow.position.set(p.x, ground + 0.042, p.z)
+      shadow.scale.setScalar(1 + height * 1.45 + (p.flying ? 0.4 : 0))
+      shadow.rotation.y = -p.yaw
+      shadow.material.opacity = 0.76 * (1 - height)
     }
     tail.set(p.x - 1.02 * Math.sin(p.yaw), p.y + 0.78, p.z + 1.02 * Math.cos(p.yaw))
-    const dt = time - previous
     previous = time
-    if (!riding || speed < 1.5 || history[0].distanceToSquared(tail) > 81) {
+    if (!visible || !(p.flying || p.landing)) {
+      trailing = dust.visible = false
+      return
+    }
+    if (!trailing || speed < 1.5 || history[0].distanceToSquared(tail) > 81) {
+      trailing = speed >= 1.5
       for (const v of history) v.copy(tail)
       dust.visible = false
       return
@@ -103,6 +173,8 @@ export function traces(scene, texture) {
     }
     dust.visible = true
     dust.material.opacity = clamp(speed / 12, 0, 0.85)
+    const sin = Math.sin(p.yaw),
+      cos = Math.cos(p.yaw)
     for (let i = 0; i < count; i++) {
       const u = (i % 52) / 52
       const at = u * 30
@@ -111,9 +183,9 @@ export function traces(scene, texture) {
       node.lerpVectors(history[Math.floor(at)], history[Math.ceil(at)], at % 1)
       pos.setXYZ(
         i,
-        node.x + side * Math.cos(p.yaw),
+        node.x + side * cos,
         node.y + Math.sin(angle) * (0.08 + 0.4 * u) - mix(0.06, 1.75, u),
-        node.z + side * Math.sin(p.yaw),
+        node.z + side * sin,
       )
     }
     pos.needsUpdate = true
