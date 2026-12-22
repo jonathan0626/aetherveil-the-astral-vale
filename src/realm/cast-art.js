@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { perfectWard, wardDuration, cleaveReach } from './timing.js'
 import { ease, surface } from './valley.js'
+import { beastSignals } from './beast-signals.js'
 
 const { sin, cos, PI } = Math
 const tau = PI * 2
@@ -10,12 +11,16 @@ const gold = new T.Color(0xff9418),
 const ivory = new T.Color(0xffefd4),
   ward = new T.Color(0x13fdc2),
   slash = new T.Color(0xff4409)
+const silver = new T.Color(0xcde9ff),
+  indigo = new T.Color(0x7441ff),
+  amethyst = new T.Color(0xcc73ff)
 const east = new T.Vector3(1, 0, 0),
   up = new T.Vector3(0, 1, 0)
 
 // All spells write to the same two dynamic buffers as enemy fire. No particle
 // objects, lights, timers or additional draw calls, even for a full chain.
-export function castArt({ line, glow, eye, low, camera }) {
+export function castArt({ line, glow, eye, low, camera, motion = true }) {
+  const beasts = beastSignals({ line, glow, low, motion })
   const along = new T.Vector3(),
     u = new T.Vector3(),
     v = new T.Vector3()
@@ -45,6 +50,64 @@ export function castArt({ line, glow, eye, low, camera }) {
       a.copy(b)
     }
   }
+  // A double-edged sickle. Both tapered strokes use the existing filament
+  // buffer, including when the glyph follows a moving beast or a ward.
+  function crescent(origin, r, angle, power, tint) {
+    const n = low ? 12 : 20
+    let width = 0
+    polar(a, origin, angle - 2.04, r)
+    for (let i = 1; i <= n; i++) {
+      const f = i / n
+      const next = i === n ? 0 : sin(PI * f) * r * 0.18
+      polar(b, origin, angle + 4.08 * (f - 0.5), r)
+      line(a, b, tint, power, width, next)
+      line(a, b, silver, power * 1.1, width * 0.32, next * 0.32)
+      if (i === n / 2) glow(b, tint, power, 0.83 * r)
+      width = next
+      a.copy(b)
+    }
+  }
+  function star(origin, r, power) {
+    for (let i = 0; i < 4; i++) {
+      polar(d, origin, i * PI * 0.5, i % 2 ? r : r * 0.72)
+      line(origin, d, silver, power, r * 0.18, 0)
+    }
+    glow(origin, silver, power * 0.6, r * 1.3)
+  }
+  function brand(target, remaining) {
+    const dist = eye.distanceTo(target)
+    if (dist < 0.65 || dist > (low ? 54 : 73)) return
+    const size = target.boss ? 1.6 : 1
+    const r = Math.min(0.46, Math.max(0.22 * size, dist * 0.017), dist * 0.095)
+    center.copy(target)
+    center.y += size * (target.ground ? 1.27 : 1.14) + r * 1.4
+    basis(eye, center)
+    const power = ease(0, 0.48, remaining)
+    crescent(center, r, -2.21, power * 2, indigo)
+    polar(c, center, PI / 4, 0.58 * r)
+    star(c, r * 0.65, power * 2.1)
+  }
+  function eclipse(e, t) {
+    // Keep the wave centered on the hit, not the billboard in front of it.
+    // Its final extent is the actual combat radius in world units.
+    u.copy(east)
+    v.set(0, 0, 1)
+    const strength = 1 - ease(0.32, 0.91, t)
+    if (!strength) return
+    const r = e.radius * (motion ? 1 - (1 - t) ** 5 : 1)
+    const phase = motion ? t : 0
+    const n = low ? 32 : 56
+    ring(e.to, r, n, phase, indigo, strength, 0.092)
+    ring(e.to, r, n, phase, silver, strength * 0.92, 0.022)
+    ring(e.to, r * 0.91, n, -phase, amethyst, strength * 0.92, 0.032, 4)
+    for (let i = 0; i < 12; i++) {
+      polar(a, e.to, (i * tau) / 12 + phase, r)
+      b.copy(a)
+      b.y += (i % 2 ? 0.51 : 1.13) * strength
+      line(a, b, amethyst, strength, 0.096, 0)
+      glow(a, indigo, strength, 1.23)
+    }
+  }
   function sigil(origin, r, power, angle, n) {
     ring(origin, r, n * 4, angle, ward, power, r * 0.008, 4)
     ring(origin, r * 0.89, n, angle + PI / n, ward, power * 0.53, r * 0.011)
@@ -62,18 +125,31 @@ export function castArt({ line, glow, eye, low, camera }) {
   }
   // The perfect parry draws the inner gilded rim. The remaining cyan shell
   // fades with actual guard time, including during aim and camera changes.
-  function shield(time, p, chase, remaining, parry, solar = false) {
-    const shieldColor = solar ? gold : ward
+  function shield(time, p, chase, remaining, parry, owner) {
+    const moon = owner === 'moon'
+    const shieldColor = moon ? amethyst : owner === 'solar' ? gold : ward
     const power = ease(0, 0.25, remaining)
     const age = Math.max(0, wardDuration - remaining)
     const perfect = parry && age <= perfectWard
     const open = 1 - (1 - ease(0, 0.22, age)) * 0.18
-    const angle = 0.32 * time
+    const angle = motion ? 0.32 * time : 0
     if (chase) {
       center.set(p.x, p.y + 1.05, p.z)
       u.set(1, 0, 0)
       v.set(0, 0.18, 1).normalize()
-      if (perfect) sigil(center, 1.5 * open, power, angle, 10)
+      if (moon) {
+        for (let j = 0; j < 3; j++) {
+          const phase = angle + (j * tau) / 3
+          ray
+            .set(cos(phase), 0, sin(phase))
+            .multiplyScalar(1.44 * open)
+            .add(center)
+          u.set(-sin(phase), 0, cos(phase))
+          v.copy(up)
+          crescent(ray, 0.35, -2.21, power, indigo)
+        }
+        u.copy(east)
+      } else if (perfect) sigil(center, 1.5 * open, power, angle, 10)
       else ring(center, 1.5 * open, 40, angle, shieldColor, 0.67 * power, 0.019, 8)
       v.set(0, 0.8, 0.6)
       ring(center, 1.55 * open, 40, -angle, shieldColor, 0.56 * power, 0.019, 10)
@@ -95,24 +171,41 @@ export function castArt({ line, glow, eye, low, camera }) {
           a.copy(b)
         }
       }
-      if (perfect) sigil(center, size * 0.68, 0.55 * power, angle, 12)
+      if (moon) {
+        for (let i = -1; i <= 1; i += 2) {
+          ray.copy(center).addScaledVector(u, size * i * 0.78)
+          crescent(ray, size * 0.086, i > 0 ? -0.4 : PI + 0.4, power, indigo)
+          star(ray, size * 0.048, power)
+        }
+      } else if (perfect) sigil(center, size * 0.68, 0.55 * power, angle, 12)
     }
   }
   function streak(e, t, origin) {
     const arc = e.type === 'arc',
-      cold = e.type === 'frost'
+      cold = e.type === 'frost',
+      moon = e.wand === 'moon'
     const fade = 1 - ease(0.02, arc ? 0.86 : cold ? 0.54 : 0.78, t)
     if (fade <= 0) return
     basis(origin, e.to)
-    const tint = e.reflected ? ward : arc ? violet : cold ? frost : gold
+    const tint = moon
+      ? arc
+        ? amethyst
+        : indigo
+      : e.reflected
+        ? ward
+        : arc
+          ? violet
+          : cold
+            ? frost
+            : gold
     const n = low ? 16 : 26
     const length = origin.distanceTo(e.to)
     const near = Math.max(0.4, origin.distanceTo(eye)),
       far = Math.max(0.4, e.to.distanceTo(eye))
-    const seed = Math.floor(t * 9) * 5.38
+    const seed = motion ? Math.floor(t * 9) * 5.38 : 0
     const head = ease(0, arc ? 0.084 : cold ? 0.105 : 0.19, t)
     const tail = ease(arc ? 0.4 : 0.17, arc ? 0.94 : cold ? 0.6 : 0.82, t)
-    const power = fade * (arc ? 0.58 + 0.42 * cos(t * 24) ** 2 : 1)
+    const power = fade * (arc && motion && !moon ? 0.58 + 0.42 * cos(t * 24) ** 2 : 1)
     // Space samples in projection. Uniform world spacing puts almost all the
     // bolt's vertices on the last few pixels at the end of a long shot.
     for (let i = 0; i <= n; i++) {
@@ -122,9 +215,24 @@ export function castArt({ line, glow, eye, low, camera }) {
       const depth = near + (far - near) * f
       const wobble = sin(q * PI)
       const spread = Math.min(length * 0.06, depth * 0.053) * wobble
-      const phase = 5 * PI * q - t * 15
+      const phase = 5 * PI * q - (motion ? t * 15 : 0)
       b.lerpVectors(origin, e.to, f)
-      if (arc) {
+      if (moon) {
+        // Two curved threads meet at the tip and target. Keep the moon
+        // brand path narrow and give the heavier eclipse a full spiral.
+        const turn = arc ? phase : cold ? q * 1.7 + 0.36 : q * PI - 0.92
+        const span = spread * (arc ? 1.15 : cold ? 0.72 : 0.46)
+        const x = cos(turn) * span,
+          y = sin(turn) * span
+        c.copy(b).addScaledVector(u, -x).addScaledVector(v, -y)
+        b.addScaledVector(u, x).addScaledVector(v, y)
+        if (i) {
+          line(last, c, indigo, power, depth * 0.006 * fade)
+          line(last, c, e.color, power * 1.5, depth * 0.002 * fade)
+        }
+        last.copy(c)
+        if (i % 3 === 1) glow(c, tint, power, 0.063 * depth)
+      } else if (arc) {
         b.addScaledVector(
           u,
           spread * (0.75 * sin(i * 17.18 + seed) + 0.43 * sin(q * 11)),
@@ -165,13 +273,32 @@ export function castArt({ line, glow, eye, low, camera }) {
     if (head < 1) {
       glow(b, e.color, 2.1, Math.min(1.65, 0.174 * eye.distanceTo(b)))
     }
+    if (moon && e.primary) {
+      // View-facing wave riding the ray, visible even on a miss.
+      const f = head * 0.76 + tail * 0.24
+      const k = (f * near) / ((1 - f) * far + f * near)
+      ray.lerpVectors(origin, e.to, k)
+      const r = Math.min(eye.distanceTo(ray) * (arc ? 0.094 : 0.054), 1.25)
+      crescent(ray, r, cold ? -2.21 : 0.41, power, tint)
+    }
   }
   function impact(e, t) {
     const burst = e.type === 'burst',
       block = e.type === 'guard',
-      cold = e.type === 'frost' || e.shatter
-    const tint =
-      burst || block || e.reflected ? e.color : cold ? frost : e.type === 'arc' ? violet : gold
+      cold = e.type === 'frost' || e.shatter,
+      moon = e.wand === 'moon'
+    const tint = moon
+      ? burst || e.type === 'arc'
+        ? amethyst
+        : indigo
+      : burst || block || e.reflected
+        ? e.color
+        : cold
+          ? frost
+          : e.type === 'arc'
+            ? violet
+            : gold
+    if (e.eclipse) eclipse(e, t)
     const d2 = eye.distanceToSquared(e.to)
     if (d2 < 0.36) return
     const size = Math.min(
@@ -185,7 +312,16 @@ export function castArt({ line, glow, eye, low, camera }) {
     const radius = size * (1 - (1 - t) ** 3)
     const flash = 1 - ease(0.02, 0.36, t)
     glow(center, tint, flash * 1.55, size * 1.42)
-    if (block) {
+    if (moon) {
+      const spin = motion ? t * (cold ? -1.7 : 1.16) : 0
+      const r = size * (0.29 + 0.71 * ease(0, 0.49, t))
+      crescent(center, r, spin - 2.21, 1.78 * fade, tint)
+      if (e.type !== 'bolt') {
+        crescent(center, r * 0.74, spin + 0.93, 1.25 * fade, e.color)
+        ring(center, r * 1.23, low ? 24 : 36, -spin, silver, fade, r * 0.013, 4)
+      }
+      star(center, size * (cold ? 0.51 : 0.86), flash * 1.7)
+    } else if (block) {
       sigil(center, radius, fade * 1.7, t, 6)
     } else if (cold) {
       // An expanding sextant of branching ice needles surrounds the target.
@@ -205,13 +341,16 @@ export function castArt({ line, glow, eye, low, camera }) {
       }
     } else {
       ring(center, radius, low ? 20 : 32, t * 0.62, tint, 1.45 * fade, size * 0.016 * fade, 5)
-      for (let i = 0; i < 4; i++) {
-        polar(b, center, 0.27 + PI * 0.5 * i, size * (i % 2 ? 0.65 : 1.25) * flash)
+      const sun = e.wand === 'oak' && e.type === 'bolt'
+      const points = sun ? 12 : 4
+      for (let i = 0; i < points; i++) {
+        polar(b, center, 0.27 + (tau * i) / points, size * (i % 2 ? 0.65 : 1.25) * flash)
         line(center, b, tint, 2 * flash, size * 0.046 * flash, 0)
         line(center, b, ivory, 2 * flash, size * 0.016 * flash, 0)
       }
     }
     // Radial embers fall under gravity. Delayed shards survive the first flash.
+    if (!motion) return
     const count = (low ? 10 : 18) * (burst ? 2 : 1)
     for (let i = 0; i < count; i++) {
       const delay = (i % 3) * 0.068
@@ -236,6 +375,7 @@ export function castArt({ line, glow, eye, low, camera }) {
     out.set(x, surface(x, z) + 0.155, z)
   }
   function warning(e) {
+    if (e.kind.attack === 'dash' && e.lunge > 0) return beasts.wake(e)
     const progress = e.charge
     if (progress <= 0 || e.frozen > 0) return
     // The floor may be below a first-person camera when standing nose-to-nose.
@@ -247,6 +387,8 @@ export function castArt({ line, glow, eye, low, camera }) {
       line(a, b, slash, 0.85 + progress, 0.046 * progress, 0)
       glow(a, slash, 0.9 + progress, 0.54)
     }
+    if (e.kind.attack === 'pulse') return beasts.pulse(e, e.kind.radius, progress)
+    if (e.kind.attack === 'dash') return beasts.lane(e)
     const n = low ? 12 : 20
     const power = 0.48 + 0.95 * progress
     for (let i = 0; i <= n; i++) {
@@ -269,6 +411,8 @@ export function castArt({ line, glow, eye, low, camera }) {
     }
   }
   function cleave(e, t) {
+    if (e.attack === 'pulse') return beasts.pulse(e.from, e.radius, t, true)
+    if (e.attack === 'dash') return beasts.claws(e, t)
     const fade = 1 - ease(0.12, 1, t)
     const angle = e.yaw
     // Never swing behind the near plane when the target is at point-blank range.
@@ -299,5 +443,5 @@ export function castArt({ line, glow, eye, low, camera }) {
       }
     }
   }
-  return { streak, impact, shield, warning, cleave }
+  return { streak, impact, shield, warning, cleave, brand }
 }

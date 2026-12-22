@@ -17,7 +17,19 @@ export const spellPower = {
   shatter: 25,
   counter: 40,
 }
-const colors = { bolt: 0xffd977, frost: 0x81ebff, arc: 0xc6a2ff, ward: 0x66ffde }
+export const moonPower = {
+  brand: 22,
+  duration: 5,
+  eclipse: 30,
+  detonate: 27,
+  splash: 18,
+  radius: 9,
+  heal: 12,
+}
+const colors = {
+  oak: { bolt: 0xffd977, frost: 0x81ebff, arc: 0xc6a2ff, ward: 0x66ffde },
+  moon: { bolt: 0xb8cdff, frost: 0x8beaff, arc: 0xda9dff, ward: 0xbba8ff },
+}
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 const rig = (p) => ({ x: p.x, y: p.y + 1.68, z: p.z })
 const aimVector = (p, pitch) => ({
@@ -32,6 +44,12 @@ const homeOffsets = [
   [-5.5, -23, 5],
 ]
 const rollDuration = 0.41
+
+// A pounce is still dangerous after the wind-up, until contact or a miss.
+export function strikeDelay(e) {
+  if (e.kind.attack === 'dash' && e.lunge > 0 && !e.struck) return 0
+  return e.charge > 0 ? (1 - e.charge) * e.kind.tell : Infinity
+}
 
 // Trace only for a reticle candidate, a shot, or a short projectile step.
 // Physical cover uses the same spatial grid as the player, with a point
@@ -98,6 +116,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     charge: 0,
     sunshield: 0,
     parry: false,
+    wardWand: null,
+    wardHeal: 0,
+    brand: null,
+    brandTime: 0,
     strike: null,
 
     cooldown,
@@ -123,6 +145,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
   let escapeTime = 0,
     nextTrace = 0,
     lastCandidate = null,
+    counterBonus = 0,
     angle = 0,
     direction = 0,
     lastDamage = 0
@@ -147,6 +170,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       charge: 0,
       sunshield: 0,
       parry: false,
+      wardWand: null,
+      wardHeal: 0,
+      brand: null,
+      brandTime: 0,
       strike: null,
       hp: 100,
       ward: 0,
@@ -239,9 +266,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     }
     if (dt > step) move(p, input, dt - step, world)
   }
+  const attackBonus = () => stats(settings).attack + (battle.power > 0 ? bonuses.elixir : 0)
   function damage(e, hp, technique = '', assistDamage = 0) {
     if (!e.alive) return
-    const bonus = stats(settings).attack + (battle.power > 0 ? bonuses.elixir : 0)
+    const bonus = technique === 'counter' ? counterBonus : attackBonus()
     // Companions scale through their own levels, not the mage's equipment.
     const amount = Math.min(e.hp, Math.round((hp * (100 + bonus)) / 100) + assistDamage)
     e.hp -= amount
@@ -249,7 +277,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       battle.strike = { time: battle.time, amount, technique }
     } else {
       battle.strike.amount += amount
-      if (technique) battle.strike.technique = technique
+      if (technique && battle.strike.technique !== 'eclipse') battle.strike.technique = technique
     }
     e.hit = 1
     battle.marked = 0.16
@@ -265,6 +293,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       return
     }
     e.alive = false
+    if (battle.brand === e) clearBrand()
     if (battle.focus === e) battle.focus = null
     if (battle.hunter === e) battle.hunter = null
     if (settings.progress) {
@@ -291,15 +320,21 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     } else signal('break')
   }
   function cast(kind, p, aim = false, touch = false) {
-    if (!Object.hasOwn(colors, kind) || cooldown[kind] > 0 || battle.roll > 0) return false
+    // Both wands share cooldowns by slot. A shield retains the wand that
+    // cast it, even if the player changes gear during a volley.
+    const wand = settings.gear?.wand === 'moon' ? 'moon' : 'oak'
+    if (!Object.hasOwn(colors[wand], kind) || cooldown[kind] > 0 || battle.roll > 0) return false
     cooldown[kind] = delays[kind]
-    const hue = colors[kind]
+    const hue = colors[wand][kind]
     signal(kind, hue)
     const eye = rig(p)
     if (kind === 'ward') {
-      battle.parry = true
+      battle.wardWand = wand
+      battle.parry = wand === 'oak'
+      if (battle.parry) counterBonus = attackBonus()
+      battle.wardHeal = wand === 'moon' ? moonPower.heal : 0
       battle.ward = wardDuration
-      emit({ type: 'guard', from: eye, to: eye, hue, hit: true })
+      emit({ type: 'guard', from: eye, to: eye, hue, hit: true, wand })
       return true
     }
     const ray = aimVector(p, p.third && !aim ? clamp(p.pitch - 0.18, -1.25, 1.07) : p.pitch)
@@ -312,7 +347,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     const point = target || ahead(eye, ray, 50)
     const cover = trace(world, eye, point)
     const hit = target && !cover
-    emit({ type: kind, primary: true, from, to: cover || point, hue, hit: !!hit })
+    emit({ type: kind, primary: true, from, to: cover || point, hue, hit: !!hit, wand })
     if (!hit) return true
     signal('impact')
     // Only direct casts count. Resolve the bonus and kill credit in one hit.
@@ -323,7 +358,11 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     const tag = bonus ? 'twinStrike' : ''
     if (target.ground) provoke(target)
     else if (!battle.active) start(target.gate)
-    if (kind === 'frost') {
+    if (kind === 'bolt') {
+      damage(target, aim ? spellPower.aimed : spellPower.bolt, tag, bonus)
+    } else if (wand === 'moon') {
+      lunarHit(kind, target, tag, bonus)
+    } else if (kind === 'frost') {
       freeze(target, 3)
       damage(target, spellPower.frost, tag, bonus)
     } else if (kind === 'arc') {
@@ -338,32 +377,65 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
           trace(world, last, e)
         )
           continue
-        emit({ type: kind, from: last, to: e, hue, hit: true })
+        emit({ type: kind, from: last, to: e, hue, hit: true, wand })
         if (e.ground) provoke(e)
         arcHit(e, spellPower.chain)
         last = e
       }
-    } else damage(target, aim ? spellPower.aimed : spellPower.bolt, tag, bonus)
+    }
     // Resolve after the player's hit so a new freeze cannot shatter itself.
     if (skill?.freeze && target.alive) freeze(target, skill.freeze)
-    if (skill?.splash) {
-      let left = 2
-      for (const e of target.ground ? wildlife : enemies) {
-        if (
-          e === target ||
-          !e.alive ||
-          (!target.ground && e.gate !== target.gate) ||
-          distance(e, target) > skill.radius ||
-          trace(world, target, e)
-        )
-          continue
-        if (e.ground) provoke(e)
-        emit({ type: 'arc', from: target, to: e, hue: tintOf(settings, 'fox'), hit: true })
-        damage(e, 0, 'twinStrike', skill.splash)
-        if (!--left) break
-      }
-    }
+    if (skill?.splash) splash(target, skill, 'fox')
     return true
+  }
+
+  function clearBrand() {
+    battle.brand = null
+    battle.brandTime = 0
+  }
+  function lunarHit(kind, target, tag, bonus) {
+    if (kind === 'frost') {
+      battle.brand = target
+      battle.brandTime = moonPower.duration
+      damage(target, moonPower.brand, tag, bonus)
+      return
+    }
+    if (battle.brand !== target) return damage(target, moonPower.eclipse, tag, bonus)
+    clearBrand()
+    emit({
+      type: 'burst',
+      from: target,
+      to: target,
+      hue: colors.moon.arc,
+      hit: true,
+      wand: 'moon',
+      eclipse: true,
+      radius: moonPower.radius,
+    })
+    damage(target, moonPower.eclipse + moonPower.detonate, 'eclipse', bonus)
+    splash(target, moonPower, 'moon')
+  }
+  // Each secondary target must be visible from the original impact,
+  // even if the direct hit killed the marked enemy.
+  function splash(target, skill, source) {
+    const fox = source === 'fox'
+    const hue = fox ? tintOf(settings, 'fox') : colors.moon.arc
+    let left = 2
+    for (const e of target.ground ? wildlife : enemies) {
+      if (
+        e === target ||
+        !e.alive ||
+        (!target.ground && e.gate !== target.gate) ||
+        distance(e, target) > skill.radius ||
+        trace(world, target, e)
+      )
+        continue
+      if (e.ground) provoke(e)
+      emit({ type: 'arc', from: target, to: e, hue, hit: true, wand: fox ? null : 'moon' })
+      if (fox) damage(e, 0, 'twinStrike', skill.splash)
+      else damage(e, skill.splash)
+      if (!--left) break
+    }
   }
 
   function freeze(e, seconds) {
@@ -381,19 +453,25 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
   function arcHit(e, base, tag = '', bonus = 0) {
     if (e.frozen <= 0) return damage(e, base, tag, bonus)
     e.frozen = 0
-    emit({ type: 'burst', from: e, to: e, hue: 0xa1faff, hit: true, shatter: true })
+    emit({ type: 'burst', from: e, to: e, hue: 0xa1faff, hit: true, shatter: true, wand: 'oak' })
     damage(e, base + spellPower.shatter, 'shatter', bonus)
   }
   function receive(source, amount, point) {
     if (battle.ward > 0 || battle.sunshield > 0) {
+      const wand = battle.wardWand
       emit({
         type: 'guard',
         from: point,
         to: point,
-        hue: battle.ward > 0 ? colors.ward : tintOf(settings, 'ray'),
+        hue: wand ? colors[wand].ward : tintOf(settings, 'ray'),
         hit: true,
+        wand,
       })
       signal('block')
+      if (battle.wardHeal && battle.hp > 0) {
+        battle.hp = Math.min(100, battle.hp + battle.wardHeal)
+        battle.wardHeal = 0
+      }
       if (
         battle.parry &&
         battle.ward >= wardDuration - perfectWard &&
@@ -401,7 +479,15 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         !trace(world, point, source)
       ) {
         battle.parry = false
-        emit({ type: 'arc', from: point, to: source, hue: colors.ward, hit: true, reflected: true })
+        emit({
+          type: 'arc',
+          from: point,
+          to: source,
+          hue: colors.oak.ward,
+          hit: true,
+          reflected: true,
+          wand,
+        })
         damage(source, spellPower.counter, 'counter')
       }
       return
@@ -428,6 +514,15 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     for (const k in cooldown) cooldown[k] = Math.max(0, cooldown[k] - dt)
     for (const k of ['sunshield', 'ward', 'immune', 'grace', 'hurt', 'marked', 'power'])
       battle[k] = Math.max(0, battle[k] - dt)
+    if (battle.wardWand && !battle.ward) {
+      battle.wardWand = null
+      battle.wardHeal = 0
+      battle.parry = false
+    }
+    if (battle.brand) {
+      battle.brandTime -= dt
+      if (settings.gear?.wand !== 'moon' || battle.brandTime <= 0) clearBrand()
+    }
     const eye = rig(p)
     if (battle.won > 0) {
       battle.focus = null
@@ -454,15 +549,21 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     const time = battle.time
     const previous = battle.hunter
     battle.hunter = null
+    let soonest = Infinity
     for (const e of wildlife) {
       advanceBeast(e, world, p, eye, time, dt, !!battle.active || battle.grace > 0, trace, slash)
       if (!battle.hp) return
+      if (!e.alive || !e.hunting) continue
+      // A nearby idle hunter must not mask a longer-range shockwave or pounce.
+      const strikeIn = strikeDelay(e)
       if (
-        e.alive &&
-        e.hunting &&
-        (!battle.hunter || distance(e, eye) < distance(battle.hunter, eye))
-      )
+        !battle.hunter ||
+        strikeIn < soonest ||
+        (strikeIn === soonest && distance(e, eye) < distance(battle.hunter, eye))
+      ) {
         battle.hunter = e
+        soonest = strikeIn
+      }
     }
     if (!previous && battle.hunter) signal('engage', battle.hunter.gate)
     for (const e of enemies) {

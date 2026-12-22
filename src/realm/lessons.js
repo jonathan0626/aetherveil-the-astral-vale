@@ -50,8 +50,8 @@ export const prompts = {
   swap: [
     'Change your spells',
     '切換技能',
-    'Tab swaps exploration and combat.',
-    '按 Tab 切換探索和戰鬥技能',
+    'Tab changes spells. Cast with 1, 2 or 3.',
+    'Tab 切換技能組，按 1、2、3 施法',
     'Tap ⇄ to change your spells.',
     '點 ⇄ 切換探索和戰鬥技能',
   ],
@@ -68,8 +68,8 @@ export const prompts = {
     '駕馭掃帚',
     'F to fly or land. Space rises, Q descends.',
     '按 F 起降，空白鍵上升、Q 下降',
-    'Tap the wing to fly or land. Use ↑ and ↓.',
-    '點羽翼起降，按上下箭頭改變高度',
+    'Tap the broom to fly or land. Use ↑ and ↓.',
+    '點下方掃帚起降，按上下箭頭改變高度',
   ],
   map: [
     'Choose a destination',

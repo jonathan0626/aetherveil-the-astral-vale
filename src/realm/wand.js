@@ -342,16 +342,19 @@ function motes(wand, texture) {
   const sparks = new T.Points(geometry, ink)
   sparks.frustumCulled = false
   wand.add(sparks)
-  return (clock, aim, shot, hue, height) => {
+  return (clock, aim, shot, hue, height, moon) => {
     ink.color.copy(hue).multiplyScalar(1.4 + shot)
     ink.opacity = 0.54 + 0.21 * aim + 0.25 * shot
     ink.size = height * (0.015 + 0.013 * shot)
     for (let i = 0; i < pos.count; i++) {
       const t = (i * 0.618 + clock * (0.42 + 0.03 * (i % 4))) % 1
-      const a = 2.4 * i + clock * (i % 2 ? 0.6 : -0.78)
+      // Paired, inclined arcs follow the crescent cut. Oak disperses its
+      // motes radially, like the rays on the inlaid dial.
+      const a = moon ? (i % 2) * Math.PI + t * 2.52 - 2.05 : 2.4 * i + clock * (i % 2 ? 0.6 : -0.78)
       const d =
         0.055 + t * (0.091 - 0.04 * aim) + 4 * shot * (1 - shot) * (0.115 + 0.038 * Math.sin(3 * i))
-      pos.setXYZ(i, Math.cos(a) * d, 0.013 + 0.048 * t + Math.sin(a) * d, 0.043 * Math.sin(2 * a))
+      const r = moon ? d * 0.68 + 0.041 : d
+      pos.setXYZ(i, Math.cos(a) * r, 0.013 + 0.048 * t + Math.sin(a) * r, 0.043 * Math.sin(2 * a))
     }
     pos.needsUpdate = true
   }
@@ -400,7 +403,7 @@ export function createWand(texture, low = false) {
     dodge = 0,
     gear,
   ) {
-    const active = moon.update(gear, time)
+    const active = moon.update(gear, animate ? time : 0)
     orb.visible = oak.visible = orbit.visible = !active
     renderer.getDrawingBufferSize(size)
     const aspect = size.x / size.y
@@ -453,7 +456,7 @@ export function createWand(texture, low = false) {
     const u = orb.material.uniforms
     const color = u.hue.value
       .setHex(hue)
-      .lerp(resting.setHex(active ? 0x45efff : 0x68c5ff), 1 - shot)
+      .lerp(resting.setHex(active ? 0x9885ff : 0xffae3e), 1 - shot)
     u.clock.value = time
     u.aim.value = aim
     u.pulse.value = kick * kick + shot * 1.7
@@ -468,7 +471,7 @@ export function createWand(texture, low = false) {
     haze.material.opacity = 0.17 + 0.052 * Math.sin(time * 2.6) + kick * 0.3 + 0.28 * shot
     haze.scale.setScalar(0.28 + 0.11 * kick + 0.12 * shot)
     glow.intensity = 0.014 + 0.027 * kick + 0.07 * shot
-    spark(time, aim, shot, color, size.y * scale)
+    spark(animate ? time : 0, aim, animate ? shot : 0, color, size.y * scale, active)
     const clear = renderer.autoClear
     try {
       renderer.autoClear = false

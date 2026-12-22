@@ -343,18 +343,22 @@ export function move(p, input, dt, world) {
   const tick = clamp(dt, 0, 0.15) / steps
   const { forward = 0, right = 0, rise = 0, fast = false } = input
   const speed =
-    ((p.flying ? (fast ? 32 : 14) * (input.flightBoost ?? 1) : fast ? 9 : 4.8) *
+    ((p.flying ? (fast ? 23 : 10) * (input.flightBoost ?? 1) : fast ? 9 : 4.8) *
       (input.bloom ? 1.25 : 1)) /
     Math.max(1, Math.hypot(forward, right))
   const dirX = Math.sin(p.yaw),
     dirZ = Math.cos(p.yaw)
   const u = speed * (forward * dirX + right * dirZ),
     v = speed * (right * dirX - forward * dirZ)
-  const drag = 1 - Math.exp(-(p.flying ? 6 : 14) * tick)
+  // Brake into a hover when the stick is released without damping takeoff.
+  // A full-speed stop on a Reed broom fits within a trial ring's radius.
+  const response = 1 - Math.exp(-(p.flying ? 6 : 14) * tick)
+  const drag = p.flying && !forward && !right ? 1 - Math.exp(-10 * tick) : response
+  const lift = (fast ? 13 : 7) * rise
   for (let step = 0; step < steps; step++) {
     p.vx += drag * (u - p.vx)
     p.vz += drag * (v - p.vz)
-    if (p.flying) p.vy += drag * ((fast ? 18 : 9) * rise - p.vy)
+    if (p.flying) p.vy += response * (lift - p.vy)
     else if (p.landing) {
       // Accelerate into a controlled descent, then flare before touchdown.
       const target = 1.1 + 8.8 * ease(0, 6, p.clearance)

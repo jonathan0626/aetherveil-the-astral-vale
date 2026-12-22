@@ -10,7 +10,7 @@ import { wildSpirits } from './wild-spirits.js'
 import { meeting } from './meeting.js'
 import { photoMode } from './photo.js'
 import { sanctum } from './sanctum.js'
-import { chests, nearbyChest, loot, locked, gateFor } from './treasure.js'
+import { chests, nearbyChest, loot, locked, gateFor, items } from './treasure.js'
 import { chestArt } from './chest-art.js'
 import { satchel } from './satchel.js'
 import { regions } from './progression.js'
@@ -42,7 +42,9 @@ import { drawAtlas, prepareAtlas } from './atlas.js'
 import { wardrobe } from './portrait.js'
 import { observer } from './observer.js'
 import { labels, instructions } from './copy.js'
-import { readJournal, saveJournal } from './journal.js'
+import { journeys } from './journeys.js'
+import { saveMenu } from './save-menu.js'
+import { readJournal } from './journal.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = $('world'),
@@ -51,7 +53,8 @@ let storage
 try {
   storage = localStorage
 } catch {}
-const settings = readJournal(storage, navigator.language)
+const slots = journeys(storage)
+const settings = readJournal(storage, navigator.language, slots.current)
 const linkLanguage = new URL(location.href).searchParams.get('lang')
 if (['en', 'zh', 'zh-TW', 'zh-Hant'].includes(linkLanguage)) settings.zh = linkLanguage !== 'en'
 const quest = journey(settings)
@@ -67,7 +70,14 @@ let spells,
   transit,
   fromTitle = false
 const { found } = settings
-const t = (key) => labels[key][+settings.zh]
+const moonSpells = { frost: 'brand', arc: 'eclipseSpell', ward: 'veil' }
+function t(key) {
+  if (settings.gear.wand === 'moon') {
+    const k = key.endsWith('Info') ? key.slice(0, -4) : key
+    if (Object.hasOwn(moonSpells, k)) key = moonSpells[k] + key.slice(k.length)
+  }
+  return labels[key][+settings.zh]
+}
 const name = (s) => (settings.zh ? s.zh : s.en)
 const audio = createAudio()
 const p = newPilot()
@@ -92,7 +102,13 @@ let pins = [],
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const previous = { x: 0, y: 0, z: 0, flying: false }
 const quality = settings.quality
-const save = () => saveJournal(storage, settings)
+function save() {
+  const saved = slots.save(settings)
+  if (saved && mode === 'title') slotLabel()
+  return saved
+}
+const library = saveMenu(slots, settings, begin)
+let fromPause = false
 const distance = (s) => Math.round(Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z))
 const accessible = (s) =>
   gates.includes(s) || s === home || found.has(s.id) || settings.places.has(s.id)
@@ -115,6 +131,7 @@ function actionButton(id, run) {
   })
   click(id, (event) => {
     if (!touchPress || event.detail === 0) run()
+    if (event.detail > 0 && document.activeElement === button) button.blur()
   })
 }
 const heading = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((text) => {
@@ -129,6 +146,11 @@ function notice(title, detail = '', length = 3) {
   $('notice').classList.add('visible')
   noticeEnd = clock + length
 }
+function slotLabel() {
+  const row = slots.list()?.find((entry) => entry.key === slots.current)
+  $('enter').textContent =
+    row?.raw != null ? t('continueSlot') + ' · ' + String(row.number).padStart(2, '0') : t('enter')
+}
 function localize() {
   document.documentElement.lang = settings.zh ? 'zh-Hant' : 'en'
   document.title = 'Magic Park · ' + t('vale')
@@ -137,6 +159,7 @@ function localize() {
     el.title = t(el.dataset.tip)
     el.setAttribute('aria-label', el.title)
   })
+  slotLabel()
   $('language').textContent = settings.zh ? 'EN' : '繁中'
   press('sound', settings.sound)
   press('time', settings.night)
@@ -147,7 +170,7 @@ function localize() {
   press('switch', p.third)
   field?.localize()
 }
-const panels = ['meeting', 'paused', 'guide', 'map', 'book', 'story', 'pack']
+const panels = ['meeting', 'paused', 'guide', 'map', 'book', 'story', 'pack', 'saves']
 function transition(next) {
   if (mode === 'meeting') renderMeeting.cancel()
   if (next !== 'play') lightPath?.hide()
@@ -156,6 +179,7 @@ function transition(next) {
   if (mode === 'den') den.leave()
   mode = next
   document.body.dataset.mode = mode
+  if (mode === 'title') slotLabel()
   show('title', mode === 'title')
   show('prefs', mode === 'title' || mode === 'play')
   show('language', mode === 'title')
@@ -170,6 +194,7 @@ function transition(next) {
     if (mode === 'transfer' || mode === 'title') field?.select(false)
   }
   const modal = panels.includes(mode)
+  show('saveMenu', mode === 'saves')
   show('pack', mode === 'pack')
   show('grimoire', mode === 'book')
   show('meeting', mode === 'meeting')
@@ -181,8 +206,17 @@ function transition(next) {
   else if (!modal && panel.open) panel.close()
   last = 0
 }
+function atTitle() {
+  return (
+    mode === 'title' ||
+    mode === 'guide' ||
+    (mode === 'book' && fromTitle) ||
+    (mode === 'saves' && !fromPause)
+  )
+}
 function begin() {
-  const arrival = mode === 'title' || mode === 'guide' || (mode === 'book' && fromTitle)
+  const arrival = atTitle()
+  if (arrival && slots.list()?.every((row) => row.raw === null)) save()
   audio.unlock()
   transition('play')
   document.activeElement?.blur()
@@ -206,6 +240,7 @@ function openManual() {
   show('atlas', false)
   show('manual', true)
   show('returnHome', !title)
+  show('pauseSaves', !title)
   $('quality').value = quality
   $('resume').textContent = t(title ? 'enter' : 'resume')
   $('instructions').replaceChildren(
@@ -222,7 +257,20 @@ function openManual() {
   transition(title ? 'guide' : 'paused')
   panel.scrollTop = 0
 }
+function openSaves() {
+  if (mode !== 'title' && mode !== 'paused') return
+  fromPause = mode === 'paused'
+  transition('saves')
+  library.open(fromPause)
+  panel.scrollTop = 0
+}
 function closeModal() {
+  if (mode === 'saves') {
+    if (panel.open && library.cancel()) return
+    transition(fromPause ? 'paused' : 'title')
+    $(fromPause ? 'pauseSaves' : 'journeySlot').focus()
+    return
+  }
   if (mode === 'guide' || (mode === 'book' && fromTitle)) transition('title')
   else begin()
 }
@@ -280,7 +328,8 @@ function renderAtlas(site) {
       (sealed ? name(gateFor(site)) : name(site)) +
       ' · ' +
       (done ? t('taken') : distance(site) + ' m') +
-      ' · ' + rarityName(site.tier, settings.zh)
+      ' · ' +
+      rarityName(site.tier, settings.zh)
     $('go').textContent = sealed ? t('arenas') : t('findLoot')
     $('go').disabled = done
     $('destinations').replaceChildren(
@@ -444,6 +493,7 @@ function cast() {
     $('notice').classList.remove('visible')
     const bond = earn(settings, 12)
     bag.reward(chest, save())
+    if (chest.gear) localize()
     if (bond?.up) levelNotice(bond)
     audio.cue(chest.legendary ? 'finish' : 'star', 3)
     return
@@ -494,7 +544,7 @@ function book(battle = false) {
       const heading = document.createElement('strong')
       heading.append(
         $(k).firstElementChild.cloneNode(true),
-        (input.touch ? '' : (battle ? [4, 5, 'R'][i] : i + 1) + '  ·  ') + t(k),
+        (input.touch ? '' : i + 1 + '  ·  ') + t(k),
       )
       const info = document.createElement('p')
       info.textContent = t(k + 'Info')
@@ -511,7 +561,13 @@ function book(battle = false) {
   $('trackChime').textContent = t(quest.done() ? 'explore' : 'hint')
   if (battle) {
     $('lost').textContent =
-      t('victories') + '  ·  ' + settings.victories.size + ' / ' + gates.length
+      items[settings.gear.wand][+settings.zh] +
+      '  ·  ' +
+      t('victories') +
+      '  ' +
+      settings.victories.size +
+      ' / ' +
+      gates.length
     $('clue').textContent = input.touch
       ? t('mobileBattle')
       : [t('left'), t('right'), t('battleInfo')].join('  ·  ')
@@ -769,7 +825,7 @@ function wire() {
     pause: openManual,
     photo: takePhoto,
     cast,
-    book: () => book(!!(duel.state.active || duel.state.hunter)),
+    book: () => book(field.battle),
     combat: attack,
     rope: toggleRope,
     swap: () => field.swap(),
@@ -779,8 +835,12 @@ function wire() {
     },
     dodge,
     locking: () => mode === 'transfer',
-    invoke,
-    fly: () => fly(),
+    slot(index) {
+      const kind = field.spell(index)
+      if (field.battle) attack(kind)
+      else invoke(kind)
+    },
+    fly,
     view: changeView,
     map: atlas,
     trails: showTrails,
@@ -882,7 +942,7 @@ function wire() {
   })
   click('time', sky)
   click('help', openManual)
-  click('openBook', () => book(!!(duel.state.active || duel.state.hunter)))
+  click('openBook', () => book(field.battle))
   click('read', () => book())
   click('battlePage', () => book(true))
   click('fieldPage', () => book())
@@ -899,6 +959,8 @@ function wire() {
   for (const k of Object.keys(spellbook)) actionButton(k, () => invoke(k))
   click('pauseGame', openManual)
   click('enter', begin)
+  click('journeySlot', openSaves)
+  click('pauseSaves', openSaves)
   click('openMap', atlas)
   click('trailShortcut', showTrails)
   click('close', closeModal)
@@ -1064,7 +1126,7 @@ function compass() {
       'actionName',
       visitor && !offer && !speaker
         ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
-          name(visitor)
+            name(visitor)
         : t(offer ? 'openChest' : speaker ? 'talk' : 'activate'),
     )
   }
@@ -1148,11 +1210,7 @@ function frame(now) {
     ambient?.(p, clock, settings.night ? 1 : 0)
     if (elapsed) adapt(elapsed)
   }
-  player.draw(
-    dt,
-    mode === 'title' || mode === 'guide' || (mode === 'book' && fromTitle),
-    state || {},
-  )
+  player.draw(dt, atTitle(), state || {})
 }
 function failure() {
   cancelAnimationFrame(frameId)
@@ -1183,7 +1241,10 @@ function prepare(now) {
       treasure = chestArt(engine, chests, settings.opened)
       treasure.update(0, p, settings.victories)
       bag = satchel(settings, duel.state, {
-        save,
+        save() {
+          localize()
+          return save()
+        },
         locate,
         cue: (...args) => audio.cue(...args),
         close: closeModal,

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { castArt } from './cast-art.js'
 import { wardens } from './battle-wardens.js'
 import { orbCapacity } from './attacks.js'
-import { gates, ease } from './valley.js'
+import { gates } from './valley.js'
 
 const tau = 2 * Math.PI
 const { sin, cos } = Math
@@ -75,7 +75,7 @@ function stream(root, count, texture) {
 // Red-black seeds have a solid core in daylight and a narrow incandescent rim.
 function shots(root) {
   const geo = new T.IcosahedronGeometry(0.326, 1)
-  const m = new T.MeshBasicMaterial({ color: 0x4a071d })
+  const m = new T.MeshBasicMaterial()
   m.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'varying vec3 shell;\n' +
@@ -89,13 +89,19 @@ function shots(root) {
         '#include <opaque_fragment>',
         `
         float rim = 1.-abs(normalize(shell).z);
-        outgoingLight+=vec3(4.,.054,.01)*(rim*rim+.094+.92*exp(-21.*rim));
+        // Every orb has a red danger edge. The rotating seams inside it take
+        // their colour from the gate, not a per-species shader or texture.
+        float seam=pow(max(0.,cos(11.*shell.x+8.*shell.y+3.*shell.z)),12.);
+        outgoingLight=vec3(.073,.003,.015)+diffuseColor.rgb*(.052+seam*.87);
+        outgoingLight+=vec3(4.,.054,.01)*(rim*rim+.063+.92*exp(-21.*rim));
         #include <opaque_fragment>`,
       )
   }
   const mesh = new T.InstancedMesh(geo, m, orbCapacity)
   mesh.name = 'Crimson fire'
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.setColorAt(0, flame)
+  mesh.instanceColor.setUsage(T.DynamicDrawUsage)
   mesh.frustumCulled = false
   root.add(mesh)
   return mesh
@@ -103,6 +109,7 @@ function shots(root) {
 
 export function battleArt(engine) {
   const { scene, tex, low, camera } = engine
+  const motion = !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const root = new T.Group()
   root.name = 'Dark crystal sentinels'
   root.visible = false
@@ -143,13 +150,19 @@ export function battleArt(engine) {
   }))
   let cursor = 0,
     time = 0
-  function emit({ type, from, to, hue, hit, primary = false, shatter = false, reflected = false }) {
+  function emit({ type, from, to, hue, hit, primary, shatter, reflected, wand, eclipse, radius }) {
     if (!Object.hasOwn(life, type)) return
     const event = events[cursor++ % events.length]
     event.age = 0
     event.fresh = true
     event.shatter = shatter
     event.reflected = reflected
+    // Capture ownership at cast time. Swapping wands in the backpack must
+    // leave a live chain unchanged, and companion spells keep their own FX.
+    event.wand = wand
+    event.eclipse = eclipse
+    event.attack = type === 'cleave' ? from.kind?.attack : null
+    event.radius = radius ?? from.kind?.radius
     event.yaw = from.yaw ?? Math.atan2(to.x - from.x, to.z - from.z)
     event.type = type
     event.primary = primary
@@ -194,7 +207,7 @@ export function battleArt(engine) {
       .applyQuaternion(camera.quaternion)
       .add(eye)
   }
-  const fx = castArt({ line, glow, low, eye, camera })
+  const fx = castArt({ line, glow, low, eye, camera, motion })
   function missiles(battle, dt) {
     orbs.count = 0
     for (let i = 0; i < battle.orbs.length; i++) {
@@ -204,7 +217,10 @@ export function battleArt(engine) {
         trail.active = false
         continue
       }
-      orbs.setMatrixAt(orbs.count++, pose.makeTranslation(o.x, o.y, o.z))
+      tailTint.setHex(o.hue ?? 0xff310e)
+      orbs.setColorAt(orbs.count, tailTint)
+      pose.makeRotationZ(motion ? time * 4.8 + i : 0)
+      orbs.setMatrixAt(orbs.count++, pose.setPosition(o.x, o.y, o.z))
       start.copy(o)
       if (trail.active && dt > 0 && trail.last.distanceToSquared(start) < 16)
         trail.velocity.subVectors(trail.last, start).normalize()
@@ -212,24 +228,27 @@ export function battleArt(engine) {
       else trail.velocity.subVectors(start, eye).normalize()
       trail.last.copy(start)
       trail.active = true
-      tailTint.setHex(o.hue ?? 0xff310e)
       glow(start, flame, 3.6, 1.98)
       basis(trail.velocity)
-      for (let j = 0; j < 12; j++) {
-        const f = j / 12,
-          a = f * 9 + time * 13
+      const n = motion ? (low ? 8 : 12) : 0
+      for (let j = 0; j < n; j++) {
+        const f = j / n,
+          a = f * 9 + time * 13,
+          r = 0.33 * (1 - f * 0.84)
         end
           .copy(start)
           .addScaledVector(along, 2 * f)
-          .addScaledVector(u, 0.31 * cos(a))
-          .addScaledVector(v, 0.31 * sin(a))
+          .addScaledVector(u, r * cos(a))
+          .addScaledVector(v, r * sin(a))
+        if (j) line(branch, end, tailTint, 1 - f, 0.034)
+        branch.copy(end)
         glow(end, tailTint, (1 - f) * 3, 0.73 * (1 - f))
       }
       end.copy(start).addScaledVector(along, 2.1)
       line(start, end, flame, 0.93, 0.185, 0)
     }
     orbs.visible = orbs.count > 0
-    if (orbs.visible) orbs.instanceMatrix.needsUpdate = true
+    if (orbs.visible) orbs.instanceMatrix.needsUpdate = orbs.instanceColor.needsUpdate = true
   }
 
   function update(dt, battle, p) {
@@ -241,10 +260,11 @@ export function battleArt(engine) {
     sparks.begin()
     rays.begin()
     missiles(battle, dt)
-    if (battle.ward > 0) fx.shield(time, p, chase, battle.ward, battle.parry)
-    else if (battle.sunshield > 0) fx.shield(time, p, chase, battle.sunshield, false, true)
+    if (battle.ward > 0) fx.shield(time, p, chase, battle.ward, battle.parry, battle.wardWand)
+    else if (battle.sunshield > 0) fx.shield(time, p, chase, battle.sunshield, false, 'solar')
+    if (battle.brandTime > 0 && battle.brand?.alive) fx.brand(battle.brand, battle.brandTime)
     if (battle.wildlife) {
-      for (const e of battle.wildlife) if (e.alive && e.charge > 0) fx.warning(e)
+      for (const e of battle.wildlife) if (e.alive && (e.charge > 0 || e.lunge > 0)) fx.warning(e)
     }
     for (const e of battle.enemies) {
       if (!e.alive) continue
@@ -266,8 +286,22 @@ export function battleArt(engine) {
       }
       if (e.charge > 0 || e.frozen > 0) {
         basis(tangent)
+        // Four fangs close around the source of the next volley. Distance
+        // to the center tracks the same windup as the gameplay timer.
+        if (!e.frozen) {
+          const r = s * (1.35 - 0.97 * e.charge)
+          for (let j = 0; j < 4; j++) {
+            const a = (j * tau) / 4 + (motion ? e.charge : 0)
+            end
+              .copy(start)
+              .addScaledVector(u, r * cos(a))
+              .addScaledVector(v, r * sin(a))
+            branch.copy(end).lerp(start, 0.8)
+            line(end, branch, flame, 1.63 * e.charge, s * 0.094, 0)
+          }
+        }
         for (let j = 0; j < 14; j++) {
-          const a = (j * tau) / 14 + time
+          const a = (j * tau) / 14 + (motion ? time : 0)
           const r = s * (e.frozen > 0 ? 1.09 : 1.32 - e.charge)
           end
             .copy(start)

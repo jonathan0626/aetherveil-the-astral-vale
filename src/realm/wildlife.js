@@ -16,12 +16,37 @@ export const territories = [
   ['frost', 20, -160, 7, -1],
   ['frost', -97, -107, 3, -5],
   ['frost', 84, -110, 6, -4],
+  ['storm', 80, 80, 5, 2],
+  ['crown', -51, -64, 5, 2],
 ].map(([id, x, z, dx, dz]) => ({ gate: gates.find((g) => g.id === id), x, z, dx, dz }))
 
 const species = {
   briar: { en: 'Thorn stag', zh: '荊角鹿', health: 104, speed: 4.5, tell: 0.88, power: 16 },
   ember: { en: 'Cinder hound', zh: '熔火獵犬', health: 128, speed: 5.4, tell: 0.73, power: 19 },
   frost: { en: 'Rime wolf', zh: '霜原狼', health: 152, speed: 6.2, tell: 0.61, power: 21 },
+  storm: {
+    en: 'Thunder ram',
+    zh: '雷紋岩羊',
+    health: 166,
+    speed: 4.6,
+    tell: 1.15,
+    power: 23,
+    attack: 'pulse',
+    reach: 4.5,
+    radius: 5.2,
+  },
+  crown: {
+    en: 'Eclipse lynx',
+    zh: '蝕影猞猁',
+    health: 160,
+    speed: 6.3,
+    tell: 1,
+    power: 22,
+    attack: 'dash',
+    reach: 5.7,
+    radius: 1.5,
+    travel: 4.6,
+  },
 }
 export function createWildlife() {
   return territories.map((home, i) => {
@@ -57,6 +82,7 @@ export function resetBeast(e) {
     stride: 0,
     charge: 0,
     lunge: 0,
+    struck: false,
     hit: 0,
     frozen: 0,
     timer: 0,
@@ -71,8 +97,22 @@ function turn(e, yaw, step) {
   e.yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-step * 11))
 }
 
-// Test a small fan of headings around the desired movement. Short substeps
-// keep a leaping animal from passing through narrow props at low frame rates.
+// Walking and pouncing share the same terrain, slope and collision rules.
+function stride(e, world, yaw, step) {
+  const x = e.x + Math.sin(yaw) * step,
+    z = e.z + Math.cos(yaw) * step
+  const y = surface(x, z)
+  if (y <= 0.13 || Math.abs(y - e.floor) > 0.035 + step * 0.82 || world.blocked(x, y, z))
+    return false
+  e.floor = y
+  e.x = x
+  e.z = z
+  e.y = y + 1.05
+  e.stride += (step * Math.PI) / 0.85
+  return true
+}
+
+// Test a small fan of headings when chasing or patrolling.
 const fan = [0, 0.68, -0.68, 1.34, -1.34]
 function walk(e, world, yaw, dt, pace) {
   e.speed += (pace - e.speed) * (1 - Math.exp(-dt * 10))
@@ -83,16 +123,7 @@ function walk(e, world, yaw, dt, pace) {
     let moved = false
     for (const angle of fan) {
       const a = yaw + angle * direction
-      const x = e.x + Math.sin(a) * step,
-        z = e.z + Math.cos(a) * step
-      const y = surface(x, z)
-      if (y <= 0.13 || Math.abs(y - e.floor) > 0.035 + step * 0.82 || world.blocked(x, y, z))
-        continue
-      e.floor = y
-      e.x = x
-      e.z = z
-      e.y = y + 1.05
-      e.stride += (step * Math.PI) / 0.85
+      if (!stride(e, world, a, step)) continue
       turn(e, a, step / e.speed)
       moved = true
       break
@@ -103,6 +134,34 @@ function walk(e, world, yaw, dt, pace) {
     }
     left -= step
   }
+}
+
+// Keep the committed lane fixed. Sweep in short steps even on slow frames,
+// stop at the first obstacle and spend the strike on first contact (including
+// a roll or parry). A miss still gets a single impact at the end of the lane.
+function pounce(e, world, p, eye, dt, trace, slash) {
+  const remaining = Math.max(0, e.lunge - dt / 0.33)
+  let left = (e.lunge - remaining) * e.kind.travel
+  e.lunge = remaining
+  while (left > 0.0001) {
+    const step = Math.min(left, 0.21)
+    if (!stride(e, world, e.yaw, step)) {
+      e.lunge = 0
+      break
+    }
+    left -= step
+    if (
+      !e.struck &&
+      (p.x - e.x) ** 2 + (p.z - e.z) ** 2 <= e.kind.radius ** 2 &&
+      Math.abs(p.y - e.floor) < 1.55 &&
+      !trace(world, e, eye)
+    ) {
+      e.struck = true
+      slash(e, true, eye)
+      if (!e.alive) return
+    }
+  }
+  if (!e.lunge && !e.struck) slash(e, false, eye)
 }
 
 function patrol(e, world, dt) {
@@ -180,7 +239,12 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
   const yaw = Math.atan2(dx, dz)
   e.timer = Math.max(0, e.timer - dt)
   if (e.lunge > 0) {
+    if (e.kind.attack === 'dash') return pounce(e, world, p, eye, dt, trace, slash)
     e.lunge = Math.max(0, e.lunge - dt / 0.33)
+    e.speed = 0
+  } else if (e.kind.attack === 'dash' && e.timer > 1) {
+    // Plant the paws after the leap. The player has a brief opportunity
+    // to counter without the lynx immediately veering back into them.
     e.speed = 0
   } else if (e.charge > 0) {
     // Commit to the telegraphed direction early enough to sidestep.
@@ -190,10 +254,24 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     e.charge = 0
     e.lunge = 1
     e.timer = 1.55
-    const facing = Math.cos(yaw - e.yaw)
-    const hit = range2 <= cleaveReach ** 2 && facing >= 0.5 && high < 1.55 && !trace(world, e, eye)
+    if (e.kind.attack === 'dash') {
+      e.startX = e.x
+      e.startZ = e.z
+      e.struck = false
+      return
+    }
+    const inZone =
+      e.kind.attack === 'pulse'
+        ? range2 <= e.kind.radius ** 2
+        : range2 <= cleaveReach ** 2 && Math.cos(yaw - e.yaw) >= 0.5
+    const hit = inZone && high < 1.55 && !trace(world, e, eye)
     slash(e, hit, eye)
-  } else if (range2 < 3.15 ** 2 && high < 1.6 && e.timer === 0 && !trace(world, e, eye)) {
+  } else if (
+    range2 < (e.kind.reach ?? 3.15) ** 2 &&
+    high < 1.6 &&
+    e.timer === 0 &&
+    !trace(world, e, eye)
+  ) {
     e.charge = 0.001
     e.speed = 0
     e.yaw = yaw

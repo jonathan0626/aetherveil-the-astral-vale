@@ -1,0 +1,231 @@
+#panel:has(#saveMenu:not([hidden])) {
+  width: min(564px, 95vw);
+  padding: clamp(20px, 4vw, 32px);
+  background: radial-gradient(ellipse at 0% 0%, #273657, transparent 72%),
+    linear-gradient(160deg, #131e36, #0a1023);
+}
+#saveMenu header {
+  text-align: left;
+  padding: 0 32px 14px 2px;
+  display: flex;
+  gap: 4px 16px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+#saveHeading {
+  font-size: 25px;
+  outline: none;
+}
+#activeSave {
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+#saveList {
+  display: grid;
+  gap: 9px;
+}
+#saveList article {
+  display: flex;
+  align-items: center;
+  background: #060f23a3;
+  border: 1px solid #b8c7e536;
+  border-radius: 6px;
+  min-width: 0;
+}
+#saveList article.active {
+  border-color: #eac782ad;
+  background: linear-gradient(105deg, #d9a95526, #d9a95506);
+}
+#saveList article.empty {
+  border-style: dashed;
+  background: #080f211c;
+}
+#saveList article:has(.chooseSlot:hover) {
+  background-color: #ffffff0c;
+  border-color: var(--gold);
+}
+#saveList .chooseSlot {
+  padding: 13px 14px;
+  min-height: 76px;
+  flex: 1;
+  gap: clamp(12px, 3vw, 20px);
+  justify-content: flex-start;
+  text-align: left;
+  filter: none;
+}
+.folio {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: var(--gold);
+  font: 480 19px var(--serif);
+  border: 1px solid #eed1945c;
+  border-radius: 50%;
+}
+.folio::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  transform: rotate(45deg);
+  border: 1px solid #eed19469;
+}
+.active .folio {
+  background: #ffda8817;
+  box-shadow: 0 0 18px #ffbb5417;
+  border-color: var(--gold);
+}
+.empty .folio {
+  opacity: 0.6;
+}
+.slotInfo {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+.slotInfo strong {
+  font-size: 15px;
+  font-weight: 750;
+}
+.slotInfo small, #saveStatus {
+  font-size: 13px;
+  color: #bbc9df;
+  line-height: 1.45;
+}
+.slotAction {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+}
+.empty .slotAction {
+  font-weight: 400;
+  font-size: 24px;
+  margin-right: 3px;
+}
+.removeSlot {
+  min-height: 46px;
+  min-width: 44px;
+  color: #b0bfd5;
+  border-left: 1px solid #bacbef1f;
+}
+.removeSlot svg {
+  width: 17px;
+}
+.removeSlot:hover,
+.removeSlot:focus-visible {
+  filter: none;
+  color: #ffafa0;
+  background: #ef6e681c;
+}
+#saveNow,
+#slotConfirm button {
+  border-radius: 4px;
+  border: 1px solid #e5c5828c;
+  color: var(--gold);
+  font-size: 15px;
+  padding: 0 20px;
+  min-height: 44px;
+  margin: 14px 4px 0;
+}
+#saveNow,
+#saveMenu #slotCancel {
+  background: #ffdc9a;
+  color: #101629;
+}
+#slotConfirm > svg {
+  color: #ffb1a2;
+  margin: 6px auto 12px;
+  width: 30px;
+  height: 30px;
+}
+#slotConfirmStats {
+  display: block;
+  white-space: pre-line;
+  line-height: 1.65;
+  color: #cfdbed;
+  margin: 14px 0;
+  font-weight: 600;
+}
+#slotConfirmNote {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+#saveMenu #slotDelete,
+#saveStatus.error {
+  color: #ffb0a0;
+  border-color: #ffac9e80;
+}
+#saveStatus:not(:empty) {
+  display: block;
+  margin-top: 14px;
+}
+#manualLinks #pauseSaves {
+  color: var(--gold);
+  min-height: 40px;
+}
+#panel #manual #manualLinks {
+  gap: clamp(9px, 2.2vw, 20px);
+  font-size: clamp(12px, 3vw, 15px);
+}
+@media (max-width: 520px) {
+  #panel:has(#saveMenu:not([hidden])) {
+    padding: 23px 14px;
+  }
+  #saveList .chooseSlot {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 2px 12px;
+    padding: 12px 10px;
+    min-height: 94px;
+  }
+  .folio {
+    grid-row: 1 / 3;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+  .slotInfo strong {
+    font-size: 14px;
+  }
+  .slotInfo small {
+    font-size: 12px;
+  }
+  .empty .slotAction {
+    display: none;
+  }
+  #slotConfirm button {
+    padding: 0 12px;
+  }
+  .removeSlot {
+    min-height: 55px;
+  }
+}
+@media (max-height: 490px) and (min-width: 521px) {
+  #panel:has(#saveMenu:not([hidden])) {
+    padding: 14px 18px;
+  }
+  #saveMenu header {
+    padding-bottom: 6px;
+  }
+  #saveHeading {
+    font-size: 20px;
+  }
+  #saveList {
+    gap: 5px;
+  }
+  #saveList .chooseSlot {
+    padding-block: 5px;
+    min-height: 55px;
+  }
+  #saveNow, #saveStatus:not(:empty) {
+    margin-top: 6px;
+  }
+  #saveMenu:has(#saveNow:not([hidden])) #saveStatus:not(:empty) {
+    display: inline-block;
+    max-width: 65%;
+    vertical-align: middle;
+    margin-left: 12px;
+  }
+}

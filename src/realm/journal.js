@@ -8,10 +8,10 @@ import { seals, landmarks, gates } from './valley.js'
 import { echoes } from './journey.js'
 
 const storageKey = 'magic-park:vale:1'
-export function readJournal(storage, defaultLanguage) {
+export function readJournal(storage, defaultLanguage, key = storageKey) {
   let data
   try {
-    data = JSON.parse(storage.getItem(storageKey))
+    data = JSON.parse(storage.getItem(key))
   } catch {}
   const ids = Array.isArray(data?.found) ? data.found : []
   const known = (list, key) =>
@@ -52,12 +52,12 @@ export function readJournal(storage, defaultLanguage) {
     quality: ['high', 'low'].includes(data?.quality) ? data.quality : 'auto',
   }
 }
-export function saveJournal(storage, settings) {
+export function encodeJournal(settings) {
+  return JSON.stringify(settings, (_, v) => (v instanceof Set ? [...v] : v))
+}
+export function saveJournal(storage, settings, key = storageKey) {
   try {
-    storage.setItem(
-      storageKey,
-      JSON.stringify(settings, (_, v) => (v instanceof Set ? [...v] : v)),
-    )
+    storage.setItem(key, encodeJournal(settings))
     return true
   } catch {
     return false

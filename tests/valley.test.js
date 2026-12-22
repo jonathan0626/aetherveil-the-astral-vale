@@ -156,6 +156,33 @@ test('flight stays within the valley and returns to the local surface on foot', 
   assert.equal(p.y, surface(p.x, p.z))
 })
 
+test('broom cruise, boost and lift hit their target speeds without a diagonal advantage', () => {
+  for (const fps of [10, 30, 120]) {
+    for (const fast of [false, true]) {
+      const p = newPilot()
+      flightMode(p)
+      walk(p, { forward: 1, right: 1, rise: 1, fast }, 2, empty, fps)
+      assert.ok(Math.abs(Math.hypot(p.vx, p.vz) - (fast ? 23 : 10)) < 0.001)
+      assert.ok(Math.abs(p.vy - (fast ? 13 : 7)) < 0.001)
+      walk(p, { rise: -1, fast }, 1.5, empty, fps)
+      assert.ok(Math.abs(p.vy + (fast ? 13 : 7)) < 0.005)
+    }
+  }
+})
+
+test('releasing the broom brakes horizontally while keeping independent lift control', () => {
+  for (const fps of [10, 30, 120]) {
+    const p = newPilot()
+    flightMode(p)
+    walk(p, { forward: 1, fast: true, rise: 1 }, 1, empty, fps)
+    const { y, z } = p
+    walk(p, { fast: true, rise: 1 }, 1, empty, fps)
+    assert.ok(z - p.z > 2 && z - p.z < 2.4, 'coast briefly and stop within the ring')
+    assert.ok(Math.abs(p.vz) < 0.002)
+    assert.ok(p.y - y > 12.9)
+  }
+})
+
 test('every destination is reachable, resets flight and drops out of guidance after discovery', () => {
   const p = newPilot()
   const found = new Set()

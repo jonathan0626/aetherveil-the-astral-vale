@@ -318,7 +318,8 @@ function enamel(boss, clock) {
         outgoingLight=diffuseColor.rgb*(enamel>2.5?2.15:.74)+hue*(.25+.78*status.x);
       }
       outgoingLight=mix(outgoingLight,outgoingLight*.4+ice*(rim+.29),status.y);
-      outgoingLight+=status.z*vec3(1.78,1.32,.71);
+      // A hit catches the silhouette without bleaching the entire creature.
+      outgoingLight+=status.z*(.11+.96*rim)*vec3(1.78,1.32,.71);
       #include <opaque_fragment>
     `,
       )
