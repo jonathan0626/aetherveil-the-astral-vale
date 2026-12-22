@@ -9,13 +9,7 @@
   color: #f8e3b3;
   font-variant-numeric: tabular-nums;
 }
-#heroXP {
-  position: absolute;
-  top: calc(var(--top) + 44px);
-  left: var(--left);
-  width: min(126px, 20vw);
-  gap: 5px;
-}
+
 #heroXP span,
 #journeyLevel span {
   flex: 1;
@@ -34,19 +28,6 @@
 }
 #heroXP i {
   transition: transform 0.35s ease;
-}
-body:not(.touch) #hud #life {
-  top: calc(var(--top) + 68px);
-}
-body.touch[data-mode='play'] #prefs {
-  top: calc(var(--top) + 67px);
-}
-.touch #heroXP {
-  font-size: 11px;
-  top: calc(var(--top) + 40px);
-}
-.touch .fighting #heroXP {
-  top: calc(var(--top) + 35px);
 }
 #hud #foe.fury strong {
   color: #ffbe8d;

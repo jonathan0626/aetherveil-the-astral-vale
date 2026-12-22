@@ -1,6 +1,7 @@
 import { combat, delays } from './combat.js'
 import { battleArt } from './battle-art.js'
 import { beastName, experienceHud } from './hunts.js'
+import { stats } from './progression.js'
 import { gates } from './valley.js'
 import { chests } from './treasure.js'
 const $ = (id) => document.getElementById(id)
@@ -19,6 +20,11 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
   const target = foe.querySelector('strong'),
     bar = foe.querySelector('i'),
     warning = foe.querySelector('span')
+  const armor = $('armor').querySelector('b'),
+    strike = $('strike'),
+    descent = $('descent')
+  let previous,
+    pending = 0
   const controls = ['frost', 'arc', 'ward', 'roll'].map((id) => [id, $(id)])
   function signal(kind, val) {
     if (['bolt', 'frost', 'arc', 'ward'].includes(kind)) player.fire(val)
@@ -44,14 +50,48 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     if (kind === 'defeat') defeat()
     audio.cue(kind === 'victory' ? 'finish' : kind)
   }
+  function attack(kind, input) {
+    if (state.cast(kind, p, input.aiming(), input.touch)) {
+      if (kind === 'bolt') pending = 0
+    } else if (kind === 'bolt' && state.cooldown.bolt < 0.12 && state.roll <= 0) pending = 0.13
+  }
+  function vitals() {
+    const hp = Math.ceil(state.hp)
+    const defense = stats(settings).defense
+    if (count.textContent !== String(hp)) {
+      fill.style.transform = 'scaleX(' + hp / 100 + ')'
+      count.textContent = String(hp)
+      life.classList.toggle('critical', hp <= 30)
+    }
+    text(armor, defense + '%')
+    descent.hidden = !p.landing
+    if (p.landing) text(descent, t('landing') + ' · ' + Math.ceil(p.clearance) + ' m')
+    if (state.strike && state.time - state.strike.time < 0.54) {
+      const hit = state.strike
+      if (previous !== hit) {
+        previous = hit
+        strike.className = hit.technique
+        strike.textContent = (hit.technique ? t(hit.technique) + '  ' : '') + hit.amount
+      }
+      strike.hidden = false
+      strike.style.opacity = String(Math.min(1, (0.54 - state.time + hit.time) * 4))
+    } else strike.hidden = true
+  }
   function update(dt, input) {
     xp.tick(dt)
     const aim = input.aiming()
-    if (input.fireHeld()) state.cast('bolt', p, aim, input.touch)
+    const held = input.fireHeld()
+    const before = state.cooldown.bolt
     state.update(p, dt, aim, input.touch)
+    if ((held || pending > 0) && state.hp && state.cast('bolt', p, aim, input.touch)) {
+      // Keep a held attack close to its intended cadence at low frame rates.
+      if (held && before > 0) state.cooldown.bolt -= Math.max(0, dt - before)
+      pending = 0
+    }
+    pending = Math.max(0, pending - dt)
     art.update(dt, state, p)
     const active = !state.won && state.active
-    const engaged = !!active
+    const engaged = !!active || !!state.hunter
     hud.classList.toggle('aiming', aim)
     hud.classList.toggle('targeting', !!state.focus)
     hud.classList.toggle('hit', state.marked > 0)
@@ -60,12 +100,8 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     hud.classList.toggle('rolling', !!state.roll)
     if (state.hurt || hud.style.getPropertyValue('--hurt'))
       hud.style.setProperty('--hurt', state.hurt ? String(state.hurt * 1.8) : '')
-    life.hidden = !engaged && state.hp >= 100
+    vitals()
     foe.hidden = !engaged
-    if (!life.hidden) {
-      fill.style.transform = 'scaleX(' + state.hp / 100 + ')'
-      text(count, String(Math.ceil(state.hp)))
-    }
     if (engaged) {
       let n = 0,
         threat = false,
@@ -76,27 +112,44 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
           if (!first) first = e
           if (e.charge > 0.57) threat = true
         }
-      const enemy = state.focus || first
+      const enemy = active && state.focus?.alive ? state.focus : first || state.hunter
       if (enemy) {
-        const title = beastName(enemy.gate, enemy.boss, settings.zh)
-        const side = Math.sin(Math.atan2(enemy.x - p.x, p.z - enemy.z) - p.yaw)
-        const hintArrow = state.focus ? '' : side < 0 ? '◂ ' : '▸ '
+        const title = enemy.ground
+          ? settings.zh
+            ? enemy.kind.zh
+            : enemy.kind.en
+          : beastName(enemy.gate, enemy.boss, settings.zh)
+        const bearing = Math.atan2(enemy.x - p.x, p.z - enemy.z) - p.yaw
+        const side = Math.sin(bearing)
+        const hintArrow =
+          state.focus === enemy || (Math.abs(side) < 0.07 && Math.cos(bearing) > 0)
+            ? ''
+            : side < 0
+              ? '◂ '
+              : '▸ '
         const tag = enemy.enraged ? (settings.zh ? '狂暴 ' : 'Fury ') : enemy.boss ? '♛ ' : ''
-        text(target, hintArrow + tag + title + (enemy.boss ? '' : '  ·  ' + n + '/3'))
+        text(
+          target,
+          hintArrow + tag + title + (enemy.boss || enemy.ground ? '' : '  ·  ' + n + '/3'),
+        )
         foe.classList.toggle('fury', enemy.enraged)
         bar.style.transform = 'scaleX(' + enemy.hp / enemy.maxHp + ')'
-        const danger = threat || state.orbs.some((o) => o.alive)
+        const danger = threat || state.hunter?.charge > 0 || state.orbs.some((o) => o.alive)
         const hint = state.grace
           ? 'protection'
           : state.ward
             ? 'guarding'
             : danger
-              ? 'warn'
+              ? enemy.ground
+                ? 'claws'
+                : 'warn'
               : enemy.frozen
                 ? 'chill'
-                : 'alert'
+                : enemy.ground
+                  ? 'stalk'
+                  : 'alert'
         text(warning, t(hint))
-        warning.classList.toggle('warning', hint === 'warn')
+        warning.classList.toggle('warning', hint === 'warn' || hint === 'claws')
       }
     }
     for (const [id, el] of controls) {
@@ -114,9 +167,11 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     text(count, String(state.hp))
     fill.style.transform = 'scaleX(1)'
     player.reset()
-    life.hidden = foe.hidden = true
+    pending = 0
+    strike.hidden = descent.hidden = foe.hidden = true
+    life.classList.remove('critical')
     hud.classList.remove('aiming', 'hit', 'targeting', 'fighting', 'protected', 'rolling')
   }
   clear()
-  return { state, clear, update }
+  return { state, clear, update, attack }
 }

@@ -19,6 +19,15 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance 
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="The stepping stones lead behind Moonveil Falls"></a>
 </p>
 
+## Meet the mage
+
+Press **V** to walk in third person. **F** takes off or starts a controlled descent. You can steer on the way down or tap **F** again to climb away. Open **B → Hero** to turn the mage around, inspect your gear up close and try the riding pose.
+
+<p align="center">
+  <a href="./docs/starling.jpg"><img width="49%" src="./docs/starling.jpg" alt="Starling wearing Tideguard in the interactive character viewer"></a>
+  <a href="./docs/on-foot.jpg"><img width="49%" src="./docs/on-foot.jpg" alt="Walking to the palace in third person with health and armor visible"></a>
+</p>
+
 ## Treasure & equipment
 
 Open the blue chest to your left on the bridge with **E** or tap **Open chest**. Gear from chests equips immediately. Press **B** or tap the backpack to switch gear, inspect locked items or use potions while the game is paused. **M → Treasure** shows all 12 chests. Choose a chest to track it, or travel to its gate if the guardians still hold the key.
@@ -34,6 +43,12 @@ Open the blue chest to your left on the bridge with **E** or tap **Open chest**.
 | Moonshard | Deal 30% more wand and spell damage | Northwatch · clear the gate |
 
 Each legendary item has one guaranteed chest. **Z** restores up to 50 HP. **X** adds 50% damage for 25 seconds, including with Moonshard. On touch, tap the red or amber bottle. Defeat a gate's guardians again after looting its chest to replenish one of each potion. Equipment, opened chests and remaining potions persist in this browser. Temporary effects end on defeat or reload.
+
+## On the trail
+
+![Thorn stag, Rime wolf and Cinder hound](docs/wildlife.png)
+
+Take the western path from the bridge to meet a Thorn stag. **M → Gates** marks all 12 patrol routes with paw prints. When a beast winds up, sidestep or roll past its shoulder. A kill grants XP and a chance at a regional crest. Only a gate's guardians can unlock its chest.
 
 ## Six battle gates
 
@@ -56,7 +71,9 @@ Start at **M → Gates → Glasswater** or travel straight to any gate. After 2.
 | Dodge | Hold a movement key, tap **Ctrl** or **C** | Steer and tap the double chevron |
 | Interrupt a charge | **4** · Frost lance freezes for 3 s | Combat spell bar |
 | Strike nearby enemies | **5** · Chain lightning | Combat spell bar |
-| Block incoming shots | **R** · Aegis lasts 2.1 s | Combat spell bar |
+| Block a strike or shot | **R** · Aegis lasts 2.1 s | Combat spell bar |
+
+**4 → 5** shatters a frozen target for 25 extra base damage. Cast **R** just before impact to counter the first hit within 0.38 s. The shield percentage beside your HP shows damage reduction, including upgrades.
 
 Defeat sends you back to the bridge. The atlas remembers which gates you have cleared.
 
@@ -66,7 +83,7 @@ Defeat guardians for **18–38 XP** and bosses for **52–122 XP**. Reaching lev
 
 | Enemy | Materials | Chance of a regional crest |
 | :--- | :--- | :--- |
-| Guardian | 65% chance of 1 Shard | 4% |
+| Guardian or roaming beast | 65% chance of 1 Shard | 4% |
 | Boss | 2 Shards and a 55% chance of 1 Core | 24% |
 
 Each region guarantees its crest by the **fifth boss kill**. The count survives travel and reloads. Equip one crest at a time. Each duplicate becomes 1 Core.
@@ -99,9 +116,10 @@ Open the spellbook to track a missing chime. Collect all six to cut the Starstep
 | Look | Mouse, drag or arrows | Swipe |
 | Talk, guide or awaken | E | Star or prompt |
 | Spells / spellbook | 1–3 / G | Spell bar / book |
-| Fly or land / switch view | F / V | Wing / eye |
+| First / third person | V | Eye |
+| Fly / glide down | F | Wing |
 | Jump or climb / descend | Space / Q | ↑ / ↓ |
-| Gear / Forge | B | Backpack |
+| Gear / Forge / Hero | B | Backpack |
 | Atlas / pause | M / Esc, P | Map / pause |
 | Change sky / hide HUD | T / H | Moon / — |
 

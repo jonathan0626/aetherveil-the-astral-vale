@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { moonCrown } from '../rider/relics.js'
+import { engraveGrip } from './gauntlet.js'
 import { gauntlet } from '../rider/caster.js'
 import { assembleStatic } from './static-batch.js'
 import { halo } from './sanctuaries.js'
@@ -48,7 +49,7 @@ function leaf(side) {
   return g
 }
 
-function smith() {
+function smith(low) {
   const pieces = []
   const object = new T.Object3D()
   function part(g, tint, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
@@ -60,16 +61,23 @@ function smith() {
   function lathe(color, profile) {
     const g = new T.LatheGeometry(
       profile.map(([h, r]) => new T.Vector2(r, h)),
-      24,
+      low ? 16 : 24,
     )
     part(g, color)
   }
   function curve(color, points, r) {
     const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
-    part(new T.TubeGeometry(path, 18, r, 5, false), color)
+    part(new T.TubeGeometry(path, low ? 12 : 18, r, low ? 4 : 5, false), color)
   }
   function ring(y, r, width, color) {
-    part(new T.TorusGeometry(r, width, 6, 24), color, 0, y, 0, tau / 4)
+    part(
+      new T.TorusGeometry(r, width, low ? 4 : 5, low || y < -0.32 ? 16 : 24),
+      color,
+      0,
+      y,
+      0,
+      tau / 4,
+    )
   }
   lathe(ebony, [
     [-1, 0.047],
@@ -211,17 +219,52 @@ function smith() {
     }
   }
   part(new T.OctahedronGeometry().scale(0.008, 0.025, 0.007), pale, 0, -0.239, 0.028)
+  // Flush enamel hour marks and eight chased petals on the ferrule. The
+  // settings share the wand mesh and its finish, including in the overlay.
+  const mark = new T.OctahedronGeometry().scale(0.0037, 0.007, 0.0029)
+  for (let i = 0; i < 24; i++) {
+    const a = (i * tau) / 24
+    part(
+      mark,
+      i % 3 === 0 ? 0x0aa8ab : pale,
+      0.056 * Math.sin(a),
+      0.056 * Math.cos(a),
+      0.012,
+      0,
+      0,
+      -a,
+    )
+  }
+  const lancet = new T.OctahedronGeometry().scale(0.004, 0.031, 0.003)
+  for (let j = 0; j < 8; j++) {
+    const a = (j * tau) / 8
+    part(lancet, j % 2 ? 0x3bbbbd : gold, 0.033 * Math.sin(a), -0.341, 0.033 * Math.cos(a), 0, a)
+  }
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.26,
     metalness: 0.48,
   })
+  // This overlay has no cubemap. An elongated reflection of the sky and a
+  // warm low horizon carry the curvature of the metal through the wrist turn.
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      vec3 glossDir = reflect(vec3(0.,0.,-1.),normal);
+      float skyLine = exp(-16.*abs(glossDir.y-.28));
+      float lantern = pow(max(0.,dot(glossDir,normalize(vec3(.86,.12,.62)))),10.);
+      outgoingLight += (.14+.52*diffuseColor.rgb)*(vec3(.49,.79,1.)*skyLine+vec3(1.,.66,.29)*lantern);
+      #include <opaque_fragment>
+    `,
+    )
+  }
   return new T.Mesh(assembleStatic(pieces), material)
 }
 
 // A moving band of starlight under a polished blue shell. Its colour comes
 // from the sphere's surface direction and doesn't require a sky capture.
-function moonstone() {
+function moonstone(low) {
   const material = new T.ShaderMaterial({
     uniforms: {
       clock: { value: 0 },
@@ -254,15 +297,18 @@ function moonstone() {
         float orbit=exp(-abs(length(n.xy)-.65+.12*aim)*70.);
         float spokes=pow(max(0.,cos(12.*atan(n.y,n.x)-clock*1.6)),3.);
         float crossStar=exp(-min(abs(n.x),abs(n.y))*47.-length(n.xy)*4.);
-        c+=hue*(beam*.77+rim*2.2+pulse*(.24+.93*beam));
+        float inner=exp(-abs(length(n.xy)-(.26+.06*sin(t*3.)))*42.);
+        float twirl=cos(8.*atan(n.y,n.x)+clock+7.*length(n.xy));
+        c+=hue*(beam*.53+rim*1.45+pulse*(.18+.85*beam)+inner*(.3+.28*twirl));
         c+=veil*(.21+hue*.25)+glint*3.+star*hue*.62;
+        c+=vec3(.23,.67,1.)*max(0.,twirl)*exp(-abs(u-n.z*.22)*12.)*.42;
         c+=vec3(1.,.85,.54)*(crossStar*3.+orbit*(.12+.8*spokes)*(.4+aim));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   })
-  return new T.Mesh(new T.SphereGeometry(0.042, 36, 24), material)
+  return new T.Mesh(new T.SphereGeometry(0.042, low ? 20 : 32, low ? 14 : 20), material)
 }
 
 // A tilted orbital ring turns on its own axis. The small satellites and
@@ -303,14 +349,15 @@ function motes(wand, texture) {
     for (let i = 0; i < pos.count; i++) {
       const t = (i * 0.618 + clock * (0.42 + 0.03 * (i % 4))) % 1
       const a = 2.4 * i + clock * (i % 2 ? 0.6 : -0.78)
-      const d = 0.055 + t * (0.091 - 0.04 * aim) + shot * (0.09 + 0.031 * Math.sin(3 * i))
+      const d =
+        0.055 + t * (0.091 - 0.04 * aim) + 4 * shot * (1 - shot) * (0.115 + 0.038 * Math.sin(3 * i))
       pos.setXYZ(i, Math.cos(a) * d, 0.013 + 0.048 * t + Math.sin(a) * d, 0.043 * Math.sin(2 * a))
     }
     pos.needsUpdate = true
   }
 }
 
-export function createWand(texture) {
+export function createWand(texture, low = false) {
   const scene = new T.Scene()
   // Shared by the projectile renderer. The event occurs before the next
   // draw, so it should originate at the last visible center of the crystal.
@@ -320,8 +367,8 @@ export function createWand(texture) {
   const camera = new T.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0.01, 4)
   camera.position.z = 2
   const wand = new T.Group(),
-    orb = moonstone()
-  const glove = gauntlet(wand),
+    orb = moonstone(low)
+  const glove = gauntlet(wand, (kit) => engraveGrip(kit, low)),
     orbit = orrery(),
     spark = motes(wand, texture)
   const haze = halo(texture, 0x62d5ff, 0.31, 0.63)
@@ -332,11 +379,14 @@ export function createWand(texture) {
   rim.position.set(1.5, 1, -0.8)
   const glow = new T.PointLight(0x50dcff, 0.017, 0.24)
   glow.position.z = 0.028
-  const oak = smith()
+  const oak = smith(low)
   const moon = moonCrown(wand, true)
   wand.add(oak, orb, orbit, haze, glow)
   scene.add(wand, key, rim, new T.HemisphereLight(0xc6dfff, 0xffbf82, 1.8))
   const size = new T.Vector2()
+  const animate =
+    typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const resting = new T.Color()
   function draw(
     renderer,
     time,
@@ -352,7 +402,6 @@ export function createWand(texture) {
   ) {
     const active = moon.update(gear, time)
     orb.visible = oak.visible = orbit.visible = !active
-    if (active && !shot) hue = 0x45efff
     renderer.getDrawingBufferSize(size)
     const aspect = size.x / size.y
     if (camera.right !== aspect / 2) {
@@ -363,44 +412,61 @@ export function createWand(texture) {
     const scale = Math.min(1, 0.35 + aspect * 0.6)
     const kick = Math.sin(Math.PI * cast) * (1 - aim)
     const wind = Math.sin(tau * cast) * cast * (1 - aim)
-    const recoil = shot * shot
+    // The 0.2 s shot envelope fits inside the bolt cooldown. A short piston
+    // kick, return past rest, then a damped settle keep rapid casts distinct.
+    const phase = (1 - shot) * tau
+    const recoil = animate
+      ? shot * (0.27 * Math.cos(phase) + 1.04 * Math.sin(phase)) * (1 - 0.36 * aim)
+      : 0
+    const twist = animate ? shot * Math.sin(phase * 0.67) : 0
     const free = 1 - 0.86 * aim
     const step = Math.sin(stride) * motion
     const sway = 0.006 * Math.sin(time * 1.41) + 0.013 * step
     const bob = 0.005 * Math.sin(time * 2.2) + 0.013 * motion * Math.cos(2 * stride)
-    wand.scale.setScalar(scale * (1 - 0.11 * aim + 0.06 * recoil))
+    wand.scale.setScalar(scale * (1 - 0.11 * aim + 0.073 * recoil))
     const x = 0.225 - 0.112 * kick - 0.022 * wind + sway * free + 0.034 * Number(flying)
     const y = -0.148 + bob * free + 0.081 * kick + 0.036 * wind - 0.064 * Number(flying)
     // The crosshair is at (0,0). Reserve the center even in portrait,
     // including the first frame of a shot and a simultaneous flourish.
     wand.position.set(
-      T.MathUtils.lerp(aspect * x, Math.min(0.165, aspect * 0.107), aim) + 0.023 * recoil * scale,
-      Math.min(-0.067, T.MathUtils.lerp(y, -0.103 + bob * free, aim) + 0.04 * recoil * scale),
+      T.MathUtils.lerp(aspect * x, Math.min(0.165, aspect * 0.107), aim) +
+        (0.018 * recoil - 0.019 * twist) * scale,
+      Math.min(
+        -0.067,
+        T.MathUtils.lerp(y, -0.103 + bob * free, aim) + (0.036 * recoil + 0.008 * twist) * scale,
+      ),
       0,
     )
     wand.rotation.set(
-      -0.42 - 0.19 * wind - 0.13 * aim + 0.19 * recoil,
-      (0.12 * Math.sin(time) + 0.15 * step) * free + 0.032 * shot,
-      Math.atan(0.44 * aspect) + 0.115 * kick + 0.15 * wind + 2 * sway * free - 0.146 * recoil,
+      -0.42 - 0.19 * wind - 0.13 * aim + 0.245 * recoil,
+      (0.12 * Math.sin(time) + 0.15 * step) * free + 0.104 * twist,
+      Math.atan(0.44 * aspect) +
+        0.115 * kick +
+        0.15 * wind +
+        2 * sway * free -
+        0.12 * recoil +
+        0.091 * twist,
       'ZXY',
     )
     wand.position.y -= Math.abs(dodge) * 0.17
     wand.rotation.z += dodge * 0.46
     const u = orb.material.uniforms
-    const color = u.hue.value.setHex(hue)
+    const color = u.hue.value
+      .setHex(hue)
+      .lerp(resting.setHex(active ? 0x45efff : 0x68c5ff), 1 - shot)
     u.clock.value = time
     u.aim.value = aim
     u.pulse.value = kick * kick + shot * 1.7
-    glove.rotation.z = 0.06 * aim - 0.12 * recoil
+    glove.rotation.z = 0.06 * aim - 0.13 * recoil + 0.051 * twist
     orbit.rotation.set(
       0.61 + 0.31 * Math.sin(0.89 * time),
       0.75 * Math.cos(0.74 * time),
-      time * 0.38 + aim * 0.47 + shot * 0.5,
+      time * 0.38 + aim * 0.47 + twist * 0.47,
     )
     glow.color.copy(color)
     haze.material.color.copy(color)
-    haze.material.opacity = 0.17 + 0.052 * Math.sin(time * 2.6) + kick * 0.3 + 0.39 * shot
-    haze.scale.setScalar(0.28 + 0.11 * kick + 0.18 * shot)
+    haze.material.opacity = 0.17 + 0.052 * Math.sin(time * 2.6) + kick * 0.3 + 0.28 * shot
+    haze.scale.setScalar(0.28 + 0.11 * kick + 0.12 * shot)
     glow.intensity = 0.014 + 0.027 * kick + 0.07 * shot
     spark(time, aim, shot, color, size.y * scale)
     const clear = renderer.autoClear

@@ -1,22 +1,33 @@
 import * as T from 'three'
 import { distantGrid } from './terrain-lod.js'
 import { Water } from 'three/addons/objects/Water.js'
-import { prng, heightAt, pathDistance, noise, ease, mix, isClear } from './valley.js'
+import {
+  terrainSpacing,
+  prng,
+  heightAt,
+  pathDistance,
+  noise,
+  ease,
+  mix,
+  isClear,
+} from './valley.js'
 import { mineral, groundMaterial, peaks } from './terrain-surface.js'
 
-function terrain(scene, low, texture) {
+function terrain(scene, low, texture, pass) {
   const soil = groundMaterial(texture, low)
   const turf = new T.Color(0x31594b),
     sunny = new T.Color(0x94a550)
   const c = new T.Color()
-  const n = low ? 34 : 48,
-    size = 72
+  const size = 72,
+    n = Math.round(size / terrainSpacing(low))
   // Both detail levels share one immutable element buffer across all 64
   // tiles. A switch only changes the draw range, never the terrain data.
   const far = distantGrid(n),
     tiles = []
   const fullCount = n * n * 6
-  let shared
+  const frustum = new T.Frustum(),
+    clip = new T.Matrix4()
+  let shared, activeView
   for (let a = -4; a < 4; a++)
     for (let b = -4; b < 4; b++) {
       const geom = new T.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2)
@@ -51,25 +62,42 @@ function terrain(scene, low, texture) {
       if (!shared) shared = new T.Uint16BufferAttribute([...geom.index.array, ...far], 1)
       geom.setIndex(shared)
       geom.setDrawRange(0, fullCount)
-      tiles.push({ geom, x: (a + 0.5) * size, z: (b + 0.5) * size, near: true })
+      geom.computeBoundingBox()
+      const tile = { x: (a + 0.5) * size, z: (b + 0.5) * size, near: true }
+      tiles.push(tile)
       const chunk = new T.Mesh(geom, soil)
       chunk.receiveShadow = true
+      // The default bounding spheres overestimate long, flat tiles, especially
+      // at grazing angles. Test the box in each pass, including water reflections.
+      chunk.onBeforeRender = (_, __, camera) => {
+        if (activeView !== camera) {
+          frustum.setFromProjectionMatrix(
+            clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+          )
+          activeView = camera
+        }
+        const near = pass.mirror ? tile.shore : tile.near
+        geom.setDrawRange(
+          near ? 0 : fullCount,
+          !frustum.intersectsBox(geom.boundingBox) ? 0 : near ? fullCount : far.length,
+        )
+      }
       scene.add(chunk)
     }
-  const reach = low ? 119 : 152
+  const reach = low ? 96 : 124
   return (eye) => {
+    activeView = null
     if (!eye) return
     for (const tile of tiles) {
       const distance = (eye.x - tile.x) ** 2 + (eye.z - tile.z) ** 2
       const near = distance < (tile.near ? reach + 14 : reach) ** 2
-      if (near === tile.near) continue
       tile.near = near
-      tile.geom.setDrawRange(near ? 0 : fullCount, near ? fullCount : far.length)
+      tile.shore = distance < 74 ** 2
     }
   }
 }
 
-function lake(scene, low) {
+function lake(scene, low, pass) {
   // A smoothly varying normal field for Water's four scrolling wave layers.
   const pixels = new Uint8Array(256 * 256 * 4)
   for (let i = 0; i < 256; i++)
@@ -118,12 +146,13 @@ function lake(scene, low) {
   water.onBeforeRender = function (...args) {
     // Refresh immediately after a fast-travel cut, even on a paused clock.
     const eye = args[2]
-    if (
-      stamp - last > (low ? 0.18 : 0.046) ||
-      stamp < last ||
-      lastEye.distanceToSquared(eye.position) > 64 ||
-      Math.abs(lastView.dot(eye.quaternion)) < 0.966
-    ) {
+    const shift = lastEye.distanceToSquared(eye.position)
+    const turn = Math.abs(lastView.dot(eye.quaternion))
+    // Keep the ripples moving every frame. Reuse the planar image longer
+    // only while the camera is stationary and looking in the same direction.
+    const still = shift < 0.001 && turn > 0.999999
+    const interval = still ? (low ? 0.3 : 0.165) : low ? 0.18 : 0.046
+    if (stamp - last > interval || stamp < last || shift > 64 || turn < 0.966) {
       frustum.setFromProjectionMatrix(
         projection.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse),
       )
@@ -131,7 +160,12 @@ function lake(scene, low) {
       lastEye.copy(eye.position)
       lastView.copy(eye.quaternion)
       last = stamp
-      draw.apply(this, args)
+      pass.mirror = true
+      try {
+        draw.apply(this, args)
+      } finally {
+        pass.mirror = false
+      }
     }
   }
   scene.add(water)
@@ -231,9 +265,10 @@ function shoreline(scene, low) {
 
 export function landscape(scene, low) {
   const texture = mineral()
-  const detail = terrain(scene, low, texture)
-  peaks(scene, low, texture)
-  const ripples = lake(scene, low)
+  const pass = { mirror: false }
+  const detail = terrain(scene, low, texture, pass)
+  peaks(scene, low, texture, pass)
+  const ripples = lake(scene, low, pass)
   shoreline(scene, low)
   const random = prng(6211)
   const boulders = []

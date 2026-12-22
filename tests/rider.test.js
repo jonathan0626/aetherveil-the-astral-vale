@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Box3 } from 'three'
+import { Box3, Vector3 } from 'three'
 import { createRider } from '../src/rider/index.js'
 
 test('the kitten and broom fit around the saddle and batch by finish', () => {
@@ -45,6 +45,64 @@ test('idle, flight, boost and landing leave the navigation pose alone', () => {
   }
   assert.ok(blink)
   assert.equal(root.getObjectByName('Flight').position.y, 0)
+})
+
+test('dismount shrinks the equipped broom and keeps it hidden while walking or jumping', () => {
+  const { root, update } = createRider()
+  for (const gear of [{}, { broom: 'phoenix' }]) {
+    const mount = root.getObjectByName(gear.broom ? 'Phoenix' : 'Broom')
+    const spare = root.getObjectByName(gear.broom ? 'Broom' : 'Phoenix')
+    const pose = (state) => {
+      update(0, 1 / 60, { gear, flying: false, ...state })
+      assert.equal(spare.visible, false)
+    }
+    pose({ flying: true })
+    assert.ok(mount.visible)
+    const full = mount.scale.length()
+    pose({ landing: 0.4 })
+    assert.ok(mount.visible && mount.scale.length() > 0 && mount.scale.length() < full)
+    pose({ landed: true, speed: 4 })
+    assert.equal(mount.visible, false)
+    pose({ landed: false })
+    assert.equal(mount.visible, false)
+    pose({ flying: true })
+    assert.ok(mount.visible)
+    assert.equal(mount.scale.length(), full)
+  }
+})
+
+test('walking alternates foot contact and returns both boots to their resting height', () => {
+  const { root, update } = createRider()
+  const boots = root.getObjectsByProperty('name', 'Boot')
+  assert.equal(boots.length, 2)
+  const heights = () => boots.map((boot) => boot.getWorldPosition(new Vector3()).y)
+  const standing = { flying: false, landed: true }
+  update(0, 0, standing)
+  const rest = heights()
+  const lifted = new Set()
+  for (let i = 1; i <= 120; i++) {
+    update(i / 60, 1 / 60, { ...standing, speed: 4.8 })
+    const [left, right] = heights().map((y, j) => y - rest[j])
+    assert.ok(Math.min(left, right) > -0.02, 'a boot sank through the floor')
+    if (left > 0.08 && right < 0.02) lifted.add('left')
+    if (right > 0.08 && left < 0.02) lifted.add('right')
+  }
+  assert.equal(lifted.size, 2)
+  for (let i = 1; i <= 60; i++) update(2 + i / 60, 1 / 60, standing)
+  heights().forEach((y, j) => assert.ok(Math.abs(y - rest[j]) < 0.01))
+})
+
+test('a grounded cast brings the wand tip forward and towards the line of sight', () => {
+  const { tip, update } = createRider()
+  for (const gear of [{}, { wand: 'moon' }]) {
+    const stance = { gear, flying: false, landed: true }
+    update(0, 0, stance)
+    const rest = tip.getWorldPosition(new Vector3())
+    update(0, 0, { ...stance, shot: 1 })
+    const cast = tip.getWorldPosition(new Vector3())
+    assert.ok(cast.z > rest.z)
+    assert.ok(Math.abs(cast.x) < Math.abs(rest.x))
+  }
 })
 
 test('changing equipment retains the wand socket and reuses the same rider meshes', () => {

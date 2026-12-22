@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { beast } from './beast-forms.js'
+import { groundArt } from './ground-art.js'
 import { gates } from './valley.js'
 import { assembleStatic } from './static-batch.js'
 
@@ -326,6 +327,7 @@ function enamel(boss, clock) {
 }
 
 export function wardens(root, low, boss) {
+  const wildlife = !boss && groundArt(root, low)
   const clock = { value: 0 }
   const material = enamel(boss, clock)
   const max = boss ? 1 : 2
@@ -348,11 +350,12 @@ export function wardens(root, low, boss) {
   return (time, battle, p) => {
     const elapsed = time - previous
     previous = time
+    if (wildlife) wildlife(time, battle, p)
     clock.value = time
     for (const mesh of batches.values()) mesh.count = 0
     for (let i = 0; i < battle.enemies.length; i++) {
       const e = battle.enemies[i]
-      if (!e.alive || !!e.boss !== boss) continue
+      if (!e.alive || e.ground || !!e.boss !== boss) continue
       const dx = p.x - e.x,
         dy = p.y + 1.6 - e.y,
         dz = p.z - e.z

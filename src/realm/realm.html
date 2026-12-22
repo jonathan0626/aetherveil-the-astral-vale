@@ -91,9 +91,36 @@
       </div>
     </main>
     <section id="hud" hidden>
-      <div id="counter">
-        <svg><use href="#crystal" /></svg><span id="score"></span>
-      </div>
+      <section id="vitals">
+        <div id="life">
+          <div class="vitalRow">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21 3 12C-3 4 7-1 12 6c5-7 15-2 9 6Z" fill="currentColor" />
+              <path d="M4 12h4l2-4 3 8 2-4h5" stroke="#632732" fill="none" stroke-width="1.7" />
+            </svg>
+            <span data-i="vitality"></span><b>100</b>
+          </div>
+          <div class="bar"><i></i></div>
+          <div class="vitalRow" id="armor">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="m12 2 9 3v6q0 6-9 11-9-5-9-11V5z"
+                stroke="currentColor"
+                fill="none"
+                stroke-width="2"
+              />
+              <path fill="currentColor" d="M12 5v13q6-4 6-8V7Z" />
+            </svg>
+            <span data-i="armorValue"></span><b>0%</b>
+          </div>
+        </div>
+        <div id="heroXP">
+          <b></b><span><i></i></span>
+        </div>
+        <div id="counter">
+          <svg><use href="#crystal" /></svg><span id="score"></span>
+        </div>
+      </section>
       <div id="compass">
         <div id="bearing"><span id="needle">◆</span></div>
         <div id="goal"></div>
@@ -117,9 +144,7 @@
         <button id="tonic" hidden><small>Z</small><b></b></button>
         <button id="elixir" hidden><small>X</small><b></b></button>
       </div>
-      <div id="heroXP">
-        <b></b><span><i></i></span>
-      </div>
+
       <div id="huntLoot" role="status" hidden></div>
       <div id="haul" role="status" hidden></div>
       <div id="aura"></div>
@@ -129,10 +154,8 @@
         <div class="bar"><i></i></div>
         <span></span>
       </div>
-      <div id="life" hidden>
-        <label><span data-i="vitality"></span><b></b></label>
-        <div class="bar"><i></i></div>
-      </div>
+      <div id="strike" hidden></div>
+      <div id="descent" hidden></div>
       <div id="mouseHelp">
         <span data-i="left"></span> · <span data-i="right"></span> · <span data-i="ctrl"></span>
       </div>
@@ -221,12 +244,28 @@
       </div>
       <button id="activate" class="primary" hidden></button>
     </section>
+    <section id="portrait" hidden>
+      <div id="turntable"></div>
+      <div id="portraitHeading">
+        <small id="portraitRank"></small>
+        <h2 data-i="character"></h2>
+        <span id="portraitGear"></span>
+      </div>
+      <button id="portraitBack" data-tip="back">×</button>
+      <div id="portraitControls">
+        <button id="portraitLeft" data-tip="rotateLeft">‹</button>
+        <button id="portraitZoom" data-i="portraitZoom"></button>
+        <button id="portraitMount" data-i="portraitMount"></button>
+        <button id="portraitRight" data-tip="rotateRight">›</button>
+      </div>
+    </section>
     <dialog id="panel">
       <button id="close" data-tip="back">×</button>
       <section id="pack" hidden>
         <header>
           <h2><button id="gearTab" data-i="bag"></button></h2>
           <button id="forgeTab" data-i="forgeTab"></button>
+          <button id="showHero" data-i="heroTab"></button>
           <button id="findLoot"></button>
         </header>
         <div id="journeyLevel"></div>

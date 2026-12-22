@@ -27,7 +27,7 @@ export function blink(p, world) {
     const x = q.x + dx * 0.2,
       z = q.z + dz * 0.2
     const floor = surface(x, z)
-    const y = q.flying ? Math.max(q.y, floor) : Math.max(floor, q.y - 0.18)
+    const y = q.flying || q.landing ? Math.max(q.y, floor) : Math.max(floor, q.y - 0.18)
     if (Math.hypot(x, z) >= radius || Math.abs(y - q.y) > 0.36 || world.blocked(x, y, z)) break
     if (z >= -60 && z <= 54 && Math.abs(x) > 3.8 && Math.abs(x) < 5 && y < surface(0, z) + 1.1)
       break

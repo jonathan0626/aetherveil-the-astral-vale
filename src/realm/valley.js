@@ -1,5 +1,6 @@
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
+export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
 export const radius = 248
 export const spawn = { x: 0, z: 78 }
 export const seals = [
@@ -211,6 +212,8 @@ export function newPilot() {
     vz: 0,
     vy: 0,
     flying: false,
+    landing: false,
+    clearance: 0,
     third: false,
     onGround: true,
     stride: 0,
@@ -232,11 +235,12 @@ export function travel(p, site) {
 export function flightMode(p, on = !p.flying) {
   p.flying = on
   if (on) {
+    p.landing = false
     p.vy = 5
     p.onGround = false
   } else {
-    p.third = false
-    p.vy = Math.min(0, p.vy)
+    p.landing = !p.onGround
+    p.vy = clamp(p.vy, -4, 0)
   }
 }
 export function obstacles(solids, lintels = []) {
@@ -293,7 +297,31 @@ export function obstacles(solids, lintels = []) {
       )
     )
   }
-  return { nearby, barrier, blocked }
+  // Only support surfaces below the feet may brake a glide. The tops of
+  // overhead arches never become landing pads when passing beneath them.
+  function support(x, y, z, floor) {
+    for (const b of nearby(x, z)) {
+      if (
+        b.top <= y + 0.001 &&
+        b.top > floor &&
+        (x - b.x) ** 2 + (z - b.z) ** 2 < (b.r + 0.34) ** 2
+      )
+        floor = b.top
+    }
+    const beams = roofs.get(key(x, z))
+    if (beams)
+      for (const b of beams) {
+        if (
+          b.top <= y + 0.001 &&
+          b.top > floor &&
+          Math.abs(x - b.x) < b.w / 2 + 0.32 &&
+          Math.abs(z - b.z) < b.d / 2 + 0.32
+        )
+          floor = b.top
+      }
+    return floor
+  }
+  return { nearby, barrier, blocked, support }
 }
 export function move(p, input, dt, world) {
   if (!(dt > 0)) return
@@ -313,7 +341,11 @@ export function move(p, input, dt, world) {
     p.vx += drag * (u - p.vx)
     p.vz += drag * (v - p.vz)
     if (p.flying) p.vy += drag * ((fast ? 18 : 9) * rise - p.vy)
-    else p.vy = Math.max(-13, p.vy - 18 * tick)
+    else if (p.landing) {
+      // Accelerate into a controlled descent, then flare before touchdown.
+      const target = 1.1 + 8.8 * ease(0, 6, p.clearance)
+      p.vy += (-target - p.vy) * (1 - Math.exp(-tick * (p.clearance < 4 ? 10 : 4)))
+    } else p.vy = Math.max(-13, p.vy - 18 * tick)
     let x = p.x + p.vx * tick,
       z = p.z + p.vz * tick,
       y = p.y + p.vy * tick
@@ -370,6 +402,15 @@ export function move(p, input, dt, world) {
     if (y > 115) {
       y = 115
       p.vy = 0
+    }
+    if (p.flying || p.landing) {
+      p.clearance = Math.max(0, y - (world.support?.(x, y, z, ground) ?? ground))
+      if (p.onGround && p.landing) {
+        p.landing = false
+        p.vy = 0
+        p.clearance = 0
+        if (!supported) y = ground
+      }
     }
     p.stride += Math.hypot(p.x - x, p.z - z) * 1.82
     Object.assign(p, { x, y, z })

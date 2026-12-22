@@ -1,0 +1,187 @@
+#vitals {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: clamp(150px, 15vw, 218px);
+  padding: 7px 12px 8px;
+  border-left: 2px solid #d5b57e;
+  background: linear-gradient(105deg, #081426db, #102338aa 74%, #13283e00);
+  text-shadow: 0 1px 3px #050b1a;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.vitalRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.3;
+}
+.vitalRow b {
+  margin-left: auto;
+  font-size: 15px;
+  color: #fff;
+}
+.vitalRow svg {
+  color: #ff9c95;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+#armor svg {
+  color: #b3e4ff;
+}
+#armor b {
+  color: #c3ebff;
+}
+#vitals #life .bar {
+  height: 8px;
+  margin: 3px 0 5px;
+  border-radius: 5px;
+}
+#vitals #life .bar i {
+  border-radius: 4px;
+  transition: transform 0.16s ease-out;
+}
+#vitals #life.critical .bar i {
+  background: #ff655f;
+}
+#vitals #life.critical b {
+  color: #ff9f88;
+}
+#vitals #heroXP {
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+}
+#vitals #counter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  color: #ffe7b3;
+  font-size: 13px;
+}
+#vitals #counter svg {
+  width: 16px;
+  height: 17px;
+  color: var(--gold);
+}
+#strike,
+#descent {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 15px;
+  pointer-events: none;
+  text-shadow:
+    0 1px 4px #050717,
+    0 0 10px #000,
+    0 2px 5px #000;
+}
+#strike {
+  top: calc(50% - 55px);
+  left: calc(50% + 23px);
+  font: 700 23px var(--serif);
+  color: #fff1c3;
+  letter-spacing: 0.025em;
+}
+#strike.shatter {
+  color: #9af4ff;
+}
+#strike.counter {
+  color: #9dffcd;
+}
+#descent {
+  left: 50%;
+  bottom: 28%;
+  transform: translateX(-50%);
+  padding: 3px 14px;
+  background: linear-gradient(90deg, transparent, #071832cc 20%, #071832cc 80%, transparent);
+  color: #c4f1ff;
+}
+body.touch[data-mode='play'] #prefs {
+  top: calc(var(--top) + 107px);
+}
+@media (orientation: portrait), (max-width: 710px), (max-height: 480px) {
+  #vitals {
+    width: min(22vw, 124px);
+    padding: 3px 5px 4px;
+    font-size: 11px;
+    border-width: 1px;
+    background: linear-gradient(115deg, #06162acd, #09152c78);
+  }
+  .vitalRow {
+    gap: 3px;
+  }
+  .vitalRow svg,
+  #vitals #counter svg {
+    width: 13px;
+    height: 13px;
+  }
+  .vitalRow b {
+    font-size: 12px;
+  }
+  .vitalRow span {
+    display: none;
+  }
+  #vitals #life .bar {
+    margin: 1px 0 2px;
+    height: 6px;
+    padding: 0;
+  }
+  #vitals #heroXP,
+  #vitals #counter {
+    font-size: 11px;
+    gap: 3px;
+    margin-top: 2px;
+  }
+  #vitals #counter {
+    justify-content: space-between;
+  }
+  body.touch[data-mode='play'] #prefs {
+    top: calc(var(--top) + 86px);
+  }
+  #strike {
+    font-size: 18px;
+  }
+  #descent {
+    bottom: 34%;
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #vitals {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2px 9px;
+  }
+  #life {
+    grid-column: 1/-1;
+  }
+  #vitals #heroXP,
+  #vitals #counter {
+    margin: 0;
+  }
+  #vitals #counter {
+    font-size: 10px;
+  }
+  .vitalRow span {
+    display: block;
+  }
+  body.touch[data-mode='play'] #prefs {
+    top: calc(var(--top) + 69px);
+  }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+  #vitals {
+    padding-inline: 4px;
+  }
+  #vitals #heroXP {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #vitals #life .bar i {
+    transition: none;
+  }
+}

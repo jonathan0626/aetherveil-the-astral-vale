@@ -13,24 +13,50 @@ const motion = {
   storm: [3.6, 1.45, 0.9, 14],
 }
 
-export function pursue(e, eye, time, dt) {
+// Pursuit is player-relative. Spread over two flanks while the leader
+// advances, slow for a telegraph and tether only at the arena perimeter.
+export function pursue(e, eye, time, dt, world) {
   const id = e.gate.id
   const [range, beat, height, spacing] = motion[id]
   const phase = time * beat + e.index * 2
-  const dx = eye.x - e.home.x,
-    dy = eye.y - e.home.y,
-    dz = eye.z - e.home.z
-  const d = Math.max(1, Math.hypot(dx, dy, dz))
+  const dx = e.x - eye.x,
+    dz = e.z - eye.z
+  const d = Math.max(0.1, Math.hypot(dx, dz))
+  const radial = Math.atan2(dx, dz)
   const pounce = id === 'frost' ? e.charge : 0
-  const pull = clamp(d - spacing + pounce * 6, 0, 8) / d
-  const f = 1 - Math.exp(-dt * (1.8 + 4 * pounce))
-  const sway = Math.sin(phase) * range * (e.enraged ? 1.25 : 1)
-  e.x += f * (e.home.x + pull * dx + sway - e.x)
-  e.z += f * (e.home.z + pull * dz + (id === 'crown' ? 2 * Math.cos(phase) : 0) - e.z)
-  const bob = Math.sin(phase * 2) * height
+  const spread = e.boss ? -0.72 : e.index === 1 ? 0.76 : -0.08
+  const axis = Math.atan2(e.gate.x - eye.x, e.gate.z - 12 - eye.z)
+  const ideal = axis + spread + Math.sin(phase * 0.78) * (0.18 + range * 0.09)
+  const diff = Math.atan2(Math.sin(ideal - radial), Math.cos(ideal - radial))
+  const distance = Math.max(4.5, spacing + (e.boss ? 2 : 0) + Math.sin(phase) * 1.65 - pounce * 6)
+  const angle = radial + clamp(diff, -0.72, 0.72)
+  const gx = eye.x + Math.sin(angle) * distance,
+    gz = eye.z + Math.cos(angle) * distance
+  const ox = gx - e.home.x,
+    oz = gz - e.home.z
+  const tether = Math.min(1, 26 / Math.max(0.1, Math.hypot(ox, oz)))
+  const tx = e.home.x + ox * tether - e.x,
+    tz = e.home.z + oz * tether - e.z
+  const pace =
+    (5.3 + range + (e.enraged ? 2 : 0) + pounce * 8) *
+    (e.charge > 0.55 && id !== 'frost' ? 0.55 : 1)
+  const f = Math.min(1 - Math.exp(-dt * 2.15), (dt * pace) / Math.max(0.01, Math.hypot(tx, tz)))
+  const x = e.x + tx * f,
+    z = e.z + tz * f
   const lift = id === 'ember' ? 1.2 - 1.8 * e.charge : 0
-  const y = e.home.y + bob + lift + pull * dy
-  e.y = Math.max(surface(e.x, e.z) + (e.boss ? 3.85 : 2.35), e.y + f * (y - e.y))
+  const rest = e.home.y + Math.sin(phase * 2) * height + lift
+  const y = Math.max(rest, Math.min(eye.y + 0.5, e.home.y + 18))
+  const floor = surface(x, z) + (e.boss ? 3.85 : 2.35)
+  const targetY = Math.max(floor, e.y + (1 - Math.exp(-dt * 2.4)) * (y - e.y))
+  if (!world.blocked(x, targetY - 0.8, z)) {
+    e.x = x
+    e.z = z
+    e.y = targetY
+  } else
+    e.y = Math.max(
+      surface(e.x, e.z) + (e.boss ? 3.85 : 2.35),
+      Math.min(e.home.y + 18, e.y + dt * 3),
+    )
 }
 
 export function fireVolley(orbs, e, eye, p) {
@@ -61,6 +87,7 @@ export function fireVolley(orbs, e, eye, p) {
     const a = curve ? (-2 * lateral) / eta : 0
     Object.assign(o, {
       alive: true,
+      source: e,
       life: Math.min(5, eta + (curve ? 0.2 : 1)),
       x: e.x,
       y: e.y,

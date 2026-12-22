@@ -54,7 +54,7 @@ test('all gate landings acquire a guardian, fire once per cooldown and reward ai
     advance(0.02)
     assert.ok(battle.cast('bolt', p, true))
     assert.equal(first.hp, first.maxHp - 18 - 24)
-    assert.deepEqual(signals, ['engage', 'bolt', 'bolt'])
+    assert.deepEqual(signals, ['engage', 'bolt', 'impact', 'bolt', 'impact'])
   }
 })
 
@@ -344,7 +344,7 @@ test('a chained kill rewards each defeated target exactly once before victory', 
   const { p, battle, guards, signals, settings } = encounter(gates[0], obstacles([]), () => 0)
   for (const e of guards) e.hp = 1
   battle.cast('arc', p)
-  assert.deepEqual(signals.slice(2), ['reward', 'break', 'reward', 'break', 'reward', 'victory'])
+  assert.deepEqual(signals.slice(3), ['reward', 'break', 'reward', 'break', 'reward', 'victory'])
   assert.equal(settings.progress.xp, 88)
   assert.deepEqual(settings.progress.owned, [gates[0].id])
   battle.cast('bolt', p)

@@ -84,29 +84,37 @@ export function mantle(parent) {
   return flutter(cape)
 }
 
-// Store rest positions once. Move the piping, trim and embroidery together
-// with the silk, with a pinned collar and a travelling wave towards the tips.
+// The cloth, piping and embroidery share a vertex deformation. Update one
+// uniform per piece rather than rebuilding and uploading every vertex.
 export function flutter(cloth) {
-  const layers = cloth.children.map(({ geometry }) => {
-    const attr = geometry.attributes.position
-    attr.setUsage(T.DynamicDrawUsage)
-    return { attr, rest: attr.array.slice() }
-  })
-  const ribbon = cloth.name === 'Silk'
-  return (clock, drive, bank) => {
-    for (const { attr, rest } of layers) {
-      const p = attr.array
-      for (let i = 0; i < p.length; i += 3) {
-        const x = rest[i],
-          y = rest[i + 1],
-          z = rest[i + 2]
-        const u = Math.min(1, ribbon ? -z * 1.25 : Math.max(0, -y * 2.6))
-        const wave = Math.sin(clock * 6.2 - 5.1 * u + 4 * x)
-        p[i] = x + u * u * (0.32 * bank + 0.034 * wave)
-        p[i + 1] = y + u * u * (0.079 * drive + 0.029 * wave)
-        p[i + 2] = z - u * (0.085 * drive + 0.028 * Math.cos(clock * 4.5 - 4.9 * u + 2 * x))
-      }
-      attr.needsUpdate = true
+  const state = { value: new T.Vector4() }
+  for (const mesh of cloth.children) {
+    const { material, geometry } = mesh
+    const prepare = material.onBeforeCompile
+    const ribbon = cloth.name === 'Silk'
+    geometry.computeBoundingSphere()
+    geometry.boundingSphere.radius += 0.39
+    material.customProgramCacheKey = () => 'rider-cloth'
+    material.onBeforeCompile = (shader) => {
+      prepare(shader)
+      shader.uniforms.flow = state
+      shader.uniforms.ribbon = { value: ribbon ? 1 : 0 }
+      shader.vertexShader =
+        'uniform vec4 flow; uniform float ribbon;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+        #include <begin_vertex>
+        float u=clamp(mix(-position.y*2.6,-position.z*1.25,ribbon),0.,1.);
+        float wave=sin(flow.x*6.2-5.1*u+4.*position.x);
+        transformed.x += u*u*(.32*flow.z+.034*wave);
+        transformed.y += u*u*(.079*flow.y+.029*wave);
+        transformed.z -= u*(.085*flow.y+.028*cos(flow.x*4.5-4.9*u+2.*position.x));
+        // On foot the mantle drapes down the back instead of flaring up.
+        transformed.y -= (1.-ribbon)*(1.-flow.w)*(.065-.055*flow.y)*u;
+      `,
+        )
     }
   }
+  return (clock, drive, bank, seat) => state.value.set(clock, drive, bank, seat)
 }

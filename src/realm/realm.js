@@ -27,6 +27,7 @@ import {
   radius,
 } from './valley.js'
 import { drawAtlas, prepareAtlas } from './atlas.js'
+import { wardrobe } from './portrait.js'
 import { observer } from './observer.js'
 import { labels, instructions } from './copy.js'
 import { readJournal, saveJournal } from './journal.js'
@@ -56,6 +57,7 @@ const p = newPilot()
 let mode = 'loading',
   engine,
   player,
+  studio,
   input,
   frameId,
   ambient
@@ -123,6 +125,7 @@ function localize() {
   for (const [key, label] of [
     ['WASD', 'speed'],
     ['F', p.flying ? 'land' : 'fly'],
+    ['V', 'view'],
     p.flying ? ['Space / Q', 'height'] : ['Space', 'jump'],
     ['E', 'spell'],
     ['G', 'book'],
@@ -137,6 +140,7 @@ function localize() {
   }
 }
 function transition(next) {
+  if (mode === 'portrait') studio.leave()
   mode = next
   document.body.dataset.mode = mode
   show('title', mode === 'title')
@@ -284,11 +288,20 @@ function atlas() {
   renderAtlas(duel.state.active || (sites.includes(mark) || chests.includes(mark) ? mark : home))
   panel.scrollTop = 0
 }
-function fly(view = false) {
-  if (!view || !p.flying) flightMode(p)
-  if (view) p.third = !p.third
-  audio.cue(p.flying ? 'takeoff' : 'land')
-  notice(t(p.flying ? 'pilot' : 'onFoot'), p.flying && !input.touch ? t('climb') : '', 2.4)
+function changeView() {
+  p.third = !p.third
+  press('switch', p.third)
+  audio.cue('choose')
+}
+function fly() {
+  flightMode(p)
+  if (p.flying) {
+    audio.cue('takeoff')
+    notice(t('pilot'), input.touch ? '' : t('climb'), 1.8)
+  } else {
+    $('notice').classList.remove('visible')
+    if (!p.landing) audio.cue('land')
+  }
   localize()
 }
 function cast() {
@@ -456,7 +469,7 @@ function sky() {
   save()
 }
 function attack(kind) {
-  if (mode === 'play') duel.state.cast(kind, p, input.aiming(), input.touch)
+  if (mode === 'play') duel.attack(kind, input)
 }
 function dodge() {
   if (mode === 'play') duel.state.dodge(p, input.read(0))
@@ -520,13 +533,13 @@ function wire() {
     mapping: () => mode === 'map',
     pause: openManual,
     cast,
-    book: () => book(!!duel.state.active),
+    book: () => book(!!(duel.state.active || duel.state.hunter)),
     combat: attack,
     dodge,
     locking: () => mode === 'transfer',
     invoke,
     fly: () => fly(),
-    view: () => fly(true),
+    view: changeView,
     map: atlas,
     time: sky,
     hud() {
@@ -534,6 +547,15 @@ function wire() {
     },
   })
   click('openBag', toggleBag)
+  click('showHero', () => {
+    if (mode !== 'pack') return
+    studio ||= wardrobe(engine, player.rider, settings, () => {
+      transition('pack')
+      $('showHero').focus({ preventScroll: true })
+    })
+    transition('portrait')
+    studio.open()
+  })
   for (const id of ['tonic', 'elixir']) actionButton(id, () => bag.sip(id))
   click('atlasLoot', () =>
     renderAtlas(
@@ -562,7 +584,7 @@ function wire() {
   })
   click('time', sky)
   click('help', openManual)
-  click('openBook', () => book(!!duel.state.active))
+  click('openBook', () => book(!!(duel.state.active || duel.state.hunter)))
   click('read', () => book())
   click('battlePage', () => book(true))
   click('fieldPage', () => book())
@@ -639,7 +661,7 @@ function wire() {
     }
   })
   actionButton('fly', () => fly())
-  actionButton('switch', () => fly(true))
+  actionButton('switch', changeView)
   actionButton('spell', cast)
   actionButton('activate', cast)
   addEventListener('resize', () => {
@@ -692,6 +714,13 @@ function adapt(ms) {
 function frame(now) {
   frameId = requestAnimationFrame(frame)
   if (document.hidden) return
+  if (mode === 'portrait') {
+    if (now - last >= 1000 / 30) {
+      studio.draw(clamp((now - last) / 1000, 0, 0.1))
+      last = now
+    }
+    return
+  }
   if (mode === 'transfer') {
     advanceTransfer()
     return
@@ -709,7 +738,9 @@ function frame(now) {
     // Keep the spell useful even at full stick deflection or while sprinting.
     if (quest.boosted(clock)) state.bloom = state.fast = true
     state.aim = input.aiming()
+    const wasLanding = p.landing
     duel.state.steer(p, state, dt)
+    if (wasLanding && !p.landing) audio.cue('land')
     duel.update(dt, input)
     if (mode === 'transfer') return
     treasure.update(dt, p, settings.opened, settings.victories)
@@ -763,6 +794,9 @@ function prepare(now) {
     } else if (!input) {
       prepareAtlas()
       wire()
+      // Warm the nearby patrol batches before presenting the start screen.
+      // Use the same zero-time pass as fast travel so nothing can attack.
+      duel.update(0, input)
       player.draw(0, false, {})
       loading(1, 'warming')
     } else {
