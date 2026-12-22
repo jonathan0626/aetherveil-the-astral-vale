@@ -59,13 +59,29 @@ class Flight {
   #previous = {}
   #pose = {}
 
-  constructor(id) {
+  constructor(id, found) {
     this.id = id
     this.course = courses.find((c) => c.id === id)
     if (!this.course && id !== 'free') throw new RangeError('Unknown flight course')
     this.stars = this.course ? [] : scatterStars()
-    this.target = this.course ? this.course.rings[0] : closestStar(this)
-    this.yaw = Math.atan2(this.target.x - this.x, this.target.z - this.z)
+    if (this.course) this.target = this.course.rings[0]
+    else this.includeStars(found)
+    this.yaw = this.target ? Math.atan2(this.target.x - this.x, this.target.z - this.z) : 0
+  }
+
+  // The same star can be found in two tabs. Count it only once and guide
+  // the pilot toward a remaining star, even before the first frame.
+  includeStars(found) {
+    if (this.course) return
+    for (const i of found) {
+      if (!Number.isInteger(i)) continue
+      const star = this.stars[i]
+      if (star && !star.collected) {
+        star.collected = true
+        this.index++
+      }
+    }
+    this.target = closestStar(this)
   }
 
   // Interpolate only the visible pose between completed simulation ticks.
@@ -160,6 +176,6 @@ class Flight {
   }
 }
 
-export function createFlight(id = courses[0].id) {
-  return new Flight(id)
+export function createFlight(id = courses[0].id, found = []) {
+  return new Flight(id, found)
 }

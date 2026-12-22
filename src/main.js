@@ -5,6 +5,8 @@ import { createAudio } from './audio.js'
 import { pilotData, pilotKey, clock } from './pilot.js'
 import { qualities } from './view/pacing.js'
 import { messages } from './text.js'
+import { huntKey, starCount, starHunt } from './flight/hunt.js'
+import { huntMap } from './view/hunt-map.js'
 
 const $ = (id) => document.getElementById(id)
 const write = (el, text) => {
@@ -25,9 +27,11 @@ try {
   storage = localStorage
 } catch {}
 const data = pilotData(storage, navigator.language.startsWith('zh') ? 'zh' : 'en')
+const hunt = starHunt(storage)
 let msg = messages[data.lang],
   view,
   flight,
+  round,
   reference,
   choice = 0,
   mode = 'loading',
@@ -76,7 +80,10 @@ function select(delta = 0) {
       ? msg.best + '  ' + clock(best) + '  ·  ' + msg[medal(c.id, best)]
       : msg.target + '  ' + c.gold + msg.s,
   )
-  set('explored', data.explored ? '✦' : '')
+  const found = hunt.read().found.length
+  $('free').classList.toggle('checkpoint', !!found)
+  set('free-label', found ? msg.huntResume : msg.free)
+  set('explored', found ? found + '/' + starCount : data.explored ? '✦' : '')
   if (delta) audio.cue('choose')
 }
 function language() {
@@ -110,7 +117,9 @@ function launch(id) {
   input.clear()
   document.activeElement?.blur()
   data.refresh()
-  flight = createFlight(id)
+  const progress = id === 'free' ? hunt.read() : null
+  round = progress?.round
+  flight = createFlight(id, progress?.found)
   // Keep a stable comparison for this entire attempt, even if another tab finishes.
   reference = data.splits[id]
   started = false
@@ -299,21 +308,46 @@ function resume() {
 function pause() {
   if (!active()) return
   audio.pause(true)
+  pauseMenu()
+}
+function showMap() {
+  dialog('map', msg.map, 'star', '', [['back', pauseMenu]])
+  $('details').append(huntMap(flight, data.lang))
+}
+function restart() {
+  if (flight.course || !flight.index || !flight.target) return launch(flight.id)
+  dialog('reset-hunt', msg.resetHunt, 'star', '<p>' + msg.discard + '</p>', [
+    ['back', pauseMenu],
+    ['repeat', () => {
+      hunt.restart(round)
+      launch('free')
+    }],
+  ])
+}
+function pauseMenu() {
+  let description = msg.timing
+  const options = [['resume', resume]]
+  if (!flight.course) {
+    options.push(['map', showMap])
+    description = msg.goal
+    if (flight.target) {
+      if (hunt.read().round !== round) description = msg.changed
+      else if (hunt.temporary) description = msg.temporary
+      else if (flight.index) description = msg.autosave
+    }
+  }
+  options.push(['repeat', restart], ['return', home])
   dialog(
     'pause',
     msg.paused,
     'pause',
     '<p>' +
       msg[flight.id] +
-      (flight.course ? ' · ' + clock(flight.elapsed) : ' · ' + flight.index + ' / 12') +
+      (flight.course ? ' · ' + clock(flight.elapsed) : ' · ' + flight.index + ' / ' + starCount) +
       '</p><p>' +
-      (flight.course ? msg.timing : msg.goal) +
+      description +
       '</p>',
-    [
-      ['resume', resume],
-      ['repeat', () => launch(flight.id)],
-      ['return', home],
-    ],
+    options,
   )
 }
 function gapText(delta) {
@@ -363,7 +397,7 @@ function finish() {
   if (!course) {
     data.explored = true
     data.save()
-    dialog('found', msg.all, 'star', '<p>12 / 12 · ' + msg.free + '</p>', [
+    dialog('found', msg.all, 'star', '<p>' + starCount + ' / ' + starCount + ' · ' + msg.free + '</p>', [
       ['done', resume],
       ['return', home],
     ])
@@ -430,7 +464,8 @@ press('action', () => {
 })
 modal.addEventListener('cancel', (e) => {
   e.preventDefault()
-  if (mode === 'pause' || mode === 'found') resume()
+  if (mode === 'map' || mode === 'reset-hunt') pauseMenu()
+  else if (mode === 'pause' || mode === 'found') resume()
   else home()
 })
 window.addEventListener('keydown', (e) => {
@@ -449,7 +484,7 @@ window.addEventListener('keydown', (e) => {
   }
 })
 window.addEventListener('storage', (event) => {
-  if (event.key !== pilotKey) return
+  if (event.key !== pilotKey && event.key !== huntKey && event.key !== null) return
   data.refresh()
   if (mode === 'home') select()
 })
@@ -470,6 +505,11 @@ function draw(now) {
     const keys = input.axes()
     if (Math.abs(keys.x) + Math.abs(keys.z) + Math.abs(keys.vertical) > 0.04) started = true
     const events = started ? flight.step(dt, keys) : []
+    // One checkpoint per pickup frame, even if several ticks ran together.
+    if (events.includes('star')) {
+      const merged = hunt.collect(round, flight.stars)
+      if (merged && merged.length > flight.index) flight.includeStars(merged)
+    }
     for (const event of events) {
       if (event === 'ring' || event === 'star') {
         audio.cue(event, flight.index)
@@ -502,7 +542,9 @@ try {
   view = createView($('scene'), data.night, data.quality)
   // WebGL resizes clear the drawing buffer. Redraw even when simulation is suspended.
   window.addEventListener('resize', () => {
-    if (['pause', 'finish', 'found', 'help'].includes(mode)) view.draw(flight?.pose(), 0)
+    if (['pause', 'map', 'reset-hunt', 'finish', 'found', 'help'].includes(mode)) {
+      view.draw(flight?.pose(), 0)
+    }
   })
   $('scene').addEventListener('webglcontextlost', (e) => {
     e.preventDefault()

@@ -187,22 +187,26 @@ try {
     }
   })
   await race.goto(url)
-  const plan = createFlight('orbit'),
-    keys = []
-  while (!plan.done && keys.length < 80) {
-    const dx = plan.target.x - plan.x,
-      dz = plan.target.z - plan.z,
-      d = Math.hypot(dx, dz) || 1
-    const x = Math.round(dx / d),
-      z = Math.round(dz / d)
-    keys.push([x, z])
-    plan.step(0.25, { x, z, boost: true })
+  function planFlight(id, count) {
+    const plan = createFlight(id)
+    const keys = []
+    while (plan.index < count && keys.length < 80) {
+      const dx = plan.target.x - plan.x,
+        dz = plan.target.z - plan.z,
+        d = Math.hypot(dx, dz) || 1
+      const x = Math.round(dx / d),
+        z = Math.round(dz / d)
+      keys.push([x, z])
+      plan.step(0.25, { x, z, boost: true })
+    }
+    assert.equal(plan.index, count)
+    return keys
   }
-  assert.ok(plan.done)
-  const playLap = (delay) =>
+  const keys = planFlight('orbit', 5)
+  const playLap = (delay, sequence = keys, start = 'start') =>
     race.evaluate(
-      ({ sequence, delay }) => {
-        document.getElementById('start').click()
+      ({ sequence, delay, start }) => {
+        document.getElementById(start).click()
         window.stepFrame(0)
         const fire = (code, down) =>
           window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
@@ -221,6 +225,7 @@ try {
           window.stepFrame(250)
           hints.push(document.getElementById('tip').textContent)
         }
+        if (start === 'free') return document.getElementById('progress').textContent
         document.querySelector('.splits summary').click()
         const rows = Array.from(document.querySelectorAll('.splits tbody tr'), (r) =>
           [...r.cells].map((c) => c.textContent),
@@ -232,7 +237,7 @@ try {
           text: document.getElementById('details').innerText,
         }
       },
-      { sequence: keys, delay },
+      { sequence, delay, start },
     )
   // A title screen opened before the first lap should see the result without a reload.
   const other = await context.newPage()
@@ -275,6 +280,49 @@ try {
   await race.reload()
   assert.equal(await race.locator('#best').innerText(), oldBest)
   console.log('Two races, ring splits, mobile comparison and cross-tab record passed.')
+  const click = (id) => race.evaluate((id) => document.getElementById(id).click(), id)
+  assert.match(await playLap(0, planFlight('free', 4), 'free'), /4 \/ 12 stars/)
+  await race.reload()
+  assert.equal(await race.locator('#explored').innerText(), '4/12')
+  await click('free')
+  assert.match(await race.locator('#progress').innerText(), /4 \/ 12 stars/)
+  await click('pause')
+  await click('dialog-map')
+  const map = race.locator('.hunt-map > svg')
+  assert.equal(await map.locator('.found').count(), 4)
+  assert.equal(await map.locator('.star').count(), 7)
+  assert.equal(await map.locator('.next').count(), 1)
+  assert.match(await map.getAttribute('aria-label'), /Next star/)
+  await race.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
+    await race.setViewportSize({ width, height })
+    assert.ok(
+      await race.locator('#modal').evaluate(
+        (e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight,
+      ),
+      'Star map at ' + width + 'x' + height,
+    )
+  }
+  await race.keyboard.press('Escape')
+  await race.waitForSelector('#dialog-repeat', { state: 'attached' })
+  await click('dialog-repeat')
+  await click('dialog-back')
+  await click('dialog-return')
+  assert.equal(await race.locator('#explored').innerText(), '4/12')
+  await click('lang')
+  await click('free')
+  await click('pause')
+  await click('dialog-map')
+  assert.match(await map.getAttribute('aria-label'), /下一顆星/)
+  await click('dialog-back')
+  await click('dialog-repeat')
+  await click('dialog-repeat')
+  assert.match(await race.locator('#progress').innerText(), /^0 \/ 12/)
+  await race.reload()
+  assert.equal(await race.locator('#explored').innerText(), '')
+  await click('lang')
+  assert.equal(await race.locator('#best').innerText(), oldBest)
+  console.log('Star pickups, reload, bilingual maps and confirmed restart passed.')
   await context.close()
   assert.deepEqual(errors, [])
 } finally {

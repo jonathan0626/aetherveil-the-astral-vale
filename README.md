@@ -30,7 +30,11 @@ Choose a course with the arrows. The clock starts when you move. Steer toward th
 
 **Race your best lap.** Open **Ring times** at the finish to see when you reached each ring. On the next run, each crossing shows how far ahead or behind you are. The finish table compares both runs at each ring. A negative gap means you were faster. Older records keep their times and gain splits when you match or beat them.
 
-**Free flight** has no clock. Find the stars in any order, land beside a landmark and lift off again. The fountain ripples when you fly over it. Switch between day and night from the title screen or pause menu.
+**Free flight** has no clock. Find the stars in any order, land beside a landmark and lift off again. Switch between day and night from the title screen or pause menu.
+
+**Looking for the last star?** Pause and open **Star map** to see your heading, the nearest star and every spot you’ve visited. The map shows horizontal distance, so adjust your altitude if you’re directly above or below a star.
+
+Each pickup saves your progress in this browser. Choose **Resume hunt** to start from the park entrance with your stars intact. Restarting a hunt asks for confirmation. Collect all twelve to earn a star on the title screen and start fresh on your next visit.
 
 | Action | Keyboard | Touch or mouse |
 | :--- | :--- | :--- |
@@ -52,7 +56,7 @@ The five original checkpoints come from my portfolio’s interactive park. This 
 - [Camera and effects](./src/view) use damped tracking to ease between gates. The broom trail samples flight time so it stays the same length across refresh rates.
 - [Rider](./src/rider) banks into turns with a moving scarf, ears under a crooked hat and a swishing tail. [Audio](./src/audio.js) synthesizes wind and chimes with Web Audio.
 
-Best times, ring splits, star-hunt completion, language, sound, lighting and graphics preferences stay in this browser. Storage is optional. The game makes no calls to the original portfolio site.
+Best times, ring splits, star collections and preferences stay in this browser. If storage is blocked, you can still play and return to an unfinished hunt until you reload or close the tab. The game makes no calls to the original portfolio site.
 
 ## Run locally
 
@@ -75,7 +79,7 @@ npx playwright install --only-shell chromium
 npm run smoke
 ```
 
-The Node suite checks flight, geometry, animation and records. Playwright drives the bundled game in Chromium, including a complete five-ring run and simultaneous touch inputs. [GitHub Actions](./.github/workflows/starflight.yml) tests pull requests and deploys the verified `dist/` directory on pushes to `main`.
+The Node suite checks flight, geometry, animation, records and star saves. Playwright drives the bundled game in Chromium, including a complete five-ring run, simultaneous touch inputs and a four-star hunt resumed after a reload. [GitHub Actions](./.github/workflows/starflight.yml) tests pull requests and deploys the verified `dist/` directory on pushes to `main`.
 
 </details>
 
