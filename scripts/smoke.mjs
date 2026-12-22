@@ -6,6 +6,7 @@ import { createFlight } from '../src/flight/index.js'
 // An optional deployed URL runs the same read-only journey on the Pages site.
 const local = process.env.DEMO_URL ? null : await serve()
 const url = local?.url ?? process.env.DEMO_URL
+const classic = new URL('starflight.html',url).href
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: [
@@ -32,7 +33,7 @@ async function open(width, height, touch = false) {
   page.on('request', (req) => {
     if (!req.url().startsWith(url)) errors.push('Unexpected request ' + req.url())
   })
-  await page.goto(url, { waitUntil: 'load' })
+  await page.goto(classic, { waitUntil: 'load' })
   await page.waitForSelector('body[data-view=home]')
   await page.evaluate(() => document.fonts.ready)
   return page
@@ -186,7 +187,7 @@ try {
       queue.splice(0).forEach((fn) => fn(t))
     }
   })
-  await race.goto(url)
+  await race.goto(classic)
   function planFlight(id, count) {
     const plan = createFlight(id)
     const keys = []
@@ -242,7 +243,7 @@ try {
   // A title screen opened before the first lap should see the result without a reload.
   const other = await context.newPage()
   other.on('pageerror', (e) => errors.push(String(e)))
-  await other.goto(url)
+  await other.goto(classic)
   await other.waitForSelector('body[data-view=home]')
   await race.bringToFront()
   const outcome = await playLap(0)

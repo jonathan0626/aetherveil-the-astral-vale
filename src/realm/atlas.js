@@ -1,0 +1,787 @@
+import { heightAt, isClear, radius, noise, sites, tracks, prng, clamp } from './valley.js'
+
+const half = 260,
+  scale = 1200 / (2 * half)
+const tau = Math.PI * 2
+const gold = '#dfb66c',
+  ivory = '#fff1c6',
+  ink = '#07192b'
+const polar = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r]
+const pins = sites.map((site) => ({ x: 0.5 + site.x / 520, y: 0.5 + site.z / 520, site }))
+let parchment
+
+function sheet() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 1200
+  return c
+}
+
+function pen(canvas) {
+  const g = canvas.getContext('2d')
+  g.setTransform(scale, 0, 0, scale, 600, 600)
+  g.lineCap = g.lineJoin = 'round'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  return g
+}
+
+function paint(g, fill, stroke, width) {
+  if (fill) {
+    g.fillStyle = fill
+    g.fill()
+  }
+  if (stroke) {
+    g.strokeStyle = stroke
+    g.lineWidth = width
+    g.stroke()
+  }
+}
+
+function shape(g, points, fill, stroke, width = 1) {
+  g.beginPath()
+  for (const [x, y] of points) g.lineTo(x, y)
+  if (fill) g.closePath()
+  paint(g, fill, stroke, width)
+}
+
+function disk(g, x, y, r, fill, stroke, width = 1) {
+  g.beginPath()
+  g.arc(x, y, r, 0, tau)
+  paint(g, fill, stroke, width)
+}
+
+function light(g, x, y, r, color, edge) {
+  const wash = g.createRadialGradient(x, y, 0, x, y, r)
+  wash.addColorStop(0, color)
+  wash.addColorStop(1, edge)
+  return wash
+}
+
+function star(g, x, y, r, hue) {
+  shape(
+    g,
+    [
+      [x, y - r],
+      [x + r * 0.21, y - r * 0.2],
+      [x + r, y],
+      [x + r * 0.2, y + r * 0.2],
+      [x, y + r],
+      [x - r * 0.2, y + r * 0.2],
+      [x - r, y],
+      [x - r * 0.2, y - r * 0.2],
+    ],
+    hue,
+  )
+}
+
+// The same height field as the walkable ground. The relief is sampled once
+// and cached, so turning, moving or changing the selected site is cheap.
+function relief(g) {
+  const n = 336,
+    step = 520 / n,
+    random = prng(319)
+  const raster = document.createElement('canvas')
+  raster.width = raster.height = n
+  const ctx = raster.getContext('2d')
+  const pixels = ctx.createImageData(n, n)
+  const heights = new Float32Array(n * n)
+  for (let k = 0; k < n * n; k++) {
+    const x = ((k % n) + 0.5) * step - half,
+      z = (Math.floor(k / n) + 0.5) * step - half
+    const h = (heights[k] = heightAt(x, z))
+    const slope = k < n ? 0 : 2 * h - heights[k - 1] - heights[k - n]
+    const shade = clamp(0.46 * slope, -1, 1)
+    const high = clamp((h - 12) * 0.035, 0, 1)
+    const hatch = Math.abs((h % 3.5) - 1.75) < 0.16 ? 7 : 0
+    const grain = hatch + random() * 9 + 8 * noise(x / 34, z / 34)
+    pixels.data[4 * k] = 20 + 33 * high + 26 * shade + grain
+    pixels.data[4 * k + 1] = 65 + 10 * high + 39 * shade + grain
+    pixels.data[4 * k + 2] = 72 + 12 * high + 29 * shade + grain
+    pixels.data[4 * k + 3] = 255
+  }
+  ctx.putImageData(pixels, 0, 0)
+  g.drawImage(raster, -half, -half, 520, 520)
+  for (let i = -5; i <= 5; i++) {
+    shape(
+      g,
+      [
+        [-half, i * 45],
+        [half, i * 45],
+      ],
+      null,
+      '#afdaed20',
+      0.6,
+    )
+    shape(
+      g,
+      [
+        [i * 45, -half],
+        [i * 45, half],
+      ],
+      null,
+      '#afdaed20',
+      0.6,
+    )
+  }
+  disk(g, 0, 0, radius, light(g, 0, 0, radius, '#01172b00', '#05152d4a'))
+}
+
+// Find the lake boundary in polar slices at the rendered water level.
+function lake(g) {
+  const shore = []
+  for (let i = 0; i < 180; i++) {
+    let min = 0,
+      max = 90
+    const a = (i * tau) / 180
+    for (let n = 0; n < 9; n++) {
+      const r = (min + max) * 0.5
+      if (heightAt(...polar(a, r)) < 0) min = r
+      else max = r
+    }
+    shore.push(polar(a, min))
+  }
+  shape(g, shore, light(g, 1, 0, 62, '#053454', '#167696'), '#172a31', 4)
+  g.save()
+  g.clip()
+  for (let i = 1; i <= 3; i++) {
+    g.scale(0.93, 0.93)
+    shape(g, shore, null, '#8df6fe87', 0.65)
+  }
+  const rand = prng(23498)
+  for (let i = 0; i < 85; i++) {
+    const x = (rand() - 0.5) * 158,
+      y = (rand() - 0.5) * 91
+    shape(
+      g,
+      [
+        [x, y],
+        [x + rand() * 10, y],
+      ],
+      null,
+      '#98eeff91',
+      0.62,
+    )
+  }
+  g.restore()
+  shape(g, [...shore, shore[0]], null, '#e2cf9b', 1.06)
+}
+
+function etchings(g) {
+  const rand = prng(701)
+  const marks = []
+  for (let i = 0; i < 800; i++) {
+    const a = rand() * tau,
+      r = 65 + rand() * 163,
+      [x, y] = polar(a, r)
+    const peak = r > 185 && rand() < 0.46
+    if (isClear(x, y, 6) || heightAt(x, y) < 2) continue
+    const size = peak ? 14 + rand() * 24 : 5 + rand() * 9
+    if (marks.some((m) => (x - m.x) ** 2 + (y - m.y) ** 2 < ((m.size + size) * 0.32) ** 2)) continue
+    marks.push({ x, y, size, peak })
+  }
+  for (const { x, y, size, peak } of marks.sort((a, b) => a.y - b.y)) {
+    const s = size / 20
+    g.save()
+    g.translate(x, y)
+    g.scale(s, s)
+    if (peak) {
+      const k = rand() * 7 - 3.5
+      const face = [
+        [-17, 1],
+        [-11, -4],
+        [-6 + k * 0.5, -9],
+        [-4 + k, -11],
+        [k, -20],
+        [3 + k, -14],
+        [5 + k, -13],
+        [10, -5],
+        [16, 0],
+      ]
+      shape(g, [...face, [6, -1], [0, 1], [-6, -2]], '#162c42')
+      shape(g, face, null, '#dec9a1', 0.73)
+      shape(
+        g,
+        [
+          [k, -20],
+          [k - 4, -11],
+          [-11, -4],
+          [-6, -6],
+          [-8, -3],
+          [-2 + k, -6],
+          [k, -10],
+          [k - 1, -11],
+        ],
+        '#739398',
+      )
+      shape(
+        g,
+        [
+          [k - 5, -10],
+          [k, -20],
+          [k + 5, -12],
+          [k + 2, -14],
+          [k + 2, -10],
+          [k - 1, -14],
+        ],
+        '#e1dfbe',
+      )
+      for (let j = 0; j < 5; j++) {
+        const x = j * 2 + k * 0.8,
+          y = -11 + 1.51 * j
+        shape(
+          g,
+          [
+            [x, y],
+            [x + 2, y + 4],
+            [x + 3 + rand() * 3, y + 5 + rand()],
+          ],
+          null,
+          '#55707a',
+          0.61,
+        )
+      }
+    } else {
+      shape(
+        g,
+        [
+          [-7, 0],
+          [-3, -6],
+          [-5, -6],
+          [-2, -12],
+          [-3, -12],
+          [0, -20],
+          [4, -9],
+          [3, -9],
+          [6, -5],
+          [4, -5],
+          [7, 0],
+        ],
+        '#0b2431',
+        '#7fa887',
+        0.84,
+      )
+      shape(
+        g,
+        [
+          [-5, -1],
+          [0, -17],
+          [0, -3],
+        ],
+        '#76a68b',
+      )
+      shape(
+        g,
+        [
+          [0, -4],
+          [0, 2],
+        ],
+        null,
+        '#dccba4',
+        1,
+      )
+    }
+    g.restore()
+  }
+}
+
+function roads(g) {
+  for (const path of tracks) {
+    shape(g, path, null, '#192527', 4.8)
+    shape(g, path, null, '#9d8051', 2.2)
+    g.setLineDash([2.2, 3.9])
+    shape(g, path, null, '#ffe0a0', 1.5)
+    g.setLineDash([])
+  }
+  g.fillStyle = '#152536'
+  g.fillRect(-5, -64, 10, 164)
+  for (let y = -63; y < 100; y += 3)
+    shape(
+      g,
+      [
+        [-4, y],
+        [4, y],
+      ],
+      null,
+      '#967c55',
+      1.4,
+    )
+  for (const x of [-4.3, 4.3]) {
+    shape(
+      g,
+      [
+        [x, -64],
+        [x, 100],
+      ],
+      null,
+      '#ffe5b3',
+      1.2,
+    )
+    for (let y = -60; y < 100; y += 16) disk(g, x, y, 1.55, ivory)
+  }
+}
+
+function palace(g) {
+  g.save()
+  g.translate(0, -85)
+  shape(
+    g,
+    [
+      [-52, 18],
+      [-52, -9],
+      [-21, -20],
+      [21, -20],
+      [52, -9],
+      [52, 18],
+    ],
+    '#203242',
+    gold,
+    0.9,
+  )
+  for (const [x, w, h] of [
+    [0, 14, 64],
+    [-40, 7, 32],
+    [40, 7, 32],
+    [-22, 8, 46],
+    [22, 8, 46],
+    [-51, 6, 26],
+    [51, 6, 26],
+  ]) {
+    const a = 17 - h * 0.56
+    shape(
+      g,
+      [
+        [x - w, 17],
+        [x - w, a],
+        [x + w, a],
+        [x + w, 17],
+      ],
+      '#9f875b',
+      ink,
+      1.4,
+    )
+    shape(
+      g,
+      [
+        [x, 17],
+        [x, a],
+        [x + w, a],
+        [x + w, 17],
+      ],
+      '#5d523e',
+    )
+    shape(
+      g,
+      [
+        [x - w * 1.32, a],
+        [x - w * 0.6, a - h * 0.13],
+        [x, 17 - h],
+        [x + w * 0.6, a - h * 0.13],
+        [x + w * 1.32, a],
+      ],
+      '#24364d',
+      gold,
+      1.04,
+    )
+    shape(
+      g,
+      [
+        [x - w * 1.2, a],
+        [x, 17 - h],
+        [x - w * 0.36, a],
+      ],
+      '#8eb2c6',
+    )
+    for (let y = a + 4; y < 15; y += 6) {
+      for (const u of [-2, 2])
+        shape(
+          g,
+          [
+            [x + u, y],
+            [x + u, y + 2],
+          ],
+          null,
+          ivory,
+          1.15,
+        )
+    }
+    shape(
+      g,
+      [
+        [x, 17 - h],
+        [x, 13 - h],
+      ],
+      null,
+      gold,
+      0.83,
+    )
+    star(g, x, 13 - h, 2.2, ivory)
+  }
+  shape(
+    g,
+    [
+      [-54, 17],
+      [54, 17],
+    ],
+    null,
+    gold,
+    1.1,
+  )
+  g.restore()
+}
+
+// Small vignettes carry the landmark silhouette underneath its interactive pin.
+function landmarks(g) {
+  const rnd = prng(831)
+  for (const site of sites) {
+    const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
+    g.save()
+    g.translate(site.x, site.z)
+    if (site.id === 'grove') {
+      for (const side of [-1, 1]) {
+        shape(
+          g,
+          [
+            [0, 4],
+            [side * 14, -16],
+            [side * 31, -24],
+          ],
+          null,
+          ink,
+          5,
+        )
+        shape(
+          g,
+          [
+            [0, 4],
+            [side * 14, -16],
+            [side * 31, -24],
+          ],
+          null,
+          gold,
+          1,
+        )
+      }
+      for (let j = 0; j < 72; j++) {
+        const x = rnd() * 73 - 36,
+          y = -30 + 0.011 * x * x + rnd() * 8 - 6
+        shape(
+          g,
+          [
+            [x, y],
+            [x, y + rnd() * 23],
+          ],
+          null,
+          '#dc91d998',
+          0.84,
+        )
+        disk(g, x, y, 2 + rnd() * 4, j % 2 ? '#9d6eb2' : '#673e83', '#e3c3e8', 0.5)
+      }
+    } else if (site.id === 'rift') {
+      for (let i = -3; i <= 3; i++) {
+        g.save()
+        g.rotate(0.39 * i)
+        const y = -29 + 3 * Math.abs(i)
+        shape(
+          g,
+          [
+            [-5, -4],
+            [-5, y + 8],
+            [0, y],
+            [5, y + 8],
+            [5, -4],
+          ],
+          '#276292',
+          color,
+          0.85,
+        )
+        shape(
+          g,
+          [
+            [-5, y + 8],
+            [0, y],
+            [0, -5],
+          ],
+          '#b7e2ff',
+        )
+        star(g, 0, y, 2, ivory)
+        g.restore()
+      }
+    } else if (site.id === 'abbey') {
+      for (const sign of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          const x = sign * (13 + j * 7),
+            y = j === 1 ? -20 : -12
+          g.fillStyle = '#87acab'
+          g.fillRect(x - 2, y, 4, 14 - y)
+          g.fillStyle = ink
+          g.fillRect(x - 3, y, 6, 2)
+          shape(
+            g,
+            [
+              [x - 5, y],
+              [x, y - 12],
+              [x + 5, y],
+            ],
+            '#183554',
+            gold,
+            0.83,
+          )
+          star(g, x, y - 12, 2.4, ivory)
+        }
+        shape(
+          g,
+          [
+            [sign * 33, 12],
+            [sign * 12, 12],
+          ],
+          null,
+          gold,
+          1.77,
+        )
+        shape(
+          g,
+          [
+            [sign * 35, 15],
+            [sign * 10, 15],
+          ],
+          null,
+          color,
+          0.93,
+        )
+      }
+    } else if (site.id === 'observatory') {
+      for (let i = 0; i < 3; i++) {
+        g.rotate(tau / 3)
+        g.beginPath()
+        g.ellipse(0, 0, 31, 15, 0, 0, tau)
+        paint(g, null, color, 1.2)
+        disk(g, 31, 0, 2.5, ivory)
+      }
+    }
+    g.restore()
+  }
+}
+
+function rim(g) {
+  disk(g, 0, 0, radius, null, '#a98951', 1.1)
+  disk(g, 0, 0, 256, null, '#e4cc8f94', 0.72)
+  for (let i = 0; i < 180; i++) {
+    const a = (i * tau) / 180
+    shape(g, [polar(a, 249), polar(a, i % 5 ? 251 : 255)], null, i % 5 ? '#c39f6e8a' : gold, 0.82)
+  }
+  for (let i = 0; i < 8; i++) {
+    const [x, y] = polar((i * tau) / 8, 251.5)
+    disk(g, x, y, 5.2, ink)
+    star(g, x, y, 5.1, ivory)
+  }
+  g.save()
+  g.translate(204, -204)
+  disk(g, 0, 0, 25, null, gold, 0.7)
+  disk(g, 0, 0, 20, null, '#cda365b3', 0.5)
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 ? 21 : 33
+    shape(
+      g,
+      [
+        [0, 0],
+        [-6, -6],
+        [0, -r],
+        [6, -6],
+      ],
+      ink,
+      ivory,
+      0.86,
+    )
+    shape(
+      g,
+      [
+        [0, 0],
+        [-6, -6],
+        [0, -r],
+      ],
+      gold,
+    )
+    g.rotate(Math.PI / 4)
+  }
+  disk(g, 0, 0, 3.9, ivory)
+  g.fillStyle = ivory
+  g.font = 'bold 16px Georgia,serif'
+  g.fillText('N', 0, -41)
+  g.restore()
+  g.fillStyle = ivory
+  g.font = 'bold 15px Georgia,serif'
+  g.fillText('50 m', -210, 213)
+  shape(
+    g,
+    [
+      [-235, 225],
+      [-235, 230],
+      [-185, 230],
+      [-185, 225],
+    ],
+    null,
+    gold,
+    1.61,
+  )
+  disk(g, -210, 230, 2, ivory)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      star(g, side * (235 - 17 * i), side * (195 + 17 * i), i === 1 ? 9 : 3.5, gold)
+    }
+  }
+}
+
+function background() {
+  const canvas = sheet(),
+    g = pen(canvas)
+  g.fillStyle = ink
+  g.fillRect(-half, -half, 520, 520)
+  g.save()
+  disk(g, 0, 0, radius, ink)
+  g.clip()
+  relief(g)
+  etchings(g)
+  lake(g)
+  roads(g)
+  palace(g)
+  landmarks(g)
+  g.restore()
+  rim(g)
+  return canvas
+}
+
+function marker(g, site, found, target) {
+  const hue = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
+  g.save()
+  g.translate(site.x, site.z)
+  disk(g, 0, 0, 32, light(g, 0, 0, 32, hue + 'cb', hue + '00'))
+  if (target) {
+    disk(g, 0, 0, 21, ink + '71', ivory, 1.5)
+    for (let i = 0; i < 4; i++) star(g, ...polar((tau * i) / 4, 21), 4, ivory)
+  }
+  disk(g, 0, 0, 16, ink, gold, 1.8)
+  disk(g, 0, 0, 12, found ? hue : '#102337', hue, 1.24)
+  if (found) {
+    shape(
+      g,
+      [
+        [-6, 0],
+        [-2, 4],
+        [6, -5],
+      ],
+      null,
+      ink,
+      3,
+    )
+  } else if (site.id === 'home') {
+    shape(
+      g,
+      [
+        [-6, 7],
+        [-6, 0],
+        [-8, 0],
+        [0, -7],
+        [8, 0],
+        [6, 0],
+        [6, 7],
+        [2, 7],
+        [2, 2],
+        [-2, 2],
+        [-2, 7],
+      ],
+      hue,
+    )
+  } else {
+    shape(
+      g,
+      [
+        [0, -9],
+        [6, 0],
+        [0, 9],
+        [-6, 0],
+      ],
+      hue,
+    )
+    shape(
+      g,
+      [
+        [0, -7],
+        [4, 0],
+        [0, 6],
+      ],
+      '#19274372',
+    )
+    star(g, -2, -2, 2.3, ivory)
+  }
+  g.restore()
+}
+
+function label(g, site, zh) {
+  const [x, y] = {
+    home: [zh ? 0 : -20, 111],
+    spire: [0, -152],
+    grove: [-130, 39],
+    rift: [126, -130],
+    abbey: [130, 128],
+    observatory: [-76, 181],
+  }[site.id]
+  const text = zh ? site.zh : site.en
+  g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'
+  g.lineWidth = 5
+  g.strokeStyle = ink
+  g.shadowColor = ink
+  g.shadowBlur = 13
+  g.strokeText(text, x, y)
+  g.shadowBlur = 0
+  g.fillStyle = ivory
+  g.fillText(text, x, y)
+}
+
+function pilot(g, p) {
+  g.save()
+  g.translate(p.x, p.z)
+  g.rotate(p.yaw)
+  const hue = '#5dfff4'
+  g.beginPath()
+  g.moveTo(0, 0)
+  g.arc(0, 0, 44, -2.11, -1.03)
+  g.closePath()
+  paint(g, light(g, 0, 0, 44, hue + 'dc', hue + '00'))
+  shape(
+    g,
+    [
+      [0, -13],
+      [-9, 9],
+      [0, 5],
+      [9, 9],
+    ],
+    hue,
+    ink,
+    3.5,
+  )
+  shape(
+    g,
+    [
+      [0, -13],
+      [-9, 9],
+      [0, 5],
+      [9, 9],
+    ],
+    null,
+    '#ffffff',
+    1.45,
+  )
+  g.restore()
+}
+
+// Coordinates returned to the UI deliberately ignore display resolution.
+export function drawAtlas(canvas, p, found, target, zh) {
+  if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
+  const g = pen(canvas)
+  parchment ??= background()
+  g.drawImage(parchment, -half, -half, 520, 520)
+  for (const site of sites) marker(g, site, found.has(site.id), site.id === target?.id)
+  for (const site of sites) label(g, site, zh)
+  pilot(g, p)
+  return pins
+}

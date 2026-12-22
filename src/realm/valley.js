@@ -1,0 +1,283 @@
+// Metres. North is -Z, east is +X. The same height field drives terrain,
+// walking, the map, grass placement and the landing floor.
+export const radius = 248
+export const spawn = { x: 0, z: 78 }
+export const seals = [
+  { id: 'spire', zh: '星鐘王庭', en: 'The Astral Court', x: 0, z: -85, y: 8, hue: 0xffce6c },
+  { id: 'grove', zh: '紫藤聖林', en: 'Wisteria Hollow', x: -121, z: 6, y: 11, hue: 0xf69fff },
+  { id: 'observatory', zh: '日晷之丘', en: 'The Sun Dial', x: -76, z: 148, y: 18, hue: 0xff986c },
+  { id: 'abbey', zh: '潮汐修院', en: 'Tidal Cloister', x: 113, z: 92, y: 4, hue: 0x70ffea },
+  { id: 'rift', zh: '冰晶裂谷', en: 'Frostfall', x: 136, z: -87, y: 16, hue: 0x86caff },
+]
+export const home = { id: 'home', ...spawn, zh: '湖光長橋', en: 'Mirrorlake Bridge', y: 5 }
+export const sites = [home, ...seals]
+export const tracks = [
+  [
+    [0, 86],
+    [-30, 89],
+    [-58, 110],
+    [-76, 148],
+    [-107, 146],
+    [-148, 95],
+    [-133, 46],
+    [-121, 6],
+    [-104, -45],
+    [-73, -72],
+    [-49, -63],
+    [0, -63],
+  ],
+  [
+    [0, 86],
+    [49, 72],
+    [74, 78],
+    [113, 92],
+    [144, 56],
+    [103, 12],
+    [100, -31],
+    [136, -87],
+    [110, -118],
+    [74, -102],
+    [54, -68],
+    [0, -63],
+  ],
+]
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
+export const mix = (a, b, t) => a + (b - a) * t
+export function ease(a, b, x) {
+  const f = clamp((x - a) / (b - a), 0, 1)
+  return f * f * (3 - 2 * f)
+}
+export function prng(seed) {
+  return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+}
+const rand = prng(1211)
+const field = Float32Array.from({ length: 16384 }, () => rand() * 2 - 1)
+const at = (i, j) => field[(i & 127) + ((j & 127) << 7)]
+export function noise(x, z) {
+  const a = Math.floor(x),
+    b = Math.floor(z)
+  const f = ease(0, 1, x - a),
+    g = ease(0, 1, z - b)
+  return mix(mix(at(a, b), at(a + 1, b), f), mix(at(a, b + 1), at(a + 1, b + 1), f), g)
+}
+const segments = tracks.flatMap((points) =>
+  points.slice(1).map(([x, z], i) => {
+    const [a, b] = points[i],
+      dx = x - a,
+      dz = z - b
+    return { a, b, dx, dz, scale: 1 / (dx * dx + dz * dz) }
+  }),
+)
+export function pathDistance(x, z) {
+  let best = 1e6
+  for (const { a, b, dx, dz, scale } of segments) {
+    const u = x - a,
+      v = z - b,
+      t = clamp((u * dx + v * dz) * scale, 0, 1)
+    best = Math.min(best, (u - t * dx) ** 2 + (v - t * dz) ** 2)
+  }
+  return Math.sqrt(best)
+}
+function box(x, z, w, h) {
+  return Math.max(0, Math.abs(x) - w, Math.abs(z) - h)
+}
+export function heightAt(x, z) {
+  const dist = Math.hypot(x, z)
+  const basin = Math.hypot(x / 70, z / 46) + noise(0.04 * x, 0.04 * z) * 0.077
+  let h = -5 + (9 + 1.7 * noise(x / 40, z / 40)) * ease(0.81, 1.17, basin)
+  const highlands = ease(80, 216, dist)
+  h += highlands * (14 + 12 * noise(x / 56, z / 56) + 7 * noise(x / 26, z / 26))
+  h +=
+    (2.1 * noise(x / 18, z / 18) +
+      0.42 * noise(x / 5.4, z / 5.4) +
+      0.11 * noise(x / 1.8, z / 1.8)) *
+    ease(0.9, 1.3, basin)
+  h += ease(202, 285, dist) * (49 + 29 * noise(x / 24, z / 24) + 12 * noise(x / 9, z / 9))
+  h = mix(4.96, h, ease(0, 8, box(x, z - 77, 6, 24)))
+  h = mix(7.97, h, ease(0, 12, box(x, z + 96, 53, 37)))
+  for (let i = 1; i < seals.length; i++) {
+    const s = seals[i]
+    h = mix(s.y, h, ease(13, 40, Math.hypot(x - s.x, z - s.z)))
+  }
+  return h
+}
+export function isClear(x, z, r = 0) {
+  return (
+    (Math.abs(x) < 7 + r && z >= -61 - r && z < 105 + r) ||
+    box(x, z + 96, 55, 39) < r + 1 ||
+    pathDistance(x, z) < r + 2.4 ||
+    seals.some((p) => Math.hypot(p.x - x, p.z - z) < 15 + r)
+  )
+}
+function deck(z) {
+  return z < 54 ? 8 - (z + 60) / 38 : 5
+}
+export function surface(x, z) {
+  if (Math.abs(x) <= 4.58 && z >= -60 && z <= 100) return deck(z)
+  // The enchanted lake carries the walker just above its surface.
+  return Math.max(0.12, heightAt(x, z))
+}
+export function newPilot() {
+  return {
+    ...spawn,
+    y: 5,
+    yaw: 0,
+    pitch: 0.106,
+    vx: 0,
+    vz: 0,
+    vy: 0,
+    flying: false,
+    third: false,
+    onGround: true,
+    stride: 0,
+  }
+}
+export function travel(p, site) {
+  Object.assign(p, newPilot())
+  if (site === home) return
+  p.x = site.x
+  p.z = site.z + 4.5
+  p.y = surface(p.x, p.z)
+  p.pitch = 0
+}
+export function flightMode(p, on = !p.flying) {
+  p.flying = on
+  if (on) {
+    p.vy = 5
+    p.onGround = false
+  } else {
+    p.third = false
+    p.vy = Math.min(0, p.vy)
+  }
+}
+export function obstacles(solids, lintels = []) {
+  const cells = new Map()
+  const key = (x, z) => Math.floor(x / 12) * 100 + Math.floor(z / 12)
+  for (const item of solids) {
+    const { x, z, r } = item
+    for (let i = Math.floor((x - r - 1) / 12); i <= Math.floor((x + r + 1) / 12); i++)
+      for (let j = Math.floor((z - r - 1) / 12); j <= Math.floor((z + r + 1) / 12); j++) {
+        const k = i * 100 + j
+        if (!cells.has(k)) cells.set(k, [])
+        cells.get(k).push(item)
+      }
+  }
+  const empty = []
+  const nearby = (x, z) => cells.get(key(x, z)) || empty
+  function barrier(x, y, z) {
+    return lintels.find(
+      (b) =>
+        Math.abs(x - b.x) < b.w / 2 + 0.32 &&
+        Math.abs(z - b.z) < b.d / 2 + 0.32 &&
+        y + 1.85 > b.bottom &&
+        y < b.top,
+    )
+  }
+  function blocked(x, y, z) {
+    return (
+      y < surface(x, z) ||
+      !!barrier(x, y, z) ||
+      nearby(x, z).some(
+        (b) =>
+          y < b.top &&
+          !(y + 1.85 < b.bottom) &&
+          (x - b.x) ** 2 + (z - b.z) ** 2 < (b.r + 0.27) ** 2,
+      )
+    )
+  }
+  return { nearby, barrier, blocked }
+}
+export function move(p, input, dt, world) {
+  if (!(dt > 0)) return
+  const steps = Math.ceil(clamp(dt, 0, 0.15) * 100)
+  const tick = clamp(dt, 0, 0.15) / steps
+  const { forward = 0, right = 0, rise = 0, fast = false } = input
+  const speed =
+    (p.flying ? (fast ? 32 : 14) : fast ? 9 : 4.8) / Math.max(1, Math.hypot(forward, right))
+  const dirX = Math.sin(p.yaw),
+    dirZ = Math.cos(p.yaw)
+  const u = speed * (forward * dirX + right * dirZ),
+    v = speed * (right * dirX - forward * dirZ)
+  const drag = 1 - Math.exp(-(p.flying ? 6 : 14) * tick)
+  for (let step = 0; step < steps; step++) {
+    p.vx += drag * (u - p.vx)
+    p.vz += drag * (v - p.vz)
+    if (p.flying) p.vy += drag * ((fast ? 18 : 9) * rise - p.vy)
+    else p.vy = Math.max(-13, p.vy - 18 * tick)
+    let x = p.x + p.vx * tick,
+      z = p.z + p.vz * tick,
+      y = p.y + p.vy * tick
+    const d = Math.hypot(x, z)
+    if (d > radius) {
+      x *= radius / d
+      z *= radius / d
+    }
+    // Resolve both sides of the parapet without snapping a walker onto the bridge.
+    if (z >= -60 && z <= 54 && y < deck(z) + 1.04) {
+      const inside = Math.abs(p.x) <= 4.58
+      if (inside) x = clamp(x, -3.81, 3.81)
+      else if (Math.abs(x) < 4.99) x = Math.sign(p.x) * 4.99
+    }
+    let supported = false
+    for (const b of world.nearby(x, z)) {
+      const dx = x - b.x,
+        dz = z - b.z,
+        reach = b.r + 0.34
+      if (y >= b.top || y + 1.85 < b.bottom || dx * dx + dz * dz >= reach * reach) continue
+      if (p.y + 1.85 <= b.bottom + 0.001) {
+        y = b.bottom - 1.85
+        p.vy = 0
+        continue
+      }
+      if (p.y >= b.top - 0.001) {
+        y = b.top
+        p.vy = 0
+        supported = true
+        continue
+      }
+      const len = Math.hypot(dx, dz)
+      x = b.x + (len ? dx / len : 1) * reach
+      z = b.z + (len ? dz / len : 0) * reach
+    }
+    const roof = world.barrier(x, y, z)
+    if (roof) {
+      if (p.y + 1.85 <= roof.bottom + 0.001) y = roof.bottom - 1.85
+      else if (p.y >= roof.top - 0.001) {
+        y = roof.top
+        supported = true
+      } else {
+        x = p.x
+        z = p.z
+      }
+      p.vy = 0
+    }
+    const ground = surface(x, z)
+    p.onGround = supported || y <= ground + 0.01
+    if (y <= ground) {
+      y = ground
+      p.vy = 0
+    }
+    if (y > 115) {
+      y = 115
+      p.vy = 0
+    }
+    p.stride += Math.hypot(p.x - x, p.z - z) * 1.82
+    Object.assign(p, { x, y, z })
+  }
+}
+export function inReach(p) {
+  return seals.findIndex((s) => Math.hypot(p.x - s.x, p.y - s.y, p.z - s.z) < 5.5)
+}
+export function nearest(p, found) {
+  let best = Infinity,
+    index = -1
+  for (const [i, s] of seals.entries()) {
+    if (found.has(s.id)) continue
+    const d = Math.hypot(p.x - s.x, p.y - s.y, p.z - s.z)
+    if (d < best) {
+      best = d
+      index = i
+    }
+  }
+  return index
+}

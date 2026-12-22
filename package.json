@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Magic Park: Starflight — a three-dimensional broom race through a floating academy garden.",
+  "description": "Explore the Astral Vale on foot and by broom, or race through the floating gardens of Starflight.",
   "engines": {
     "node": ">=22"
   },
@@ -11,7 +11,7 @@
     "build": "node scripts/build.mjs",
     "start": "npm run build && node scripts/serve.mjs",
     "test": "node --test",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs && node scripts/realm-smoke.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

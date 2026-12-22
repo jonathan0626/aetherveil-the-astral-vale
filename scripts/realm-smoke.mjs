@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { serve } from './serve.mjs'
+
+// Drive the real WebGL bundle at a known simulation cadence, independent of
+// the speed of software rasterisation on CI. No debug hooks in the game.
+const local = process.env.DEMO_URL ? null : await serve()
+const url = local?.url ?? process.env.DEMO_URL
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  args: [
+    '--enable-unsafe-swiftshader',
+    '--use-angle=swiftshader',
+    '--disable-background-networking',
+  ],
+})
+const errors = []
+async function open(touch) {
+  const page = await browser.newPage({
+    viewport: touch ? { width: 390, height: 844 } : { width: 790, height: 510 },
+    deviceScaleFactor: 0.55,
+    hasTouch: touch,
+    locale: touch ? 'zh-TW' : 'en-US',
+  })
+  page.setDefaultTimeout(60000)
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  page.on('request', (r) => {
+    if (!r.url().startsWith(url)) errors.push(r.url())
+  })
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.url())
+  })
+  await page.addInitScript((touch) => {
+    if (!localStorage.getItem('magic-park:vale:1'))
+      localStorage.setItem(
+        'magic-park:vale:1',
+        JSON.stringify({ quality: touch ? 'low' : 'high', found: touch ? ['grove'] : [] }),
+      )
+    let tick = 0,
+      id = 0,
+      queue = new Map()
+    window.requestAnimationFrame = (cb) => {
+      queue.set(++id, cb)
+      return id
+    }
+    window.cancelAnimationFrame = (n) => queue.delete(n)
+    window.draw = (steps, check) => {
+      for (let i = 0; i < steps; i++) {
+        const batch = queue
+        queue = new Map()
+        tick += 115
+        for (const run of batch.values()) run(performance.timeOrigin + tick)
+      }
+      if (check) {
+        const gl = document.getElementById('world').getContext('webgl2')
+        const pixels = new Uint8Array(32 * 32 * 4)
+        gl.readPixels(
+          gl.drawingBufferWidth / 2 - 16,
+          gl.drawingBufferHeight / 2 - 16,
+          32,
+          32,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          pixels,
+        )
+        if (!pixels.some((n, i) => i % 4 !== 3 && n > 25))
+          throw new Error('Missing world after transition')
+        if (gl.getError() !== gl.NO_ERROR) throw new Error('WebGL error')
+      }
+    }
+  }, touch)
+  await page.goto(url)
+  await page.evaluate(() => window.draw(3, true))
+  assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
+  assert.equal(await page.getAttribute('#classic', 'href'), './starflight.html')
+  return page
+}
+const step = (page, n = 1, test = false) =>
+  page.evaluate(([n, test]) => window.draw(n, test), [n, test])
+const click = (page, id) => page.locator('#' + id).dispatchEvent('click')
+async function visible(page, id) {
+  const box = await page.locator('#' + id).boundingBox()
+  const { width, height } = page.viewportSize()
+  assert.ok(
+    box &&
+      box.x >= 0 &&
+      box.y >= 0 &&
+      box.x + box.width <= width + 1 &&
+      box.y + box.height <= height + 1,
+    id + ' is outside the viewport: ' + JSON.stringify(box),
+  )
+}
+try {
+  const page = await open(false)
+  await click(page, 'help')
+  await visible(page, 'resume')
+  await click(page, 'close')
+  await click(page, 'enter')
+  await step(page, 1, true)
+  await page.keyboard.down('w')
+  await step(page, 5)
+  await page.keyboard.up('w')
+  assert.match(await page.textContent('#goal'), /16[01] m/)
+  await page.keyboard.press('e')
+  await page.keyboard.press('f')
+  await page.keyboard.press('v')
+  await step(page, 3, true)
+  assert.equal(await page.getAttribute('#switch', 'aria-pressed'), 'true')
+  await page.keyboard.press('m')
+  await step(page, 1, true)
+  await visible(page, 'go')
+  await page.locator('#destinations button').nth(5).dispatchEvent('click')
+  assert.equal(await page.innerText('#go'), 'Track')
+  await click(page, 'go')
+  await step(page, 2, true)
+  assert.match(await page.textContent('#goal'), /Frostfall/)
+  await page.keyboard.press('f')
+  await page.keyboard.press('t')
+  await page.keyboard.press('p')
+  await step(page)
+  await click(page, 'resume')
+  await step(page, 2, true)
+  assert.equal(await page.getAttribute('body', 'data-mode'), 'play')
+  // Cross the full bridge at flight speed. The pedestal should stop the
+  // rider in reach of the crystal, not behind a collider on the bridge.
+  await page.keyboard.press('m')
+  await page.locator('#destinations button').first().dispatchEvent('click')
+  await click(page, 'go')
+  await step(page)
+  await page.keyboard.press('f')
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('w')
+  // Read back a small sample after each short burst. This keeps the software
+  // GPU queue bounded on shared CI runners and checks the crossing itself.
+  for (let batch = 0; batch < 12; batch++) await step(page, 4, true)
+  await page.keyboard.up('w')
+  await page.keyboard.up('Shift')
+  await visible(page, 'activate')
+  await page.keyboard.press('e')
+  await step(page, 2, true)
+  const score = () =>
+    page.evaluate(() => ({
+      displayed: document.querySelector('#score').textContent,
+      saved: JSON.parse(localStorage.getItem('magic-park:vale:1')).found,
+    }))
+  assert.deepEqual(await score(), { displayed: '1 / 5', saved: ['spire'] })
+  await page.reload()
+  await step(page, 3, true)
+  assert.deepEqual(await score(), { displayed: '1 / 5', saved: ['spire'] })
+  console.log('Bridge crossing, palace seal and saved progress passed.')
+  await page.close()
+  console.log('Walking, guidance, ascent, chase view, atlas, sky and resume passed.')
+  const phone = await open(true)
+  await phone.tap('#enter')
+  await step(phone, 1, true)
+  for (const id of ['stick', 'fly', 'switch', 'spell', 'pauseGame']) await visible(phone, id)
+  await phone.tap('#fly')
+  await phone.tap('#switch')
+  await step(phone, 2, true)
+  await phone.tap('#openMap')
+  await visible(phone, 'go')
+  await phone.locator('#destinations button').nth(2).tap()
+  assert.equal(await phone.textContent('#go'), '傳送')
+  await phone.tap('#go')
+  await step(phone, 1, true)
+  assert.equal(await phone.getAttribute('#fly', 'aria-pressed'), 'false')
+  assert.equal(await phone.textContent('#score'), '1 / 5')
+  await phone.setViewportSize({ width: 760, height: 360 })
+  await step(phone, 2, true)
+  await phone.tap('#openMap')
+  await visible(phone, 'go')
+  await phone.tap('#close')
+  await step(phone, 1, true)
+  await phone.close()
+  assert.deepEqual(errors, [])
+  console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')
+} finally {
+  await browser.close()
+  local?.server.close()
+}
