@@ -10,10 +10,16 @@ const defaults = {
   stock: { tonic: 0, elixir: 0 },
   opened: new Set(),
   victories: new Set(),
+  friends: new Set(),
+  tasks: {},
   found: new Set(),
   places: new Set(),
   chimes: new Set(),
-  roster: { selected: 'lumen', xp: { lumen: 0, fox: 0, owl: 0, ray: 0 }, evolved: new Set() },
+  roster: {
+    selected: 'lumen',
+    xp: { lumen: 0, fox: 0, owl: 0, ray: 0, hare: 0, ember: 0, hart: 0 },
+    evolved: new Set(),
+  },
   drake: { color: 'tide', resting: false },
   zh: false,
   sound: true,
@@ -64,6 +70,7 @@ test('invalid values fall back independently and unknown or repeated seals are i
   assert.deepEqual(readJournal(storage, 'zh-Hant'), {
     ...defaults,
     zh: true,
+    friends: new Set(['owl']),
     found: new Set(['rift']),
     roster: { ...defaults.roster, selected: 'owl' },
   })
@@ -102,6 +109,7 @@ test('the valley journal neither reads nor overwrites legacy race and hunt progr
   assert.deepEqual(JSON.parse(journal), {
     ...defaults,
     roster: { ...defaults.roster, evolved: [] },
+    friends: [],
     found: [],
     places: [],
     chimes: [],

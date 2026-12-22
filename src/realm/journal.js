@@ -1,4 +1,5 @@
-import { readBond, readRoster, unlocked } from './bond.js'
+import { readTasks } from './encounters.js'
+import { spirits, readBond, readRoster, unlocked } from './bond.js'
 import { readProgress } from './progression.js'
 import { readPack } from './treasure.js'
 import { seals, landmarks, gates } from './valley.js'
@@ -17,15 +18,27 @@ export function readJournal(storage, defaultLanguage) {
     )
   const chimes = known(echoes, 'chimes')
   const found = new Set(seals.filter((s) => ids.includes(s.id)).map((s) => s.id))
-  const roster = readRoster(data?.roster, { found, chimes })
+  // Before encounters, landmarks were the entire ownership record. Migrate
+  // once, then trust only the explicit list, including an empty list.
+  const friends =
+    data && !Object.hasOwn(data, 'friends')
+      ? new Set(
+          spirits
+            .filter((d) => !d.rare && (d.id === 'lumen' ? chimes.size > 0 : found.has(d.site)))
+            .map((d) => d.id),
+        )
+      : known(spirits, 'friends')
+  const roster = readRoster(data?.roster, { friends })
   const victories = known(gates, 'victories')
   return {
     ...readPack(data, victories),
     progress: readProgress(data?.progress),
     found,
+    friends,
+    tasks: readTasks(data?.tasks, friends, { found, chimes, victories }),
     roster,
     chimes,
-    drake: readBond(data?.drake, chimes.size, unlocked({ chimes, found }, roster.selected)),
+    drake: readBond(data?.drake, chimes.size, unlocked({ friends }, roster.selected)),
     places: known(landmarks, 'places'),
     victories,
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),

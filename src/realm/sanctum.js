@@ -14,16 +14,10 @@ import {
   evolved,
   ability,
 } from './bond.js'
-import { seals } from './valley.js'
+import { denFor, objective, stepFor } from './encounters.js'
+import { crests } from './crests.js'
 import { spiritArt } from './spirit-art.js'
 
-// Etched emblems keep the roster readable without rendering four preview scenes.
-const crests = [
-  'M3 5Q11 5 14 13L16 8L18 13Q21 5 29 5L26 13L29 18L21 18L16 27L11 18L3 18L6 13ZM9 11L13 15M23 11L19 15M16 16V21',
-  'M4 4L13 10H19L28 4L25 16L28 20L16 28L4 20L7 16ZM9 16L13 18M23 16L19 18M14 22H18L16 24Z',
-  'M4 6Q11 8 16 13Q21 8 28 6L26 12Q31 21 16 28Q1 21 6 12ZM8 14Q12 10 15 16Q12 22 8 17ZM24 14Q20 10 17 16Q20 22 24 17ZM14 20L16 23L18 20',
-  'M2 7Q10 8 13 12L16 9L19 12Q22 8 30 7Q28 19 19 19L16 23L13 19Q4 19 2 7ZM16 23Q16 29 11 28M9 12L13 15M23 12L19 15',
-]
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 export function sanctum(engine, settings, friend, { save, resetCharge, close, track, sound }) {
   const room = studio(),
@@ -38,7 +32,13 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
   panel.innerHTML = `
   <button id="denClose">×</button>
   <div id="denTabs"></div>
-  <div id="denStage"></div>
+  <div id="denStage"><svg id="denMystery" viewBox="0 0 200 200" aria-hidden="true">
+<circle cx="100" cy="100" r="88" stroke-dasharray="1 5.91"/>
+<circle cx="100" cy="100" r="80" opacity=".52"/>
+<path d="M100 10L111 27 100 41 89 27ZM10 100L27 111 41 100 27 89ZM190 100L173 111 159 100 173 89ZM100 190L89 173 100 159 111 173Z" />
+<circle cx="100" cy="100" r="57" opacity=".35"/>
+<path id="denMark" transform="translate(52 52)scale(3)" stroke-width=".8" />
+</svg></div>
   <div id="denTools"><button id="denPreview"></button><button id="denTry"></button></div>
   <div id="denSheet">
    <header><small id="denRank"></small><h2 id="denName"></h2></header>
@@ -74,6 +74,13 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     $('Tabs').append(b)
     return b
   })
+  const unknown = (d) => d.rare && !settings.tasks[d.id] && !unlocked(settings, d.id)
+  const flip = document.createElement('button')
+  flip.id = 'denFlip'
+  flip.innerHTML =
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L19 13L29 16L19 19L16 29L13 19L3 16L13 13ZM24 4V10M21 7H27"/></svg><span></span>'
+  flip.onclick = () => select(spirits.find((d) => !!d.rare !== !!entry.rare))
+  $('Tabs').append(flip)
   const colors = plumage.map((o) => {
     const b = document.createElement('button')
     b.style.setProperty('--tint', hex(o.tint))
@@ -88,11 +95,16 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
   function select(item, preview = evolved(settings, item.id)) {
     entry = item
     form = preview
-    site = seals.find((s) => s.id === entry.site)
-    model = friend.ensure(item.id, form)
-    room.scene.add(model.root)
-    model.root.visible = true
-    model.root.scale.setScalar(form && item.id === 'owl' ? 1.04 : 1.2)
+    site = denFor(item.id)
+    if (unknown(entry)) {
+      friend.reset()
+      model = null
+    } else {
+      model = friend.ensure(item.id, form)
+      room.scene.add(model.root)
+      model.root.visible = true
+      model.root.scale.setScalar(form && ['owl', 'ember', 'hart'].includes(item.id) ? 1.04 : 1.2)
+    }
     pointer = null
     yaw = -0.38
     flash = 0
@@ -113,20 +125,26 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     panel.style.setProperty('--accent', hex(tint))
     room.accent.value.set(tint)
     $('Close').setAttribute('aria-label', text('Back to spellbook', '返回魔法書'))
+    $('Tabs').classList.toggle('rare', !!entry.rare)
+    flip.querySelector('span').textContent = entry.rare
+      ? text('Return', '返回')
+      : text('Rumors', '傳聞')
     tabButtons.forEach((b, i) => {
       const d = spirits[i]
+      b.hidden = !!d.rare !== !!entry.rare
+      const title = unknown(d) ? ['I', 'II', 'III'][i - 4] : label(d)
       const present = unlocked(settings, d.id)
       const active = activeId(settings) === d.id && awake(settings)
       b.setAttribute('aria-pressed', String(id === d.id))
       b.classList.toggle('locked', !present)
       b.classList.toggle('active', active)
-      b.querySelector('span').textContent = label(d)
+      b.querySelector('span').textContent = title
       const state = active
         ? text('Following', '同行中')
         : present
           ? 'Lv.' + rankOf(settings, d.id)
           : text('Undiscovered', '未結伴')
-      b.setAttribute('aria-label', label(d) + ' · ' + state)
+      b.setAttribute('aria-label', title + ' · ' + state)
       b.title = state
     })
     const type = text(...(form ? entry.elder : entry.kind))
@@ -139,7 +157,13 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
             ? text('Following', '同行中')
             : text('Resting', '休息中')
     $('Rank').textContent = type + '  ·  ' + status
-    $('Name').textContent = label(entry)
+    const hidden = unknown(entry)
+    $('Name').textContent = hidden ? text(...site.title) : label(entry)
+    if (hidden)
+      $('Rank').textContent = text('An elusive companion', '隱藏星伴') + '  ·  ' + label(site.area)
+    $('Mystery').style.display = hidden ? 'block' : 'none'
+    if (hidden) $('Mark').setAttribute('d', crests[spirits.indexOf(entry)])
+    $('Tools').hidden = $('Skill').hidden = !!hidden
     $('Progress').hidden = !owned()
     $('Lv').textContent = 'Lv. ' + level
     const next = levels[level],
@@ -149,6 +173,18 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
       'scaleX(' + (next ? (xp - prev) / (next - prev) : 1) + ')'
     const k = ability(settings, id, form)
     const extra = {
+      hare: text(
+        'Dodge cooldown −' + k.roll?.toFixed(2) + ' s',
+        '閃避冷卻 −' + k.roll?.toFixed(2) + ' 秒',
+      ),
+      ember: text(
+        'Extra ' + k.execute + ' at half HP or less',
+        '目標生命 ≤ 50% 時額外 +' + k.execute,
+      ),
+      hart: text(
+        'Heal ' + k.heal + ' HP · Ward −' + k.ward + ' s',
+        '回復 ' + k.heal + ' HP · 護盾冷卻 −' + k.ward + ' 秒',
+      ),
       lumen: k.heal
         ? text('Heal ' + k.heal + ' HP', '回復 ' + k.heal + ' 點生命')
         : text('Heal from 3 chimes', '3 枚星鈴解鎖回血'),
@@ -182,22 +218,25 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
       b.setAttribute('aria-pressed', String(!b.disabled && settings.drake.color === o.id))
       b.textContent = label(o) + (b.disabled ? ' · ' + o.need : '')
     }
-    const hint = site
-      ? text(
-          'Light the seal at ' + label(site) + ' to meet ' + label(entry) + '.',
-          '點亮' + label(site) + '的星印，與' + label(entry) + '結伴。',
-        )
-      : text(
-          'Cast Resonance at the bridge banners and collect a chime.',
-          '在長橋雙旗間施放星鈴共鳴，靠近藍光拾取星鈴。',
-        )
+    const current = stepFor(settings, site)
+    const hint = hidden
+      ? text(...site.rumor)
+      : current
+        ? label(site.area) + '  ·  ' + label(current)
+        : settings.tasks[id] || (id === 'lumen' && n)
+          ? text('Return and invite ', '回到棲地邀請') + label(entry)
+          : text(
+              'Meet ' +
+                label(entry) +
+                ' at ' +
+                label(site.area) +
+                '. Complete a request to earn their trust.',
+              '到' + label(site.area) + '找' + label(entry) + '，完成委託後邀請牠同行。',
+            )
     const tip = ready
       ? text('Evolution ready · permanent skill boost', '已可進化，永久強化技能')
       : adult()
-        ? text(
-            'Evolved · ' + (site ? label(site) : 'Mirrorlake Bridge'),
-            '已進化 · ' + (site ? label(site) : '湖光長橋'),
-          )
+        ? text('Evolved · ' + label(site.area), '已進化 · ' + label(site.area))
         : text(
             'Lv. 4 to evolve · Explore and fight together',
             '同行探索、戰鬥累積經驗 · 4 級可進化',
@@ -210,8 +249,14 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     $('Try').textContent = text('Try skill', '試放技能')
     $('Rest').hidden = !owned()
     $('Rest').textContent = equipped ? text('Let rest', '休息') : text('Summon', '召喚')
-    $('Track').hidden = ready || (site ? owned() : n === 6)
-    $('Track').textContent = site ? text('Track seal', '追蹤星印') : text('Track chime', '追蹤星鈴')
+    $('Track').hidden = ready || (owned() && (id !== 'lumen' || n === 6))
+    $('Track').textContent = owned()
+      ? text('Track chime', '追蹤星鈴')
+      : hidden
+        ? text('Search area', '前往線索區域')
+        : settings.tasks[id]
+          ? text('Resume', '繼續委託')
+          : text('Find', '尋找')
     $('Evolve').hidden = !ready
     $('Evolve').textContent = text('Evolve', '進化')
     $('Rest').classList.toggle('primary', !ready && $('Track').hidden)
@@ -253,18 +298,20 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
       camera.lookAt(0, 1, 0)
       bounds = { w, h }
     }
-    const root = model.root,
-      calm = reduced.matches
-    root.position.set(0, 1 + (calm ? 0 : 0.04 * Math.sin(t * 2.3)), 0)
-    root.rotation.set(0, yaw + (calm ? 0 : 0.085 * Math.sin(t * 1.6)), 0)
-    model.update(t, calm ? 0 : dt, { tint: tintOf(settings, entry.id), burst: flash })
+    if (model) {
+      const root = model.root,
+        calm = reduced.matches
+      root.position.set(0, 1 + (calm ? 0 : 0.04 * Math.sin(t * 2.3)), 0)
+      root.rotation.set(0, yaw + (calm ? 0 : 0.085 * Math.sin(t * 1.6)), 0)
+      model.update(t, calm ? 0 : dt, { tint: tintOf(settings, entry.id), burst: flash })
+    }
     room.clock.value = t
     flare.tick(dt, camera)
     renderer.info.reset()
     renderer.render(room.scene, camera)
   }
   $('Close').onclick = close
-  $('Track').onclick = () => track(site)
+  $('Track').onclick = () => track(owned() ? null : objective(settings, site))
   $('Preview').onclick = () => select(entry, !form)
   $('Try').onclick = pulse
   $('Rest').onclick = () => {

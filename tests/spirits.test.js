@@ -32,13 +32,14 @@ test('legacy saves unlock companions from completed seals and keep an existing L
   const old = read({ found, chimes: ['bridge'], drake: { resting: true } })
   assert.equal(activeId(old), 'lumen')
   assert.ok(!awake(old))
-  assert.deepEqual(old.roster.xp, { lumen: 0, fox: 0, owl: 0, ray: 0 })
+  assert.deepEqual(old.roster.xp, { lumen: 0, fox: 0, owl: 0, ray: 0, hare: 0, ember: 0, hart: 0 })
 })
 
 test('recruiting fills the empty slot once, even if the first chime is collected later', () => {
   const s = read({})
-  assert.equal(recruit(s, 'owl'), undefined)
+  assert.equal(recruit(s, 'ghost'), undefined)
   s.found.add('grove')
+  assert.ok(!unlocked(s, 'fox'))
   assert.equal(recruit(s, 'fox').id, 'fox')
   s.chimes.add('bridge')
   recruit(s, 'lumen')
@@ -56,7 +57,7 @@ test('invalid saves cannot award XP or evolution to locked or underlevelled comp
     },
   })
   assert.equal(activeId(s), 'fox')
-  assert.deepEqual(s.roster.xp, { lumen: 0, fox: 94, owl: 0, ray: 0 })
+  assert.deepEqual(s.roster.xp, { lumen: 0, fox: 94, owl: 0, ray: 0, hare: 0, ember: 0, hart: 0 })
   assert.equal(s.roster.evolved.size, 0)
   assert.ok(!evolve(s, 'owl'))
   assert.ok(!evolve(s, 'fox'))
@@ -82,7 +83,7 @@ test('level four allows one manual evolution, preserved across save and reload',
 })
 
 function encounter(selected, cover = false) {
-  const s = read({ found, roster: { selected } })
+  const s = read({ found, friends: ['fox', 'owl', 'ray', selected], roster: { selected } })
   const p = newPilot()
   const gate = gates[0]
   travel(p, gate)
@@ -121,12 +122,12 @@ test('each kill grants XP to the active companion only, including splash kills a
     rewards.map((r) => r.bond.xp),
     [10, 10, 30],
   )
-  assert.deepEqual(s.roster.xp, { lumen: 0, fox: 50, owl: 0, ray: 0 })
+  assert.deepEqual(s.roster.xp, { lumen: 0, fox: 50, owl: 0, ray: 0, hare: 0, ember: 0, hart: 0 })
   s.roster.selected = 'ray'
   earn(s, 12)
   s.drake.resting = true
   earn(s, 12)
-  assert.deepEqual(s.roster.xp, { lumen: 0, fox: 50, owl: 0, ray: 12 })
+  assert.deepEqual(s.roster.xp, { lumen: 0, fox: 50, owl: 0, ray: 12, hare: 0, ember: 0, hart: 0 })
 })
 
 test('Hoarfrost interrupts a volley without shattering its own freeze or shortening frost', () => {
@@ -177,4 +178,27 @@ test('Sunshield blocks without parrying and preserves an overlapping perfect war
   assert.equal(battle.hp, 100)
   battle.reset()
   assert.equal(battle.sunshield, 0)
+})
+
+test('Moonskip restores dodge time while Heartwood heals and restores ward time', () => {
+  for (const id of ['hart', 'hare']) {
+    const { battle, p } = encounter(id)
+    battle.cooldown.ward = 2
+    battle.cooldown.roll = 0.5
+    battle.hp = 96
+    assert.ok(battle.cast('bolt', p))
+    assert.equal(battle.cooldown.ward, id === 'hart' ? 1 : 2)
+    assert.equal(battle.cooldown.roll, id === 'hare' ? 0 : 0.5)
+    assert.equal(battle.hp, id === 'hart' ? 100 : 96)
+  }
+})
+test('Last light executes only when the target was already at or below half health', () => {
+  for (const extra of [0, 1]) {
+    const { battle, p, foes } = encounter('ember')
+    const foe = foes[0]
+    foe.maxHp = 160
+    const before = (foe.hp = 80 + extra)
+    assert.ok(battle.cast('bolt', p))
+    assert.equal(before - foe.hp, extra ? 28 : 42)
+  }
 })

@@ -17,7 +17,7 @@ body[data-mode='den'] #shade {
 #denTabs {
   grid-area: tabs;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-self: end;
   gap: 8px;
   padding: 6px 0 clamp(18px, 4vh, 45px);
@@ -496,5 +496,39 @@ body[data-mode='den'] #shade {
 @media (orientation: portrait), (max-width: 545px) {
   #denSheet {
     background: linear-gradient(#050b1c00, #050b1c61 35%);
+  }
+}
+
+#denTabs.rare {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#denTabs button {
+  padding-inline: 0;
+  min-width: 0;
+}
+#denTabs #denFlip {
+  color: #efd391;
+}
+#denStage {
+  position: relative;
+}
+#denMystery {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(75%, 44vh);
+  height:auto;
+  aspect-ratio:1;
+  max-height: 90%;
+  color: var(--accent);
+  fill: none;
+  stroke: currentColor;
+  filter: drop-shadow(0 0 9px currentColor);
+  pointer-events: none;
+}
+@media (max-width: 960px) {
+  #denTabs:not(.rare) button {
+    font-size: clamp(10px, 2.9vw, 13px);
   }
 }
