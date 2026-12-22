@@ -2,7 +2,7 @@ import { createView } from './view/scene.js'
 import { courses, createFlight, medal } from './flight/index.js'
 import { controls } from './input.js'
 import { createAudio } from './audio.js'
-import { pilotData, clock } from './pilot.js'
+import { pilotData, pilotKey, clock } from './pilot.js'
 import { qualities } from './view/pacing.js'
 import { messages } from './text.js'
 
@@ -28,6 +28,7 @@ const data = pilotData(storage, navigator.language.startsWith('zh') ? 'zh' : 'en
 let msg = messages[data.lang],
   view,
   flight,
+  reference,
   choice = 0,
   mode = 'loading',
   started = false,
@@ -108,9 +109,13 @@ function launch(id) {
   modal.close()
   input.clear()
   document.activeElement?.blur()
+  data.refresh()
   flight = createFlight(id)
+  // Keep a stable comparison for this entire attempt, even if another tab finishes.
+  reference = data.splits[id]
   started = false
   tipUntil = 0
+  delete $('tip').dataset.pace
   phase('fly')
   view.reset()
   const race = !!flight.course
@@ -139,7 +144,8 @@ function launch(id) {
   hud()
   view.draw(flight?.pose(), 0)
 }
-function tip(text) {
+function tip(text, pace = '') {
+  $('tip').dataset.pace = pace
   tipUntil = flight.elapsed + 1.25
   set('tip', text)
 }
@@ -310,6 +316,46 @@ function pause() {
     ],
   )
 }
+function gapText(delta) {
+  if (delta === 0) return msg.level
+  const time = (Math.abs(delta) / 100).toFixed(2) + msg.s
+  return msg.gap(delta < 0, time)
+}
+function pace(delta) {
+  return delta === 0 ? 'even' : delta < 0 ? 'ahead' : 'behind'
+}
+function ringTimes(times) {
+  const details = document.createElement('details')
+  details.className = 'splits'
+  const summary = document.createElement('summary')
+  summary.textContent = reference ? msg.comparison : msg.ringTimes
+  const table = document.createElement('table')
+  const headings = [msg.ring, msg.elapsed, reference ? msg.vsBest : msg.segment]
+  const head = table.createTHead().insertRow()
+  for (const label of headings) {
+    const th = document.createElement('th')
+    th.scope = 'col'
+    th.textContent = label
+    head.append(th)
+  }
+  const body = table.createTBody()
+  times.forEach((t, i) => {
+    const row = body.insertRow()
+    row.insertCell().textContent = String(i + 1).padStart(2, '0')
+    row.insertCell().textContent = clock(t / 100)
+    const change = row.insertCell()
+    if (reference) {
+      const delta = t - reference[i]
+      change.dataset.pace = pace(delta)
+      change.textContent =
+        (delta < 0 ? '−' : delta > 0 ? '+' : '') + (Math.abs(delta) / 100).toFixed(2) + msg.s
+    } else {
+      change.textContent = ((t - (times[i - 1] ?? 0)) / 100).toFixed(2) + msg.s
+    }
+  })
+  details.append(summary, table)
+  $('details').append(details)
+}
 function finish() {
   const { id, elapsed, course } = flight
   audio.update(0, false)
@@ -323,7 +369,7 @@ function finish() {
     ])
     return
   }
-  const record = data.record(id, elapsed)
+  const record = data.record(id, elapsed, flight.splits)
   const body =
     '<strong>' +
     msg[id] +
@@ -350,6 +396,7 @@ function finish() {
   ]
   if (choice + 1 < courses.length) actions.unshift(['continue', () => launch(courses[++choice].id)])
   dialog('finish', msg.finished, 'trophy', body, actions)
+  ringTimes(flight.splits)
 }
 function changeSound() {
   data.sound = !data.sound
@@ -401,6 +448,11 @@ window.addEventListener('keydown', (e) => {
     pause()
   }
 })
+window.addEventListener('storage', (event) => {
+  if (event.key !== pilotKey) return
+  data.refresh()
+  if (mode === 'home') select()
+})
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
@@ -422,6 +474,10 @@ function draw(now) {
       if (event === 'ring' || event === 'star') {
         audio.cue(event, flight.index)
         view.burst(flight)
+        if (event === 'ring' && reference && !flight.done) {
+          const delta = flight.splits.at(-1) - reference[flight.index - 1]
+          tip(msg.gate(flight.index) + ' · ' + gapText(delta), pace(delta))
+        }
       }
     }
     hud()

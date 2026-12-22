@@ -23,9 +23,15 @@ function flyCourse(id, boost) {
     const input = boost
       ? { x: key(dx), z: key(dz), boost: true }
       : { x: dx / length, z: dz / length }
-    for (let frame = 0; frame < 15; frame++) {
-      events.push(...f.step(1 / 60, input))
+    // Sample each physics tick so a forced jump to the terrain floor cannot
+    // hide inside a slower render frame.
+    const dt = 1 / 120
+    for (let tick = 0; f.target && tick < 30; tick++) {
+      const previousY = f.y
+      events.push(...f.step(dt, input))
       checkEnvelope(f)
+      const climb = (f.y - previousY) / dt
+      assert.ok(climb <= 8 + 1e-8, `${id} climbed at ${climb} m/s near target ${f.index + 1}`)
     }
   }
   assert.equal(f.target, null, id + ' stalled on target ' + f.index)
@@ -57,6 +63,9 @@ for (const race of courses) {
     assert.equal(f.index, race.rings.length)
     assert.equal(f.done, true)
     assert.equal(medal(race.id, f.elapsed), 'gold')
+    assert.equal(f.splits.length, race.rings.length)
+    assert.ok(f.splits.every((time, i) => time > (f.splits[i - 1] ?? 0)))
+    assert.equal(f.splits.at(-1) / 100, f.elapsed)
     const finish = f.elapsed
     assert.equal(finish, Number(finish.toFixed(2)))
     assert.deepEqual(f.step(0.5, { x: 1 }), [])
@@ -89,6 +98,9 @@ test('swept gate detection includes grazes and rejects high and past passes', ()
 
 test('free flight can collect all stars exactly once and keep flying', () => {
   const { f, events } = flyCourse('free', true)
+  const cruise = flyCourse('free', false)
+  assert.deepEqual(cruise.events, events)
+  assert.ok(f.elapsed < cruise.f.elapsed)
   assert.equal(f.stars.length, 12)
   assert.deepEqual(
     events,
