@@ -66,7 +66,7 @@ export function buildKitten(parent) {
       [0, 0.34, 0, 0.001],
     ],
     null,
-    'wool',
+    'fur',
     36,
   )
   oval(milk, [0, -0.204, 0.276], [0.157, 0.082, 0.069], [-0.42, 0, 0])
@@ -102,13 +102,18 @@ export function buildKitten(parent) {
         [0, 0.13 * s, 0.25 * s * i + 0.22 * s],
       )
     }
-    shell(ink, [
-      [s * 0.292, 0.051, -0.013, 0.129, 0.133],
-      [s * 0.328, 0.231, -0.038, 0.142, 0.116],
-      [s * 0.362, 0.328, -0.065, 0.102, 0.089],
-      [s * 0.422, 0.464, -0.091, 0.023, 0.025],
-      [s * 0.423, 0.476, -0.092, 0.004],
-    ])
+    shell(
+      ink,
+      [
+        [s * 0.292, 0.051, -0.013, 0.129, 0.133],
+        [s * 0.328, 0.231, -0.038, 0.142, 0.116],
+        [s * 0.362, 0.328, -0.065, 0.102, 0.089],
+        [s * 0.422, 0.464, -0.091, 0.023, 0.025],
+        [s * 0.423, 0.476, -0.092, 0.004],
+      ],
+      null,
+      'fur',
+    )
     shell('#fa948e', [
       [s * 0.35, 0.26, 0.03, 0.074, 0.025],
       [s * 0.355, 0.304, 0.025, 0.074, 0.024],
@@ -127,9 +132,9 @@ export function buildHat(head) {
   const hat = joint(head, 'Astronomer’s hat', [0, 0.226, -0.012])
   const { thread, oval, shell, glint, add, finish } = parts(hat)
   const brim = (a) => 0.044 * Math.cos(a) - 0.03 * Math.cos(2 * a) + 0.021 * Math.sin(3 * a)
-  const violet = '#5341ae',
-    cobalt = '#454296',
-    indigo = '#372870'
+  const violet = '#453b83',
+    cobalt = '#37457c',
+    indigo = '#26204e'
   const ripple = (_, a) => brim(a)
   shell(
     indigo,
@@ -159,21 +164,31 @@ export function buildHat(head) {
     ],
     ripple,
   )
-  shell(violet, [
-    [0, 0, -0.01, 0.325, 0.316],
-    [0.007, 0.132, -0.014, 0.31, 0.295],
-    [0.016, 0.243, -0.037, 0.275, 0.26],
-    [0.024, 0.285, -0.069, 0.236, 0.228],
-    [0.06, 0.342, -0.104, 0.215, 0.209],
-    [0.104, 0.408, -0.171, 0.153, 0.16],
-    [0.172, 0.48, -0.246, 0.118, 0.118],
-    [0.246, 0.514, -0.321, 0.068, 0.075],
-    [0.297, 0.524, -0.367, 0.024, 0.024],
-    [0.302, 0.524, -0.38, 0.001],
-  ])
+  shell(
+    violet,
+    [
+      [0, 0, -0.01, 0.325, 0.316],
+      [0.007, 0.132, -0.014, 0.31, 0.295],
+      [0.016, 0.216, -0.026, 0.285, 0.268],
+      [0.016, 0.237, -0.034, 0.283, 0.27],
+      [0.026, 0.269, -0.057, 0.248, 0.23],
+      [0.03, 0.295, -0.064, 0.255, 0.235],
+      [0.06, 0.337, -0.104, 0.215, 0.209],
+      [0.086, 0.352, -0.124, 0.193, 0.18],
+      [0.093, 0.374, -0.148, 0.195, 0.19],
+      [0.109, 0.408, -0.171, 0.153, 0.16],
+      [0.172, 0.48, -0.246, 0.118, 0.118],
+      [0.246, 0.514, -0.321, 0.068, 0.075],
+      [0.297, 0.524, -0.367, 0.024, 0.024],
+      [0.302, 0.524, -0.38, 0.001],
+    ],
+    (i, a) => 0.011 * Math.sin(4 * a + i * 0.53) * Math.sin(i * 0.25),
+    'wool',
+    36,
+  )
   for (const [y, w, d, c, h] of [
     [0.054, 0.328, 0.317, honey, 0.022],
-    [0.075, 0.326, 0.314, '#1e1a4b', 0.103],
+    [0.075, 0.326, 0.314, '#4d282b', 0.09],
     [0.165, 0.314, 0.298, honey, 0.022],
   ]) {
     shell(
@@ -236,28 +251,109 @@ export function buildHat(head) {
     )
     glint([s * 0.223, 0.246, -0.212], 0.036)
   }
-  // The sun badge and swinging tassel read from the player's rear camera.
-  oval('#552778', [0.013, 0.227, -0.29], [0.117, 0.119, 0.036], [0.15, 0, 0])
-  add(
-    new T.TorusGeometry(0.091, 0.009, 6, 24).rotateX(0.15).translate(0.013, 0.228, -0.326),
-    honey,
-    'metal',
-  )
-  glint([0.013, 0.228, -0.346], 0.083)
+  // A double-stitched brim, tiny strap rivets and an enamel planisphere.
+  for (const r of [0.485, 0.51]) {
+    const path = Array.from({ length: 49 }, (_, i) => {
+      const a = (i * Math.PI) / 24
+      return [r * Math.sin(a), 0.032 + brim(a), r * 0.892 * Math.cos(a)]
+    })
+    thread(r === 0.485 ? '#aea3eb' : '#deb677', path, 0.0035, 'metal', 4)
+  }
+  for (const s of [-1, 1]) {
+    for (let i = 1; i <= 8; i++) {
+      const a = 0.28 + i * 0.245
+      oval(
+        honey,
+        [0.006 + s * 0.321 * Math.sin(a), 0.12, -0.018 - 0.31 * Math.cos(a)],
+        [0.01, 0.01, 0.01],
+        undefined,
+        'metal',
+        6,
+      )
+    }
+    for (const height of [0.117, 0.176]) {
+      const points = Array.from({ length: 9 }, (_, i) => {
+        const a = 0.04 + i * 0.126
+        return [
+          0.01 + s * 0.325 * Math.sin(a),
+          height - 0.059 * Math.sin(3 * a),
+          -0.018 - 0.315 * Math.cos(a),
+        ]
+      })
+      thread(honey, points, 0.004, 'metal', 4)
+      glint(points[4], 0.019, '#ffdc8a')
+    }
+  }
+  oval('#11304e', [0.013, 0.209, -0.299], [0.128, 0.125, 0.041], [0.15, 0, 0])
+  for (const r of [0.082, 0.112]) {
+    add(
+      new T.TorusGeometry(r, r > 0.1 ? 0.009 : 0.004, 6, 32)
+        .rotateX(0.15)
+        .translate(0.013, 0.209, -0.337),
+      honey,
+      'metal',
+    )
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8
+    add(
+      new T.OctahedronGeometry()
+        .scale(0.005, i % 2 ? 0.009 : 0.016, 0.005)
+        .rotateZ(-a)
+        .translate(
+          0.013 + 0.096 * Math.sin(a),
+          0.209 + 0.096 * Math.cos(a),
+          -0.338 + 0.014 * Math.cos(a),
+        ),
+      honey,
+      'metal',
+    )
+  }
+  glint([0.013, 0.209, -0.354], 0.055, '#ec982f', Math.PI * 0.25)
+  glint([0.013, 0.209, -0.358], 0.087, '#ffe19c')
+  oval('#50f9fe', [0.013, 0.209, -0.373], [0.023, 0.023, 0.014], undefined, 'light')
   glint([-0.086, 0.343, 0.07], 0.049)
   glint([0.158, 0.32, 0.061], 0.024)
-  thread(
+  // A turquoise flight feather with a tapered vane and a split outer edge.
+  const spine = []
+  for (let i = 0; i <= 10; i++) {
+    const u = i * 0.1
+    const p = [-0.159 - 0.142 * u + 0.04 * u * u, 0.104 + 0.34 * u, -0.318 + 0.075 * u]
+    spine.push(p)
+    if (!i || i === 10) continue
+    const d = Math.sin(Math.PI * u)
+    for (const s of [-1, 1]) {
+      const x = 0.053 * s * d * (i === 6 && s < 0 ? 0.48 : 1)
+      add(
+        new T.OctahedronGeometry()
+          .scale(0.022, 0.074 * d, 0.008)
+          .rotateZ(-s * 0.62)
+          .translate(p[0] + x * 0.52, p[1] + 0.038, p[2]),
+        i < 7 ? '#0a878c' : '#60dbc3',
+      )
+    }
+  }
+  thread(honey, spine, 0.005, 'metal')
+  const charm = joint(hat, 'Pendulum', [0.311, 0.52, -0.369])
+  const pendant = parts(charm)
+  pendant.thread(
     honey,
     [
-      [0.283, 0.517, -0.352],
-      [0.345, 0.512, -0.396],
-      [0.418, 0.388, -0.427],
+      [0, 0, 0],
+      [0.019, -0.042, -0.013],
+      [0.026, -0.123, -0.022],
     ],
-    0.015,
+    0.007,
     'metal',
   )
-  glint([0.426, 0.345, -0.43], 0.072)
-  oval(honey, [0.426, 0.346, -0.429], [0.042, 0.046, 0.038], undefined, 'metal')
+  pendant.add(
+    new T.TorusGeometry(0.056, 0.006, 5, 24).translate(0.026, -0.169, -0.022),
+    honey,
+    'metal',
+  )
+  pendant.glint([0.026, -0.17, -0.022], 0.066, '#fcdd91')
+  pendant.oval('#5afffe', [0.026, -0.17, -0.022], [0.023, 0.023, 0.023], undefined, 'light', 8)
+  pendant.finish()
   finish()
-  return hat
+  return { hat, charm }
 }

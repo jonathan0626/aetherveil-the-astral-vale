@@ -1,6 +1,13 @@
 // A D-major pentatonic palette lets closely spaced pickups overlap in tune.
 const scale = [62, 64, 66, 69, 71, 74, 76, 78]
 const phrases = {
+  engage: [50, 57],
+  block: [76, 83],
+  ward: [64, 71, 78],
+  arc: [63, 78],
+  frost: [86, 90],
+  break: [74, 81],
+  defeat: [56, 48],
   choose: [76, 81],
   go: [62, 69, 74],
   finish: [62, 66, 69, 74, 81],
@@ -95,6 +102,34 @@ export function createAudio() {
 
   function cue(name, number = 0) {
     if (!bus || !enabled || paused || ctx.state === 'closed' || voices.size >= 32) return
+    const sweep = {
+      bolt: [600, 145, 0.14],
+      launch: [245, 123, 0.32],
+      hurt: [145, 48, 0.25],
+      roll: [204, 80, 0.18],
+    }[name]
+    if (sweep) {
+      const [hi, lo, length] = sweep
+      const tone = ctx.createOscillator(),
+        gain = ctx.createGain(),
+        start = ctx.currentTime
+      tone.type = 'triangle'
+      tone.frequency.setValueAtTime(hi, start)
+      tone.frequency.exponentialRampToValueAtTime(lo, start + length)
+      gain.gain.setValueAtTime(0, start)
+      gain.gain.linearRampToValueAtTime(0.18, start + 0.01)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
+      tone.connect(gain).connect(bus)
+      voices.add(tone)
+      tone.onended = () => {
+        voices.delete(tone)
+        tone.disconnect()
+        gain.disconnect()
+      }
+      tone.start(start)
+      tone.stop(start + length)
+      return
+    }
     let notes = phrases[name]
     const pickup = scale[Math.max(0, number - 1) % scale.length]
     if (name === 'ring') notes = [pickup, pickup + 7]

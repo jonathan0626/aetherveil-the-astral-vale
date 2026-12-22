@@ -4,6 +4,7 @@ import { readJournal, saveJournal } from '../src/realm/journal.js'
 
 const key = 'magic-park:vale:1'
 const defaults = {
+  victories: new Set(),
   found: new Set(),
   places: new Set(),
   chimes: new Set(),
@@ -26,6 +27,7 @@ test('saving snapshots the discovered seals and restores explicit preferences ov
   const storage = memory()
   for (const quality of ['high', 'low']) {
     const settings = {
+      victories: new Set(['ember']),
       found: new Set(['grove', 'spire']),
       chimes: new Set(['summit']),
       places: new Set(['falls']),
@@ -88,5 +90,11 @@ test('the valley journal neither reads nor overwrites legacy race and hunt progr
   assert.equal(saveJournal(storage, defaults), true)
   const { [key]: journal, ...unchanged } = data
   assert.deepEqual(unchanged, legacy)
-  assert.deepEqual(JSON.parse(journal), { ...defaults, found: [], places: [], chimes: [] })
+  assert.deepEqual(JSON.parse(journal), {
+    ...defaults,
+    found: [],
+    places: [],
+    chimes: [],
+    victories: [],
+  })
 })

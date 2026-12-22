@@ -1,4 +1,4 @@
-import { heightAt, isClear, radius, noise, sites, tracks, prng, clamp } from './valley.js'
+import { heightAt, isClear, radius, noise, sites, gates, tracks, prng, clamp } from './valley.js'
 
 const half = 260,
   scale = 1200 / (2 * half)
@@ -7,7 +7,11 @@ const gold = '#dfb66c',
   ivory = '#fff1c6',
   ink = '#07192b'
 const polar = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r]
-const pins = sites.map((site) => ({ x: 0.5 + site.x / 520, y: 0.5 + site.z / 520, site }))
+const pins = [...sites, ...gates].map((site) => ({
+  x: 0.5 + site.x / 520,
+  y: 0.5 + site.z / 520,
+  site,
+}))
 let parchment
 
 function sheet() {
@@ -824,12 +828,47 @@ function pilot(g, p) {
   g.restore()
 }
 
+export function prepareAtlas() {
+  parchment ??= background()
+}
 // Coordinates returned to the UI deliberately ignore display resolution.
 export function drawAtlas(canvas, p, found, target, zh) {
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
   g.drawImage(parchment, -half, -half, 520, 520)
+  for (const s of gates) {
+    const selected = s === target,
+      color = found.has(s.id) ? '#90f6cd' : '#ff9875'
+    g.save()
+    g.translate(s.x, s.z)
+    if (selected) disk(g, 0, 0, 22, '#36122996', ivory, 2)
+    disk(g, 0, 0, 15, ink, color, 1.9)
+    for (const sign of [-1, 1]) {
+      shape(
+        g,
+        [
+          [-8 * sign, -9],
+          [-4 * sign, -8],
+          [8 * sign, 8],
+          [6 * sign, 9],
+          [-8 * sign, -5],
+        ],
+        color,
+      )
+      shape(
+        g,
+        [
+          [1 * sign, 8],
+          [8 * sign, 1],
+        ],
+        null,
+        color,
+        2,
+      )
+    }
+    g.restore()
+  }
   for (const site of sites) marker(g, site, found.has(site.id), site.id === target?.id)
   for (const site of sites) label(g, site, zh)
   pilot(g, p)

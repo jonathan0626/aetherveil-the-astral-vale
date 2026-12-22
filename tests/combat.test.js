@@ -1,0 +1,267 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { combat, delays } from '../src/realm/combat.js'
+import { readJournal, saveJournal } from '../src/realm/journal.js'
+import { gates, home, newPilot, obstacles, travel } from '../src/realm/valley.js'
+
+function encounter(gate = gates[0], world = obstacles([])) {
+  const p = newPilot()
+  const settings = readJournal(null, 'en')
+  const signals = []
+  const effects = []
+  const battle = combat(
+    world,
+    settings,
+    (kind) => signals.push(kind),
+    (effect) => effects.push(effect),
+  )
+  travel(p, gate)
+  battle.update(p, 0)
+  const guards = battle.enemies.filter((e) => e.gate === gate)
+  function advance(seconds) {
+    const frames = Math.ceil(seconds * 60)
+    for (let i = 0; i < frames; i++) battle.update(p, seconds / frames)
+  }
+  return { p, battle, settings, signals, effects, guards, advance }
+}
+
+function aimAt(p, e) {
+  p.yaw = Math.atan2(e.x - p.x, p.z - e.z)
+  p.pitch = Math.atan2(e.y - p.y - 1.68, Math.hypot(e.x - p.x, e.z - p.z))
+}
+
+test('all gate landings acquire a guardian, fire once per cooldown and reward aiming', () => {
+  for (const gate of gates) {
+    const {
+      p,
+      battle,
+      guards: [first],
+      signals,
+      effects,
+      advance,
+    } = encounter(gate)
+    assert.equal(battle.active, gate)
+    assert.equal(battle.focus, first)
+    assert.ok(battle.cast('bolt', p))
+    assert.equal(first.hp, first.maxHp - 18)
+    assert.equal(effects[0].hit, true)
+    assert.equal(battle.cooldown.bolt, delays.bolt)
+    advance(delays.bolt - 0.01)
+    assert.equal(battle.cast('bolt', p), false)
+    assert.equal(effects.length, 1)
+    advance(0.02)
+    assert.ok(battle.cast('bolt', p, true))
+    assert.equal(first.hp, first.maxHp - 18 - 24)
+    assert.deepEqual(signals, ['engage', 'bolt', 'bolt'])
+  }
+})
+
+test('touch aim assists a near miss without locking behind the player or beyond range', () => {
+  const {
+    p,
+    battle,
+    guards: [first],
+  } = encounter()
+  p.yaw = 0.12
+  assert.equal(battle.findTarget(p), null)
+  assert.equal(battle.findTarget(p, false, true), first)
+  p.yaw = Math.PI
+  assert.equal(battle.findTarget(p, false, true), null)
+  p.z += 50
+  aimAt(p, first)
+  assert.equal(battle.findTarget(p, true, true), null)
+})
+
+test('fast travel suspends guardian attacks during arrival protection', () => {
+  const { p, battle, signals, advance } = encounter()
+  battle.reset()
+  travel(p, gates[1])
+  battle.update(p, 0)
+  assert.equal(battle.active, gates[1])
+  assert.ok(battle.grace > 0)
+  const guard = battle.focus
+  guard.timer = 0
+  advance(battle.grace - 0.02)
+  assert.ok(!signals.includes('launch'))
+  advance(0.04)
+  assert.ok(signals.includes('launch'))
+  assert.equal(battle.grace, 0)
+})
+
+test('frost interrupts a charged shot, pins the guardian and expires before its next wind-up', () => {
+  const {
+    p,
+    battle,
+    guards: [first],
+    advance,
+  } = encounter()
+  first.timer = 0.1
+  advance(0.05)
+  assert.ok(first.charge > 0.8)
+  const position = [first.x, first.y, first.z]
+  assert.ok(battle.cast('frost', p))
+  assert.equal(first.frozen, 3)
+  assert.equal(first.charge, 0)
+  assert.equal(first.hp, first.maxHp - 30)
+  advance(2.95)
+  assert.deepEqual([first.x, first.y, first.z], position)
+  advance(0.1)
+  assert.equal(first.frozen, 0)
+  assert.ok(first.timer > 0)
+  assert.equal(battle.cast('frost', p), false)
+  advance(delays.frost - 3)
+  aimAt(p, first)
+  assert.ok(battle.cast('frost', p))
+})
+
+test('arc jumps only between visible guardians of the same gate', () => {
+  const { p, battle, guards, effects } = encounter()
+  const outsider = battle.enemies.find((e) => e.gate !== battle.active)
+  Object.assign(outsider, guards[1].home)
+  assert.ok(battle.cast('arc', p))
+  assert.deepEqual(
+    guards.map((e) => e.maxHp - e.hp),
+    [44, 34, 34],
+  )
+  assert.equal(outsider.hp, outsider.maxHp)
+  assert.equal(effects.length, 3)
+  assert.equal(effects[1].from, guards[0])
+  assert.equal(effects[2].from, guards[1])
+  const gate = gates[0]
+  const wall = { x: gate.x + 3, z: gate.z - 20, w: 0.1, d: 14, bottom: 0, top: 10 }
+  const covered = encounter(gate, obstacles([], [wall]))
+  assert.ok(covered.battle.cast('arc', covered.p))
+  assert.deepEqual(
+    covered.guards.map((e) => e.maxHp - e.hp),
+    [44, 0, 34],
+  )
+})
+
+test('a narrow post midway to a guardian intercepts a bolt before it deals damage', () => {
+  for (const g of gates) {
+    const post = { x: g.x, z: g.z - 8, r: 0.045, top: g.y + 7 }
+    const { battle, p, guards, effects } = encounter(g, obstacles([post]))
+    assert.equal(battle.focus, null)
+    assert.ok(battle.cast('bolt', p))
+    assert.equal(effects[0].hit, false)
+    assert.ok(Math.abs(effects[0].to.z - post.z) < 0.15)
+    assert.equal(guards[0].hp, guards[0].maxHp)
+  }
+})
+
+test('a bolt fits beneath a raised lintel but cannot pass through a lowered one', () => {
+  for (const g of gates) {
+    for (const raised of [true, false]) {
+      const beam = {
+        x: g.x,
+        z: g.z - 8,
+        w: 4,
+        d: 1,
+        bottom: g.y + (raised ? 3 : 2),
+        top: g.y + 4,
+      }
+      const { battle, p, guards, effects } = encounter(g, obstacles([], [beam]))
+      assert.ok(battle.cast('bolt', p))
+      assert.equal(effects[0].hit, raised)
+      assert.equal(guards[0].hp, guards[0].maxHp - (raised ? 18 : 0))
+    }
+  }
+})
+
+test('ward intercepts a live projectile but expires before its cooldown', () => {
+  const {
+    p,
+    battle,
+    guards: [first],
+    advance,
+    signals,
+  } = encounter()
+  first.timer = 0
+  advance(0.4)
+  assert.ok(battle.orbs.some((o) => o.alive))
+  assert.ok(battle.cast('ward', p))
+  advance(2.2)
+  assert.ok(signals.includes('block'))
+  assert.equal(battle.hp, 100)
+  assert.equal(battle.ward, 0)
+  assert.equal(battle.cast('ward', p), false)
+  advance(2.8)
+  assert.ok(signals.includes('hurt'))
+  assert.ok(battle.hp < 100)
+})
+
+test('a lethal hit signals defeat and the home transfer restores both sides without a win', () => {
+  const {
+    p,
+    battle,
+    guards: [first],
+    advance,
+    signals,
+    settings,
+  } = encounter()
+  assert.ok(battle.cast('bolt', p))
+  battle.hp = 1
+  first.timer = 0
+  advance(2.1)
+  assert.equal(battle.hp, 0)
+  assert.equal(signals.at(-1), 'defeat')
+  // The transfer handler resets the battle before moving the player home.
+  battle.reset()
+  travel(p, home)
+  battle.update(p, 0)
+  assert.equal(battle.hp, 100)
+  assert.equal(battle.active, null)
+  assert.equal(battle.focus, null)
+  assert.ok(battle.enemies.every((e) => e.alive && e.hp === e.maxHp))
+  assert.ok(!battle.orbs.some((o) => o.alive))
+  assert.equal(settings.victories.size, 0)
+})
+
+test('a roll keeps its world direction during a camera turn and cannot clip through cover', () => {
+  for (const side of [-1, 1]) {
+    for (const covered of [false, true]) {
+      const g = gates[0]
+      const post = { x: g.x + side * 3, z: g.z, r: 0.4, top: 8 }
+      const { p, battle } = encounter(g, obstacles(covered ? [post] : []))
+      const input = { right: side }
+      assert.ok(battle.dodge(p, input))
+      assert.ok(battle.immune > 0)
+      assert.equal(battle.cast('bolt', p), false)
+      p.yaw = Math.PI
+      for (let i = 0; i < 21; i++) {
+        battle.steer(p, {}, 0.02)
+        battle.update(p, 0.02)
+      }
+      const walked = side * (p.x - g.x)
+      assert.ok(covered ? walked > 2 && walked < 2.3 : walked > 5)
+      assert.ok(Math.abs(p.z - g.z) < 0.01)
+      assert.equal(battle.roll, 0)
+      assert.equal(battle.immune, 0)
+      assert.equal(battle.dodge(p, input), false)
+    }
+  }
+})
+
+test('the last guardian clears live shots and saves only known gate victories', () => {
+  const { p, battle, guards, advance, signals, settings } = encounter()
+  guards[0].timer = 0
+  advance(0.05)
+  assert.ok(battle.orbs.some((o) => o.alive))
+  for (const e of guards) {
+    assert.equal(settings.victories.size, 0)
+    e.hp = 1
+    aimAt(p, e)
+    assert.ok(battle.cast('bolt', p, true))
+    assert.equal(e.alive, false)
+    advance(delays.bolt + 0.01)
+  }
+  assert.equal(signals.at(-1), 'victory')
+  assert.ok(!battle.orbs.some((o) => o.alive))
+  assert.ok(battle.won > 0)
+  assert.deepEqual([...settings.victories], [gates[0].id])
+  const storage = new Map()
+  settings.victories.add('unknown-gate')
+  assert.ok(saveJournal({ setItem: storage.set.bind(storage) }, settings))
+  const loaded = readJournal({ getItem: storage.get.bind(storage) }, 'en')
+  assert.deepEqual([...loaded.victories], [gates[0].id])
+})

@@ -73,15 +73,30 @@ async function open(touch) {
     }
   }, touch)
   await page.goto(url)
-  await page.evaluate(() => window.draw(3, true))
+  await load(page)
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
   assert.equal(await page.locator('#classic').count(), 0)
-  assert.equal(await page.locator('#casting button').count(), 4)
+  assert.equal(await page.locator('#casting button').count(), 7)
   return page
 }
 const step = (page, n = 1, test = false) =>
   page.evaluate(([n, test]) => window.draw(n, test), [n, test])
 const click = (page, id) => page.locator('#' + id).dispatchEvent('click')
+async function load(page) {
+  let steps = 0
+  while ((await page.getAttribute('body', 'data-mode')) === 'loading' && steps++ < 24)
+    await step(page)
+  assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
+  await step(page, 1, true)
+}
+async function arrive(page) {
+  assert.equal(await page.getAttribute('body', 'data-mode'), 'transfer')
+  for (let i = 0; i < 24; i++) {
+    await step(page)
+    if ((await page.getAttribute('body', 'data-mode')) === 'play') return
+  }
+  assert.fail('Travel never finished')
+}
 async function visible(page, id) {
   const box = await page.locator('#' + id).boundingBox()
   const { width, height } = page.viewportSize()
@@ -130,6 +145,7 @@ try {
   await page.keyboard.press('m')
   await page.locator('#destinations button').first().dispatchEvent('click')
   await click(page, 'go')
+  await arrive(page)
   await step(page)
   await page.keyboard.press('f')
   await page.keyboard.down('Shift')
@@ -149,7 +165,7 @@ try {
     }))
   assert.deepEqual(await score(), { displayed: '1 / 5', saved: ['spire'] })
   await page.reload()
-  await step(page, 3, true)
+  await load(page)
   assert.deepEqual(await score(), { displayed: '1 / 5', saved: ['spire'] })
   console.log('Bridge crossing, palace seal and saved progress passed.')
   await click(page, 'language')
@@ -171,6 +187,38 @@ try {
   await step(page, 2, true)
   assert.equal(await page.locator('#bloom').isDisabled(), true)
   console.log('Language switch, spellbook, all spells and first chime passed.')
+  await page.keyboard.press('m')
+  await click(page, 'atlasGates')
+  await visible(page, 'go')
+  assert.equal(await page.locator('#destinations button').count(), 3)
+  await click(page, 'go')
+  await arrive(page)
+  await step(page, 1, true)
+  await visible(page, 'foe')
+  await page.mouse.move(395, 255)
+  await page.mouse.down({ button: 'right' })
+  await step(page, 1, true)
+  assert.ok(await page.locator('#hud.aiming').count())
+  await page.mouse.down({ button: 'left' })
+  await step(page, 1, true)
+  assert.ok(await page.locator('#hud.hit').count())
+  await page.mouse.up({ button: 'left' })
+  await page.mouse.up({ button: 'right' })
+  for (const [key, id] of [
+    ['4', 'frost'],
+    ['5', 'arc'],
+    ['r', 'ward'],
+  ]) {
+    await page.keyboard.press(key)
+    await step(page, 1, true)
+    assert.ok(await page.locator('#' + id).isDisabled())
+  }
+  await page.keyboard.down('d')
+  await page.keyboard.press('ControlLeft')
+  await page.keyboard.up('d')
+  await step(page, 1, true)
+  assert.ok(await page.locator('#hud.rolling:not(.aiming)').count())
+  console.log('Gate buffering, hostile NPCs, aimed shot, spells and roll passed.')
   await page.close()
   console.log('Walking, guidance, ascent, chase view, atlas, sky and resume passed.')
   const phone = await open(true)
@@ -182,6 +230,12 @@ try {
     'switch',
     'spell',
     'pauseGame',
+    'roll',
+    'attack',
+    'sight',
+    'frost',
+    'arc',
+    'ward',
     'blink',
     'nova',
     'bloom',
@@ -196,6 +250,7 @@ try {
   await phone.locator('#destinations button').nth(2).tap()
   assert.equal(await phone.textContent('#go'), '傳送')
   await phone.tap('#go')
+  await arrive(phone)
   await step(phone, 1, true)
   assert.equal(await phone.getAttribute('#fly', 'aria-pressed'), 'false')
   assert.equal(await phone.textContent('#score'), '1 / 5')
@@ -211,6 +266,18 @@ try {
   await phone.tap('#nova')
   await step(phone, 1, true)
   assert.ok(await phone.locator('#nova').isDisabled())
+  await phone.tap('#openMap')
+  await phone.tap('#atlasGates')
+  await visible(phone, 'go')
+  await phone.tap('#go')
+  await arrive(phone)
+  await step(phone, 1, true)
+  await phone.tap('#attack')
+  await step(phone, 1, true)
+  assert.ok(await phone.locator('#hud.hit').count())
+  await phone.tap('#roll')
+  await step(phone, 1, true)
+  assert.ok(await phone.locator('#roll').isDisabled())
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')

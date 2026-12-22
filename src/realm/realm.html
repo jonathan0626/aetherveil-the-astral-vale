@@ -50,7 +50,9 @@
     <canvas id="world" aria-label="Magic Park"></canvas>
     <div id="shade"></div>
     <section id="loading" role="status">
-      <svg><use href="#star" /></svg><span>Magic Park</span>
+      <svg><use href="#star" /></svg><span id="place">Magic Park</span>
+      <div id="loadProgress"><i></i></div>
+      <small id="loadLabel"></small>
       <p id="failure" hidden>WebGL 2 · <a href="./index.html" data-i="reload"></a></p>
     </section>
     <nav id="prefs" hidden>
@@ -104,7 +106,20 @@
           <svg><use href="#pause" /></svg>
         </button>
       </nav>
-      <div id="focus"></div>
+      <div id="aura"></div>
+      <div id="focus"><i></i></div>
+      <div id="foe" hidden>
+        <strong></strong>
+        <div class="bar"><i></i></div>
+        <span></span>
+      </div>
+      <div id="life" hidden>
+        <label><span data-i="vitality"></span><b></b></label>
+        <div class="bar"><i></i></div>
+      </div>
+      <div id="mouseHelp">
+        <span data-i="left"></span> · <span data-i="right"></span> · <span data-i="ctrl"></span>
+      </div>
       <div id="notice" role="status">
         <h2></h2>
         <span></span>
@@ -130,12 +145,48 @@
             /></svg
           ><small>3</small>
         </button>
+        <button id="frost" data-tip="frost">
+          <svg viewBox="0 0 28 28">
+            <path
+              d="M14 2v24M4 8l20 12M4 20 24 8M10 5l4 4 4-4M10 23l4-4 4 4M4 13l5-2-1-6M20 5l-1 6 5 2M4 15l5 2-1 6M20 23l-1-6 5-2"
+            /></svg
+          ><small>4</small>
+        </button>
+        <button id="arc" data-tip="arc">
+          <svg viewBox="0 0 28 28">
+            <path d="m17 2-12 14 8-1-3 11L23 11l-8 1zM5 5h4m-2-2v4M20 22h5m-2.5-2.5v5" /></svg
+          ><small>5</small>
+        </button>
+        <button id="ward" data-tip="ward">
+          <svg viewBox="0 0 28 28">
+            <path
+              d="M14 2Q10 6 4 6V13Q4 20 14 26Q24 20 24 13V6Q18 6 14 2ZM14 7l1.8 4.9L20 14l-4.2 1.6L14 21l-1.8-5.4L8 14l4.2-2.1Z"
+            /></svg
+          ><small>R</small>
+        </button>
         <button id="openBook" data-tip="book">
           <svg><use href="#book" /></svg><small>G</small>
         </button>
       </div>
       <div id="stick"><i></i></div>
       <div id="pad">
+        <button id="attack" data-tip="bolt">
+          <svg viewBox="0 0 28 28">
+            <path
+              d="M3 25 17 11M5 26l14-13M20 2l2 5 5 2-5 1.5-2 5.5-2-5.5L13 9l5-2ZM5 5h6M8 2v6M19 21h6M22 18v6"
+            />
+          </svg>
+        </button>
+        <button id="sight" data-tip="sight">
+          <svg>
+            <circle cx="12" cy="12" r="8" />
+            <circle cx="12" cy="12" r="1" />
+            <path d="M12 1v6M12 17v6M1 12h6M17 12h6" />
+          </svg>
+        </button>
+        <button id="roll" data-tip="roll">
+          <svg><path d="M3 6l7 6-7 6M11 5l8 7-8 7" /></svg>
+        </button>
         <button id="switch" data-tip="camera">
           <svg><use href="#eye" /></svg>
         </button>
@@ -158,6 +209,10 @@
       <button id="close" data-tip="back">×</button>
       <section id="grimoire" hidden>
         <h2 data-i="book"></h2>
+        <div id="bookTabs">
+          <button id="fieldPage" data-i="fieldPage"></button
+          ><button id="battlePage" data-i="battlePage"></button>
+        </div>
         <div id="spells"></div>
         <div id="lost"></div>
         <p id="clue"></p>
@@ -183,7 +238,10 @@
         <button id="returnHome" data-i="home"></button>
       </section>
       <section id="atlas" hidden>
-        <h2 data-i="map"></h2>
+        <div id="tabs">
+          <button id="atlasSites" data-i="sites"></button
+          ><button id="atlasGates" data-i="arenas"></button>
+        </div>
         <canvas id="chart"></canvas>
         <div id="destinations"></div>
         <div id="route"><span id="destination"></span><button id="go"></button></div>

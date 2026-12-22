@@ -50,30 +50,72 @@ export function lens(renderer, low) {
     skyTime = { value: 0 },
     fogLight = { value: new T.Color() },
     pixel = { value: new T.Vector2() }
-  const output = stage(
-    {
-      depth,
-      invProjection,
-      worldFromView,
-      shadowTransform,
-      mapDepth,
-      skyTime,
-      fogLight,
-      pixel,
-      base: { value: frame.texture },
-      glow: { value: pyramid.map((p) => p.texture) },
-    },
-    `
+  // The broad shafts of light are smooth away from depth boundaries.
+  // Trace them once per 2×2 pixels and keep the ray length for the resolve.
+  const mistBuffer = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: false })
+  const shared = {
+    depth,
+    invProjection,
+    worldFromView,
+    shadowTransform,
+    mapDepth,
+    skyTime,
+    fogLight,
+  }
+  const atmosphere = `
     #include <packing>
-    uniform sampler2D base,glow[5],depth,mapDepth;
+    uniform sampler2D depth,mapDepth;
     uniform mat4 invProjection,worldFromView,shadowTransform;
-    uniform vec2 pixel;
     uniform float skyTime;
     uniform vec3 fogLight;
     vec3 viewPos(vec2 uv){
       vec4 v=invProjection*vec4(uv*2.-1.,texture2D(depth,uv).r*2.-1.,1.);
       return v.xyz/v.w;
     }
+    // Integrate illuminated mist along the camera ray with the same
+    // shadow projection used by the opaque scene. Jitter removes bands.
+    vec3 haze(vec3 eye,vec3 ray,float lengthInAir,float seed){
+      float total=0.,weight=0.;
+      vec3 stepVec=ray*min(lengthInAir,190.)/12.;
+      vec3 shadowEye=(shadowTransform*vec4(eye,1.)).xyz;
+      vec3 shadowStep=mat3(shadowTransform)*stepVec;
+      for(int i=0;i<12;i++){
+        vec3 pos=eye+stepVec*(float(i)+seed);
+        vec3 proj=shadowEye+shadowStep*(float(i)+seed);
+        float cloud=sin(pos.x*.132+skyTime*.1)*sin(pos.z*.091+pos.y*.086);
+        float vapor=exp(-max(0.,pos.y-2.)*.062)*(.85+.15*cloud);
+        float reach=1.-smoothstep(.415,.5,max(abs(proj.x-.5),abs(proj.y-.5)));
+        float lit=step(proj.z-.0007,unpackRGBAToDepth(texture2D(mapDepth,proj.xy)));
+        total+=mix(.6,lit,reach)*vapor;
+        weight+=vapor;
+      }
+      return (fogLight*total+vec3(.05,.084,.145)*weight)*length(stepVec)*.00185;
+    }
+`
+  const scatter = stage(
+    shared,
+    atmosphere +
+      `
+    void main(){
+      vec3 vp=viewPos(vUv);
+      vec3 ray=mat3(worldFromView)*normalize(vp);
+      float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      float limit=min(length(vp),190.);
+      gl_FragColor=vec4(haze(worldFromView[3].xyz,ray,limit,jitter),limit);
+    }`,
+  )
+  const output = stage(
+    {
+      ...shared,
+      pixel,
+      mistBuffer: { value: mistBuffer.texture },
+      base: { value: frame.texture },
+      glow: { value: pyramid.map((p) => p.texture) },
+    },
+    atmosphere +
+      `
+    uniform sampler2D base,glow[5],mistBuffer;
+    uniform vec2 pixel;
     // Screen-space contact shadow between nearby surfaces. Reject
     // depth discontinuities so the skyline cannot bleed onto the buildings.
     float contact(vec3 p,vec3 n,float seed){
@@ -90,23 +132,6 @@ export function lens(renderer, low) {
       }
       return 1.-min(.51,sum*.169);
     }
-    // Integrate illuminated mist along the camera ray with the same
-    // shadow projection used by the opaque scene. Jitter removes bands.
-    vec3 haze(vec3 eye,vec3 ray,float lengthInAir,float seed){
-      float total=0.,weight=0.;
-      vec3 stepVec=ray*min(lengthInAir,190.)/12.;
-      for(int i=0;i<12;i++){
-        vec3 pos=eye+stepVec*(float(i)+seed);
-        vec3 proj=(shadowTransform*vec4(pos,1.)).xyz;
-        float cloud=sin(pos.x*.132+skyTime*.1)*sin(pos.z*.091+pos.y*.086);
-        float vapor=exp(-max(0.,pos.y-2.)*.062)*(.85+.15*cloud);
-        float reach=1.-smoothstep(.415,.5,max(abs(proj.x-.5),abs(proj.y-.5)));
-        float lit=step(proj.z-.0007,unpackRGBAToDepth(texture2D(mapDepth,proj.xy)));
-        total+=mix(.6,lit,reach)*vapor;
-        weight+=vapor;
-      }
-      return (fogLight*total+vec3(.05,.084,.145)*weight)*length(stepVec)*.00185;
-    }
     void main(){
       float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       vec3 eye=worldFromView[3].xyz;
@@ -115,7 +140,14 @@ export function lens(renderer, low) {
       vec3 normal=normalize(cross(dFdx(vp),dFdy(vp))+vec3(0.,0.,1e-9));
       vec3 c=texture2D(base,vUv).rgb;
       c*=contact(vp,normal,jitter*6.283);
-      c+=haze(eye,ray,length(vp),jitter);
+      vec4 fog=texture2D(mistBuffer,vUv);
+      float limit=min(length(vp),190.);
+      // Thin foliage and silhouettes can straddle a depth edge. Trace
+      // only unresolved pixels again instead of borrowing the sky's light.
+      if(abs(limit-fog.a)>max(.15,.055*limit))
+        c+=haze(eye,ray,limit,jitter);
+      else
+        c+=fog.rgb*limit/max(.001,fog.a);
       vec3 mist=texture2D(glow[0],vUv).rgb*.09+texture2D(glow[1],vUv).rgb*.12+
         texture2D(glow[2],vUv).rgb*.16+texture2D(glow[3],vUv).rgb*.2+texture2D(glow[4],vUv).rgb*.23;
       vec2 d=vUv-.5;
@@ -132,6 +164,7 @@ export function lens(renderer, low) {
     resize(w, h) {
       pixel.value.set(1 / w, 1 / h)
       frame.setSize(w, h)
+      mistBuffer.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1))
       pyramid.forEach((p, i) =>
         p.setSize(Math.max(1, (w / scales[i]) | 0), Math.max(1, (h / scales[i]) | 0)),
       )
@@ -145,6 +178,8 @@ export function lens(renderer, low) {
       mapDepth.value = sun.shadow.map.texture
       skyTime.value = time
       fogLight.value.copy(sun.color).multiplyScalar(0.53 - 0.31 * dusk)
+      renderer.setRenderTarget(mistBuffer)
+      scatter.render(renderer)
       let prev = frame
       for (const p of pyramid) {
         src.value = prev.texture

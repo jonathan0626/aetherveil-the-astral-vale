@@ -19,6 +19,25 @@
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="通往月瀑洞窟的踏石"></a>
 </p>
 
+## 挑戰守衛
+
+<p align="center">
+  <a href="./docs/wardens.jpg"><img width="49%" src="./docs/wardens.jpg" alt="兩名哨兵與戴著王冠的守衛從湖面升起"></a>
+  <a href="./docs/flight.jpg"><img width="49%" src="./docs/flight.jpg" alt="從第三人稱視角看貓咪法師迎戰守衛"></a>
+</p>
+
+按 **M → 戰鬥傳送點 → 鏡湖水庭**。開局也能直接前往餘燼原野或北境哨塔。守衛一發現你就會追擊，傳送落地後有 2.6 秒保護時間。看見紅光蓄滿，往側邊翻滾就能避開魔彈。
+
+| 動作 | 鍵盤與滑鼠 | 觸控 |
+| :--- | :--- | :--- |
+| 連射／瞄準 | 按住左鍵／右鍵 | 按住魔杖／準星 |
+| 翻滾閃避 | 先按住移動鍵，再輕按 **Ctrl** 或 **C** | 推動搖桿，輕觸雙箭頭 |
+| 打斷蓄力 | **4**　霜凍之矛，凍結 3 秒 | 戰鬥法術列 |
+| 攻擊相鄰敵人 | **5**　連鎖閃電 | 戰鬥法術列 |
+| 抵擋魔彈 | **R**　星辰護盾，持續 2.1 秒 | 戰鬥法術列 |
+
+落敗時會回到長橋，已平定的據點會記錄在地圖上。
+
 ## 長橋彼端
 
 **八處地標**　沿王庭背後的稜線小徑遠行，在暮燈市集拜訪藥草師茴香與旅店主人梟爺，或穿過月瀑中央的水簾。市集與月瀑抵達後就能從地圖傳送。靠近其餘五座水晶施法，會逐一開啟傳送點，並在全部點亮後喚來流星雨。
@@ -68,8 +87,10 @@ npx playwright install --only-shell chromium
 npm run smoke
 ```
 
-Node 測試涵蓋移動、碰撞、傳送、法術與存檔。Playwright 以桌機和觸控尺寸驗證 WebGL 遊戲。[GitHub Actions](./.github/workflows/vale.yml) 會將 `main` 通過檢查的 `dist/` 部署到 Pages。
+Node 測試涵蓋戰鬥、移動、碰撞、傳送、法術與存檔。Playwright 以桌機和觸控尺寸驗證 WebGL 遊戲。[GitHub Actions](./.github/workflows/vale.yml) 會將 `main` 通過檢查的 `dist/` 部署到 Pages。
 
 </details>
+
+[看看有哪些任務可以參與](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
 
 <sub>Three.js　·　Fraunces &amp; Nunito　·　[第三方授權](./THIRD_PARTY.md)</sub>

@@ -1183,3 +1183,483 @@ body {
     height: 39px;
   }
 }
+
+/* Waystones and combat */
+#loading {
+  z-index: 6;
+  background: radial-gradient(ellipse at 50% 48%, #1a314d 0%, #0c172c 46%, #050b18);
+  gap: 18px;
+  text-align: center;
+}
+#loadProgress {
+  width: min(244px, 66vw);
+  height: 2px;
+  background: #ffe3a032;
+}
+#loadProgress i,
+.bar i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #c08743, #ffeeaf);
+}
+#loadLabel {
+  font:
+    600 14px Nunito,
+    'Microsoft JhengHei',
+    sans-serif;
+  color: #f9ddb0;
+  letter-spacing: 0.08em;
+}
+#mouseHelp {
+  position: absolute;
+  right: var(--right);
+  bottom: var(--bottom);
+  color: #ffedc8;
+  font-size: 14px;
+}
+#casting #frost {
+  --accent: #aaf4ff;
+  margin-left: 10px;
+}
+#casting #arc {
+  --accent: #d9afff;
+}
+#casting #ward {
+  --accent: #8bf7d0;
+}
+#casting #openBook {
+  margin-left: 10px;
+}
+#hotkeys {
+  font-size: 13px;
+  max-width: 69%;
+  gap: 9px;
+}
+#hotkeys kbd {
+  margin-right: 4px;
+  padding: 1px 4px;
+}
+#focus:before,
+#focus:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid #fff1bfad;
+  width: 22px;
+  height: 22px;
+  border-radius: 100%;
+  transition: 0.12s;
+}
+#focus:after {
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  border: 2px dashed #fff1b5;
+}
+.aiming #focus:before {
+  width: 14px;
+  height: 14px;
+}
+.aiming #focus:after {
+  opacity: 0.82;
+}
+.targeting #focus {
+  background: #ffa995;
+  box-shadow: 0 0 8px #ffcd9f;
+}
+.targeting #focus:before {
+  border-color: #ffae86;
+  box-shadow: 0 0 8px #ff652b;
+}
+.hit #focus i:after {
+  content: '×';
+  color: #fff5c6;
+  position: absolute;
+  font-size: 37px;
+  line-height: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+#aura {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 43%, rgb(218 45 48 / var(--hurt, 0)));
+}
+.protected #aura {
+  box-shadow: inset 0 0 11vmin #4de7ca96;
+  outline: 2px solid #94ffdf8a;
+  outline-offset: -8px;
+}
+.rolling #aura {
+  box-shadow: inset 0 0 11vmin #aad6ff66;
+}
+#foe {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(260px, 42vw);
+  text-align: center;
+}
+#foe strong {
+  font: 500 19px var(--serif);
+}
+#foe span {
+  font-size: 13px;
+  color: #aef8eb;
+}
+#foe .warning {
+  color: #ffb990;
+}
+.fighting :is(#compass, #notice) {
+  display: none;
+}
+#life {
+  position: absolute;
+  top: calc(var(--top) + 53px);
+  left: var(--left);
+  width: min(154px, 19vw);
+}
+#life label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.bar {
+  height: 8px;
+  background: #0a0e20cc;
+  padding: 1px;
+  margin: 4px auto;
+  border: 1px solid #f7d599ab;
+  border-radius: 1px;
+}
+#life .bar i {
+  background: linear-gradient(90deg, #339e82, #acffda);
+}
+#foe .bar i {
+  background: linear-gradient(90deg, #cc5363, #ffba93);
+}
+#tabs,
+#bookTabs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+#tabs button,
+#bookTabs button {
+  color: #cfdbef;
+  min-height: 36px;
+  border-bottom: 1px solid #ffdc922d;
+  padding: 0 9px;
+  font-size: 14px;
+}
+#tabs button[aria-pressed='true'],
+#bookTabs button[aria-pressed='true'] {
+  color: var(--gold);
+  border-bottom-color: currentColor;
+}
+#tabs {
+  padding-right: 29px;
+}
+#tabs button {
+  font-size: clamp(12px, 1.6vw, 15px);
+}
+.challenges #destinations {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 9px auto;
+  gap: 8px;
+}
+.challenges #destinations button {
+  background: #07112777;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 53px;
+}
+.challenges #destinations small {
+  color: #eaa476;
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+#battlePage {
+  position: relative;
+}
+.touch #mouseHelp {
+  display: none;
+}
+.touch #life {
+  top: var(--top);
+  left: var(--left);
+  width: 18vw;
+}
+.touch .fighting #counter {
+  display: none;
+}
+.touch #casting {
+  gap: clamp(3px, 1.55vw, 10px);
+}
+.touch #casting button {
+  width: clamp(36px, 11.9vw, 46px);
+  height: clamp(36px, 11.9vw, 46px);
+  margin: 0;
+}
+.touch #casting svg {
+  width: 23px;
+  height: 23px;
+}
+.touch #pad {
+  height: 165px;
+  width: 164px;
+}
+#pad #attack {
+  right: 57px;
+  bottom: 2px;
+  width: 65px;
+  height: 65px;
+  background: radial-gradient(#78533a, #301f2b);
+  color: #ffecbc;
+  box-shadow:
+    0 0 0 3px #13142499,
+    inset 0 0 0 3px #c99c4f73;
+}
+#pad #attack svg {
+  width: 34px;
+  height: 34px;
+}
+#pad #sight {
+  right: 59px;
+  bottom: 76px;
+}
+#pad #roll {
+  right: 115px;
+  bottom: 64px;
+}
+#pad #fly {
+  right: 0;
+  bottom: 0;
+  width: 48px;
+  height: 48px;
+}
+#pad #spell {
+  right: 116px;
+  bottom: 5px;
+}
+#pad #switch {
+  right: 1px;
+  top: 0;
+}
+#pad #up {
+  right: 1px;
+  top: 58px;
+}
+#pad #down {
+  right: 58px;
+  top: -16px;
+}
+#pad #roll:disabled {
+  background: conic-gradient(#040c20da var(--cool), #a0e8ffbb 0);
+  color: #d7ddee88;
+}
+.aiming #sight,
+#pad #attack:active {
+  background: #fadb95;
+  color: #11223a;
+}
+@media (max-width: 1060px) {
+  #hotkeys span:nth-child(3),
+  #hotkeys span:nth-child(7) {
+    display: none;
+  }
+  #mouseHelp {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  #hotkeys {
+    display: none;
+  }
+  #mouseHelp {
+    bottom: calc(var(--bottom) + 52px);
+    left: var(--left);
+  }
+  #casting {
+    bottom: var(--bottom);
+    gap: 7px;
+  }
+  #casting button {
+    height: 40px;
+    width: 40px;
+  }
+}
+@media (orientation: portrait) {
+  #tabs {
+    justify-content: flex-start;
+  }
+  #tabs button {
+    font-size: 13px;
+  }
+  #foe strong {
+    font-size: 15px;
+  }
+  #foe {
+    width: 38vw;
+    left: 46%;
+  }
+  #foe span {
+    font-size: 12px;
+  }
+  #foe .bar {
+    height: 7px;
+  }
+  .touch #life label {
+    font-size: 11px;
+  }
+  #notice {
+    top: 24%;
+  }
+  .touch #activate {
+    bottom: calc(max(60px, env(safe-area-inset-bottom)) + 197px);
+  }
+}
+@media (orientation: landscape) and (max-height: 700px) {
+  .touch #casting {
+    gap: 5px;
+    left: 46%;
+  }
+  .touch #casting button {
+    width: clamp(32px, 5.3vw, 43px);
+    height: clamp(32px, 5.3vw, 43px);
+  }
+  .touch #pad {
+    transform-origin: right bottom;
+    transform: scale(0.9);
+  }
+  #tabs {
+    margin-right: 12px;
+  }
+  #tabs button {
+    padding: 0 6px;
+  }
+  .challenges #destinations {
+    width: 100%;
+  }
+  #grimoire h2 {
+    font-size: 18px;
+  }
+  #bookTabs button {
+    min-height: 30px;
+  }
+  #clue {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  #manual label,
+  #instructions > div {
+    padding: 2px 0;
+    font-size: 12px;
+  }
+  #tabs button {
+    font-size: 12px;
+    min-height: 28px;
+  }
+  #atlas #go {
+    min-height: 33px;
+  }
+  .touch #life {
+    width: 112px;
+  }
+  .touch #activate {
+    bottom: 70px;
+  }
+  #pad #sight {
+    bottom: 72px;
+  }
+}
+@media (orientation: landscape) and (max-width: 630px) {
+  .touch #casting {
+    left: 45.5%;
+    gap: 3px;
+  }
+  .touch #casting button {
+    height: 31px;
+    width: 31px;
+  }
+  .touch #pad {
+    transform: scale(0.78);
+  }
+  #tabs {
+    padding-right: 22px;
+  }
+  #tabs button {
+    font-size: 11px;
+    padding: 1px 3px;
+  }
+  #destinations button {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 410px) and (orientation: portrait) {
+  #tabs {
+    justify-content: flex-start;
+    padding: 0;
+    margin-right: 30px;
+  }
+  #tabs button {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  #foe strong {
+    font-size: 13px;
+  }
+  .touch #foe {
+    max-width: 37vw;
+  }
+  #foe span {
+    font-size: 11px;
+  }
+  .touch #activate {
+    bottom: 232px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #manual {
+    grid-template-rows: auto auto auto auto auto;
+  }
+  #manual p {
+    margin: 0;
+  }
+  #manual label,
+  #instructions > div {
+    padding: 3px 0;
+  }
+  #manual #resume {
+    min-height: 36px;
+  }
+  #returnHome {
+    min-height: 32px;
+  }
+  #instructions {
+    margin-top: 12px;
+  }
+  #atlas #tabs {
+    padding-right: 26px;
+  }
+  #destinations button {
+    min-height: clamp(26px, 9.6vh, 40px);
+  }
+}
+@media (max-width: 365px) {
+  .touch #casting {
+    gap: 3px;
+  }
+  #pad {
+    transform: scale(0.87);
+    transform-origin: bottom right;
+  }
+}

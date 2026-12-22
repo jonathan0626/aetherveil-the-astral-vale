@@ -1,4 +1,4 @@
-import { seals, landmarks } from './valley.js'
+import { seals, landmarks, gates } from './valley.js'
 import { echoes } from './journey.js'
 
 const storageKey = 'magic-park:vale:1'
@@ -16,6 +16,7 @@ export function readJournal(storage, defaultLanguage) {
     found: new Set(seals.filter((s) => ids.includes(s.id)).map((s) => s.id)),
     chimes: known(echoes, 'chimes'),
     places: known(landmarks, 'places'),
+    victories: known(gates, 'victories'),
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),
     sound: data?.sound !== false,
     night: data?.night === true,

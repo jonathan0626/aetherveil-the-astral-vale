@@ -1,4 +1,6 @@
-import { createRealm } from './view.js'
+import { duels } from './duel.js'
+import { battleSpells } from './combat.js'
+import { buildRealm } from './view.js'
 import { journey, echoes, hostNear, spellbook } from './journey.js'
 import { resonance } from './resonance.js'
 import { controls } from './controls.js'
@@ -6,7 +8,7 @@ import { createAudio } from '../audio.js'
 import { ambience } from './ambience.js'
 import {
   clamp,
-  move,
+  gates,
   flightMode,
   travel,
   newPilot,
@@ -19,7 +21,7 @@ import {
   surface,
   radius,
 } from './valley.js'
-import { drawAtlas } from './atlas.js'
+import { drawAtlas, prepareAtlas } from './atlas.js'
 import { observer } from './observer.js'
 import { labels, instructions } from './copy.js'
 import { readJournal, saveJournal } from './journal.js'
@@ -36,6 +38,8 @@ const linkLanguage = new URL(location.href).searchParams.get('lang')
 if (['en', 'zh', 'zh-TW', 'zh-Hant'].includes(linkLanguage)) settings.zh = linkLanguage !== 'en'
 const quest = journey(settings)
 let spells,
+  duel,
+  transit,
   fromTitle = false
 const { found } = settings
 const t = (key) => labels[key][+settings.zh]
@@ -60,7 +64,8 @@ let pins = [],
 const quality = settings.quality
 const save = () => saveJournal(storage, settings)
 const distance = (s) => Math.round(Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z))
-const accessible = (s) => s === home || found.has(s.id) || settings.places.has(s.id)
+const accessible = (s) =>
+  gates.includes(s) || s === home || found.has(s.id) || settings.places.has(s.id)
 const target = () => tracked || seals[nearest(p, found)] || null
 const show = (id, visible) => ($(id).hidden = !visible)
 const press = (id, on) => $(id).setAttribute('aria-pressed', String(on))
@@ -99,7 +104,7 @@ function localize() {
     ['F', p.flying ? 'land' : 'fly'],
     p.flying ? ['Space / Q', 'height'] : ['Space', 'jump'],
     ['E', 'spell'],
-    ['V', 'view'],
+    ['G', 'book'],
     ['M', 'map'],
     ['Esc', 'pause'],
   ]) {
@@ -117,7 +122,7 @@ function transition(next) {
   show('prefs', mode === 'title' || mode === 'play')
   show('language', mode === 'title')
   show('hud', mode === 'play' && hud)
-  show('loading', mode === 'loading' || mode === 'failed')
+  show('loading', mode === 'loading' || mode === 'failed' || mode === 'transfer')
   audio.pause(mode !== 'play' && mode !== 'title')
   if (mode !== 'play') input?.release()
   const modal = ['paused', 'guide', 'map', 'book', 'story'].includes(mode)
@@ -137,7 +142,7 @@ function begin() {
   input.lock()
   if (arrival) {
     audio.cue('go')
-    notice(name(home), input.touch ? t('tap') : quest.done() ? t('free') : t('intro'), 5)
+    notice(name(home), t('battleTip'), 4)
   }
 }
 function openManual() {
@@ -167,13 +172,31 @@ function closeModal() {
 }
 function renderAtlas(site) {
   selected = site
-  pins = drawAtlas($('chart'), p, new Set([...found, ...settings.places]), site, settings.zh)
+  const challenges = gates.includes(site)
+  press('atlasGates', challenges)
+  press('atlasSites', !challenges)
+  $('atlas').classList.toggle('challenges', challenges)
+  $('atlasGates').textContent = t('arenas') + '  ' + settings.victories.size + '/3'
+  pins = drawAtlas(
+    $('chart'),
+    p,
+    new Set([...found, ...settings.places, ...settings.victories]),
+    site,
+    settings.zh,
+  )
   $('destination').textContent = name(site) + '  ·  ' + distance(site) + ' m'
   $('go').textContent = t(accessible(site) ? 'warp' : 'target')
   $('destinations').replaceChildren(
-    ...sites.map((s) => {
+    ...(challenges ? gates : sites).map((s, i) => {
       const b = document.createElement('button')
-      b.textContent = (accessible(s) ? '✓ ' : '') + name(s)
+      b.textContent =
+        (challenges ? (settings.victories.has(s.id) ? '✓ ' : '✧ ') : accessible(s) ? '✓ ' : '') +
+        name(s)
+      if (challenges) {
+        const level = document.createElement('small')
+        level.textContent = '◆'.repeat(i + 1)
+        b.append(level)
+      }
       b.setAttribute('aria-pressed', String(s === site))
       b.onclick = () => renderAtlas(s)
       return b
@@ -189,7 +212,7 @@ function atlas() {
   show('atlas', true)
   transition('map')
   const mark = target()
-  renderAtlas(sites.includes(mark) ? mark : home)
+  renderAtlas(duel.state.active || (sites.includes(mark) ? mark : home))
   panel.scrollTop = 0
 }
 function fly(view = false) {
@@ -232,16 +255,18 @@ function cast() {
     audio.cue('ring', found.size + 1)
   }
 }
-function book() {
-  fromTitle = mode === 'title'
-  const spells = Object.keys(spellbook)
+function book(battle = false) {
+  if (mode !== 'book') fromTitle = mode === 'title'
+  press('fieldPage', !battle)
+  press('battlePage', battle)
+  const spells = Object.keys(battle ? battleSpells : spellbook)
   $('spells').replaceChildren(
     ...spells.map((k, i) => {
       const row = document.createElement('div')
       const heading = document.createElement('strong')
       heading.append(
         $(k).firstElementChild.cloneNode(true),
-        (input.touch ? '' : i + 1 + '  ·  ') + t(k),
+        (input.touch ? '' : (battle ? [4, 5, 'R'][i] : i + 1) + '  ·  ') + t(k),
       )
       const info = document.createElement('p')
       info.textContent = t(k + 'Info')
@@ -256,6 +281,13 @@ function book() {
       ? t('guideHint')
       : name(quest.next(p))
   $('trackChime').textContent = t(quest.done() ? 'explore' : 'hint')
+  if (battle) {
+    $('lost').textContent = t('victories') + '  ·  ' + settings.victories.size + ' / 3'
+    $('clue').textContent = input.touch
+      ? t('mobileBattle')
+      : [t('left'), t('right'), t('battleInfo')].join('  ·  ')
+    $('trackChime').textContent = t('arenas')
+  }
   transition('book')
   panel.scrollTop = 0
 }
@@ -343,13 +375,69 @@ function sky() {
   press('time', settings.night)
   save()
 }
+function attack(kind) {
+  if (mode === 'play') duel.state.cast(kind, p, input.aiming(), input.touch)
+}
+function dodge() {
+  if (mode === 'play') duel.state.dodge(p, input.read(0))
+}
+function loading(progress, label) {
+  $('loadProgress').firstElementChild.style.transform = 'scaleX(' + progress + ')'
+  $('loadLabel').textContent = t(label)
+}
+function transfer(site, defeated = false) {
+  if (mode === 'transfer') return
+  transit = { site, defeated, step: 0 }
+  transition('transfer')
+  $('place').textContent = name(site)
+  loading(0.12, 'crossing')
+  // Request pointer lock during the gesture, never in a delayed frame.
+  if (!defeated) input.lock()
+}
+function advanceTransfer() {
+  const { site, defeated } = transit
+  if (transit.step === 0) {
+    duel.clear()
+    travel(p, site)
+    tracked = null
+    hud = true
+    localize()
+    loading(0.4, 'crossing')
+    transit.step++
+    return
+  }
+  if (transit.step === 1) {
+    if (!engine.buffer(p, true)) return
+    loading(0.76, 'arrival')
+    transit.step++
+    return
+  }
+  if (transit.step === 2) {
+    // Warm the destination camera, instancing and textures behind the veil.
+    // Leave the clock and enemy wind-ups frozen until the next presented frame.
+    spells.update(clock, 0, p)
+    duel.update(0, input)
+    player.draw(0, false, {})
+    loading(1, 'arrival')
+    transit.step++
+    return
+  }
+  transit = null
+  slow = fast = 0
+  transition('play')
+  audio.cue('choose')
+  notice(name(site), defeated ? t('defeat') : gates.includes(site) ? t('protection') : '', 2)
+}
 function wire() {
   input = controls(canvas, p, {
     playing: () => mode === 'play',
     mapping: () => mode === 'map',
     pause: openManual,
     cast,
-    book,
+    book: () => book(!!duel.state.active),
+    combat: attack,
+    dodge,
+    locking: () => mode === 'transfer',
     invoke,
     fly: () => fly(),
     view: () => fly(true),
@@ -379,9 +467,20 @@ function wire() {
   })
   click('time', sky)
   click('help', openManual)
-  click('openBook', book)
-  click('read', book)
-  click('trackChime', () => follow(quest.next(p)))
+  click('openBook', () => book(!!duel.state.active))
+  click('read', () => book())
+  click('battlePage', () => book(true))
+  click('fieldPage', () => book())
+  click('trackChime', () => {
+    if ($('battlePage').getAttribute('aria-pressed') === 'true') {
+      atlas()
+      renderAtlas(gates[0])
+    } else follow(quest.next(p))
+  })
+  click('roll', dodge)
+  for (const id of Object.keys(battleSpells)) click(id, () => attack(id))
+  click('atlasGates', () => renderAtlas(duel.state.active || gates[0]))
+  click('atlasSites', () => renderAtlas(home))
   for (const k of Object.keys(spellbook)) click(k, () => invoke(k))
   click('pauseGame', openManual)
   click('enter', begin)
@@ -394,22 +493,22 @@ function wire() {
         pin.x - (e.clientX - rect.left) / rect.width,
         pin.y - (e.clientY - rect.top) / rect.height,
       )
-    const pin = pins.find((pin) => d(pin) < 0.065)
+    const pin = pins.filter((pin) => d(pin) < 0.068).sort((a, b) => d(a) - d(b))[0]
     if (pin) renderAtlas(pin.site)
   })
   click('go', () => {
-    const warp = accessible(selected)
-    if (warp) {
-      travel(p, selected)
-      tracked = null
-      localize()
-    } else tracked = selected
+    if (accessible(selected)) {
+      transfer(selected)
+      return
+    }
+    tracked = selected
     begin()
     audio.cue('choose')
-    notice(name(selected), warp ? '' : t('target') + '  ·  ' + distance(selected) + ' m', 2.5)
+    notice(name(selected), t('target') + '  ·  ' + distance(selected) + ' m', 2.5)
   })
   click('returnHome', () => {
     travel(p, home)
+    duel.clear()
     hud = true
     tracked = seals.find((s) => !found.has(s.id)) || null
     localize()
@@ -489,6 +588,10 @@ function adapt(ms) {
 function frame(now) {
   frameId = requestAnimationFrame(frame)
   if (document.hidden) return
+  if (mode === 'transfer') {
+    advanceTransfer()
+    return
+  }
   const play = mode === 'play'
   if (last && !play && mode !== 'title') return
   const elapsed = last ? now - last : 0
@@ -501,7 +604,10 @@ function frame(now) {
     state = input.read(dt)
     // Keep the spell useful even at full stick deflection or while sprinting.
     if (quest.boosted(clock)) state.bloom = state.fast = true
-    move(p, state, dt, engine.world)
+    state.aim = input.aiming()
+    duel.state.steer(p, state, dt)
+    duel.update(dt, input)
+    if (mode === 'transfer') return
     progress(dt)
     compass()
     audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
@@ -523,18 +629,37 @@ function failure() {
 localize()
 audio.setEnabled(settings.sound)
 canvas.addEventListener('webglcontextlost', failure)
-requestAnimationFrame(() =>
-  requestAnimationFrame(() => {
-    try {
-      engine = createRealm(canvas, quality)
+const builder = buildRealm(canvas, quality)
+function prepare(now) {
+  try {
+    if (mode !== 'loading') return
+    if (!engine) {
+      const result = builder.next()
+      if (result.done) engine = result.value
+      loading(
+        result.done ? 0.82 : result.value,
+        engine ? 'warming' : result.value < 0.51 ? 'building' : 'preparing',
+      )
+    } else if (!player) {
       spells = resonance(engine, quest, settings)
       player = observer(engine, settings, p)
+      duel = duels(engine, p, settings, player, audio, t, notice, save, () => transfer(home, true))
+      loading(0.91, 'warming')
+    } else if (!input) {
+      prepareAtlas()
       wire()
+      player.draw(0, false, {})
+      loading(1, 'warming')
+    } else {
       transition('title')
-      frame(performance.now())
-    } catch (error) {
-      failure()
-      console.error(error)
+      frame(now)
+      return
     }
-  }),
-)
+    frameId = requestAnimationFrame(prepare)
+  } catch (error) {
+    failure()
+    console.error(error)
+  }
+}
+loading(0.02, 'building')
+frameId = requestAnimationFrame(prepare)

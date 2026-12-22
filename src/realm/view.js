@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { waystones } from './waystones.js'
 import { lens } from './light.js'
 import { createFauna } from './fauna.js'
 import { firmament } from './sky.js'
@@ -13,7 +14,17 @@ import { spring } from './spring.js'
 import { keepers } from './keepers.js'
 import { skyWhale } from './whale.js'
 
+// Synchronous entry for offline scene rendering. The game yields between
+// terrain, city, forest and district builds so the loading UI can paint.
 export function createRealm(canvas, quality = 'auto') {
+  const jobs = buildRealm(canvas, quality)
+  let step
+  do {
+    step = jobs.next()
+  } while (!step.done)
+  return step.value
+}
+export function* buildRealm(canvas, quality = 'auto') {
   const low =
     quality === 'low' ||
     (quality === 'auto' &&
@@ -54,15 +65,57 @@ export function createRealm(canvas, quality = 'auto') {
   scene.add(hemi, sun, sun.target)
   const sky = firmament(scene)
   const tex = gleam()
+  yield 0.08
   const land = landscape(scene, low)
+  yield 0.21
   const bridge = createCauseway(scene, { low })
+  yield 0.28
   const city = createCitadel(scene, { low })
+  yield 0.39
   const trees = createForest(scene, { low, heightAt, isClear })
+  yield 0.5
   const magic = sanctuaries(scene, tex, low)
   const fauna = createFauna(scene, low)
-  const town = hamlet(scene, tex, village, low)
-  const grotto = spring(scene, tex, falls, low)
-  const locals = keepers(scene, tex, low)
+  yield 0.58
+  const market = new T.Group(),
+    springbank = new T.Group()
+  scene.add(market, springbank)
+  const town = hamlet(market, tex, village, low)
+  const locals = keepers(market, tex, low)
+  yield 0.7
+  const grotto = spring(springbank, tex, falls, low)
+  yield 0.78
+  const districts = [
+    { group: market, site: village },
+    { group: springbank, site: falls },
+  ]
+  // Share geometry between visits. Ahead of the activation radius, upload
+  // at most one texture each frame. Collision stays resident at any range.
+  for (const d of districts) {
+    const maps = new Set()
+    d.group.traverse((o) => {
+      if (!o.material) return
+      for (const m of [o.material.map, o.material.bumpMap, o.material.normalMap])
+        if (m && m !== tex) maps.add(m)
+    })
+    d.pending = [...maps]
+    d.active = false
+  }
+  function buffer(pos, force = false) {
+    let budget = force ? 4 : 1
+    let pending = false
+    for (const d of districts) {
+      const range = (pos.x - d.site.x) ** 2 + (pos.z - d.site.z) ** 2
+      if (range > 210 ** 2) continue
+      while (budget && d.pending.length) {
+        renderer.initTexture(d.pending.pop())
+        budget--
+      }
+      if (d.pending.length) pending = true
+    }
+    return !pending
+  }
+  const pads = waystones(scene)
   const whale = skyWhale(scene, tex, low)
   const world = obstacles(
     [land, bridge, city, trees, magic, town, grotto, locals].flatMap((b) => b.solids),
@@ -110,14 +163,22 @@ export function createRealm(canvas, quality = 'auto') {
     city.update(time)
     bridge.update(time)
     magic.update(time, found)
-    town.update(time, dusk)
-    grotto.update(time, dusk)
+    buffer(position)
+    for (const d of districts) {
+      const dist = (position.x - d.site.x) ** 2 + (position.z - d.site.z) ** 2
+      d.active = dist < (d.active ? 162 : 145) ** 2
+      d.group.visible = dist < (d.group.visible ? 325 : 303) ** 2
+    }
+    if (districts[0].active) town.update(time, dusk)
+    if (districts[1].active) grotto.update(time, dusk)
+    pads(time, camera.position)
     whale(time)
     locals.update(time, camera.position)
     light.render(scene, camera, sun, dusk, time)
   }
   return {
     world,
+    buffer,
     paint,
     camera,
     scene,

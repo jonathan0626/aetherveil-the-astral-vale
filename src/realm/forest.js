@@ -79,11 +79,18 @@ function instances(scene, geometry, material, capacity, name, shadow = true) {
   return mesh
 }
 
-function refresh(batch) {
+function upload(buffer, count) {
+  buffer.clearUpdateRanges()
+  buffer.addUpdateRange(0, count * buffer.itemSize)
+  buffer.needsUpdate = true
+}
+
+function refresh(batch, measure = true) {
+  batch.visible = batch.count > 0
   if (!batch.count) return
-  batch.instanceMatrix.needsUpdate = true
-  if (batch.instanceColor) batch.instanceColor.needsUpdate = true
-  batch.computeBoundingSphere()
+  upload(batch.instanceMatrix, batch.count)
+  if (batch.instanceColor) upload(batch.instanceColor, batch.count)
+  if (measure) batch.computeBoundingSphere()
 }
 
 // The water pass reflects its camera in y = 0. A reflected sphere in the
@@ -109,11 +116,16 @@ function visibility() {
     // Include leaning tips, wind and a metre of slack before a limb enters.
     bounds.center.set(tree.x, tree.y + tree.s * 7.5, tree.z)
     bounds.radius = tree.s * 13 + 1
-    if (frustum.intersectsSphere(bounds)) return true
-    bounds.center.y = -bounds.center.y
-    return frustum.intersectsSphere(bounds)
+    return eitherPass(bounds)
   }
-  return { begin, visible }
+  const mirror = new T.Sphere()
+  function eitherPass(sphere) {
+    if (frustum.intersectsSphere(sphere)) return true
+    mirror.copy(sphere)
+    mirror.center.y *= -1
+    return frustum.intersectsSphere(mirror)
+  }
+  return { begin, visible, eitherPass }
 }
 
 function treeSet(scene, shape, palette, size, name) {
@@ -157,18 +169,30 @@ function lanternBugs(scene, trees, low) {
     blending: T.AdditiveBlending,
     depthWrite: false,
   })
+  const clock = { value: 0 }
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.bugTime = clock
+    shader.vertexShader =
+      'uniform float bugTime;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      float id=float(gl_VertexID)*3.;
+      transformed.xy+=vec2(.55*cos(bugTime*.86+id), .46*sin(bugTime*1.13+id*.4));
+    `,
+      )
+  }
+  g.computeBoundingSphere()
+  g.boundingSphere.radius += 0.8
   scene.add(new T.Points(g, m))
   return (t) => {
-    for (let i = 0; i < seed.length; i += 3) {
-      p.array[i] = seed[i] + 0.55 * Math.cos(t * 0.86 + i)
-      p.array[i + 1] = seed[i + 1] + 0.46 * Math.sin(t * 1.13 + i * 0.4)
-    }
-    p.needsUpdate = true
+    clock.value = t
   }
 }
 
-// Only cells close enough to reveal individual flowers have to exist.
-// A cell's own seed keeps positions unchanged across revisits.
+// Keep seeded meadow cells in packed matrix buffers. Tiles crossing the
+// frustum are copied in batches; a turn never needs to resample the ground.
 function meadow(scene, low, heightAt, isClear, time) {
   const random = generator(1019)
   const edge = 12,
@@ -176,28 +200,29 @@ function meadow(scene, low, heightAt, isClear, time) {
   const count = low ? 54 : 90
   const cap = (2 * reach + 1) ** 2 * count
   const blade = tussock()
-  const grass = instances(
-    scene,
-    blade,
-    foliage(meadowPlate(random, false), time, 0.06, edge * reach),
-    cap,
-    'Grass',
-    false,
-  )
-  const flowers = instances(
-    scene,
-    blade,
-    foliage(meadowPlate(random, true), time, 0.24, edge * reach),
-    cap,
-    'Bluebells',
-    false,
-  )
+  const batches = [false, true].map((flowers) => {
+    const material = foliage(
+      meadowPlate(random, flowers),
+      time,
+      flowers ? 0.24 : 0.06,
+      edge * reach,
+    )
+    const mesh = instances(scene, blade, material, cap, flowers ? 'Bluebells' : 'Grass', false)
+    mesh.boundingSphere = new T.Sphere()
+    return mesh
+  })
   const dummy = new T.Object3D()
-  let tiles = new Map(),
-    last = null
+  const cache = new Map()
+  const tiles = []
+  let lastX, lastZ
+
   function grow(ix, iz) {
     const rand = generator(Math.imul(ix, 456889) ^ Math.imul(iz, 1295353) ^ 4136)
-    const items = []
+    const matrices = new Float32Array(count * 16)
+    let front = 0,
+      back = matrices.length,
+      base = Infinity,
+      top = -Infinity
     for (let i = 0; i < count; i++) {
       const x = (ix + rand()) * edge,
         z = (iz + rand()) * edge
@@ -212,32 +237,65 @@ function meadow(scene, low, heightAt, isClear, time) {
       dummy.rotation.y = tau * rand()
       dummy.scale.set(1.42, size, 1.42)
       dummy.updateMatrix()
-      items.push({ matrix: dummy.matrix.clone(), flowering })
+      if (flowering) back -= 16
+      dummy.matrix.toArray(matrices, flowering ? back : front)
+      if (!flowering) front += 16
+      base = Math.min(y, base)
+      top = Math.max(y, top)
     }
-    return items
+    if (top < base) return null
+    const center = new T.Vector3((ix + 0.5) * edge, (base + top) * 0.5, (iz + 0.5) * edge)
+    const radius = Math.hypot(edge * 0.70711, (top - base) * 0.5) + 1.6
+    const bounds = new T.Sphere(center, radius)
+    return {
+      bounds,
+      arrays: [matrices.subarray(0, front), matrices.subarray(back)],
+      visible: false,
+    }
   }
-  return (x, z) => {
-    const cx = Math.floor(x / edge),
-      cz = Math.floor(z / edge)
-    const key = cx + ':' + cz
-    if (key === last) return
-    last = key
-    const next = new Map()
-    grass.count = flowers.count = 0
-    for (let i = cx - reach; i <= cx + reach; i++) {
-      for (let j = cz - reach; j <= cz + reach; j++) {
-        const id = i + ':' + j
-        const clump = tiles.get(id) || grow(i, j)
-        for (const plant of clump) {
-          const mesh = plant.flowering ? flowers : grass
-          mesh.setMatrixAt(mesh.count++, plant.matrix)
+  return (eye, clip) => {
+    const cx = Math.floor(eye.x / edge),
+      cz = Math.floor(eye.z / edge)
+    let dirty = cx !== lastX || cz !== lastZ
+    if (dirty) {
+      lastX = cx
+      lastZ = cz
+      tiles.length = 0
+      for (let i = cx - reach; i <= cx + reach; i++)
+        for (let j = cz - reach; j <= cz + reach; j++) {
+          const key = i * 128 + j
+          let tile = cache.get(key)
+          if (tile === undefined) tile = grow(i, j)
+          else cache.delete(key)
+          cache.set(key, tile)
+          if (tile) tiles.push(tile)
         }
-        next.set(id, clump)
+      // Retain a short trail so returning over a cell boundary costs no allocations.
+      while (cache.size > 2 * (2 * reach + 1) ** 2) cache.delete(cache.keys().next().value)
+    }
+    for (const tile of tiles) {
+      const { bounds } = tile
+      const visible =
+        bounds.center.distanceToSquared(eye) < (edge * reach + bounds.radius) ** 2 &&
+        (!clip || clip(bounds))
+      if (tile.visible !== visible) {
+        tile.visible = visible
+        dirty = true
       }
     }
-    tiles = next
-    refresh(grass)
-    refresh(flowers)
+    if (!dirty) return
+    for (let k = 0; k < 2; k++) {
+      const mesh = batches[k]
+      mesh.count = 0
+      mesh.boundingSphere.makeEmpty()
+      for (const tile of tiles) {
+        if (!tile.visible || !tile.arrays[k].length) continue
+        mesh.instanceMatrix.array.set(tile.arrays[k], mesh.count * 16)
+        mesh.count += tile.arrays[k].length / 16
+        mesh.boundingSphere.union(tile.bounds)
+      }
+      refresh(mesh, false)
+    }
   }
 }
 
@@ -305,8 +363,8 @@ export function createForest(scene, { heightAt, isClear, low }) {
     time.value = t
     bugs(t)
     const p = eye.position || eye
-    beds(p.x, p.z)
     const cull = view.begin(eye)
+    beds(p, cull && view.eitherPass)
     let changed = false
     for (const tree of trees) {
       const d = (tree.x - p.x) ** 2 + (tree.z - p.z) ** 2 + (tree.y - p.y) ** 2

@@ -148,6 +148,64 @@ function alpineMaterial(tex) {
   return m
 }
 
+// Order triangles by bearing instead of radius. A doubled index buffer
+// lets any sector, including one crossing north, use one draw call. Only
+// the longest fully clipped arc is skipped. Recompute for the actual
+// camera because a lake reflection has its own oblique projection.
+function sectorCulling(mesh, columns, rows) {
+  const geom = mesh.geometry
+  const old = geom.index.array
+  const ordered = new old.constructor(old.length * 2)
+  const sectors = 32
+  const bounds = []
+  const point = new T.Vector3()
+  let cursor = 0
+  const at = (i) => Math.floor((i * columns) / sectors)
+  for (let k = 0; k < sectors; k++) {
+    const box = new T.Box3()
+    for (let i = at(k); i <= at(k + 1); i++) {
+      for (let j = 0; j <= rows; j++) {
+        box.expandByPoint(
+          point.fromBufferAttribute(geom.attributes.position, j * (columns + 1) + i),
+        )
+        if (j === rows || i === at(k + 1)) continue
+        const from = (j * columns + i) * 6
+        for (let q = 0; q < 6; q++) ordered[cursor++] = old[from + q]
+      }
+    }
+    bounds.push(box)
+  }
+  ordered.set(ordered.subarray(0, cursor), cursor)
+  geom.setIndex(new T.BufferAttribute(ordered, 1))
+  geom.setDrawRange(0, cursor)
+  const clip = new T.Frustum()
+  const matrix = new T.Matrix4()
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    clip.setFromProjectionMatrix(matrix.multiply(mesh.matrixWorld))
+    let first = -1,
+      last = -1,
+      begin = 0,
+      skip = 0
+    for (let i = 0; i < sectors; i++) {
+      if (!clip.intersectsBox(bounds[i])) continue
+      if (first < 0) first = i
+      else if (i - last - 1 > skip) {
+        skip = i - last - 1
+        begin = i
+      }
+      last = i
+    }
+    if (first < 0) return geom.setDrawRange(0, 0)
+    if (first + sectors - last - 1 >= skip) {
+      begin = first
+      skip = first + sectors - last - 1
+    }
+    const start = at(begin) * rows * 6
+    geom.setDrawRange(start, at(begin + sectors - skip) * rows * 6 - start)
+  }
+}
+
 // A folded ridge rises behind the playable foothills. Two warped crests
 // share runoff channels, so every height has a continuous face on both sides.
 export function peaks(scene, low, texture) {
@@ -196,5 +254,7 @@ export function peaks(scene, low, texture) {
   }
   geom.setAttribute('color', new T.BufferAttribute(colors, 3))
   geom.computeVertexNormals()
-  scene.add(new T.Mesh(geom, alpineMaterial(texture)))
+  const range = new T.Mesh(geom, alpineMaterial(texture))
+  sectorCulling(range, columns, rows)
+  scene.add(range)
 }
