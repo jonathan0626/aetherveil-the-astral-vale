@@ -1,6 +1,17 @@
 import { workshop } from './forge.js'
 import { itemArt } from './item-art.js'
-import { chests, items, slots, sourceOf, locked, gateFor, drink, equip } from './treasure.js'
+import { markGear } from './rarity.js'
+import {
+  bonuses,
+  chests,
+  items,
+  slots,
+  sourceOf,
+  locked,
+  gateFor,
+  drink,
+  equip,
+} from './treasure.js'
 
 const $ = (id) => document.getElementById(id)
 export function satchel(settings, battle, { save, locate, cue, close }) {
@@ -13,11 +24,14 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
     none: ['A cloak embroidered with the night sky.', '繡著夏夜星座的旅行斗篷。'],
     oak: ['The first wand of a young stargazer.', '觀星學徒的第一把魔杖。'],
     reed: ['Bound with reeds from Mirrorlake.', '以鏡湖畔的蘆葦紮成。'],
-    aegis: ['Incoming damage −25%', '受到的傷害 −25%'],
-    moon: ['Wand and spell damage +30%', '魔杖與法術傷害 +30%'],
-    phoenix: ['Flight speed +25%', '飛行速度 +25%'],
-    tonic: ['Restore 50 HP', '回復 50 生命'],
-    elixir: ['Damage +50% · 25s', '傷害 +50% · 25 秒'],
+    aegis: [`Incoming damage −${bonuses.armor}%`, `受到的傷害 −${bonuses.armor}%`],
+    moon: [`Wand and spell damage +${bonuses.wand}%`, `魔杖與法術傷害 +${bonuses.wand}%`],
+    phoenix: [`Flight speed +${bonuses.broom}%`, `飛行速度 +${bonuses.broom}%`],
+    tonic: [`Restore ${bonuses.tonic} HP`, `回復 ${bonuses.tonic} 生命`],
+    elixir: [
+      `Damage +${bonuses.elixir}% · ${bonuses.duration}s`,
+      `傷害 +${bonuses.elixir}% · ${bonuses.duration} 秒`,
+    ],
   }
   let chosen = gear.armor,
     fade = 0
@@ -53,7 +67,10 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
   function notify(art, title, detail) {
     const el = $('haul')
     el.innerHTML = itemArt(art) + '<div><strong></strong><span></span></div>'
-    el.querySelector('strong').textContent = title
+    const line = el.querySelector('strong')
+    // Put the tier on the newly created title so subsequent potions
+    // never inherit the previous item's color or status.
+    line.textContent = sourceOf(art) ? markGear(line, art, settings.zh) + ' · ' + title : title
     el.querySelector('span').textContent = detail
     fade = 3.6
     el.hidden = false
@@ -91,7 +108,7 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
       el.classList.toggle('sealed', !owned(k))
       el.setAttribute(
         'aria-label',
-        label(k) +
+        el.title +
           (worn(k)
             ? tr(' · equipped', ' · 已裝備')
             : !owned(k)
@@ -100,12 +117,7 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
       )
     }
     $('specimen').innerHTML = itemArt(id)
-    $('examine').classList.toggle('relic', !!cache?.legendary)
-    $('itemInfo').querySelector('small').textContent = cache?.legendary
-      ? tr('Legendary', '傳說')
-      : cache
-        ? tr('Rare', '稀有')
-        : tr('Standard', '初始裝備')
+    $('itemInfo').querySelector('small').textContent = markGear($('examine'), id, settings.zh)
     $('itemInfo').querySelector('h3').textContent = label(id)
     $('itemInfo').querySelector('p').textContent = tr(...text[id])
     const btn = $('wear')
@@ -157,7 +169,7 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
         for (const id of ids) {
           const b = document.createElement('button')
           b.dataset.item = id
-          b.title = label(id)
+          b.title = label(id) + ' · ' + markGear(b, id, settings.zh)
           b.innerHTML = itemArt(id)
           b.onclick = () => inspect(id)
           el.append(b)

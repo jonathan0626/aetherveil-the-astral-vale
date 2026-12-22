@@ -1,3 +1,4 @@
+import { readLesson } from './lessons.js'
 import { readTrail } from './trails.js'
 import { readTasks } from './encounters.js'
 import { spirits, readBond, readRoster, unlocked } from './bond.js'
@@ -34,6 +35,7 @@ export function readJournal(storage, defaultLanguage) {
   const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
   return {
     ...readPack(data, victories),
+    lesson: readLesson(data?.lesson, !!(found.size || friends.size || data?.opened?.length)),
     progress: readProgress(data?.progress),
     found,
     friends,

@@ -172,8 +172,6 @@ function moonlight(root) {
        float cuff=1.-smoothstep(.003,.012,abs(t-.65+.032*cos(12.566*local.x)));
        outgoingLight=mix(outgoingLight,vec3(1.,.51,.097)+edge,cuff*(1.-lining));
      }
-   }else if(kind>2.5){
-     outgoingLight=outgoingLight.bgr*vec3(.87,.72,1.21)+outgoingLight.r*vec3(.09,.21,0.);
    }
    #include <opaque_fragment>`,
     )
@@ -232,8 +230,9 @@ export function createHare(low = false, evolved = false) {
   // A crescent and opal between the eyebrows.
   crescent(rig, head, [0, 0.188, 0.226], 0.034, -PI / 2)
   gem(head, opal, [0, 0.193, 0.223], [0.011, 0.018, 0.011], gemstone)
-  oval(head, 0x9c4a6a, [0, 0.061, 0.282], [0.015, 0.011, 0.011], 0, 0, 8)
-  oval(head, pearl, [-0.004, 0.066, 0.291], [0.004, 0.002, 0.002], 0, 0, 5)
+  const nose = bone('Nose', head, [0, 0.061, 0.282])
+  oval(nose, 0x9c4a6a, [0, 0.061, 0.282], [0.015, 0.011, 0.011], 0, 0, 8)
+  oval(nose, pearl, [-0.004, 0.066, 0.291], [0.004, 0.002, 0.002], 0, 0, 5)
   tube(
     head,
     ink,
@@ -274,7 +273,7 @@ export function createHare(low = false, evolved = false) {
       [0.001, 0.004, 0.0001],
     )
     oval(eye, ink, p(0.08, 0.107, 0.224), [0.05, 0.059, 0.022], 0, side * 0.45, 12)
-    oval(eye, ink, p(0.079, 0.103, 0.229), [0.046, 0.054, 0.024], lens, side * 0.45, 14)
+    oval(eye, 0x9986ff, p(0.079, 0.103, 0.229), [0.046, 0.054, 0.024], lens, side * 0.45, 14)
     tube(
       eye,
       ink,
@@ -373,6 +372,41 @@ export function createHare(low = false, evolved = false) {
       [p(0.084, 0.085, 0.033), p(0.108, 0.077, 0.013), p(0.144, 0.104, -0.008)],
       [0.034, 0.021, 0.0001],
     )
+    // Layered wisps behind both ears and moonstone beads on the shoulders.
+    for (let i = 0; i < 3; i++) {
+      const x = 0.062 + i * 0.031
+      tube(
+        head,
+        i === 1 ? pearl : ivory,
+        [
+          p(x * 0.85, 0.135, 0.036),
+          p(x + 0.009, 0.096, -0.023 + i * 0.022),
+          p(x + 0.055, 0.078 + i * 0.023, -0.041 + i * 0.02),
+        ],
+        [0.023, 0.029, 0.0002],
+        0,
+        7,
+      )
+      gem(
+        torso,
+        opal,
+        p(0.05 + 0.032 * i, -0.053, 0.152 - 0.019 * i),
+        [0.008, 0.011, 0.008],
+        gemstone,
+      )
+      tube(
+        ear,
+        i === 1 ? gold : pearl,
+        [
+          p(0.084, 0.193, 0.085),
+          p(0.126 + 0.011 * i, 0.228, 0.065),
+          p(0.149 + 0.012 * i, 0.244 + 0.015 * i, 0.048),
+        ],
+        [0.011, 0.009, 0.0002],
+        i === 1 ? metal : 0,
+      )
+    }
+    if (!evolved) star(head, p(0.063, 0.121, -0.036), 0.017)
     const ribbons = [streamer(rig, torso, p, side, low, false)]
     if (evolved) {
       ribbons.push(streamer(rig, torso, p, side, low, true))
@@ -425,19 +459,24 @@ export function createHare(low = false, evolved = false) {
     oval(head, amber, [0, 0.235, 0.176], [0.026, 0.032, 0.011], metal, 0, 7)
     oval(head, opal, [0, 0.238, 0.185], [0.017, 0.022, 0.008], gemstone, 0, 7)
   }
-  const glow = bind()
+  const illuminate = bind(1.03)
   moonlight(root)
-  return { root, update: animateHare(boneList, { torso, head, tail, halo, orbit, sides }, glow) }
+  return {
+    root,
+    update: animateHare(boneList, { torso, head, tail, halo, orbit, sides, nose }, illuminate),
+  }
 }
 
-function animateHare(boneList, { torso, head, tail, halo, orbit, sides }, glow) {
+function animateHare(boneList, { torso, head, tail, halo, orbit, sides, nose }, illuminate) {
   let banked = 0,
     flight = 0
   function update(time, dt, { speed = 0, bank = 0, burst = 0, tint = 0xe2c0ff } = {}) {
     const k = 1 - exp(-dt * 8)
     banked += (bank - banked) * k
     flight += (T.MathUtils.smoothstep(speed, 1, 18) - flight) * k
-    glow.value.set(tint).multiplyScalar(1.2 + 0.15 * cos(time * 3.1) + 1.5 * burst)
+    illuminate(tint, 1.2 + 0.15 * cos(time * 3.1) + 1.5 * burst, time, banked, burst)
+    const sniff = Math.max(0, cos(1.73 * time)) ** 4 * sin(time * 22)
+    boneList[nose].position.y = 0.044 + 0.0039 * sniff
     const bob = sin(time * 3.4)
     boneList[torso].position.y = bob * 0.029
     boneList[torso].rotation.set(0.04 * bob + 0.48 * flight, 0, -0.42 * banked)

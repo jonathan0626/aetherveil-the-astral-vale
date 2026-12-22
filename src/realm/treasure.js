@@ -1,4 +1,5 @@
 import { gates, surface } from './valley.js'
+import { gearTier } from './rarity.js'
 
 export const slots = {
   armor: ['none', 'aegis'],
@@ -15,13 +16,13 @@ export const items = {
   tonic: ['Healing tonic', '生命藥水'],
   elixir: ['Ember elixir', '熾焰藥水'],
 }
-export const bonuses = { armor: 25, wand: 30, broom: 25, tonic: 50, elixir: 50, duration: 25 }
+export const bonuses = { armor: 25, wand: 30, broom: 25, tonic: 50, elixir: 25, duration: 25 }
 export const reach = 5.5
 
 // Fixed rewards give every save one copy of each relic. Chest ids are stable
 // journal keys and deliberately distinct from seal and gate ids.
 function cache(id, en, zh, x, z, tonic, elixir, gear, gate, yaw = 0) {
-  const legendary = gear === 'moon' || gear === 'phoenix'
+  const legendary = gearTier(gear) === 'legendary'
   return {
     id,
     en,

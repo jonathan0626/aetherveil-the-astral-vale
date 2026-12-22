@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { combat, delays } from '../src/realm/combat.js'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
+import { gearTier, rarityColor, rarityName } from '../src/realm/rarity.js'
+import { crests } from '../src/realm/progression.js'
 import {
   bonuses,
   chests,
@@ -12,6 +14,7 @@ import {
   loot,
   nearbyChest,
   reach,
+  slots,
   sourceOf,
 } from '../src/realm/treasure.js'
 import { flightMode, gates, newPilot, obstacles, surface, travel } from '../src/realm/valley.js'
@@ -19,6 +22,20 @@ import { flightMode, gates, newPilot, obstacles, surface, travel } from '../src/
 const journal = (data) => readJournal({ getItem: () => JSON.stringify(data) }, 'en')
 const basic = { wand: 'oak', broom: 'reed', armor: 'none' }
 const relics = { wand: 'moon', broom: 'phoenix', armor: 'aegis' }
+
+test('gear and every regional crest have a bilingual tier independent of forge rank', () => {
+  const ids = [...Object.values(slots).flat(), ...Object.keys(crests)]
+  const tiers = new Set(ids.map(gearTier))
+  assert.deepEqual(tiers, new Set(['common', 'uncommon', 'rare', 'epic', 'legendary']))
+  assert.equal(new Set([...tiers].map(rarityColor)).size, 5)
+  for (const tier of tiers) {
+    assert.match(rarityName(tier, true), /^[\u4e00-\u9fff]+$/)
+    assert.match(rarityName(tier, false), /^[A-Z][a-z]+$/)
+    assert.match(rarityColor(tier), /^#[\da-f]{6}$/)
+  }
+  for (const c of chests) assert.equal(c.legendary, gearTier(c.gear) === 'legendary')
+  assert.equal(gearTier('constructor'), undefined)
+})
 
 test('all twelve chests rest on the walkable surface and require three-dimensional proximity', () => {
   const settings = journal()
@@ -168,14 +185,14 @@ test('Moonshard and the elixir add their bonuses to the original damage before r
     return enemy.maxHp - enemy.hp
   }
   for (const [kind, damage] of [
-    ['bolt', 24],
-    ['frost', 30],
-    ['arc', 44],
+    ['bolt', 16],
+    ['frost', 22],
+    ['arc', 32],
   ]) {
     assert.equal(hit('oak', false, kind), damage)
     assert.equal(hit('moon', false, kind), Math.round(damage * 1.3))
-    assert.equal(hit('oak', true, kind), Math.round(damage * 1.5))
-    assert.equal(hit('moon', true, kind), Math.round(damage * 1.8))
+    assert.equal(hit('oak', true, kind), Math.round(damage * 1.25))
+    assert.equal(hit('moon', true, kind), Math.round(damage * 1.55))
   }
 })
 

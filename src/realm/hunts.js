@@ -1,5 +1,6 @@
 import { huntArt } from './hunt-art.js'
 import { meter } from './progression.js'
+import { markGear } from './rarity.js'
 
 const names = {
   mirror: [
@@ -76,7 +77,10 @@ export function experienceHud(settings) {
       lines.push('<strong>' + (zh ? '升級' : 'Level up') + ' · Lv.' + drop.level + '</strong>')
     if (total.xp) lines.push('+' + total.xp + ' XP')
     for (const id of ['shard', 'core']) if (total[id]) lines.push(material(id, '+' + total[id], zh))
-    if (total.crest) lines.push('<b>' + huntArt(total.crest) + crestName(total, zh) + '</b>')
+    if (total.crest) {
+      const tier = markGear(loot, total.crest, zh)
+      lines.push('<b>' + huntArt(total.crest) + tier + ' · ' + crestName(total, zh) + '</b>')
+    }
     if (total.bond) {
       const b = total.bond
       lines.push(

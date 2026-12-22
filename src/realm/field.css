@@ -1,0 +1,465 @@
+/* The field tray keeps one set of three spells within reach. */
+#hud #casting {
+  --slot: 49px;
+  left: 50%;
+  bottom: max(19px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  align-items: center;
+  justify-content: center;
+  padding: 7px 10px;
+  gap: 6px;
+  border-radius: 19px;
+  background: linear-gradient(125deg, #122337ed, #091324e8);
+  border: 1px solid #edd5a552;
+  box-shadow:
+    0 7px 19px #0206124d,
+    inset 0 1px #ffffff14;
+}
+#hud #casting button {
+  margin: 0;
+  border-radius: 12px;
+  width: var(--slot);
+  height: var(--slot);
+  color: var(--accent);
+  border: 1px solid #ffe8a929;
+  background: linear-gradient(180deg, #a3d2ff16, #a8ccff05);
+  box-shadow: none;
+  text-shadow: none;
+  gap: 3px;
+  flex-direction: column;
+}
+#hud #casting button:after {
+  border-radius: inherit;
+}
+#hud #casting button:active,
+#hud #casting button:hover {
+  background-color: #b5dcff1c;
+}
+#hud #casting button.teach-action,
+#hud button.teach-action {
+  border-color: #ffeaba;
+  box-shadow: 0 0 0 2px #e8b95c47;
+}
+#hud #casting button svg {
+  width: 24px;
+  height: 24px;
+  filter: none;
+  stroke-width: 1.65;
+}
+#hud #casting #kit {
+  width: calc(var(--slot) + 14px);
+  border: none;
+  background: none;
+  font-size: 11px;
+  line-height: 1;
+  color: #bff3dc;
+}
+#hud #casting.battle #kit {
+  color: #ffd09c;
+}
+#hud #casting #lasso {
+  --accent: #ffdc90;
+  margin-left: 6px;
+}
+#hud #casting #openBook {
+  --accent: #fff0d3;
+  background: none;
+  border: none;
+}
+#hud #casting #lasso[aria-pressed='true'],
+#hud.roping #pad #attack {
+  background: linear-gradient(#ffe3a5, #eeb865);
+  color: #352a15;
+}
+#hud #casting button:disabled:after {
+  z-index: 0;
+}
+#hud #casting small {
+  z-index: 1;
+  pointer-events: none;
+  bottom: auto;
+  top: -5px;
+  right: -2px;
+  font:
+    750 10px/14px Nunito,
+    sans-serif;
+  padding: 0 4px;
+}
+#hud #casting button:disabled small {
+  color: white;
+}
+#hud #casting #lasso:disabled {
+  opacity: 0.45;
+}
+#hud #casting #lasso:disabled:after {
+  content: none;
+}
+body:not(.touch) #hud #casting button {
+  height: 55px;
+  padding-top: 8px;
+}
+body:not(.touch) #hud #casting button[data-short]:before {
+  content: attr(data-short);
+  font:
+    700 11px/13px Nunito,
+    'Microsoft JhengHei',
+    sans-serif;
+  color: #e5edf5;
+  order: 2;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+#hud #casting #kit svg {
+  width: 19px;
+}
+#hud #lesson,
+#hud #tetherHud {
+  pointer-events: none;
+  position: absolute;
+  color: #fff6d8;
+  border: 1px solid #cdb08180;
+  border-radius: 12px;
+  box-shadow: 0 4px 22px #03081a47;
+  background: linear-gradient(115deg, #081728eb, #10192be0);
+}
+#hud #lesson {
+  left: var(--left);
+  bottom: calc(var(--bottom) + 2px);
+  width: min(286px, 27vw);
+  padding: 12px 43px 14px 15px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+}
+#lesson:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--percent);
+  background: #ffe1a0;
+  height: 2px;
+}
+#lessonLine small {
+  font:
+    700 12px Nunito,
+    sans-serif;
+  color: #ffdf93;
+  margin-right: 9px;
+}
+#lessonLine b {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+#lessonLine span {
+  display: block;
+  font-size: 13px;
+  color: #d1e0f4;
+  margin-top: 3px;
+}
+#lesson #nextStep {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  color: #efd293;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+#lesson #nextStep svg {
+  width: 17px;
+}
+#trainingOptions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#trainingOptions button {
+  border-bottom: 1px solid #ffdf9980;
+  color: var(--gold);
+  min-height: 32px;
+  font-size: 14px;
+}
+#hud.trackingWild :is(#lesson, #activate, #notice, #chimeHint, #haul, #huntLoot),
+#hud.fighting #lesson {
+  display: none;
+}
+#hud #tetherHud {
+  top: calc(50% + 80px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(300px, 80vw);
+  padding: 11px 17px;
+  font:
+    700 14px/1.35 Nunito,
+    'Microsoft JhengHei',
+    sans-serif;
+  text-align: center;
+}
+#wildName {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+#wildName b {
+  font: 600 20px var(--serif);
+}
+#wildName small {
+  color: var(--tier);
+  font-size: 13px;
+}
+#wildLife {
+  margin: 6px 0 9px;
+  height: 4px;
+  background: #ffffff24;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#wildLife i {
+  display: block;
+  height: 100%;
+  background: var(--tier);
+  transform-origin: left;
+}
+#reel {
+  height: 12px;
+  position: relative;
+  background: #ffffff20;
+  border-radius: 6px;
+  margin: 16px 0 13px;
+}
+#reel i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: #e1ad50;
+  border: 1px solid #ffde8c;
+}
+#reel b {
+  position: absolute;
+  width: 4px;
+  transform: translateX(-50%);
+  top: -4px;
+  bottom: -4px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 1px 7px #000;
+}
+#reel.ready i {
+  background: #ffe398;
+  box-shadow: 0 0 12px #ffcd64aa;
+}
+#reel.ready + span {
+  color: #ffe098;
+}
+#hud.trackingWild #focus:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px dashed #fff9;
+  box-shadow: 0 1px 4px #1717235c;
+}
+#hud.wildLock #focus:after {
+  width: 26px;
+  height: 26px;
+  border: 2px solid #ffd676;
+  box-shadow:
+    0 0 0 3px #321e0f44,
+    0 0 8px #ffc04c7d;
+}
+#hud.roping #focus {
+  background: #ffdd89;
+}
+#panel:has(#manual:not([hidden])) {
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#panel #manual {
+  overflow: visible;
+}
+#hud #activate {
+  bottom: max(22%, 120px);
+}
+#hud #notice {
+  pointer-events: none;
+}
+@media (min-height: 560px) {
+  body:not(.touch) #hud #tetherHud {
+    bottom: calc(50% + 75px);
+    top: auto;
+  }
+}
+@media (max-height: 559px) and (orientation: landscape) {
+  #hud.trackingWild #compass {
+    visibility: hidden;
+  }
+  #hud.trackingWild #tetherHud {
+    bottom: calc(50% + 33px);
+    top: auto;
+  }
+}
+@media (max-width: 1030px) {
+  body:not(.touch) #hud #lesson {
+    bottom: 110px;
+    width: 238px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 780px) {
+  body:not(.touch) #hud #lesson {
+    bottom: auto;
+    top: calc(var(--top) + 100px);
+    width: 234px;
+  }
+  body:not(.touch) #hud:has(#notice.visible, #haul:not([hidden])) #lesson {
+    visibility: hidden;
+  }
+}
+.touch #hud #casting {
+  --slot: clamp(38px, 12vw, 48px);
+  bottom: max(env(safe-area-inset-bottom), 9px);
+  gap: 4px;
+  padding: 5px 7px;
+}
+.touch #hud #casting #kit {
+  width: calc(var(--slot) + 8px);
+}
+.touch #hud #casting #lasso {
+  margin-left: 2px;
+}
+.touch #hud #casting button svg {
+  width: 22px;
+  height: 22px;
+}
+.touch #hud #lesson {
+  bottom: auto;
+  top: calc(var(--top) + 107px);
+  width: min(300px, 68vw);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  padding: 9px 35px 11px 13px;
+}
+.touch #hud #nextStep small {
+  display: none;
+}
+.touch #hud #lessonLine span {
+  font-size: 12px;
+}
+.touch #hud #activate {
+  bottom: max(238px, 29%);
+}
+.touch #hud:has(#notice.visible, #haul:not([hidden]), #huntLoot:not([hidden])) #lesson {
+  visibility: hidden;
+}
+@media (orientation: portrait) {
+  .touch #hud #tetherHud {
+    top: auto;
+    bottom: 57%;
+    width: min(265px, 70vw);
+  }
+  .touch #hud #lesson {
+    top: max(21%, 145px);
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #panel #manual {
+    grid-template-rows: auto auto auto auto auto;
+  }
+  #manual #trainingOptions {
+    grid-area: 2/1;
+    gap: 2px;
+  }
+  #trainingOptions button {
+    font-size: 12px;
+    min-height: 27px;
+  }
+  #panel #manual #instructions > div {
+    font-size: clamp(10px, 3.4vh, 13px);
+  }
+  .touch #hud #casting {
+    --slot: clamp(33px, 5.3vw, 42px);
+    left: 46%;
+    gap: 3px;
+    padding: 4px 5px;
+  }
+  .touch #hud #kit span {
+    display: none;
+  }
+  .touch #hud #casting #kit {
+    width: var(--slot);
+  }
+  .touch #hud #activate {
+    bottom: 70px;
+  }
+  .touch #hud #lesson,
+  body:not(.touch) #hud #lesson {
+    top: calc(var(--top) + 64px);
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(265px, 44vw);
+    font-size: 12px;
+    padding: 6px 30px 8px 10px;
+  }
+  #hud #lessonLine span {
+    margin-top: 0;
+    font-size: 11px;
+  }
+  #hud:has(#chimeHint:not([hidden])) #lesson {
+    visibility: hidden;
+  }
+  #hud #tetherHud {
+    top: calc(50% + 21px);
+    font-size: 12px;
+    padding: 6px 10px;
+    width: min(240px, 38vw);
+  }
+  #wildName b {
+    font-size: 15px;
+  }
+  #wildName small {
+    font-size: 11px;
+  }
+  #reel {
+    margin: 10px 0;
+  }
+  #wildLife {
+    margin: 4px 0;
+  }
+  body:not(.touch) #hud #casting {
+    bottom: 8px;
+    --slot: 38px;
+    padding: 4px;
+  }
+  body:not(.touch) #hud #casting button {
+    height: 42px;
+  }
+  body:not(.touch) #hud #casting button[data-short]:before {
+    display: none;
+  }
+  body:not(.touch) #hud #activate {
+    bottom: 72px;
+  }
+}
+@media (orientation: portrait) and (max-height: 650px) {
+  .touch #hud #activate {
+    bottom: 213px;
+  }
+  .touch #hud #tetherHud {
+    bottom: 54%;
+  }
+  .touch #hud #lesson {
+    top: calc(var(--top) + 94px);
+    width: 62vw;
+  }
+}

@@ -19,6 +19,12 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance 
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="The stepping stones lead behind Moonveil Falls"></a>
 </p>
 
+## First steps
+
+New saves start with eight short prompts. Open the bridge chest, walk toward the flags and try **3** to reveal a chime. Skip one prompt with **N** or the skip arrow. Pause to end or restart the tutorial at any time.
+
+**Tab** or **⇄** switches the three visible spells. Combat brings up Frost, Arc and Shield. Leave the fight to return to exploration. The original spell shortcuts still work in either set.
+
 ## Meet the mage
 
 Press **V** to walk in third person. **F** takes off or starts a controlled descent. You can steer on the way down or tap **F** again to climb away. Open **B → Hero** to turn the mage around, inspect your gear up close and try the riding pose.
@@ -30,7 +36,21 @@ Press **V** to walk in third person. **F** takes off or starts a controlled desc
 
 ## Companions of the Vale
 
-Look for a floating diamond and press **E** or tap **Greet**. Complete the spirit’s request, return and choose **Invite companion**. Seals unlock travel. Older journals keep all previous companions, levels and evolutions.
+### Spirit lasso
+
+1. Get within **18 m** and press **L** or tap the loop in the spell tray.
+2. Aim at the spirit. When the reticle turns gold, click or tap the large loop on the right to throw.
+3. Keep the spirit in sight. Press again as the white marker enters the gold zone. Rarer spirits give you less time.
+
+<p align="center"><img width="100%" src="./docs/fieldcraft-en.jpg" alt="A golden lasso and timing marker during a wild Lumen encounter"></p>
+
+You can catch a spirit at full health. To wound it first, stow the rope and aim a wand shot. Wounds widen the timing window. A defeated spirit returns after **25 seconds** of play with its trial progress intact. Befriended spirits are safe from attacks.
+
+Spirits and equipment share five tiers, shown by name and color in the atlas and backpack. They range from Common through Uncommon, Rare and Epic to Legendary.
+
+### Field trials
+
+Prefer a peaceful approach? Look for a floating diamond and press **E** or tap **Greet**. Complete the spirit’s request, return and choose **Invite companion**. Seals unlock travel. Older journals keep all previous companions, levels and evolutions.
 
 | Companion | Field trial | Every third direct hit |
 | --- | --- | --- |
@@ -86,7 +106,7 @@ Open the blue chest to your left on the bridge with **E** or tap **Open chest**.
 | Phoenix | Fly 25% faster | Emberfield · clear the gate |
 | Moonshard | Deal 30% more wand and spell damage | Northwatch · clear the gate |
 
-Each legendary item has one guaranteed chest. **Z** restores up to 50 HP. **X** adds 50% damage for 25 seconds, including with Moonshard. On touch, tap the red or amber bottle. Defeat a gate's guardians again after looting its chest to replenish one of each potion. Equipment, opened chests and remaining potions persist in this browser. Temporary effects end on defeat or reload.
+Each legendary item has one guaranteed chest. **Z** restores up to 50 HP. **X** adds 25% damage for 25 seconds, including with Moonshard. On touch, tap the red or amber bottle. Defeat a gate's guardians again after looting its chest to replenish one of each potion. Equipment, opened chests and remaining potions persist in this browser. Temporary effects end on defeat or reload.
 
 ## On the trail
 
@@ -117,13 +137,15 @@ Start at **M → Gates → Glasswater** or travel straight to any gate. After 2.
 | Strike nearby enemies | **5** · Chain lightning | Combat spell bar |
 | Block a strike or shot | **R** · Aegis lasts 2.1 s | Combat spell bar |
 
+Guardians now have 124–304 HP and bosses have 364–874 HP. A basic bolt deals 12 base damage or 16 when aimed. Bosses resist repeated freezing, so dodge between combos.
+
 **4 → 5** shatters a frozen target for 25 extra base damage. Cast **R** just before impact to counter the first hit within 0.38 s. The shield percentage beside your HP shows damage reduction, including upgrades.
 
 Defeat sends you back to the bridge. The atlas remembers which gates you have cleared.
 
 ## Levels, crests & the Forge
 
-Defeat guardians for **18–38 XP** and bosses for **52–122 XP**. Reaching level 2 takes 80 XP. Each subsequent level costs 20 XP more, up to **level 20**. Each level gained adds 2% damage, and every two levels add 1% damage reduction.
+Defeat guardians for **18–38 XP** and bosses for **52–122 XP**. Reaching level 2 takes 80 XP. Each subsequent level costs 20 XP more, up to **level 20**. Each level gained adds 1% damage, and every two levels add 1% damage reduction.
 
 | Enemy | Materials | Chance of a regional crest |
 | :--- | :--- | :--- |
@@ -160,6 +182,7 @@ Open the spellbook to track a missing chime. Collect all six to cut the Starstep
 | Look | Mouse, drag or arrows | Swipe |
 | Talk, guide or awaken | E | Star or prompt |
 | Spells / spellbook | 1–3 / G | Spell bar / book |
+| Switch spells / lasso | Tab / L | ⇄ / loop |
 | Spirit atlas | J | Atlas → Spirits |
 | Companion | G → Companion | Book → Companion |
 | Photo mode / save | K / S | Pause → Photo mode / Save PNG |

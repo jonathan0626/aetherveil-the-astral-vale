@@ -80,7 +80,7 @@ async function open(touch) {
   await load(page)
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
   assert.equal(await page.locator('#classic').count(), 0)
-  assert.equal(await page.locator('#casting button').count(), 7)
+  assert.equal(await page.locator('#casting button').count(), 9)
   return page
 }
 const step = (page, n = 1, test = false) =>
@@ -122,7 +122,14 @@ try {
   await step(page, 1, true)
   const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
   await visible(page, 'activate')
+  await visible(page, 'lesson')
+  assert.equal(await page.locator('#casting button:visible').count(), 6)
+  await page.keyboard.press('Tab')
+  await visible(page, 'frost')
+  await page.keyboard.press('Tab')
+  await visible(page, 'nova')
   await page.keyboard.press('e')
+  assert.equal((await journal(page)).lesson, 1)
   assert.deepEqual((await journal(page)).opened, ['landing'])
   assert.equal((await journal(page)).gear.armor, 'aegis')
   await page.keyboard.press('b')
@@ -341,8 +348,7 @@ try {
   await step(page, 1, true)
   assert.ok(await page.locator('#hud.hit').count())
   assert.notEqual(await enemyHealth(), beforeShot, 'The aimed shot must damage the sentry')
-  await page.mouse.up({ button: 'left' })
-  await page.mouse.up({ button: 'right' })
+
   await page.locator('#world').evaluate((canvas) => {
     delete canvas.requestPointerLock
   })
@@ -355,6 +361,10 @@ try {
     await step(page, 1, true)
     assert.ok(await page.locator('#' + id).isDisabled())
   }
+  // A stronger sentry survives the opening bolt, freeze and shatter.
+  for (let n = 0; n < 5 && !(await journal(page)).progress?.xp; n++) await step(page, 3, true)
+  await page.mouse.up({ button: 'left' })
+  await page.mouse.up({ button: 'right' })
   assert.ok((await journal(page)).progress.xp > 0, 'First kill should grant persistent XP')
   await visible(page, 'huntLoot')
   await page.keyboard.down('d')
@@ -377,15 +387,18 @@ try {
     'roll',
     'attack',
     'sight',
-    'frost',
-    'arc',
-    'ward',
+    'kit',
+    'lasso',
     'blink',
     'nova',
     'bloom',
     'openBook',
   ])
     await visible(phone, id)
+  await phone.tap('#kit')
+  for (const id of ['frost', 'arc', 'ward']) await visible(phone, id)
+  await phone.tap('#kit')
+  await visible(phone, 'nova')
   await phone.tap('#activate')
   await step(phone)
   assert.equal((await journal(phone)).gear.armor, 'aegis')
@@ -557,6 +570,51 @@ try {
   assert.equal(await phone.getAttribute('body', 'data-mode'), 'map')
   assert.equal(await phone.textContent('#trailName'), '凜羽')
   console.log('Wild owl, melody retry, touch invitation and active companion passed.')
+  // The browser may dismiss a native panel without a cancel event.
+  // Switching rapidly, pausing while steering, and reentering photo mode
+  // should always leave one visible surface and restore input.
+  await phone.evaluate(() => document.getElementById('panel').close())
+  await phone.waitForSelector('body[data-mode=play]', { state: 'attached' })
+  await phone.keyboard.press('g')
+  await phone.keyboard.press('g')
+  await phone.keyboard.press('p')
+  await phone.keyboard.press('p')
+  await phone.keyboard.press('m')
+  await phone.keyboard.press('Escape')
+  assert.equal(await phone.getAttribute('body', 'data-mode'), 'play')
+  await phone.evaluate(() => window.dispatchEvent(new Event('blur')))
+  assert.equal(await phone.getAttribute('body', 'data-mode'), 'paused')
+  await phone.tap('#resume')
+  await phone.keyboard.press('k')
+  await phone.evaluate(() => document.querySelector('dialog[open]').close())
+  await phone.waitForSelector('body[data-mode=play]', { state: 'attached' })
+  await phone.evaluate(() =>
+    localStorage.setItem('magic-park:vale:1', JSON.stringify({ sound: false, quality: 'low' })),
+  )
+  await phone.reload()
+  await load(phone)
+  await phone.tap('#enter')
+  await step(phone, 2, true)
+  await visible(phone, 'lesson')
+  await phone.tap('#nextStep')
+  assert.equal((await journal(phone)).lesson, 1)
+  await phone.tap('#lasso')
+  await step(phone)
+  assert.ok(await phone.locator('#hud.wildLock').count())
+  await phone.tap('#attack')
+  await step(phone, 13, true)
+  await visible(phone, 'reel')
+  assert.ok(await phone.locator('#reel.ready').count())
+  await phone.tap('#attack')
+  await step(phone, 2, true)
+  assert.deepEqual((await journal(phone)).friends, ['lumen'])
+  assert.equal(await phone.getAttribute('#lasso', 'aria-pressed'), 'false')
+  await phone.tap('#pauseGame')
+  await phone.tap('#training')
+  await phone.tap('#resume')
+  await step(phone)
+  assert.ok(await phone.locator('#lesson').isHidden())
+  console.log('Modal recovery, tutorial, touch throw, timed capture and saved bond passed.')
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')

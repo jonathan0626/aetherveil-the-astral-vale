@@ -13,6 +13,7 @@ const defaults = {
   friends: new Set(),
   tasks: {},
   trail: null,
+  lesson: 0,
   found: new Set(),
   places: new Set(),
   chimes: new Set(),
@@ -71,6 +72,7 @@ test('invalid values fall back independently and unknown or repeated seals are i
   assert.deepEqual(readJournal(storage, 'zh-Hant'), {
     ...defaults,
     zh: true,
+    lesson: 8,
     friends: new Set(['owl']),
     found: new Set(['rift']),
     roster: { ...defaults.roster, selected: 'owl' },

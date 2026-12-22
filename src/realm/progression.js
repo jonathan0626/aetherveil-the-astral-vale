@@ -77,7 +77,7 @@ export function stats({ gear, progress }) {
   return {
     attack:
       (gear?.wand === 'moon' ? bonuses.wand : 0) +
-      earned * 2 +
+      earned +
       (ranks?.wand || 0) * forge.wand.step +
       (crest?.attack || 0),
     defense:

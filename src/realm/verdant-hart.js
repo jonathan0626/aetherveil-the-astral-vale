@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { creatureRig, metal, light, lens, sail, vec } from './creature-rig.js'
+import { creatureRig, metal, light, lens, sail, leafVeins, vec } from './creature-rig.js'
 
 const { sin, cos, exp, abs, PI } = Math
 const forest = 0x06443f,
@@ -48,7 +48,7 @@ function leaflet(path, width, height, face, low) {
   const sides = low ? 6 : 8,
     steps = low ? 5 : 8
   const g = new T.CylinderGeometry(1, 1, 1, sides, steps, true)
-  const { position } = g.attributes
+  const { position, uv } = g.attributes
   const front = vec(face)
   const axis = new T.Vector3(),
     normal = new T.Vector3()
@@ -62,6 +62,7 @@ function leaflet(path, width, height, face, low) {
     for (let i = 0; i <= sides; i++) {
       const n = j * (sides + 1) + i
       const w = r * width * position.getX(n)
+      uv.setX(n, 0.5 + 0.5 * position.getX(n))
       const h = r * height * position.getZ(n)
       position.setXYZ(
         n,
@@ -89,7 +90,7 @@ export function createHart(low = false, evolved = false) {
   const tailSkin = (x, y, z) => blend(tail, tuft, -z, 0.269, 0.41)
   const sides = []
   const coat = evolved ? forest : jade
-  const leaf = (joint, c, path, w, h, face = [0, 0, 1], finish = 0) =>
+  const leaf = (joint, c, path, w, h, face = [0, 0, 1], finish = leafVeins) =>
     skin.add(leaflet(path, w, h, face, low), c, finish, joint)
   const star = (joint, p, r) => {
     gem(joint, cream, p, [r, r * 0.32, r * 0.45], light)
@@ -276,6 +277,7 @@ export function createHart(low = false, evolved = false) {
     const p = (x, y, z) => [x * side, y, z]
     const eye = bone('Eye', head, p(0.078, 0.145, 0.33))
     const ear = bone('Ear', head, p(0.117, 0.196, 0.181))
+    const pendant = bone('Dewdrop', ear, p(0.205, 0.155, 0.186))
     const fore = bone('Foreleg', torso, p(0.067, -0.059, 0.076))
     const knee = bone('Knee', fore, p(0.07, -0.181, 0.104))
     const hind = bone('Haunch', torso, p(0.063, -0.06, -0.154))
@@ -283,10 +285,10 @@ export function createHart(low = false, evolved = false) {
     const arm = bone('Canopy', torso, p(0.067, 0.009, -0.033))
     const tip = bone('Wing tip', arm, p(0.282, 0.116, -0.089))
     const wing = (x) => blend(arm, tip, abs(x), 0.191, 0.381)
-    sides.push({ side, eye, ear, fore, knee, hind, hock, arm, tip })
+    sides.push({ side, eye, ear, pendant, fore, knee, hind, hock, arm, tip })
 
     oval(eye, ink, p(0.078, 0.147, 0.328), [0.053, 0.061, 0.024], 0, side * 0.46, 11)
-    oval(eye, ink, p(0.078, 0.144, 0.332), [0.048, 0.054, 0.025], lens, side * 0.46, 13)
+    oval(eye, 0x91e66c, p(0.078, 0.144, 0.332), [0.048, 0.054, 0.025], lens, side * 0.46, 13)
     tube(
       eye,
       ink,
@@ -322,6 +324,30 @@ export function createHart(low = false, evolved = false) {
         [0.006, 0.009, 0.007],
         light,
       )
+    // The bib grows outwards from a soft undercoat, in overlapping leaf pairs.
+    for (let i = 0; i < 3; i++) {
+      const h = 0.04 - 0.022 * i
+      const depth = 0.167 - 0.018 * i
+      leaf(
+        torso,
+        [mint, jade, forest][i],
+        [
+          p(0.045, h, depth),
+          p(0.099, h - 0.013, depth - 0.023),
+          p(0.15 - 0.012 * i, h - 0.053, depth - 0.06),
+        ],
+        0.028,
+        0.014,
+        [0.4 * side, 0, 1],
+      )
+      gem(
+        torso,
+        cream,
+        p(0.114 - 0.009 * i, h - 0.024, depth - 0.027),
+        [0.007, 0.012, 0.007],
+        light,
+      )
+    }
     // Two small jaw feathers frame the cheek.
     leaf(
       head,
@@ -363,6 +389,16 @@ export function createHart(low = false, evolved = false) {
     )
     gem(ear, gold, p(0.205, 0.172, 0.186), [0.011, 0.019, 0.009])
     gem(ear, cream, p(0.205, 0.151, 0.186), [0.007, 0.012, 0.007], light)
+    tube(
+      pendant,
+      gold,
+      [p(0.205, 0.156, 0.186), p(0.212, 0.127, 0.189), p(0.208, 0.101, 0.195)],
+      [0.002, 0.002],
+      metal,
+      4,
+    )
+    gem(pendant, gold, p(0.208, 0.103, 0.195), [0.013, 0.027, 0.011])
+    gem(pendant, mint, p(0.208, 0.102, 0.207), [0.01, 0.017, 0.007], light)
     // The two main antler beams fork into a living crown.
     const beam = [
       p(0.065, 0.24, 0.177),
@@ -676,7 +712,7 @@ export function createHart(low = false, evolved = false) {
       star(wing, p(0.443, -0.061, -0.448), 0.017)
     }
   }
-  const glow = bind()
+  const illuminate = bind(0.88)
   let cycle = 0.42,
     cruise = 0,
     lean = 0
@@ -685,7 +721,7 @@ export function createHart(low = false, evolved = false) {
     cruise += (smooth(speed, 1, 18) - cruise) * fade
     lean += (bank - lean) * fade
     cycle = (cycle + (8.3 - 3.38 * cruise + 2.65 * burst) * dt) % (4 * PI)
-    glow.value.set(tint).multiplyScalar(1 + 0.16 * sin(time * 2.8) + 1.81 * burst)
+    illuminate(tint, 1 + 0.16 * sin(time * 2.8) + 1.81 * burst, time, lean, burst)
     boneList[torso].position.y = 0.021 * cos(cycle) + 0.015 * sin(2.21 * time)
     boneList[torso].rotation.set(0.058 * sin(cycle) + 0.29 * cruise - 0.069 * burst, 0, -0.5 * lean)
     boneList[head].rotation.set(
@@ -704,7 +740,7 @@ export function createHart(low = false, evolved = false) {
     )
     boneList[tuft].rotation.set(0.21 * sin(time * 3.3 - 1.23), 0.36 * sin(time * 2.74 - 1.34), 0)
     const blink = 0.036 + 0.964 * smooth(abs((time % 4.52) - 3.52), 0.016, 0.117)
-    for (const { side, eye, ear, fore, knee, hind, hock, arm, tip } of sides) {
+    for (const { side, eye, ear, pendant, fore, knee, hind, hock, arm, tip } of sides) {
       const step = sin(cycle * 0.5 + side * 1.44)
       boneList[eye].scale.y = blink
       boneList[ear].rotation.z =
@@ -712,6 +748,11 @@ export function createHart(low = false, evolved = false) {
         (0.058 * sin(time * 3.71 + side) -
           0.24 * cruise +
           0.24 * Math.max(0, cos(2.64 * time + side)) ** 15)
+      boneList[pendant].rotation.set(
+        0.18 * sin(time * 4.2 + side) + 0.68 * cruise,
+        0,
+        0.23 * lean + 0.17 * sin(time * 2.67),
+      )
       boneList[fore].rotation.x = -0.45 + 0.27 * step + 0.19 * cruise
       boneList[knee].rotation.x = 0.87 + 0.18 * step + 0.26 * cruise
       boneList[hind].rotation.x = 0.37 - 0.19 * step + 0.41 * cruise

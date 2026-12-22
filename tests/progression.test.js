@@ -68,7 +68,7 @@ test('experience scales with region and a boss can carry XP across two threshold
   const result = defeat(settings, regions.at(-1), true)
   assert.equal(result.levelUp, true)
   assert.deepEqual(meter(settings.progress.xp), { level: 3, earned: 21, needed: 120 })
-  assert.deepEqual(stats(settings), { attack: 4, defense: 1, flight: 0 })
+  assert.deepEqual(stats(settings), { attack: 2, defense: 1, flight: 0 })
 })
 
 test('material and crest probabilities use independent, exclusive upper bounds', () => {
@@ -241,11 +241,11 @@ test('ranks stick to their slot across gear swaps and stack with XP, relics and 
     assert.ok(enhance(settings.progress, slot))
   }
   assert.deepEqual(settings.progress.ranks, { wand: 3, armor: 1, broom: 2 })
-  assert.deepEqual(stats(settings), { attack: 16, defense: 11, flight: 16 })
+  assert.deepEqual(stats(settings), { attack: 14, defense: 11, flight: 16 })
   for (const id of ['moon', 'aegis', 'phoenix']) assert.ok(equip(settings, id))
   const restored = reload(settings)
-  assert.deepEqual(stats(restored), { attack: 46, defense: 36, flight: 41 })
+  assert.deepEqual(stats(restored), { attack: 44, defense: 36, flight: 41 })
   assert.ok(equip(restored, 'oak'))
-  assert.deepEqual(stats(restored), { attack: 16, defense: 36, flight: 41 })
+  assert.deepEqual(stats(restored), { attack: 14, defense: 36, flight: 41 })
   assert.deepEqual(restored.progress, settings.progress)
 })

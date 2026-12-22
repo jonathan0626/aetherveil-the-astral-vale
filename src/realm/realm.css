@@ -5,6 +5,7 @@
 @import './satchel.css';
 @import './hunts.css';
 @import './vitals.css';
+@import './field.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
@@ -404,17 +405,6 @@ nav button,
   display: block;
   margin-top: 6px;
 }
-#hotkeys {
-  position: absolute;
-  bottom: var(--bottom);
-  left: var(--left);
-  display: flex;
-  align-items: center;
-  gap: 9px 17px;
-  font-size: 14px;
-  flex-wrap: wrap;
-  max-width: 75%;
-}
 kbd {
   font:
     700 13px Nunito,
@@ -437,9 +427,6 @@ kbd {
 }
 #stick,
 #pad {
-  display: none;
-}
-.touch #hotkeys {
   display: none;
 }
 .touch #stick,
@@ -659,11 +646,6 @@ body[data-mode='map'] dialog {
   #notice span {
     margin: auto;
     max-width: 83vw;
-  }
-  #hotkeys {
-    font-size: 12px;
-    max-width: 90%;
-    gap: 5px;
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
@@ -1109,9 +1091,6 @@ body {
     width: 40px;
     height: 40px;
   }
-  #hotkeys {
-    display: none;
-  }
   #casting {
     bottom: var(--bottom);
   }
@@ -1194,13 +1173,6 @@ body {
   color: #f9ddb0;
   letter-spacing: 0.08em;
 }
-#mouseHelp {
-  position: absolute;
-  right: var(--right);
-  bottom: var(--bottom);
-  color: #ffedc8;
-  font-size: 14px;
-}
 #casting #frost {
   --accent: #aaf4ff;
   margin-left: 10px;
@@ -1213,15 +1185,6 @@ body {
 }
 #casting #openBook {
   margin-left: 10px;
-}
-#hotkeys {
-  font-size: 13px;
-  max-width: 69%;
-  gap: 9px;
-}
-#hotkeys kbd {
-  margin-right: 4px;
-  padding: 1px 4px;
 }
 #focus:before,
 #focus:after {
@@ -1360,9 +1323,6 @@ body {
 #battlePage {
   position: relative;
 }
-.touch #mouseHelp {
-  display: none;
-}
 .touch #casting {
   gap: clamp(3px, 1.55vw, 10px);
 }
@@ -1433,23 +1393,7 @@ body {
   background: #fadb95;
   color: #11223a;
 }
-@media (max-width: 1060px) {
-  #hotkeys span:nth-child(4),
-  #hotkeys span:nth-child(8) {
-    display: none;
-  }
-  #mouseHelp {
-    font-size: 12px;
-  }
-}
 @media (max-width: 800px) {
-  #hotkeys {
-    display: none;
-  }
-  #mouseHelp {
-    bottom: calc(var(--bottom) + 52px);
-    left: var(--left);
-  }
   #casting {
     bottom: var(--bottom);
     gap: 7px;
@@ -1714,10 +1658,6 @@ body[data-mode='portrait'] #shade {
   body:not(.touch) #casting svg {
     width: 21px;
     height: 21px;
-  }
-  #hotkeys {
-    font-size: 12px;
-    gap: 6px;
   }
 }
 @media (max-width: 640px) {

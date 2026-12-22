@@ -1,3 +1,5 @@
+import { spiritTier } from './snare.js'
+import { rarityName, rarityColor } from './rarity.js'
 import * as T from 'three'
 import { studio } from './portrait.js'
 import {
@@ -161,6 +163,9 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     $('Name').textContent = hidden ? text(...site.title) : label(entry)
     if (hidden)
       $('Rank').textContent = text('An elusive companion', '隱藏星伴') + '  ·  ' + label(site.area)
+    const rarity = spiritTier(id)
+    $('Rank').textContent = rarityName(rarity, settings.zh) + ' · ' + $('Rank').textContent
+    $('Rank').style.color = rarityColor(rarity)
     $('Mystery').style.display = hidden ? 'block' : 'none'
     if (hidden) $('Mark').setAttribute('d', crests[spirits.indexOf(entry)])
     $('Tools').hidden = $('Skill').hidden = !!hidden

@@ -82,12 +82,19 @@ export function wildSpirits(engine, settings) {
   engine.scene.add(badge, objective)
   let active,
     rig,
+    flight = 0,
+    scatter = 0,
+    hooked = false,
+    escapeX = 0,
+    escapeZ = 0,
     heading = 0,
     flank = 1,
     greeting,
     started = 0,
     elapsed = 0
   function rest() {
+    flight = 0
+    hooked = false
     // Detach the skeleton so the scene skips its matrix walk as well.
     // Keep it cached for a return visit across the visibility boundary.
     if (rig?.root.parent) {
@@ -99,6 +106,18 @@ export function wildSpirits(engine, settings) {
   function hide() {
     rest()
     objective.visible = false
+  }
+  function startle(p) {
+    if (!rig?.root.visible) return
+    // The animal springs away from the attacker, veers, then glides back.
+    // Keep the motion anchored to its den so its trial remains reachable.
+    const dx = rig.root.position.x - p.x
+    const dz = rig.root.position.z - p.z
+    const inv = 1 / Math.max(0.1, Math.hypot(dx, dz))
+    escapeX = dx * inv
+    escapeZ = dz * inv
+    scatter = scatter > 0 ? -1 : 1
+    flight = 2.35
   }
   function mark(p, den, time) {
     const step = stepFor(settings, den)
@@ -171,6 +190,7 @@ export function wildSpirits(engine, settings) {
     if (!root.parent) engine.scene.add(root)
     badge.visible = true
     if (reset) {
+      flight = 0
       greeting = undefined
       elapsed = 0
       right.set(0, 0, 0)
@@ -192,6 +212,19 @@ export function wildSpirits(engine, settings) {
     wander(goal, id, time).multiplyScalar(strength * (0.65 + 0.35 * idle))
     const bank = goal.x * 0.68
     makeRoom(p, den, distance)
+    flight = Math.max(0, flight - dt)
+    const escape = (1 - ease(1.78, 2.35, flight)) * ease(0, 1.48, flight)
+    if (escape) {
+      const step = escape * (1 - 0.68 * (1 - strength))
+      const weave = scatter * sin(flight * 3.6)
+      goal.x += (escapeX * 2.2 - escapeZ * weave * 1.4) * step
+      goal.z += (escapeZ * 2.2 + escapeX * weave * 1.4) * step
+      goal.y += step * (0.84 + 0.25 * cos(flight * 6))
+    } else if (hooked) {
+      const pull = strength * sin(time * 10)
+      goal.x += pull * 0.35
+      goal.y += strength * sin(time * 8) * 0.19
+    }
     goal.x += x
     goal.y += y + 1.56 + lift * (ready ? 0.34 : 0.2)
     goal.z += z
@@ -201,7 +234,10 @@ export function wildSpirits(engine, settings) {
       goal.z = reset ? z : root.position.z
     }
     root.position.copy(goal)
-    const look = Math.atan2(p.x - root.position.x, p.z - root.position.z)
+    const look =
+      escape > 0.66
+        ? Math.atan2(escapeX, escapeZ)
+        : Math.atan2(p.x - root.position.x, p.z - root.position.z)
     heading +=
       Math.atan2(sin(look - heading), cos(look - heading)) * (reset ? 1 : 1 - Math.exp(-6 * dt))
     root.rotation.set(0.14 * lift, heading + idle * bank, 0, 'YXZ')
@@ -218,7 +254,7 @@ export function wildSpirits(engine, settings) {
     elapsed += dt
     if (reset || elapsed >= interval) {
       rig.update(time, elapsed, {
-        speed: 0.24 + idle * 2.8,
+        speed: 0.24 + idle * 2.8 + escape * 5 + (hooked ? 2 : 0),
         bank,
         burst: (ready ? 0.28 : 0) + lift * (ready ? 0.68 : 0.45),
         tint: hue,
@@ -235,6 +271,24 @@ export function wildSpirits(engine, settings) {
     badge.material.uniforms.tint.value.set(ready ? 0xffd278 : hue)
     badge.material.uniforms.shape.value = ready ? 1 : 0
     badge.quaternion.copy(engine.camera.quaternion)
+    if (hooked) {
+      badge.visible = false
+      objective.visible = false
+    }
   }
-  return { update, hide }
+  return {
+    update,
+    hide,
+    startle,
+    tether(value) {
+      hooked = value
+      if (value) flight = 0
+    },
+    get den() {
+      return rig?.root.visible ? active : null
+    },
+    get position() {
+      return rig?.root.position
+    },
+  }
 }

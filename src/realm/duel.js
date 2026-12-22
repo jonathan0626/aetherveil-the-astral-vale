@@ -102,10 +102,11 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
       strike.style.opacity = String(Math.min(1, (0.54 - state.time + hit.time) * 4))
     } else strike.hidden = true
   }
-  function update(dt, input) {
+  function update(dt, input, blockShots = false) {
     xp.tick(dt)
     const aim = input.aiming()
-    const held = input.fireHeld()
+    if (blockShots) pending = 0
+    const held = !blockShots && input.fireHeld()
     const before = state.cooldown.bolt
     state.update(p, dt, aim, input.touch)
     if ((held || pending > 0) && state.hp && state.cast('bolt', p, aim, input.touch)) {
@@ -200,5 +201,13 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     hud.classList.remove('aiming', 'hit', 'targeting', 'fighting', 'protected', 'rolling')
   }
   clear()
-  return { state, clear, update, attack }
+  return {
+    state,
+    clear,
+    update,
+    attack,
+    cancelFire() {
+      pending = 0
+    },
+  }
 }

@@ -49,6 +49,9 @@ export function controls(canvas, p, actions) {
     }
   }
   const keys = {
+    KeyL: actions.rope,
+    KeyN: actions.skip,
+    Tab: actions.swap,
     KeyE: actions.cast,
     KeyB: actions.bag,
     KeyZ: () => actions.sip('tonic'),
@@ -94,6 +97,7 @@ export function controls(canvas, p, actions) {
     )
       return
     if (!actions.playing()) {
+      if (!e.repeat) actions.closeKey(e.code)
       if (!e.repeat && actions.packed() && ['KeyB', 'KeyZ', 'KeyX'].includes(e.code)) keys[e.code]()
       if (!e.repeat && actions.mapping()) {
         if (e.code === 'KeyM') actions.map()
@@ -106,6 +110,7 @@ export function controls(canvas, p, actions) {
       actions.pause()
       return
     }
+    if (e.code === 'Tab' && (e.shiftKey || ![document.body, canvas].includes(e.target))) return
     if (!keys[e.code] && !movement.includes(e.code)) return
     e.preventDefault()
     if (e.repeat) return
@@ -116,6 +121,10 @@ export function controls(canvas, p, actions) {
     }
   })
   window.addEventListener('keyup', (e) => down.delete(e.code))
+  // A switch to another app can swallow a pointerup or pointercancel.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) release()
+  })
   window.addEventListener('blur', () => {
     if (actions.playing()) actions.pause()
   })
@@ -207,18 +216,19 @@ export function controls(canvas, p, actions) {
     knob.style.transform = 'translate(' + stickX * 34 + 'px,' + stickY * 34 + 'px)'
   }
   stick.addEventListener('pointerdown', (e) => {
-    if (thumb !== null) return
+    if (!actions.playing() || thumb !== null) return
     stick.setPointerCapture(e.pointerId)
     thumb = e.pointerId
     steer(e)
   })
   stick.addEventListener('pointermove', steer)
-  stick.addEventListener('lostpointercapture', (e) => {
-    if (thumb !== e.pointerId) return
-    thumb = null
-    stickX = stickY = 0
-    knob.style.transform = ''
-  })
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    stick.addEventListener(ev, (e) => {
+      if (thumb !== e.pointerId) return
+      thumb = null
+      stickX = stickY = 0
+      knob.style.transform = ''
+    })
   function jump() {
     if (p.onGround && !p.flying && !p.landing) {
       p.vy = 6.3
@@ -228,11 +238,13 @@ export function controls(canvas, p, actions) {
   for (const id of ['up', 'down']) {
     const button = document.getElementById(id)
     button.addEventListener('pointerdown', (e) => {
+      if (!actions.playing()) return
       button.setPointerCapture(e.pointerId)
       held.set(e.pointerId, id)
       if (id === 'up') jump()
     })
-    button.addEventListener('lostpointercapture', (e) => held.delete(e.pointerId))
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      button.addEventListener(ev, (e) => held.delete(e.pointerId))
   }
   const key = (k) => Number(down.has(k))
   return {

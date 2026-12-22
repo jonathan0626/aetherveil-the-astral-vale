@@ -45,7 +45,7 @@ test('all gate landings acquire a guardian, fire once per cooldown and reward ai
     assert.equal(battle.active, gate)
     assert.equal(battle.focus, first)
     assert.ok(battle.cast('bolt', p))
-    assert.equal(first.hp, first.maxHp - 18)
+    assert.equal(first.hp, first.maxHp - 12)
     assert.equal(effects[0].hit, true)
     assert.equal(battle.cooldown.bolt, delays.bolt)
     advance(delays.bolt - 0.01)
@@ -53,7 +53,7 @@ test('all gate landings acquire a guardian, fire once per cooldown and reward ai
     assert.equal(effects.length, 1)
     advance(0.02)
     assert.ok(battle.cast('bolt', p, true))
-    assert.equal(first.hp, first.maxHp - 18 - 24)
+    assert.equal(first.hp, first.maxHp - 12 - 16)
     assert.deepEqual(signals, ['engage', 'bolt', 'impact', 'bolt', 'impact'])
   }
 })
@@ -72,6 +72,62 @@ test('touch aim assists a near miss without locking behind the player or beyond 
   p.z += 50
   aimAt(p, first)
   assert.equal(battle.findTarget(p, true, true), null)
+})
+
+test('a starting mage needs eight aimed hits, while max equipment still leaves a real boss fight', () => {
+  const early = encounter(gates.find((g) => g.rank === 1))
+  const first = early.guards[0]
+  for (let i = 1; i <= 8; i++) {
+    aimAt(early.p, first)
+    assert.ok(early.battle.cast('bolt', early.p, true))
+    assert.equal(first.alive, i < 8)
+    early.advance(delays.bolt + 0.01)
+  }
+  assert.equal(early.signals.filter((s) => s === 'reward').length, 1)
+
+  const { battle, guards, p, settings, advance } = encounter(gates.find((g) => g.rank === 6))
+  Object.assign(settings.progress, { xp: 4940, owned: ['ember'], crest: 'ember' })
+  settings.progress.ranks.wand = 5
+  settings.gear.wand = 'moon'
+  settings.friends.add('lumen')
+  battle.power = 25
+  const boss = guards[2]
+  for (const kind of ['bolt', 'frost', 'arc']) {
+    aimAt(p, boss)
+    assert.ok(battle.cast(kind, p, true))
+    advance(0.05)
+  }
+  // +110% to spell power. The drake contributes a flat 12 on hit three.
+  assert.equal(boss.maxHp - boss.hp, 34 + 46 + 120 + 12)
+  assert.ok(boss.hp > boss.maxHp * 0.7)
+  assert.ok(guards[0].hp > 0 && guards[1].hp > 0)
+})
+
+test('shattering a boss keeps its next wind-up safe from repeated owl freezes', () => {
+  const { battle, guards, p, settings, advance } = encounter()
+  const boss = guards[2]
+  settings.friends.add('owl')
+  settings.roster.selected = 'owl'
+  aimAt(p, boss)
+  assert.ok(battle.cast('frost', p))
+  assert.equal(boss.frozen, 3)
+  advance(0.1)
+  assert.ok(battle.cast('arc', p))
+  assert.equal(boss.frozen, 0)
+  advance(1)
+  const timer = boss.timer
+  assert.ok(boss.charge > 0)
+  aimAt(p, boss)
+  assert.ok(battle.cast('bolt', p))
+  assert.equal(battle.charge, 0)
+  assert.equal(boss.frozen, 0)
+  assert.equal(boss.timer, timer)
+  advance(5)
+  aimAt(p, boss)
+  assert.ok(battle.cast('frost', p))
+  assert.equal(boss.frozen, 3)
+  battle.reset()
+  assert.equal(boss.freezeReady, 0)
 })
 
 test('fast travel suspends guardian attacks during arrival protection', () => {
@@ -104,7 +160,7 @@ test('frost interrupts a charged shot, pins the guardian and expires before its 
   assert.ok(battle.cast('frost', p))
   assert.equal(first.frozen, 3)
   assert.equal(first.charge, 0)
-  assert.equal(first.hp, first.maxHp - 30)
+  assert.equal(first.hp, first.maxHp - 22)
   advance(2.95)
   assert.deepEqual([first.x, first.y, first.z], position)
   advance(0.1)
@@ -123,7 +179,7 @@ test('arc jumps only between visible guardians of the same gate', () => {
   assert.ok(battle.cast('arc', p))
   assert.deepEqual(
     guards.map((e) => e.maxHp - e.hp),
-    [44, 34, 34],
+    [32, 22, 22],
   )
   assert.equal(outsider.hp, outsider.maxHp)
   assert.equal(effects.length, 3)
@@ -135,7 +191,7 @@ test('arc jumps only between visible guardians of the same gate', () => {
   assert.ok(covered.battle.cast('arc', covered.p))
   assert.deepEqual(
     covered.guards.map((e) => e.maxHp - e.hp),
-    [44, 0, 34],
+    [32, 0, 22],
   )
 })
 
@@ -165,7 +221,7 @@ test('a bolt fits beneath a raised lintel but cannot pass through a lowered one'
       const { battle, p, guards, effects } = encounter(g, obstacles([], [beam]))
       assert.ok(battle.cast('bolt', p))
       assert.equal(effects[0].hit, raised)
-      assert.equal(guards[0].hp, guards[0].maxHp - (raised ? 18 : 0))
+      assert.equal(guards[0].hp, guards[0].maxHp - (raised ? 12 : 0))
     }
   }
 })
@@ -304,7 +360,7 @@ test('bosses enrage once, telegraph a wider volley, and reset on departure', () 
     const { battle, guards, signals, advance, p } = encounter(gate)
     const boss = guards[2]
     const expected = { mirror: 3, ember: 7, crown: 6, briar: 9, frost: 3, storm: 5 }
-    boss.hp = boss.maxHp / 2 + 24
+    boss.hp = boss.maxHp / 2 + 16
     aimAt(p, boss)
     assert.ok(battle.cast('bolt', p, true))
     assert.equal(boss.enraged, true)

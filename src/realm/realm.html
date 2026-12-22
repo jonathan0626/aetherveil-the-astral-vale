@@ -168,15 +168,27 @@
       </div>
       <div id="strike" hidden></div>
       <div id="descent" hidden></div>
-      <div id="mouseHelp">
-        <span data-i="left"></span> · <span data-i="right"></span> · <span data-i="ctrl"></span>
+      <aside id="lesson" hidden>
+        <div id="lessonLine" role="status"><small></small><b></b><span></span></div>
+        <button id="nextStep" data-tip="nextStep">
+          <svg viewBox="0 0 24 24"><path d="m7 5 7 7-7 7M18 5v14" /></svg>
+        </button>
+      </aside>
+      <div id="tetherHud" hidden>
+        <div id="wildName"><b></b><small></small></div>
+        <div id="wildLife"><i></i></div>
+        <div id="reel" hidden><i></i><b></b></div>
+        <span id="tetherHint"></span>
       </div>
       <div id="notice" role="status">
         <h2></h2>
         <span></span>
       </div>
-      <div id="hotkeys"></div>
       <div id="casting">
+        <button id="kit" data-tip="kit">
+          <svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4" /></svg><span></span
+          ><small>Tab</small>
+        </button>
         <button id="blink" data-tip="blink">
           <svg viewBox="0 0 28 28">
             <path d="M2 24 14 14 8 12 26 4 14 15 20 17Z M5 6h6 M8 3v6 M20 22h6 M23 19v6" /></svg
@@ -214,6 +226,14 @@
               d="M14 2Q10 6 4 6V13Q4 20 14 26Q24 20 24 13V6Q18 6 14 2ZM14 7l1.8 4.9L20 14l-4.2 1.6L14 21l-1.8-5.4L8 14l4.2-2.1Z"
             /></svg
           ><small>R</small>
+        </button>
+        <button id="lasso" data-tip="lasso">
+          <svg viewBox="0 0 28 28">
+            <path
+              d="M10 18C3 20 1 13 5 8S17 0 22 5s-2 15-10 14m-3-2 2 4 3-1-2-4Zm2 4c-1 5 7 6 11 2m-2-2 4 3M8 12q1-4 7-5"
+            />
+          </svg>
+          <small>L</small>
         </button>
         <button id="openBook" data-tip="book">
           <svg><use href="#book" /></svg><small>G</small>
@@ -326,7 +346,9 @@
       </section>
       <section id="manual">
         <h2 data-i="guide"></h2>
-        <p data-i="quest"></p>
+        <div id="trainingOptions">
+          <button id="training" data-i="lessons"></button><button id="resetRun"></button>
+        </div>
         <div id="instructions"></div>
         <label
           ><span data-i="quality"></span
@@ -353,13 +375,20 @@
         <section id="spiritSheet" hidden>
           <div id="trailIndex"></div>
           <div id="trailDetails" aria-live="polite">
-            <div id="trailPlace"><span id="trailRegion"></span><span id="trailDistance"></span></div>
-            <header><h2 id="trailName"></h2><span id="trailStatus"></span></header>
+            <div id="trailPlace">
+              <span id="trailRegion"></span><span id="trailDistance"></span>
+            </div>
+            <header>
+              <h2 id="trailName"></h2>
+              <span id="trailStatus"></span>
+            </header>
             <div id="trailProgress"></div>
             <strong id="trailGoal"></strong>
             <p id="trailHint"></p>
           </div>
-          <div id="trailButtons"><button id="trailWarp"></button><button id="trailTrack" class="primary"></button></div>
+          <div id="trailButtons">
+            <button id="trailWarp"></button><button id="trailTrack" class="primary"></button>
+          </div>
         </section>
         <div id="route"><span id="destination"></span><button id="go"></button></div>
       </section>

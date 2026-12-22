@@ -105,7 +105,7 @@ test('a committed cleave can be sidestepped or rolled through', () => {
   }
 })
 
-test('frost interrupts a wind-up and arc shatters the frozen target for one reward, never a gate win', () => {
+test('a patrol survives shatter, then grants one reward after a follow-up, never a gate win', () => {
   const { battle, p, beast, advance, effects, settings, signals } = encounter()
   advance(0.6)
   assert.ok(beast.charge > 0)
@@ -117,11 +117,17 @@ test('frost interrupts a wind-up and arc shatters the frozen target for one rewa
   const remaining = beast.hp
   assert.ok(battle.cast('arc', p))
   assert.equal(beast.frozen, 0)
-  assert.equal(beast.alive, false)
+  assert.ok(beast.alive)
   assert.equal(battle.strike.technique, 'shatter')
-  assert.equal(battle.strike.amount, remaining)
+  assert.equal(battle.strike.amount, 32 + 25)
+  assert.equal(beast.hp, remaining - 57)
   assert.equal(effects.filter((e) => e.shatter).length, 1)
   advance(0.1)
+  assert.ok(battle.cast('bolt', p, true))
+  advance(0.3)
+  assert.ok(battle.cast('bolt', p, true))
+  assert.equal(beast.alive, false)
+  advance(0.3)
   assert.equal(battle.hunter, null)
   assert.ok(battle.cast('bolt', p))
   battle.reset()
@@ -180,7 +186,7 @@ test('shatter adds 25 to an arc even when the target survives the combo', () => 
   assert.ok(battle.cast('frost', p))
   advance(0.1)
   assert.ok(battle.cast('arc', p))
-  assert.equal(boss.maxHp - boss.hp, 30 + 44 + 25)
+  assert.equal(boss.maxHp - boss.hp, 22 + 32 + 25)
   assert.equal(boss.frozen, 0)
   assert.ok(boss.alive)
 })
