@@ -1,0 +1,592 @@
+#heroXP,
+#journeyLevel {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font:
+    800 13px Nunito,
+    sans-serif;
+  color: #f8e3b3;
+  font-variant-numeric: tabular-nums;
+}
+#heroXP {
+  position: absolute;
+  top: calc(var(--top) + 44px);
+  left: var(--left);
+  width: min(126px, 20vw);
+  gap: 5px;
+}
+#heroXP span,
+#journeyLevel span {
+  flex: 1;
+  background: #080e1ec7;
+  box-shadow: 0 0 0 1px #b7d2fd47;
+  height: 5px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+#heroXP i,
+#journeyLevel i {
+  display: block;
+  background: linear-gradient(90deg, #5dabe3, #9affec);
+  height: 100%;
+  transform-origin: left;
+}
+#heroXP i {
+  transition: transform 0.35s ease;
+}
+body:not(.touch) #hud #life {
+  top: calc(var(--top) + 68px);
+}
+body.touch[data-mode='play'] #prefs {
+  top: calc(var(--top) + 67px);
+}
+.touch #heroXP {
+  font-size: 11px;
+  top: calc(var(--top) + 40px);
+}
+.touch .fighting #heroXP {
+  top: calc(var(--top) + 35px);
+}
+#hud #foe.fury strong {
+  color: #ffbe8d;
+}
+#hud #foe.fury .bar i {
+  background: linear-gradient(90deg, #f74042, #ffb058);
+}
+#huntLoot {
+  position: absolute;
+  top: calc(var(--top) + 82px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 76vw;
+  background: linear-gradient(90deg, transparent, #061324e8 9%, #061324e8 91%, transparent);
+  padding: 6px 25px;
+  color: #a7f5ef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: 12px;
+  row-gap: 3px;
+  font-weight: 800;
+  flex-wrap: wrap;
+  width: max-content;
+}
+#huntLoot strong,
+#huntLoot b {
+  color: var(--gold);
+  font: 600 16px var(--serif);
+}
+#huntLoot b,
+.gem {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+#huntLoot b .hunt-art {
+  width: 33px;
+  height: 33px;
+}
+.gem {
+  color: #eff3ff;
+}
+.gem .hunt-art {
+  width: 24px;
+  height: 24px;
+}
+#hud:has(#huntLoot:not([hidden])) #notice,
+#hud:has(#haul:not([hidden])) #huntLoot {
+  visibility: hidden;
+}
+#panel #atlas.challenges #destinations small {
+  letter-spacing: 0;
+  font-size: 12px;
+  color: #ffcd90;
+  line-height: 1.15;
+}
+#panel #atlas.challenges #destinations button {
+  min-height: 44px;
+  line-height: 1.1;
+  padding: 4px;
+}
+#panel #atlas.challenges #destinations {
+  gap: 5px;
+  margin: 7px auto;
+}
+@media (orientation: portrait), (min-height: 541px) {
+  #panel #atlas.challenges #chart {
+    max-height: max(140px, calc(94dvh - 254px));
+    width: auto;
+    max-width: 100%;
+    margin: auto;
+  }
+}
+#panel #pack header {
+  padding-right: 52px;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+#pack #gearTab,
+#pack #forgeTab {
+  min-height: 40px;
+  color: #94acc8;
+  font: 600 23px var(--serif);
+  border-bottom: 2px solid transparent;
+}
+#pack #gearTab[aria-pressed='true'],
+#pack #forgeTab[aria-pressed='true'] {
+  color: #ffdf9f;
+  border-color: #f0be6b;
+}
+#pack #findLoot {
+  margin-left: auto;
+}
+#journeyLevel {
+  margin: 0 0 13px;
+  color: #c7dcf1;
+  font-size: 12px;
+}
+#journeyLevel strong {
+  font-size: 15px;
+  color: var(--gold);
+}
+#materials,
+#crestTitle {
+  display: flex;
+  align-items: center;
+  color: #ffe3ac;
+  gap: 13px;
+  margin: 12px 0 7px;
+  font-size: 16px;
+}
+#materials b {
+  margin-right: auto;
+}
+#materials .gem {
+  font-size: 14px;
+}
+#upgrades,
+#crests {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+}
+#upgrades button,
+#crests button {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+  padding: 7px 3px;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at top, #30476685, transparent), #060e20ac;
+  border: 1px solid #899dba54;
+}
+#upgrades button b {
+  color: #ffe1ac;
+  font-size: 15px;
+}
+#upgrades button small {
+  font-size: 13px;
+  color: #bcd2eb;
+}
+#upgrades button:disabled {
+  opacity: 1;
+  filter: none;
+}
+#upgrades .fee {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--gold);
+  font-size: 14px;
+  background: #152941;
+  border-radius: 6px;
+  width: 94%;
+  min-height: 32px;
+}
+#upgrades button:not(:disabled) {
+  border-color: #f1cc7b9e;
+}
+#upgrades button:not(:disabled) .fee {
+  color: #122038;
+  background: #ffe2a3;
+}
+#upgrades button:not(:disabled) .fee .gem {
+  color: inherit;
+}
+#upgrades button:disabled .fee {
+  opacity: 0.72;
+}
+#crests {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+#crests button {
+  font-size: 12px;
+  letter-spacing: -0.025em;
+}
+#crests .hunt-art {
+  width: 46px;
+  height: 46px;
+}
+#crests .missing .hunt-art {
+  filter: saturate(0.28);
+  opacity: 0.67;
+}
+#crests .missing {
+  color: #b3c6dd;
+}
+#crests .worn:after {
+  content: '✓';
+  color: #ffdd86;
+  position: absolute;
+  top: 1px;
+  right: 5px;
+  font-size: 14px;
+}
+#crests button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: radial-gradient(
+    ellipse at center top,
+    color-mix(in srgb, var(--accent) 25%, transparent),
+    #091022
+  );
+  color: white;
+}
+#crestInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  margin: 11px 0;
+  gap: 10px;
+}
+#crestInfo strong {
+  display: block;
+  color: var(--gold);
+  font-family: var(--serif);
+}
+#crestInfo span {
+  font-size: 14px;
+  color: #b5f1df;
+}
+#crestInfo small {
+  display: block;
+  color: #b6c7db;
+  font-size: 13px;
+}
+#panel #crestAction {
+  margin: 0;
+  min-width: 103px;
+  min-height: 39px;
+  width: auto;
+  font-size: 15px;
+  padding: 0 12px;
+  flex-shrink: 0;
+}
+#panel #pack #stats {
+  padding-top: 10px;
+  border-top: 1px solid #9ab0cd38;
+  text-align: center;
+  line-height: 1.3;
+}
+@media (max-width: 640px) {
+  #panel #atlas.challenges #destinations small {
+    font-size: 10px;
+  }
+  #panel #pack header {
+    gap: 12px;
+  }
+  #pack #gearTab,
+  #pack #forgeTab {
+    font-size: clamp(15px, 4.45vw, 21px);
+  }
+  #panel #pack #stats {
+    font-size: 12px;
+    letter-spacing: -0.035em;
+  }
+  #huntLoot {
+    font-size: 13px;
+    column-gap: 7px;
+    top: calc(var(--top) + 94px);
+    max-width: 84vw;
+  }
+  #huntLoot strong,
+  #huntLoot b {
+    font-size: 14px;
+  }
+  #pack #findLoot {
+    gap: 3px;
+  }
+  #materials,
+  #crestTitle {
+    font-size: 14px;
+    gap: 6px;
+  }
+  #materials .gem {
+    font-size: 12px;
+  }
+  #upgrades {
+    gap: 4px;
+  }
+  #upgrades button b {
+    font-size: 13px;
+  }
+  #upgrades button small {
+    font-size: 11px;
+  }
+  #upgrades .fee {
+    font-size: 12px;
+    gap: 3px;
+    width: 100%;
+  }
+  #upgrades .gem {
+    gap: 0;
+  }
+  #upgrades .gem .hunt-art {
+    width: 16px;
+    height: 18px;
+  }
+  #crests {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #crests button {
+    padding-block: 3px;
+  }
+  #crests .hunt-art {
+    width: 38px;
+    height: 38px;
+  }
+  #crestInfo small {
+    font-size: 12px;
+  }
+  #panel #crestAction {
+    min-width: 76px;
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #panel #atlas.challenges #destinations small {
+    font-size: 10px;
+  }
+  #panel #atlas.challenges #destinations button {
+    font-size: 11px;
+    min-height: 38px;
+  }
+  #panel #pack header {
+    margin: 0;
+  }
+  #pack #gearTab,
+  #pack #forgeTab {
+    font-size: 18px;
+    min-height: 30px;
+  }
+  #journeyLevel {
+    padding-right: 45px;
+    margin-bottom: 5px;
+  }
+  #materials,
+  #crestTitle {
+    margin: 3px 0;
+    font-size: 13px;
+  }
+  #crests {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  #crests button {
+    padding: 1px;
+    font-size: 10px;
+  }
+  #crests .hunt-art {
+    width: 31px;
+    height: 31px;
+  }
+  #upgrades button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 2px;
+    gap: 0;
+  }
+  #upgrades button b,
+  #upgrades button small {
+    font-size: 11px;
+  }
+  #upgrades button .fee {
+    grid-column: 1/-1;
+    font-size: 12px;
+    width: 100%;
+    margin: 0;
+    min-height: 24px;
+  }
+  #pack #upgrades .item-art {
+    grid-row: 1/3;
+    width: 34px;
+    height: 34px;
+  }
+  #crestInfo {
+    margin: 4px 0;
+    line-height: 1.1;
+  }
+  #crestInfo small,
+  #crestInfo span {
+    font-size: 11px;
+  }
+  #crestInfo strong {
+    font-size: 14px;
+    display: inline;
+    margin-right: 8px;
+  }
+  #panel #pack #stats {
+    margin: 5px 0 0;
+    padding-top: 5px;
+    font-size: 12px;
+  }
+  #huntLoot {
+    top: calc(var(--top) + 63px);
+    padding-block: 2px;
+    font-size: 12px;
+  }
+  #huntLoot b,
+  #huntLoot strong {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 385px) {
+  #panel #pack header {
+    gap: 8px;
+    padding-right: 50px;
+  }
+  #pack #gearTab,
+  #pack #forgeTab {
+    font-size: 15px;
+  }
+  #panel #pack #findLoot .item-art {
+    width: 21px;
+    height: 21px;
+  }
+  #pack #findLoot {
+    font-size: 11px;
+  }
+  #panel #pack #stats {
+    font-size: 11px;
+  }
+}
+@media (max-width: 345px) {
+  body[data-mode='pack'] #panel {
+    padding-inline: 12px;
+  }
+  #panel #pack header {
+    gap: 6px;
+    padding-right: 54px;
+  }
+  #panel #pack #findLoot .item-art {
+    display: none;
+  }
+  #pack #gearTab,
+  #pack #forgeTab {
+    font-size: 14px;
+  }
+  #upgrades button small {
+    font-size: 10px;
+  }
+  #upgrades .fee {
+    font-size: 10px;
+    gap: 1px;
+  }
+  #materials,
+  #crestTitle {
+    font-size: 13px;
+  }
+  #materials .gem {
+    font-size: 11px;
+  }
+  #materials .gem .hunt-art {
+    width: 18px;
+  }
+}
+
+@media (max-width: 385px) {
+  #upgrades button small {
+    display: grid;
+    align-items: center;
+    min-height: 28px;
+    line-height: 1.2;
+  }
+  #upgrades .forgeVerb {
+    display: none;
+  }
+  #upgrades .fee {
+    gap: 6px;
+    font-size: 12px;
+  }
+  #upgrades .gem .hunt-art {
+    width: 19px;
+  }
+  #materials .gem {
+    white-space: nowrap;
+  }
+  #crestInfo span {
+    font-size: 12px;
+  }
+  #crestInfo strong {
+    font-size: 14px;
+  }
+  #crestInfo small {
+    line-height: 1.2;
+  }
+  #panel #crestAction {
+    padding-inline: 6px;
+    min-width: 67px;
+  }
+}
+@media (orientation: portrait) and (max-height: 670px) {
+  body[data-mode='pack'] #panel {
+    padding-block: 12px;
+  }
+  #panel #pack header {
+    margin-bottom: 2px;
+  }
+  #journeyLevel {
+    margin: 0 0 5px;
+  }
+  #materials,
+  #crestTitle {
+    margin: 5px 0;
+  }
+  #upgrades button {
+    padding-block: 3px;
+  }
+  #pack #upgrades .item-art,
+  #crests .hunt-art {
+    height: 33px;
+    width: 33px;
+  }
+  #crestInfo {
+    margin: 7px 0;
+  }
+  #panel #pack #stats {
+    margin: 4px 0 0;
+    padding-top: 6px;
+  }
+}
+@media (orientation: landscape) and (min-height: 541px) and (max-height: 610px) {
+  body[data-mode='pack'] #panel {
+    padding-block: 14px;
+  }
+  #materials,
+  #crestTitle {
+    margin-top: 6px;
+  }
+  #crests button,
+  #upgrades button {
+    padding-block: 4px;
+  }
+  #panel #pack #stats {
+    margin-top: 6px;
+  }
+}

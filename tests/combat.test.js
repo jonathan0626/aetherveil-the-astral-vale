@@ -1,10 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { combat, delays } from '../src/realm/combat.js'
+import { orbCapacity } from '../src/realm/attacks.js'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
-import { gates, home, newPilot, obstacles, travel } from '../src/realm/valley.js'
+import { gates, home, newPilot, obstacles, surface, travel } from '../src/realm/valley.js'
 
-function encounter(gate = gates[0], world = obstacles([])) {
+function encounter(gate = gates[0], world = obstacles([]), random) {
   const p = newPilot()
   const settings = readJournal(null, 'en')
   const signals = []
@@ -14,6 +15,7 @@ function encounter(gate = gates[0], world = obstacles([])) {
     settings,
     (kind) => signals.push(kind),
     (effect) => effects.push(effect),
+    random,
   )
   travel(p, gate)
   battle.update(p, 0)
@@ -264,4 +266,106 @@ test('the last guardian clears live shots and saves only known gate victories', 
   assert.ok(saveJournal({ setItem: storage.set.bind(storage) }, settings))
   const loaded = readJournal({ getItem: storage.get.bind(storage) }, 'en')
   assert.deepEqual([...loaded.victories], [gates[0].id])
+})
+
+test('each region has a distinct opening attack and uses the regional rank', () => {
+  const counts = { mirror: 1, ember: 3, crown: 2, briar: 5, frost: 1, storm: 1 }
+  for (const g of gates) {
+    const { battle, guards, p, advance } = encounter(g)
+    const [first] = guards
+    assert.deepEqual(
+      guards.map((e) => e.boss),
+      [false, false, true],
+    )
+    assert.ok(guards.every((e) => e.level === g.rank - 1))
+    p.vx = 5
+    first.timer = 0
+    battle.update(p, 0)
+    const shots = battle.orbs.filter((o) => o.alive)
+    assert.equal(shots.length, counts[g.id], g.id)
+    assert.ok(shots.every((o) => o.hue === g.hue))
+    if (g.id === 'mirror') assert.equal(shots[0].vx, 0)
+    if (g.id === 'storm') assert.ok(shots[0].vx > 0)
+    if (g.id === 'frost') assert.equal(first.remaining, 1)
+    if (g.id === 'briar') assert.ok(shots.some((o) => o.vy > 0))
+    if (g.id === 'ember') assert.ok(shots[1].vx * shots[2].vx < 0)
+    if (g.id === 'crown') {
+      assert.ok(shots[0].ax * shots[1].ax < 0)
+      advance(0.45)
+      assert.ok(Math.abs(shots[0].x - shots[1].x) > 2)
+      advance(0.9)
+      assert.ok(battle.hp < 100, 'the two arcs converge back on the player')
+    }
+  }
+})
+
+test('bosses enrage once, telegraph a wider volley, and reset on departure', () => {
+  for (const gate of gates) {
+    const { battle, guards, signals, advance, p } = encounter(gate)
+    const boss = guards[2]
+    const expected = { mirror: 3, ember: 7, crown: 6, briar: 9, frost: 3, storm: 5 }
+    boss.hp = boss.maxHp / 2 + 24
+    aimAt(p, boss)
+    assert.ok(battle.cast('bolt', p, true))
+    assert.equal(boss.enraged, true)
+    advance(1)
+    assert.ok(boss.charge > 0.8)
+    assert.ok(!signals.includes('launch'))
+    aimAt(p, boss)
+    battle.cast('bolt', p, true)
+    advance(0.17)
+    assert.equal(signals.filter((k) => k === 'enrage').length, 1)
+    assert.equal(battle.orbs.filter((o) => o.alive).length, expected[gate.id], gate.id)
+    battle.reset()
+    assert.ok(!boss.enraged && !boss.remaining)
+    assert.ok(!battle.orbs.some((o) => o.alive))
+  }
+})
+
+test('freezing a wolf cancels its pending follow-up', () => {
+  const {
+    p,
+    battle,
+    guards: [wolf],
+    advance,
+    signals,
+  } = encounter(gates.find((g) => g.id === 'frost'))
+  wolf.timer = 0
+  advance(0.1)
+  assert.equal(wolf.remaining, 1)
+  aimAt(p, wolf)
+  battle.cast('frost', p)
+  assert.equal(wolf.remaining, 0)
+  advance(1)
+  assert.equal(signals.filter((k) => k === 'launch').length, 1)
+})
+
+test('a chained kill rewards each defeated target exactly once before victory', () => {
+  const { p, battle, guards, signals, settings } = encounter(gates[0], obstacles([]), () => 0)
+  for (const e of guards) e.hp = 1
+  battle.cast('arc', p)
+  assert.deepEqual(signals.slice(2), ['reward', 'break', 'reward', 'break', 'reward', 'victory'])
+  assert.equal(settings.progress.xp, 88)
+  assert.deepEqual(settings.progress.owned, [gates[0].id])
+  battle.cast('bolt', p)
+  battle.reset()
+  assert.equal(settings.progress.xp, 88)
+})
+
+test('sustained combat reuses a fixed pool, leaves other regions asleep and respects terrain', () => {
+  const { battle, guards, p } = encounter(gates.find((g) => g.id === 'briar'))
+  const pool = battle.orbs.slice()
+  assert.equal(pool.length, orbCapacity)
+  p.y -= 9
+  for (let frame = 0; frame < 120; frame++) {
+    if (frame === 20) p.y += 9
+    for (const e of guards) e.timer = 0
+    battle.ward = 1
+    battle.update(p, 1 / 30)
+    assert.ok(guards.every((e) => e.y >= surface(e.x, e.z) + 2.2))
+    assert.ok(battle.orbs.every((o, i) => o === pool[i]))
+  }
+  for (const e of battle.enemies.filter((e) => e.gate !== battle.active)) {
+    assert.deepEqual([e.x, e.y, e.z], [e.home.x, e.home.y, e.home.z])
+  }
 })

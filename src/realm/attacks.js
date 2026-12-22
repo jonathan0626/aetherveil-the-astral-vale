@@ -1,0 +1,110 @@
+import { clamp, surface } from './valley.js'
+
+export const orbCapacity = 24
+
+// Lateral range, beat, vertical range, preferred distance. The tether is
+// measured from home, so even a diving enemy cannot follow a fleeing player.
+const motion = {
+  mirror: [1.28, 0.9, 0.34, 11],
+  ember: [1.7, 1.1, 1.18, 9],
+  crown: [2.6, 0.9, 0.64, 16],
+  briar: [0.42, 0.7, 0.22, 14],
+  frost: [1.45, 1.95, 0.3, 12],
+  storm: [3.6, 1.45, 0.9, 14],
+}
+
+export function pursue(e, eye, time, dt) {
+  const id = e.gate.id
+  const [range, beat, height, spacing] = motion[id]
+  const phase = time * beat + e.index * 2
+  const dx = eye.x - e.home.x,
+    dy = eye.y - e.home.y,
+    dz = eye.z - e.home.z
+  const d = Math.max(1, Math.hypot(dx, dy, dz))
+  const pounce = id === 'frost' ? e.charge : 0
+  const pull = clamp(d - spacing + pounce * 6, 0, 8) / d
+  const f = 1 - Math.exp(-dt * (1.8 + 4 * pounce))
+  const sway = Math.sin(phase) * range * (e.enraged ? 1.25 : 1)
+  e.x += f * (e.home.x + pull * dx + sway - e.x)
+  e.z += f * (e.home.z + pull * dz + (id === 'crown' ? 2 * Math.cos(phase) : 0) - e.z)
+  const bob = Math.sin(phase * 2) * height
+  const lift = id === 'ember' ? 1.2 - 1.8 * e.charge : 0
+  const y = e.home.y + bob + lift + pull * dy
+  e.y = Math.max(surface(e.x, e.z) + (e.boss ? 3.85 : 2.35), e.y + f * (y - e.y))
+}
+
+export function fireVolley(orbs, e, eye, p) {
+  const id = e.gate.id
+  const first = !e.remaining
+  const tier = e.enraged ? 2 : e.boss ? 1 : 0
+  let speed = 8 + e.level * 1.6 + 2 * tier
+  if (id === 'mirror' && e.boss) speed *= first ? 0.85 : 1.35
+  let dx = eye.x - e.x,
+    dz = eye.z - e.z
+  const dy = eye.y - e.y
+  if (id === 'storm') {
+    // Lead at release only. Reversing direction still dodges the volley.
+    const lead = Math.min(0.65, Math.hypot(dx, dz) / speed)
+    dx += clamp(p.vx ?? 0, -10, 10) * lead
+    dz += clamp(p.vz ?? 0, -10, 10) * lead
+  }
+  const span = Math.hypot(dx, dz)
+  const rightX = span ? dz / span : 1,
+    rightZ = span ? -dx / span : 0
+  const eta = Math.max(0.1, Math.hypot(dx, dy, dz) / speed)
+  let count = 0
+  function shoot(side = 0, lift = 0, curve = false) {
+    const o = orbs.find((orb) => !orb.alive)
+    if (!o) return
+    const lateral = side * speed
+    // Crossfire arcs meet at the original target at t = eta, then dissipate.
+    const a = curve ? (-2 * lateral) / eta : 0
+    Object.assign(o, {
+      alive: true,
+      life: Math.min(5, eta + (curve ? 0.2 : 1)),
+      x: e.x,
+      y: e.y,
+      z: e.z,
+      vx: dx / eta + rightX * lateral,
+      vy: dy / eta + lift * speed,
+      vz: dz / eta + rightZ * lateral,
+      ax: rightX * a,
+      az: rightZ * a,
+      hue: e.gate.hue,
+      damage: (e.boss ? 24 : 15) + e.level * 2,
+    })
+    count++
+  }
+  if (id === 'crown') {
+    for (let i = 0; i <= tier; i++) {
+      shoot(0.42 + i * 0.4, 0, true)
+      shoot(-0.42 - i * 0.4, 0, true)
+    }
+  } else {
+    shoot()
+    if (id === 'briar') {
+      const n = 4 + 2 * tier
+      for (let i = 0; i < n; i++) {
+        const theta = (i * 2 * Math.PI) / n
+        shoot(Math.cos(theta) * 0.24, Math.sin(theta) * 0.14)
+      }
+    } else {
+      const wings = id === 'ember' ? 1 + tier : id === 'storm' ? tier : e.enraged && first ? 1 : 0
+      for (let i = 1; i <= wings; i++) {
+        shoot(-0.21 * i)
+        shoot(0.21 * i)
+      }
+    }
+  }
+  // Follow-ups use the same timer as normal volleys. No callbacks survive
+  // an interruption, a defeat or a transfer to another gate.
+  if (!first) e.remaining--
+  else if (id === 'mirror' && e.boss) e.remaining = 1
+  else if (id === 'frost') e.remaining = 1 + tier
+  return count
+}
+
+export function nextAttack(e) {
+  if (e.remaining) return e.gate.id === 'frost' ? 0.62 : 1.12
+  return Math.max(1.75, (e.boss ? 3.35 : 4.35) - 0.24 * e.level - (e.enraged ? 0.65 : 0))
+}

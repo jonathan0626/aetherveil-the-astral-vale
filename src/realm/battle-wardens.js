@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { beast } from './beast-forms.js'
+import { gates } from './valley.js'
 import { assembleStatic } from './static-batch.js'
 
 const { sin, cos, PI } = Math
@@ -271,7 +273,9 @@ function enamel(boss, clock) {
       enamel=panel.y;
       crystal=position/.89;
       float time=state.w;
-      if(panel.x>.5) {
+      if(panel.x>3.5){
+        moved.x+=sin(time*3.5+moved.y*2.)*.17*max(0.,-.3-moved.y);
+      } else if(panel.x>.5) {
         float signX=sign(position.x);
         float angle = panel.x<1.5 ? signX*(.145*sin(time*3.)+.24*state.x-.13*state.z) :
           (panel.x<2.5 ? time*.66 : -time*.42);
@@ -307,6 +311,8 @@ function enamel(boss, clock) {
         vec3 gas=hue*(.065+.53*noise)*(.13+iris*1.7);
         vec3 sheen=vec3(.23,.31,.59)*(pow(max(0.,normal.y),3.)+rim);
         outgoingLight=gas+sheen+iris*(pupil*(3.+hue)+spark*hue*.64)+.026*vec3(1.,.45,2.);
+      } else if(enamel>3.5) {
+        outgoingLight=mix(diffuseColor.rgb*(1.52+.2*sin(clock*3.+crystal.y*3.)),hot,status.x*.94);
       } else if(enamel>1.5) {
         outgoingLight=diffuseColor.rgb*(enamel>2.5?2.15:.74)+hue*(.25+.78*status.x);
       }
@@ -320,33 +326,41 @@ function enamel(boss, clock) {
 }
 
 export function wardens(root, low, boss) {
-  const g = armour(boss, low)
   const clock = { value: 0 }
-  const max = 9
-  const phase = Float64Array.from({ length: max }, (_, i) => i * 1.86)
+  const material = enamel(boss, clock)
+  const max = boss ? 1 : 2
+  const phase = new WeakMap()
+  const batches = new Map()
   let previous = 0
-  const mesh = new T.InstancedMesh(g, enamel(boss, clock), max)
-  const state = new T.InstancedBufferAttribute(new Float32Array(4 * max), 4)
-  g.setAttribute('state', state.setUsage(T.DynamicDrawUsage))
-  mesh.name = boss ? 'Obsidian regent' : 'Obsidian wardens'
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  mesh.visible = false
-  mesh.frustumCulled = false
-  root.add(mesh)
+  // Share one shader across all regions. Hidden batches do not submit draws.
+  for (const { id } of gates) {
+    const g = id === 'crown' ? armour(boss, low) : beast(id, boss, low)
+    const mesh = new T.InstancedMesh(g, material, max)
+    const state = new T.InstancedBufferAttribute(new Float32Array(4 * max), 4)
+    g.setAttribute('state', state.setUsage(T.DynamicDrawUsage))
+    mesh.name = id + (boss ? ' boss' : ' wardens')
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.visible = false
+    root.add(mesh)
+    batches.set(id, mesh)
+  }
   const pose = new T.Object3D()
   return (time, battle, p) => {
     const elapsed = time - previous
     previous = time
     clock.value = time
-    mesh.count = 0
+    for (const mesh of batches.values()) mesh.count = 0
     for (let i = 0; i < battle.enemies.length; i++) {
       const e = battle.enemies[i]
-      if (!e.alive || !!e.boss !== boss || mesh.count === max) continue
+      if (!e.alive || !!e.boss !== boss) continue
       const dx = p.x - e.x,
         dy = p.y + 1.6 - e.y,
         dz = p.z - e.z
       const range = Math.hypot(dx, dy, dz)
       if (range > (low ? 65 : 95)) continue
+      const mesh = batches.get(e.gate.id)
+      if (!mesh || mesh.count === max) continue
+      const state = mesh.geometry.attributes.state
       const yaw = Math.atan2(dx, dz),
         pitch = Math.atan2(dy, Math.hypot(dx, dz))
       pose.position.set(e.x, e.y, e.z)
@@ -354,10 +368,19 @@ export function wardens(root, low, boss) {
       pose.scale.setScalar((boss ? 1.59 : 1) * (1 - 0.08 * e.hit))
       pose.updateMatrix()
       mesh.setMatrixAt(mesh.count, pose.matrix)
-      phase[i] += elapsed * (e.frozen > 0 ? 0.077 : 1)
-      state.setXYZW(mesh.count++, e.charge, Math.min(1, e.frozen * 5), e.hit, phase[i])
+      const step = (phase.get(e) ?? i * 1.86) + elapsed * (e.frozen > 0 ? 0.077 : 1)
+      phase.set(e, step)
+      state.setXYZW(mesh.count++, e.charge, Math.min(1, e.frozen * 5), e.hit, step)
     }
-    mesh.visible = mesh.count > 0
-    if (mesh.visible) mesh.instanceMatrix.needsUpdate = state.needsUpdate = true
+
+    for (const mesh of batches.values()) {
+      mesh.visible = mesh.count > 0
+      if (mesh.visible) {
+        // Keep both the main view and the reflection pass eligible for culling.
+        mesh.computeBoundingSphere()
+        mesh.boundingSphere.radius += 1.6 // leave room for shader-driven wings
+        mesh.instanceMatrix.needsUpdate = mesh.geometry.attributes.state.needsUpdate = true
+      }
+    }
   }
 }

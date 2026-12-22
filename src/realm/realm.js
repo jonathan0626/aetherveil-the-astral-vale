@@ -1,6 +1,8 @@
 import { chests, nearbyChest, loot, locked, gateFor } from './treasure.js'
 import { chestArt } from './chest-art.js'
 import { satchel } from './satchel.js'
+import { regions } from './progression.js'
+import { beastName } from './hunts.js'
 import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
@@ -216,7 +218,7 @@ function renderAtlas(site) {
   press('atlasGates', challenges)
   press('atlasSites', !challenges && !hunting)
   $('atlas').classList.toggle('challenges', challenges)
-  $('atlasGates').textContent = t('gateTab') + ' ' + settings.victories.size + '/3'
+  $('atlasGates').textContent = t('gateTab') + ' ' + settings.victories.size + '/' + gates.length
   pins = drawAtlas(
     $('chart'),
     p,
@@ -247,17 +249,21 @@ function renderAtlas(site) {
     return
   }
   $('go').disabled = false
-  $('destination').textContent = name(site) + '  ·  ' + distance(site) + ' m'
+  $('destination').textContent =
+    (challenges ? beastName(site, false, settings.zh) : name(site)) +
+    '  ·  ' +
+    distance(site) +
+    ' m'
   $('go').textContent = t(accessible(site) ? 'warp' : 'target')
   $('destinations').replaceChildren(
-    ...(challenges ? gates : sites).map((s, i) => {
+    ...(challenges ? regions : sites).map((s) => {
       const b = document.createElement('button')
       b.textContent =
         (challenges ? (settings.victories.has(s.id) ? '✓ ' : '✧ ') : accessible(s) ? '✓ ' : '') +
         name(s)
       if (challenges) {
         const level = document.createElement('small')
-        level.textContent = '◆'.repeat(i + 1)
+        level.textContent = 'Lv.' + s.rank + ' · ' + beastName(s, true, settings.zh)
         b.append(level)
       }
       b.setAttribute('aria-pressed', String(s === site))
@@ -355,7 +361,8 @@ function book(battle = false) {
       : name(quest.next(p))
   $('trackChime').textContent = t(quest.done() ? 'explore' : 'hint')
   if (battle) {
-    $('lost').textContent = t('victories') + '  ·  ' + settings.victories.size + ' / 3'
+    $('lost').textContent =
+      t('victories') + '  ·  ' + settings.victories.size + ' / ' + gates.length
     $('clue').textContent = input.touch
       ? t('mobileBattle')
       : [t('left'), t('right'), t('battleInfo')].join('  ·  ')

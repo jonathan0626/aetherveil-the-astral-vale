@@ -1,5 +1,7 @@
 import { combat, delays } from './combat.js'
 import { battleArt } from './battle-art.js'
+import { beastName, experienceHud } from './hunts.js'
+import { gates } from './valley.js'
 import { chests } from './treasure.js'
 const $ = (id) => document.getElementById(id)
 function text(el, s) {
@@ -7,6 +9,7 @@ function text(el, s) {
 }
 export function duels(engine, p, settings, player, audio, t, notice, save, defeat) {
   const art = battleArt(engine)
+  const xp = experienceHud(settings)
   const state = combat(engine.world, settings, signal, art.emit)
   const hud = $('hud'),
     life = $('life'),
@@ -19,17 +22,30 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
   const controls = ['frost', 'arc', 'ward', 'roll'].map((id) => [id, $(id)])
   function signal(kind, val) {
     if (['bolt', 'frost', 'arc', 'ward'].includes(kind)) player.fire(val)
+    if (kind === 'reward') {
+      xp.collect(val, save())
+      if (val.levelUp || val.crest) audio.cue('star', (val.level % 5) + 1)
+      return
+    }
+    if (kind === 'enrage') {
+      audio.cue('launch')
+      return
+    }
     if (kind === 'engage') $('notice').classList.remove('visible')
     if (kind === 'victory') {
       const ok = save()
-      const stocked = settings.opened.has(chests.find((c) => c.gate === val.id)?.id)
-      notice(t('victory'), ok ? t(stocked ? 'supplies' : 'unsealed') : t('unavailable'))
+      const chest = chests.find((c) => c.gate === val.id)
+      const detail = chest
+        ? t(settings.opened.has(chest.id) ? 'supplies' : 'unsealed')
+        : t('victories') + ' · ' + settings.victories.size + '/' + gates.length
+      notice(t('victory'), ok ? detail : t('unavailable'), 4.4)
     }
     if (kind === 'escape') notice(t('away'), ' ', 1.5)
     if (kind === 'defeat') defeat()
     audio.cue(kind === 'victory' ? 'finish' : kind)
   }
   function update(dt, input) {
+    xp.tick(dt)
     const aim = input.aiming()
     if (input.fireHeld()) state.cast('bolt', p, aim, input.touch)
     state.update(p, dt, aim, input.touch)
@@ -62,14 +78,12 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
         }
       const enemy = state.focus || first
       if (enemy) {
-        const title = state.focus
-          ? t(enemy.boss ? 'regent' : 'hostile')
-          : settings.zh
-            ? active.zh
-            : active.en
+        const title = beastName(enemy.gate, enemy.boss, settings.zh)
         const side = Math.sin(Math.atan2(enemy.x - p.x, p.z - enemy.z) - p.yaw)
         const hintArrow = state.focus ? '' : side < 0 ? '◂ ' : '▸ '
-        text(target, hintArrow + title + '  ·  ' + n + '/3')
+        const tag = enemy.enraged ? (settings.zh ? '狂暴 ' : 'Fury ') : enemy.boss ? '♛ ' : ''
+        text(target, hintArrow + tag + title + (enemy.boss ? '' : '  ·  ' + n + '/3'))
+        foe.classList.toggle('fury', enemy.enraged)
         bar.style.transform = 'scaleX(' + enemy.hp / enemy.maxHp + ')'
         const danger = threat || state.orbs.some((o) => o.alive)
         const hint = state.grace
@@ -94,6 +108,7 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     }
   }
   function clear() {
+    xp.clear()
     art.clear()
     state.reset()
     text(count, String(state.hp))

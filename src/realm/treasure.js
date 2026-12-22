@@ -102,7 +102,12 @@ export function loot(settings, p) {
 // The world has a finite number of chests. Replaying a cleared gate
 // replenishes consumables without duplicating the chest or its equipment.
 export function restock(settings, gate) {
-  if (!settings.opened?.has(chests.find((c) => c.gate === gate.id)?.id)) return false
+  const chest = chests.find((c) => c.gate === gate.id)
+  if (
+    !settings.stock ||
+    (chest ? !settings.opened?.has(chest.id) : !settings.victories.has(gate.id))
+  )
+    return false
   for (const id of ['tonic', 'elixir']) settings.stock[id] = Math.min(99, settings.stock[id] + 1)
   return true
 }

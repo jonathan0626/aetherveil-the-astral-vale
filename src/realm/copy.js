@@ -1,4 +1,5 @@
 export const labels = {
+  forgeTab: ['Forge', '強化工坊'],
   bag: ['Backpack', '裝備背包'],
   chests: ['Treasure', '寶箱'],
   openChest: ['Open chest', '開啟寶箱'],
@@ -33,18 +34,16 @@ export const labels = {
   arcInfo: ['Lightning jumps between nearby enemies.', '電弧會跳至相鄰敵人。'],
   wardInfo: ['Block incoming orbs for 2.1 seconds.', '抵擋來襲的魔彈，持續 2.1 秒。'],
   battleInfo: [
-    'Travel to a battle gate in the atlas. Dodge red shots with Ctrl or C. A defeat returns you to the bridge.',
-    '在地圖選擇戰鬥傳送點。紅光蓄滿後按 Ctrl 或 C 閃避。落敗會回到長橋。',
+    'Hunt at a gate (M). Roll past red shots with Ctrl or C. Bosses enrage at half health. Open the Forge (B) to upgrade gear.',
+    '按 M 選擇據點，按 Ctrl 或 C 翻滾閃避紅色魔彈。首領半血後會狂暴。按 B 開啟工坊強化裝備。',
   ],
   mobileBattle: [
-    'Hold the wand to fire. Hold the crosshair to aim. Double chevrons dodge.',
-    '按住魔杖連射，按住準星瞄準。輕觸雙箭頭閃避。',
+    'Hold the wand to fire and the crosshair to aim. Tap » to dodge. Upgrade gear in the backpack.',
+    '按住魔杖連射，按住準星瞄準。輕觸雙箭頭閃避。擊敗怪物後到背包強化裝備。',
   ],
   left: ['LMB  Fire', '左鍵 攻擊'],
   right: ['RMB  Aim', '右鍵 瞄準'],
   ctrl: ['Ctrl  Dodge', 'Ctrl 翻滾'],
-  hostile: ['Crystal sentry', '暗晶哨衛'],
-  regent: ['Eclipse warden', '蝕月守衛'],
   warn: ['Incoming · dodge', '魔彈來襲・閃避'],
   protection: ['Arrival protection', '傳送保護'],
   guarding: ['Aegis active', '護盾生效'],
