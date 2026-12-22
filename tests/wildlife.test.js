@@ -2,9 +2,22 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fireVolley } from '../src/realm/attacks.js'
 import { combat, delays } from '../src/realm/combat.js'
+import { combatHint } from '../src/realm/duel.js'
+import { labels } from '../src/realm/copy.js'
+import { award } from '../src/realm/progression.js'
 import { readJournal } from '../src/realm/journal.js'
 import { perfectWard } from '../src/realm/timing.js'
-import { gates, isClear, newPilot, obstacles, sites, surface, travel } from '../src/realm/valley.js'
+import {
+  frontiers,
+  gates,
+  isClear,
+  newPilot,
+  obstacles,
+  radius,
+  sites,
+  surface,
+  travel,
+} from '../src/realm/valley.js'
 import { territories } from '../src/realm/wildlife.js'
 
 function encounter(range = 2, world = obstacles([]), region = 'briar') {
@@ -19,7 +32,7 @@ function encounter(range = 2, world = obstacles([]), region = 'briar') {
     () => 0,
   )
   const p = newPilot()
-  const beast = battle.wildlife.find((e) => e.gate.id === region)
+  const beast = battle.wildlife.find((e) => e.species === region)
   function stand(dx, dz) {
     p.x = beast.x + dx
     p.z = beast.z + dz
@@ -38,6 +51,118 @@ function encounter(range = 2, world = obstacles([]), region = 'briar') {
   }
   return { battle, settings, beast, p, signals, effects, advance, stand }
 }
+
+test('each frontier has three elite patrols outside its landing area with distinct reward tables', () => {
+  for (const site of frontiers) {
+    const { beast, battle, settings } = encounter(6, undefined, site.species)
+    const pack = battle.wildlife.filter((e) => e.species === site.species)
+    assert.equal(pack.length, 3)
+    assert.equal(beast.kind.hue, site.hue)
+    assert.ok(beast.gate.rank >= 4 && beast.kind.health > 232)
+    assert.ok(beast.kind.zh && beast.kind.en)
+    const hint = combatHint(battle, beast, false)
+    assert.equal(hint, beast.kind.attack + 'Warn')
+    assert.ok(labels[hint].every(Boolean))
+    for (const e of pack) {
+      assert.equal(e.y, e.floor + e.kind.height)
+      for (const t of [-1, 0, 1]) {
+        const x = e.x + t * e.home.dx
+        const z = e.z + t * e.home.dz
+        assert.ok(Math.hypot(x, z) < radius)
+        const d = Math.hypot(x - site.x, z - site.z)
+        assert.ok(d > 19 && d < 46)
+      }
+    }
+    const reward = award(settings, beast, () => 0.99)
+    assert.equal(reward.coins, 18 + 3 * beast.gate.rank)
+    assert.equal(reward.shard, 1)
+    assert.equal(reward.id, beast.gate.id)
+    assert.equal(reward.boss, false)
+    assert.equal(settings.victories.size, 0)
+    settings.progress.coins = 999998
+    settings.progress.shard = 9999
+    const capped = award(settings, beast, () => 0.99)
+    assert.equal(capped.coins, 1)
+    assert.equal(capped.shard, 0)
+  }
+})
+
+test('the colossus wave hits only at the advancing rim and a timed jump clears it', () => {
+  for (const fps of [10, 60, 120]) {
+    for (const jump of [true, false]) {
+      const { beast, battle, p, effects, advance } = encounter(5.6, undefined, 'colossus')
+      advance(1.4, fps)
+      assert.equal(battle.hp, 100)
+      assert.ok(beast.lunge > 0)
+      if (jump) p.vy = 6.3
+      for (let i = 0; i < fps; i++) {
+        battle.steer(p, {}, 1 / fps)
+        battle.update(p, 1 / fps)
+      }
+      assert.equal(battle.hp, jump ? 100 : 58)
+      assert.equal(effects.filter((e) => e.type === 'cleave').length, 1)
+      assert.ok(p.onGround)
+    }
+  }
+})
+
+test('the armored charge commits to a long lane, then exposes the scarab to full damage', () => {
+  for (const response of ['stand', 'sidestep', 'cover', 'freeze']) {
+    const world = obstacles([])
+    const { beast, battle, p, advance, stand } = encounter(9, world, 'scarab')
+    assert.ok(battle.cast('bolt', p, true))
+    assert.equal(beast.maxHp - beast.hp, 6)
+    const z = beast.z
+    advance(0.8)
+    if (response === 'cover') world.add({ x: beast.x, z: z + 4, r: 0.08, top: beast.y + 5 })
+    if (response === 'sidestep') stand(2.3, 9)
+    if (response === 'freeze') assert.ok(battle.cast('frost', p))
+    advance(1.15, 10)
+    assert.equal(battle.hp, response === 'stand' ? 66 : 100)
+    assert.equal(beast.lunge, 0)
+    if (response === 'cover') assert.ok(beast.z < z + 4)
+    else if (response === 'freeze') {
+      assert.equal(beast.z, z)
+      assert.equal(beast.maxHp - beast.hp, 28)
+    } else {
+      assert.ok(Math.abs(beast.z - z - 11) < 0.001)
+      assert.equal(combatHint(battle, beast, false), 'chargeSpent')
+      stand(0, 4)
+      assert.ok(battle.cast('bolt', p, true))
+      assert.equal(beast.maxHp - beast.hp, 18)
+    }
+  }
+})
+
+test('three stings follow the original warning lines, respect cover, and can be interrupted', () => {
+  for (const response of ['stand', 'move', 'freeze', 'cover', 'ward', 'grace']) {
+    const world = obstacles([])
+    const { beast, battle, p, advance, signals } = encounter(10, world, 'scorpion')
+    advance(0.74)
+    assert.ok(!battle.orbs.some((o) => o.alive))
+    if (response === 'move') p.x += 6
+    if (response === 'cover') world.add({ x: beast.x, z: beast.z + 5, r: 0.3, top: beast.y + 6 })
+    if (response === 'freeze') assert.ok(battle.cast('frost', p))
+    if (response === 'grace') battle.grace = 3
+    if (response === 'ward') assert.ok(battle.cast('ward', p))
+    advance(0.31)
+    const shots = battle.orbs.filter((o) => o.alive)
+    const cancelled = response === 'freeze' || response === 'grace'
+    assert.equal(shots.length, cancelled ? 0 : 3)
+    if (!cancelled) {
+      assert.ok(beast.lunge > 0)
+      assert.deepEqual(
+        shots.map((o) => Math.sign(o.vx)),
+        [-1, 0, 1],
+      )
+      assert.ok(shots.every((o) => o.source === beast && o.hue === beast.kind.hue))
+    }
+    advance(1.3)
+    assert.equal(battle.hp, response === 'stand' ? 69 : 100)
+    assert.equal(signals.filter((s) => s === 'launch').length, cancelled ? 0 : 1)
+    assert.ok(!battle.orbs.some((o) => o.alive))
+  }
+})
 
 test('new patrols follow clear trails away from arrivals, the bridge and battle gates', () => {
   for (const region of ['storm', 'crown']) {

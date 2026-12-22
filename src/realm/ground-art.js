@@ -32,7 +32,7 @@ function visualFloor(low) {
   return { floor, vertex, step }
 }
 
-// One deterministic, tiled texture for the five coats. R is combed guard
+// One deterministic, tiled texture for the fur, stone and carapaces. R is combed guard
 // hair, G distance to each follicle cluster, B distance to the seam between
 // neighbours and A the tint of each patch. Compute these once and mip them
 // together instead of running a cell-noise search per screen pixel.
@@ -94,7 +94,7 @@ function fibres() {
   return map
 }
 
-// A single program drives all five silhouettes. gait.zw is the local slope
+// A single program drives all eight silhouettes. gait.zw is the local slope
 // under the paws. state is charge, hit flash (negative for death), ice, strike.
 const vertex = `
   attribute vec2 rig;
@@ -133,15 +133,135 @@ const pose = `
   bool ram=anatomy.x==1.;
   bool lynx=anatomy.x==2.;
   bool stag=anatomy.x==0.;
-  float shoulder=smoothstep(.56,1.24,moved.y);
-  float roll=trot*motion.x*(.014+rush*.024);
   float flex=sin(clock*2.18+instanceMatrix[3].z)*(1.-state.z);
   float leap=lynx ? sin(3.14159265*pounce) : 0.;
+  if(anatomy.x>4.5){
+    // The colossus carries its weight high. Sink the shoulders first,
+    // then rotate the fists together over the runestone before they hit.
+    float side=sign(position.x);
+    float flinch=max(0.,state.y);
+    if(anatomy.x==5.){
+      float wind=smoothstep(.05,.75,crouch)*(1.-smoothstep(.79,1.,crouch));
+      float lift=wind;
+      float impact=smoothstep(.8,1.,crouch)+smoothstep(.18,.93,pounce);
+      float bodyY=.023*breath-.062*trot*motion.z-.146*wind-.28*impact;
+      float gaitRoll=.046*trot*motion.x;
+      float twist=.066*gait.x+.153*wind-.082*impact;
+      float bodyZ=.185*impact-.064*wind-.083*flinch;
+      if(rig.x>=6.){
+        float pair=rig.x>6.5?-1.:1.;
+        float swing=max(0.,-pair*motion.x);
+        float ankle=1.-smoothstep(.22,1.36,position.y);
+        moved.z+=mix(bodyZ,pair*gait.x,ankle)+.19*ankle*(1.-ankle)*swing;
+        moved.y+=mix(bodyY,feet[int(rig.x)-6]+.212*trot*swing*swing,ankle);
+        moved.x+=gaitRoll*(1.-ankle);
+        objectNormal.yz=bend(-.16*pair*gait.x)*objectNormal.yz;
+      }else{
+        if(rig.x>3.5){
+          vec3 hinge=vec3(side*.996,2.218,-.034);
+          mat2 guard=bend((.053-.202*wind-.109*impact)*side);
+          mat2 punch=bend(-1.793*lift+.218*impact-.218-side*.555*gait.x);
+          moved.xy=guard*(moved.xy-hinge.xy)+hinge.xy;
+          moved.yz=punch*(moved.yz-hinge.yz)+hinge.yz;
+          objectNormal.xy=guard*objectNormal.xy;
+          objectNormal.yz=punch*objectNormal.yz;
+        }else if(rig.x>2.5){
+          moved.xy=(moved.xy-vec2(0.,2.014))*(1.+.051*flex+.16*wind)+vec2(0.,2.014);
+        }else if(rig.x>.5){
+          mat2 look=bend(flex*.074-wind*.138+impact*.234);
+          moved.yz=look*(moved.yz-vec2(2.402,.052))+vec2(2.402,.052);
+          objectNormal.yz=look*objectNormal.yz;
+        }
+        mat2 sway=bend(twist);
+        moved.xz=sway*moved.xz;
+        objectNormal.xz=sway*objectNormal.xz;
+        moved+=vec3(gaitRoll,bodyY,bodyZ);
+      }
+    }else{
+      bool beetle=anatomy.x==6.;
+      float dip=.019*breath-.027*trot*motion.z-crouch*.107;
+      float fly=sin(pounce*3.14159265);
+      float surge=beetle?.127*fly:.15*pounce;
+      float bodyZ=surge-crouch*.088-.043*flinch;
+      if(beetle)dip+=fly*.117;
+      if(rig.x>=4.&&rig.x<11.5){
+        // Alternating tripods are planted in opposition. Additional
+        // insect feet interpolate the probes at the outer legs.
+        float index=floor((rig.x-4.)*.5);
+        float along=index/(beetle?2.:3.);
+        float pair=side*(mod(index,2.)<.5?-1.:1.);
+        float swing=max(0.,-pair*motion.x);
+        float plant=1.-smoothstep(.08,.87,position.y);
+        float foot=mix(feet[int(mod(rig.x,2.))],feet[2+int(mod(rig.x,2.))],along);
+        float raised=swing*swing*trot*.211;
+        moved.y+=mix(dip,raised+foot,plant)+.106*fly*plant;
+        moved.z+=mix(bodyZ,pair*gait.x,plant);
+        moved.x+=side*(.043*crouch-.148*raised)*smoothstep(.28,1.06,abs(position.x));
+        objectNormal.xz=bend(.113*gait.x*pair)*objectNormal.xz;
+      }else{
+        if(rig.x>11.5){
+          if(beetle){
+            mat2 fan=bend(side*(.022+.184*crouch+.424*fly+.045*breath));
+            mat2 hinge=bend(side*(.022+.125*crouch+.079*fly+.027*flex));
+            vec3 pivot=vec3(.138*side,1.048,.083);
+            moved.xz=fan*(moved.xz-pivot.xz)+pivot.xz;
+            moved.xy=hinge*(moved.xy-pivot.xy)+pivot.xy;
+            objectNormal.xz=fan*objectNormal.xz;
+            objectNormal.xy=hinge*objectNormal.xy;
+          }else{
+            vec3 pivot=vec3(.44*side,.49,.53);
+            mat2 spread=bend(side*(-.237*crouch+.328*pounce+.079*flex+.045*motion.x*trot));
+            mat2 raise=bend(-.263*crouch+.224*pounce+.05*side*trot);
+            moved.xz=spread*(moved.xz-pivot.xz)+pivot.xz;
+            moved.yz=raise*(moved.yz-pivot.yz)+pivot.yz;
+            objectNormal.xz=spread*objectNormal.xz;
+            objectNormal.yz=raise*objectNormal.yz;
+          }
+        }else if(!beetle&&rig.x>2.5){
+          // Lift the sting while winding up. The thorax stays anchored
+          // while the end of the tail snaps forward in a tighter arc.
+          float along=smoothstep(.65,1.72,position.y);
+          float strike=smoothstep(.79,.98,crouch)+smoothstep(.05,.73,pounce);
+          mat2 sting=bend(along*(.055*breath-.19*crouch+.089*pounce));
+          // Point the telson into the fan at release. Its aim was recorded
+          // at the start of the cast, never after the rider sidesteps.
+          float tip=smoothstep(-.624,.022,position.z)*smoothstep(1.016,1.311,position.y);
+          mat2 barb=bend(tip*strike*(-1.171-motion.w));
+          moved.yz=barb*(moved.yz-vec2(1.827,-.052))+vec2(1.827,-.052);
+          objectNormal.yz=barb*objectNormal.yz;
+          moved.yz=sting*(moved.yz-vec2(.71,-.79))+vec2(.71,-.79);
+          objectNormal.yz=sting*objectNormal.yz;
+          moved.x+=along*(.127*flex+.064*motion.x*trot);
+        }else if(rig.x>.5&&rig.x<2.5){
+          mat2 nod=bend(.018*breath+.162*crouch-.27*pounce);
+          moved.yz=nod*(moved.yz-vec2(.642,.524))+vec2(.642,.524);
+          objectNormal.yz=nod*objectNormal.yz;
+          if(rig.x>1.5)moved.x+=side*(.068*crouch-.045*pounce+.046*flex);
+        }
+        moved.y+=dip;
+        moved.z+=bodyZ;
+      }
+    }
+  }else{
+  float shoulder=smoothstep(.56,1.24,moved.y);
+  float roll=trot*motion.x*(.014+rush*.024);
   float front=smoothstep(-.9,.82,moved.z);
   // A visible rib-cage breath at rest, weight transfer onto the planted diagonal.
   moved.x+=shoulder*(front-.5)*roll;
   moved.x*=1.+.026*breath*shoulder*(1.-smoothstep(.45,1.05,position.z));
   float rise=.018*breath-trot*(.032+.026*rush)*motion.z;
+  // Carry the shoulders into the cut and shift the body's weight. The
+  // ground contact at the wrists is reapplied below each shoulder.
+  float brace=smoothstep(.06,.84,crouch);
+  float swipe=smoothstep(.04,.88,pounce);
+  if(!ram&&!lynx) {
+    float lean=(brace*.082-swipe*.157)*smoothstep(.12,1.18,position.y);
+    moved.x+=lean*front;
+    moved.z+=.134*front*swipe;
+    objectNormal.xy=bend(-lean*.5)*objectNormal.xy;
+  }
+  if(stag)rise+=.068*brace-.102*swipe;
+  if(ram)rise+=.154*front*brace-.087*swipe;
   float drop=rise-crouch*(.077+.186*front)+pounce*(.07+.138*front);
   if(ram)drop-=front*pounce*.35;
   if(lynx)drop-=crouch*.09;
@@ -190,15 +310,16 @@ const pose = `
         moved.z-=ear*(.119*crouch+.038*flex);
         moved.y-=ear*.134*crouch;
       }
-      mat2 nod=bend(.052*trot*motion.w+.033*breath+.38*crouch+(ram?.58:-.18)*pounce-.29*max(0.,state.y));
+      mat2 nod=bend(.052*trot*motion.w+.033*breath+(stag?.29:.38)*crouch+(ram?.58:stag?.52:-.18)*pounce-.29*max(0.,state.y));
       moved.yz=nod*(moved.yz-vec2(1.205,.568))+vec2(1.205,.568);
       objectNormal.yz=nod*objectNormal.yz;
-      mat2 sweep=bend((!ram&&!lynx ? .19*crouch-.32*pounce : 0.)+.033*flex*(1.-rush)-roll*.55);
+      mat2 sweep=bend((!ram&&!lynx ? .19*crouch-.32*pounce : 0.)+.059*flex*(1.-rush)-roll*.55);
       moved.xz=sweep*(moved.xz-vec2(0.,.72))+vec2(0.,.72);
       objectNormal.xz=sweep*objectNormal.xz;
     }
     moved.y+=drop;
     moved.z+=thrust;
+  }
   }
   float death=max(0.,-state.y);
   moved.y+=.35*leap;
@@ -236,7 +357,7 @@ function fur(clock) {
           '#include <roughnessmap_fragment>',
           `
       #include <roughnessmap_fragment>
-      roughnessFactor=finish<.5?.83:finish>2.5?.235:.39;
+      roughnessFactor=finish>6.5?.315:finish>5.5?.76:finish<.5?.91:finish>2.5?.278:.464;
     `,
         )
         .replace(
@@ -245,7 +366,7 @@ function fur(clock) {
       float rim=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),2.);
       vec3 fire=vec3(2.9,.116,.014);
       vec3 glint=vec3(.26,.34,.51)*rim;
-      float keyLight=pow(max(dot(normal,vec3(-.46,.66,.59)),0.),6.);
+      float keyLight=pow(max(dot(normal,vec3(-.46,.66,.59)),0.),7.);
       if(finish<.5){
         vec4 tufts=texture2D(hairs,strand*vec2(.82,1.14));
         vec2 skin=vec2(coat.z-abs(coat.x)*.39,coat.y+abs(coat.x)*.23);
@@ -280,6 +401,31 @@ function fur(clock) {
         outgoingLight*=.38+1.14*hair+.108*fur.a;
         outgoingLight+=rim*(.072+.32*hair)*(.5*sqrt(tint)+vec3(.27,.32,.39));
         outgoingLight+=keyLight*hair*sqrt(tint)*.22;
+      }else if(finish>5.5){
+        vec2 proj=vec2(coat.z*.77+abs(coat.x),coat.y+.24*abs(coat.x)+.133*coat.z);
+        vec4 chip=texture2D(hairs,proj*.66);
+        vec4 grit=texture2D(hairs,proj*3.76);
+        float facet=chip.a*.27+grit.r*.28+grit.g*.104;
+        if(finish>7.5){
+          vec3 frost=mix(vec3(.086,.338,.49),vec3(.29,.917,.97),chip.r);
+          outgoingLight=mix(outgoingLight,frost,.23*chip.a);
+          outgoingLight+=rim*frost*(.65+.31*chip.r)+keyLight*.176;
+        }else if(finish<6.5){
+          // Broken basalt and ice leaking through the hairline faults.
+          float seam=(1.-smoothstep(.007,.099,chip.b))*grit.a;
+          float frost=smoothstep(.3,.88,normal.y)*(.31+.69*grit.r);
+          outgoingLight*=.53+facet+.131*grit.a;
+          outgoingLight+=vec3(.12,.19,.25)*frost+glint*.28;
+          outgoingLight+=vec3(.026,.68,1.02)*seam*(.59+.35*chip.a+effects.x*2.92);
+        }else{
+          bool jade=abs(details.x-6.)<.5;
+          vec3 oil=jade?vec3(.025,.716,.59):vec3(.819,.115,.035);
+          vec3 sheen=jade?vec3(.135,.166,.206):vec3(.275,.061,.047);
+          float stria=smoothstep(.43,.651,grit.r);
+          outgoingLight*=.461+facet*(.77+.283*chip.a);
+          outgoingLight+=oil*keyLight*(.176+.136*stria)+rim*mix(sheen,oil,chip.a)*.251;
+          outgoingLight+=glint*.191+vec3(.256,.21,.15)*pow(keyLight,3.);
+        }
       }else if(finish>4.5){
         outgoingLight=diffuseColor.rgb*.182;
       }else if(finish>2.5&&finish<3.5){
@@ -298,7 +444,9 @@ function fur(clock) {
         outgoingLight=mix(diffuseColor.rgb*2.18,fire,effects.x);
       }else{
         float polished=step(3.5,finish);
-        outgoingLight+=glint*(.33+polished*.49)+(.049+.67*polished)*keyLight*vec3(1.,.82,.62);
+        vec4 etched=texture2D(hairs,vec2(coat.x+coat.z*.67,coat.y)*2.72);
+        outgoingLight*=.792+etched.r*.316;
+        outgoingLight+=glint*(.22+polished*.16)+(.042+.336*polished)*keyLight*vec3(1.,.77,.59);
       }
       outgoingLight+=.088*diffuseColor.rgb+rim*(vec3(.025,.034,.048)+effects.x*.84*fire);
       outgoingLight=mix(outgoingLight,outgoingLight*.34+vec3(.24,1.,2.3)*(.38+rim),effects.z);
@@ -321,15 +469,20 @@ function contact(step, capacity) {
   const geometry = new T.PlaneGeometry(3 * step, 3 * step, 3, 3).rotateX(-Math.PI / 2)
   const heights = new T.InstancedBufferAttribute(new Float32Array(16 * capacity), 16)
   geometry.setAttribute('heights', heights.setUsage(T.DynamicDrawUsage))
+  geometry.setAttribute(
+    'extent',
+    new T.InstancedBufferAttribute(new Float32Array(2 * capacity), 2).setUsage(T.DynamicDrawUsage),
+  )
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     vertexShader: `
       attribute vec4 gait;
       attribute mat4 heights;
+      attribute vec2 extent;
       varying vec2 coord;
       void main(){
-        coord=mat2(gait.x,gait.y,-gait.y,gait.x)*(position.xz+gait.zw)/vec2(.925,1.49);
+        coord=mat2(gait.x,gait.y,-gait.y,gait.x)*(position.xz+gait.zw)/extent;
         ivec2 cell=ivec2(round(vec2(uv.x,1.-uv.y)*3.));
         vec4 point=instanceMatrix*vec4(position,1.);
         point.y=heights[cell.y][cell.x]+.011;
@@ -370,7 +523,7 @@ export function groundArt(root, low) {
     return mesh
   }
   const models = {}
-  for (const id of new Set(territories.map(({ gate }) => gate.id))) {
+  for (const id of new Set(territories.map(({ species, gate }) => species ?? gate.id))) {
     const body = groundBeast(id, low)
     const anatomy = new T.InstancedBufferAttribute(new Float32Array(capacity * 3), 3)
     for (let i = 0; i < capacity; i++) anatomy.setXYZ(i, ...body.userData.anatomy)
@@ -392,7 +545,7 @@ export function groundArt(root, low) {
     }
     if (battle.wildlife)
       for (const e of battle.wildlife) {
-        const group = models[e.gate.id]
+        const group = models[e.species ?? e.gate.id]
         if (!group || group.count === capacity || shadows.count === capacity) continue
         const d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2 + (p.y - e.floor) ** 2
         if (d > range) continue
@@ -438,13 +591,23 @@ export function groundArt(root, low) {
         const sweep = Math.sin(stride),
           stroke = Math.cos(stride)
         const trot = T.MathUtils.smoothstep(speed, 0, 1.33) * (1 - frozen)
-        const advance = stroke * (0.323 + 0.102 * stroke * stroke) * trot
-        a.motion.setXYZW(group.count, sweep, trot, 1 - 2 * sweep * sweep, 2 * sweep * stroke)
+        const kind = group.geometry.userData.anatomy[0]
+        const backpedal = kind === 7 && e.timer > 0 && e.hunting && !e.lunge
+        const advance = stroke * (0.323 + 0.102 * stroke * stroke) * trot * (backpedal ? -1 : 1)
+        a.motion.setXYZW(
+          group.count,
+          sweep,
+          trot,
+          1 - 2 * sweep * sweep,
+          kind === 7 ? clamp(e.shotPitch || 0, -0.72, 0.72) : 2 * sweep * stroke,
+        )
         const plant = 1 - T.MathUtils.smoothstep(d, 16 ** 2, 30 ** 2)
         if (plant) {
           for (let k = 0; k < 4; k++) {
             const x = (k % 2 ? 1 : -1) * group.geometry.userData.pawWidth
-            const z = (k < 2 ? 0.77 : -0.715) + (k === 0 || k === 3 ? advance : -advance)
+            const golem = kind === 5
+            const span = kind > 5 ? (k < 2 ? 1.24 : -1.24) : k < 2 ? 0.77 : -0.715
+            const z = (golem ? 0.18 : span) + (k === 0 || k === 3 ? advance : -advance)
             const y = floor(e.x + c * x + s * z, e.z - s * x + c * z)
             a.feet.array[4 * group.count + k] =
               plant * clamp(y - pose.position.y - dx * x - dz * z, -0.22, 0.22)
@@ -463,6 +626,11 @@ export function groundArt(root, low) {
           z = (j + 0.5) * step
         shadows.setMatrixAt(shadows.count, spot.makeTranslation(x, e.floor, z))
         geometry.attributes.heights.array.set(state.grid, 16 * shadows.count)
+        geometry.attributes.extent.setXY(
+          shadows.count,
+          kind === 5 ? 1.562 : kind > 5 ? 1.634 : 0.925,
+          kind === 5 ? 1.12 : kind > 5 ? 1.77 : 1.49,
+        )
         geometry.attributes.gait.setXYZW(shadows.count++, c, s, x - e.x, z - e.z)
       }
     for (const mesh of batches) {
@@ -476,7 +644,7 @@ export function groundArt(root, low) {
         mesh.geometry.attributes.state.needsUpdate = true
         mesh.geometry.attributes.motion.needsUpdate = true
         mesh.geometry.attributes.feet.needsUpdate = true
-      } else geometry.attributes.heights.needsUpdate = true
+      } else geometry.attributes.heights.needsUpdate = geometry.attributes.extent.needsUpdate = true
     }
   }
 }

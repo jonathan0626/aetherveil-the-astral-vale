@@ -4,7 +4,9 @@ import { surface, ease } from './valley.js'
 const { PI, sin, cos } = Math
 const danger = new T.Color(0xff3614),
   amber = new T.Color(0xffb743),
-  violet = new T.Color(0xbb6bff)
+  violet = new T.Color(0xbb6bff),
+  ice = new T.Color(0x8af5ff),
+  jade = new T.Color(0x87efb4)
 
 // The ground warning and the impact read the same dimensions as the hit
 // test. Every point enters the existing spell buffers in world coordinates.
@@ -46,6 +48,49 @@ export function beastSignals({ line, glow, low, motion }) {
         line(b, d, danger, power, 0.062, 0)
         glow(b, danger, power, 0.59)
       }
+    }
+  }
+
+  // The colossus deals damage at the moving front, unlike the ram's
+  // instant stomp. The front is gameplay information even in reduced motion.
+  function quake(e) {
+    const active = e.lunge > 0
+    const r = e.kind.radius * (active ? 1 - e.lunge : 1)
+    const n = low ? 24 : 40
+    const power = active ? 1.7 : 0.45 + e.charge
+    for (let i = 0; i <= n; i++) {
+      const angle = (i * 2 * PI) / n
+      point(b, e.x + r * sin(angle), e.z + r * cos(angle))
+      if (i) line(a, b, danger, power, active ? 0.16 : 0.051)
+      a.copy(b)
+      if (i === n || i % 2) continue
+      const height = active ? 0.65 : 0.17 + e.charge * 0.49
+      c.copy(b)
+      c.y += height
+      line(b, c, ice, power, active ? 0.18 : 0.065, 0)
+      glow(c, ice, power, 0.61)
+      if (!active) {
+        d.set(e.x, e.floor + 0.08, e.z).lerp(b, 0.9 - e.charge * 0.46)
+        line(b, d, danger, power, 0.056, 0)
+      }
+    }
+  }
+
+  // Three tapered, stationary aim lines mirror the tail's locked angles.
+  function sting(e) {
+    const power = 0.62 + e.charge
+    a.set(e.x, e.floor + e.kind.tip, e.z)
+    glow(a, amber, power * 2, 1.2)
+    const span = e.kind.reach * cos(e.shotPitch)
+    for (const angle of e.kind.fan) {
+      b.set(
+        a.x + span * sin(e.yaw + angle),
+        a.y + e.kind.reach * sin(e.shotPitch),
+        a.z + span * cos(e.yaw + angle),
+      )
+      line(a, b, danger, power, 0.047, 0.012)
+      c.lerpVectors(a, b, 0.17 + (motion ? 0.73 * e.charge : 0))
+      glow(c, amber, power, 0.51)
     }
   }
 
@@ -91,12 +136,13 @@ export function beastSignals({ line, glow, low, motion }) {
     if (!motion || !Number.isFinite(e.startX) || !Number.isFinite(e.startZ)) return
     const x = cos(e.yaw),
       z = -sin(e.yaw)
+    const tint = e.kind.attack === 'charge' ? jade : violet
     for (let i = -2; i <= 2; i++) {
       const offset = i * 0.23
       a.set(e.x + x * offset, e.y + 0.24, e.z + z * offset)
       b.set(e.startX + x * offset, e.y - 0.17, e.startZ + z * offset)
-      line(a, b, i === 0 ? danger : violet, e.lunge, 0.084, 0)
-      glow(a, violet, e.lunge, 0.58)
+      line(a, b, i === 0 ? danger : tint, e.lunge, 0.084, 0)
+      glow(a, tint, e.lunge, 0.58)
     }
   }
   function claws(e, t) {
@@ -116,9 +162,9 @@ export function beastSignals({ line, glow, low, motion }) {
         e.from.y - 0.47 - height,
         e.from.z + back * (offset + 0.42),
       )
-      line(a, b, violet, fade * 1.5, 0.084, 0)
+      line(a, b, e.attack === 'charge' ? jade : violet, fade * 1.5, 0.084, 0)
       line(a, b, e.color, fade * 1.9, 0.024, 0)
     }
   }
-  return { pulse, lane, wake, claws }
+  return { pulse, quake, sting, lane, wake, claws }
 }

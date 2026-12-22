@@ -1,12 +1,21 @@
 import { assist, earn, tintOf } from './bond.js'
 import { wardDuration, perfectWard } from './timing.js'
-import { fireVolley, nextAttack, orbCapacity, pursue, flyHome, prepareWildShot } from './attacks.js'
+import {
+  fireVolley,
+  fireStings,
+  nextAttack,
+  orbCapacity,
+  pursue,
+  flyHome,
+  prepareWildShot,
+} from './attacks.js'
 import {
   createWildlife,
   advanceBeast,
   resetBeast,
   provoke,
   freezeBeast,
+  isArmored,
   sightRange,
   lostTrail,
   outsideTerritory,
@@ -56,9 +65,9 @@ const homeOffsets = [
 const rollDuration = 0.41
 const guardTerritory = 68
 
-// A pounce is still dangerous after the wind-up, until contact or a miss.
+// Moving hazards remain dangerous after the wind-up until first contact.
 export function strikeDelay(e) {
-  if (e.kind.attack === 'dash' && e.lunge > 0 && !e.struck) return 0
+  if (e.kind.duration && e.lunge > 0 && !e.struck) return 0
   return e.charge > 0 ? (1 - e.charge) * e.kind.tell : Infinity
 }
 
@@ -300,7 +309,11 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     if (!e.alive) return
     const bonus = technique === 'counter' ? counterBonus : attackBonus()
     // Companions scale through their own levels, not the mage's equipment.
-    const amount = Math.min(e.hp, Math.round((hp * (100 + bonus)) / 100) + assistDamage)
+    const hit = Math.round((hp * (100 + bonus)) / 100) + assistDamage
+    const amount = Math.min(
+      e.hp,
+      isArmored(e) && technique !== 'counter' ? Math.ceil(hit * 0.5) : hit,
+    )
     e.hp -= amount
     if (!battle.strike || battle.strike.time !== battle.time) {
       battle.strike = { time: battle.time, amount, technique }
@@ -332,7 +345,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         signal('reward', reward)
       }
     }
-    emit({ type: 'burst', from: e, to: e, hue: e.gate.hue, hit: true })
+    emit({ type: 'burst', from: e, to: e, hue: e.kind?.hue ?? e.gate.hue, hit: true })
     if (e.ground) {
       e.hunting = false
       e.deadUntil = battle.time + 50
@@ -542,11 +555,14 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     } else signal('hurt')
   }
   function slash(e, hit, eye) {
-    emit({ type: 'cleave', from: e, to: eye, hue: e.gate.hue, hit })
+    emit({ type: 'cleave', from: e, to: eye, hue: e.kind.hue ?? e.gate.hue, hit })
     signal('cleave')
     if (hit) receive(e, e.kind.power, eye)
   }
-  const countershot = (e, eye) => prepareWildShot(orbs, e, eye)
+  function countershot(e, eye, volley = false) {
+    if (!volley) return prepareWildShot(orbs, e, eye)
+    if (fireStings(orbs, e)) signal('launch')
+  }
   function update(p, dt, aim = false, touch = false) {
     battle.aim = aim
     battle.time += dt

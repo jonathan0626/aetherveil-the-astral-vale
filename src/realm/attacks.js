@@ -102,10 +102,40 @@ export function prepareWildShot(orbs, e, eye) {
     vz: dz / eta,
     ax: 0,
     az: 0,
-    hue: e.gate.hue,
+    hue: e.kind.hue ?? e.gate.hue,
     damage: e.kind.power,
   })
   return true
+}
+
+// The three needles follow the lanes drawn during the entire wind-up.
+// Firing uses the stored angles even if the player has since moved.
+export function fireStings(orbs, e) {
+  const speed = 20
+  const horizontal = speed * Math.cos(e.shotPitch)
+  let count = 0
+  for (const angle of e.kind.fan) {
+    const o = orbs.find((orb) => !orb.alive)
+    if (!o) break
+    Object.assign(o, {
+      alive: true,
+      source: e,
+      windup: 0,
+      life: 1.2,
+      x: e.x,
+      y: e.floor + e.kind.tip,
+      z: e.z,
+      vx: horizontal * Math.sin(e.yaw + angle),
+      vy: speed * Math.sin(e.shotPitch),
+      vz: horizontal * Math.cos(e.yaw + angle),
+      ax: 0,
+      az: 0,
+      hue: e.kind.hue,
+      damage: e.kind.power,
+    })
+    count++
+  }
+  return count
 }
 
 export function fireVolley(orbs, e, eye, p) {

@@ -1,5 +1,7 @@
 import * as T from 'three'
 
+import { gildedOrbit } from './beast-orbit.js'
+
 // Model in the XY plane, facing +Z. Emit the indexed surface directly, so
 // even the smallest gem belongs to the same animated batch as its host.
 export function sculpt(low) {
@@ -75,8 +77,8 @@ export function sculpt(low) {
   }
   // A pointed oval with two bevels, for eyelids, iris glass and inset scales.
   function lens(tint, x, y, z, w, h, depth, angle = 0, finish = 0, motion = 0) {
-    const n = low ? 8 : 12
-    const top = vertex(x, y, z + depth, tint, motion, finish)
+    const n = low ? 8 : finish === 10 ? 16 : 10
+    const top = vertex(x, y, z + depth, tint, motion, finish, 1, 0.5, 0.5)
     for (let k = low ? 1 : 0; k < 2; k++) {
       const base = count()
       for (let j = 0; j < n; j++) {
@@ -91,6 +93,8 @@ export function sculpt(low) {
           motion,
           finish,
           k ? 0.63 : 0.95,
+          0.5 + u / (2 * w),
+          0.5 + v / (2 * h),
         )
         const a = base + j,
           b = base + ((j + 1) % n)
@@ -206,7 +210,8 @@ export function sculpt(low) {
       [bx, by, bz] = bend,
       [cx, cy, cz] = end
     const finish = lit || (horn ? 6 : 5)
-    const steps = low ? 4 : 6
+    // Thin quills and vein filaments are sub-pixel away from a creature.
+    const steps = (low ? 4 : 6) - (w < 0.063 ? 2 : w < 0.134 ? 1 : 0)
     for (let i = 0; i <= steps; i++) {
       const s = i / steps,
         t = 1 - s
@@ -267,7 +272,66 @@ export function sculpt(low) {
       }
     }
   }
-  function geometry() {
+  // Parallel sections with a shifting centreline. These are vertical
+  // anatomical volumes from shoulder to paw, or throat to hooked beak.
+  function limb(tint, rows, motion = 0, finish = 11, sides = low ? 6 : 9) {
+    const [x, y, z] = rows[0]
+    const [ex, ey, ez] = rows.at(-1)
+    const first = vertex(x, y, z, tint, motion, finish, 0.66, 0.5, 0)
+    const last = vertex(ex, ey, ez, tint, motion, finish, 0.46, 0.5, 1)
+    for (let i = 1; i < rows.length - 1; i++) {
+      const [cx, cy, cz, w, d] = rows[i]
+      const base = count()
+      for (let j = 0; j < sides; j++) {
+        const a = (2 * PI * j) / sides
+        const n = vertex(
+          cx + w * cos(a),
+          cy,
+          cz + d * sin(a),
+          tint,
+          motion,
+          finish,
+          0.63 + 0.26 * sin(a) + 0.1 * (1 - i / rows.length),
+          0.5 + 0.5 * cos(a),
+          i / (rows.length - 1),
+        )
+        const m = base + ((j + 1) % sides)
+        if (i === 1) tri(first, m, n)
+        else seam(base, j, sides)
+        if (i === rows.length - 2) tri(last, n, m)
+      }
+    }
+  }
+  // A cambered foil. Each cross-section has a leading edge, raised
+  // knuckle and flexible, scalloped trailing edge shared with the quills.
+  function foil(tint, sections, motion, finish) {
+    const strips = low ? 4 : 8
+    for (let i = 0; i < sections.length; i++) {
+      const [x, y, z, h, curve] = sections[i]
+      for (let j = 0; j <= strips; j++) {
+        const t = j / strips
+        const spread = i / (sections.length - 1)
+        const p = vertex(
+          x - t * 0.09 * h,
+          y - h * t,
+          z + curve * sin(PI * t) - t * 0.27 * h,
+          tint,
+          motion,
+          finish,
+          0.86 - 0.48 * t + 0.12 * sin(spread * PI),
+          spread,
+          t,
+        )
+        if (i && j) {
+          tri(p - strips - 2, p - 1, p)
+          tri(p - strips - 2, p, p - strips - 1)
+        }
+      }
+    }
+  }
+
+  function geometry(orbit) {
+    if (orbit) gildedOrbit(orbit, low, vertex, tri)
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
     g.setAttribute('color', new T.Uint8BufferAttribute(colors, 3, true))
@@ -277,5 +341,5 @@ export function sculpt(low) {
     g.computeBoundingSphere()
     return g
   }
-  return { low, pair, loft, lens, scale, jewel, plate, plume, membrane, geometry }
+  return { low, pair, limb, foil, loft, lens, scale, jewel, plate, plume, membrane, geometry }
 }

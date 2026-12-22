@@ -122,6 +122,7 @@ export function battleArt(engine) {
   const glow = sparks.put,
     vertex = rays.put
   const pose = new T.Matrix4()
+  const needle = new T.Vector3(0.5, 0.5, 1.95)
   const eye = new T.Vector3(),
     axis = new T.Vector3(),
     side = new T.Vector3(),
@@ -219,9 +220,12 @@ export function battleArt(engine) {
       }
       tailTint.setHex(o.hue ?? 0xff310e)
       orbs.setColorAt(orbs.count, tailTint)
-      pose.makeRotationZ(motion ? time * 4.8 + i : 0)
-      orbs.setMatrixAt(orbs.count++, pose.setPosition(o.x, o.y, o.z))
       start.copy(o)
+      if (o.source?.kind?.attack === 'sting') {
+        end.set(o.x + o.vx, o.y + o.vy, o.z + o.vz)
+        pose.lookAt(start, end, up).scale(needle)
+      } else pose.makeRotationZ(motion ? time * 4.8 + i : 0)
+      orbs.setMatrixAt(orbs.count++, pose.setPosition(start))
       if (trail.active && dt > 0 && trail.last.distanceToSquared(start) < 16)
         trail.velocity.subVectors(trail.last, start).normalize()
       else if (Number.isFinite(o.vx)) trail.velocity.set(-o.vx, -o.vy, -o.vz).normalize()

@@ -1,10 +1,10 @@
 import { wildWindup } from './attacks.js'
 import { cleaveReach } from './timing.js'
-import { gates, surface } from './valley.js'
+import { gates, radius, surface } from './valley.js'
 
 // The endpoints follow existing paths, well clear of the bridge spawn,
 // fast-travel landings and boss circles. Their midpoint is the map pin.
-export const territories = [
+const routes = [
   ['briar', -29, 89, 6, -2],
   ['briar', 37, 75, 6, -2],
   ['briar', -105, -43, 2, -6],
@@ -19,12 +19,21 @@ export const territories = [
   ['frost', 84, -110, 6, -4],
   ['storm', 80, 80, 5, 2],
   ['crown', -51, -64, 5, 2],
-].map(([id, x, z, dx, dz]) => ({ gate: gates.find((g) => g.id === id), x, z, dx, dz }))
+  ['colossus', -86, -278, 1, 5],
+  ['colossus', -33, -260, -4, 4],
+  ['colossus', -57, -321, 6, 1],
+  ['scarab', 261, -21, -2, 5],
+  ['scarab', 309, -36, 4, 3],
+  ['scarab', 296, 29, 6, -2],
+  ['scorpion', -180, 212, -2, 5],
+  ['scorpion', -232, 176, -4, 4],
+  ['scorpion', -217, 238, 6, 2],
+]
 
 const recovery = 1.36
 const pounceLock = 0.55
 
-const species = {
+export const species = {
   briar: { en: 'Thorn stag', zh: '荊角鹿', health: 132, speed: 4.5, tell: 0.88, power: 19 },
   ember: { en: 'Cinder hound', zh: '熔火獵犬', health: 164, speed: 5.4, tell: 0.73, power: 23 },
   frost: { en: 'Rime wolf', zh: '霜原狼', health: 196, speed: 6.2, tell: 0.61, power: 25 },
@@ -50,16 +59,76 @@ const species = {
     reach: 5.7,
     radius: 1.5,
     travel: 4.6,
+    duration: 0.33,
+  },
+  colossus: {
+    en: 'Rime colossus',
+    zh: '霜岩巨像',
+    region: 'crown',
+    hue: 0x8af5ff,
+    elite: true,
+    height: 1.95,
+    health: 344,
+    speed: 3.82,
+    tell: 1.24,
+    power: 42,
+    attack: 'quake',
+    reach: 7.5,
+    radius: 8.4,
+    duration: 0.78,
+  },
+  scarab: {
+    en: 'Jade scarab',
+    zh: '翡翠鍬甲',
+    region: 'frost',
+    hue: 0x87efb4,
+    elite: true,
+    height: 1.02,
+    health: 260,
+    speed: 5.5,
+    tell: 1.1,
+    power: 34,
+    attack: 'charge',
+    reach: 11.5,
+    radius: 1.65,
+    travel: 11,
+    duration: 0.63,
+  },
+  scorpion: {
+    en: 'Cinder scorpion',
+    zh: '燼尾蠍',
+    region: 'storm',
+    hue: 0xff9057,
+    elite: true,
+    height: 0.81,
+    health: 285,
+    speed: 4.65,
+    tell: 1,
+    power: 31,
+    attack: 'sting',
+    reach: 17,
+    fan: [-0.26, 0, 0.26],
+    tip: 1.92,
   },
 }
+
+// Elite species use an existing region's reward table, never its gate or
+// patrol model. Keep this distinction on the map as well as in battle.
+export const territories = routes.map(([id, x, z, dx, dz]) => {
+  const kind = species[id]
+  const gate = gates.find((g) => g.id === (kind.region ?? id))
+  return { species: id, hue: kind.hue ?? gate.hue, gate, x, z, dx, dz }
+})
+
 export function createWildlife() {
   return territories.map((home, i) => {
-    const kind = species[home.gate.id]
+    const kind = species[home.species]
     const e = {
       ground: true,
       boss: false,
       home,
       gate: home.gate,
+      species: home.species,
       kind,
       maxHp: kind.health,
       deadUntil: 0,
@@ -75,7 +144,7 @@ export function resetBeast(e) {
   Object.assign(e, {
     x,
     z,
-    y: floor + 1.05,
+    y: floor + (e.kind.height ?? 1.05),
     floor,
     yaw: Math.atan2(dx * e.side, dz * e.side),
     hp: e.maxHp,
@@ -88,6 +157,8 @@ export function resetBeast(e) {
     charge: 0,
     lunge: 0,
     struck: false,
+    waveGap: 0,
+    shotPitch: 0,
     hit: 0,
     frozen: 0,
     timer: 0,
@@ -107,12 +178,17 @@ function stride(e, world, yaw, step) {
   const x = e.x + Math.sin(yaw) * step,
     z = e.z + Math.cos(yaw) * step
   const y = surface(x, z)
-  if (y <= 0.13 || Math.abs(y - e.floor) > 0.035 + step * 0.82 || world.blocked(x, y, z))
+  if (
+    x * x + z * z > radius * radius ||
+    y <= 0.13 ||
+    Math.abs(y - e.floor) > 0.035 + step * 0.82 ||
+    world.blocked(x, y, z)
+  )
     return false
   e.floor = y
   e.x = x
   e.z = z
-  e.y = y + 1.05
+  e.y = y + (e.kind.height ?? 1.05)
   e.stride += (step * Math.PI) / 0.85
   return true
 }
@@ -145,7 +221,7 @@ function walk(e, world, yaw, dt, pace) {
 // stop at the first obstacle and spend the strike on first contact (including
 // a roll or parry). A miss still gets a single impact at the end of the lane.
 function pounce(e, world, p, eye, dt, trace, slash) {
-  const remaining = Math.max(0, e.lunge - dt / 0.33)
+  const remaining = Math.max(0, e.lunge - dt / e.kind.duration)
   let left = (e.lunge - remaining) * e.kind.travel
   e.lunge = remaining
   while (left > 0.0001) {
@@ -168,6 +244,24 @@ function pounce(e, world, p, eye, dt, trace, slash) {
   }
   if (!e.lunge && !e.struck) slash(e, false, eye)
 }
+
+// The active edge moves out over the landscape. Its spent interior stays
+// safe. Test the signed gap so a roll or a slow frame cannot cross the edge
+// without resolving that single contact, even if a shield blocks it.
+function quake(e, world, p, eye, dt, trace, slash) {
+  e.lunge = Math.max(0, e.lunge - dt / e.kind.duration)
+  if (e.struck) return
+  const range = Math.hypot(p.x - e.x, p.z - e.z)
+  const gap = range - e.kind.radius * (1 - e.lunge)
+  if (gap <= 0 && e.waveGap >= 0) {
+    e.struck = true
+    const hit = p.y - surface(p.x, p.z) < 0.72 && !trace(world, e, eye)
+    slash(e, hit, eye)
+  }
+  e.waveGap = gap
+}
+
+export const isArmored = (e) => e.kind?.attack === 'charge' && (e.charge > 0 || e.lunge > 0)
 
 function patrol(e, world, dt) {
   const { x, z, dx, dz } = e.home
@@ -268,12 +362,15 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     }
   }
   const yaw = Math.atan2(dx, dz)
+  const attack = e.kind.attack
+  const lineDash = attack === 'dash' || attack === 'charge'
   e.timer = Math.max(0, e.timer - dt)
   if (e.lunge > 0) {
-    if (e.kind.attack === 'dash') return pounce(e, world, p, eye, dt, trace, slash)
+    if (lineDash) return pounce(e, world, p, eye, dt, trace, slash)
+    if (attack === 'quake') return quake(e, world, p, eye, dt, trace, slash)
     e.lunge = Math.max(0, e.lunge - dt / 0.33)
     e.speed = 0
-  } else if (e.timer > recovery) {
+  } else if (e.timer > recovery || ((attack === 'charge' || attack === 'quake') && e.timer > 0)) {
     // A countershot holds the animal in place while the orb gathers.
     e.speed = 0
   } else if (e.kind.attack === 'dash' && e.timer > recovery - pounceLock) {
@@ -282,13 +379,22 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     e.speed = 0
   } else if (e.charge > 0) {
     // Commit to the telegraphed direction early enough to sidestep.
-    if (e.charge < 0.42) turn(e, yaw, dt)
+    if (e.charge < 0.42 && attack !== 'sting') turn(e, yaw, dt)
     e.charge += dt / e.kind.tell
     if (e.charge < 1) return
     e.charge = 0
     e.lunge = 1
-    e.timer = recovery
-    if (e.kind.attack === 'dash') {
+    e.timer = e.kind.elite ? 1.8 : recovery
+    if (attack === 'sting') {
+      countershot(e, eye, true)
+      return
+    }
+    if (attack === 'quake') {
+      e.waveGap = Math.sqrt(range2)
+      e.struck = false
+      return
+    }
+    if (lineDash) {
       e.startX = e.x
       e.startZ = e.z
       e.struck = false
@@ -302,6 +408,7 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     slash(e, hit, eye)
   } else if (
     high >= 1.55 &&
+    attack !== 'sting' &&
     reachable &&
     range2 <= sightRange ** 2 &&
     e.timer === 0 &&
@@ -313,12 +420,18 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     e.yaw = yaw
   } else if (
     range2 < (e.kind.reach ?? 3.15) ** 2 &&
-    high < 1.55 &&
+    (attack === 'sting' ? reachable : high < 1.55) &&
     e.timer === 0 &&
     !trace(world, e, eye)
   ) {
     e.charge = 0.001
     e.speed = 0
+    e.yaw = yaw
+    if (attack === 'sting')
+      e.shotPitch = Math.atan2(eye.y - e.floor - e.kind.tip, Math.sqrt(range2))
+  } else if (attack === 'sting' && e.timer > 0 && range2 < 6 ** 2) {
+    // The scorpion backs away after releasing a volley to reopen the fan.
+    walk(e, world, yaw + Math.PI, dt, 2.8)
     e.yaw = yaw
   } else if (range2 > 2.1 ** 2) {
     walk(e, world, yaw, dt, e.kind.speed)

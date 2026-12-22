@@ -375,7 +375,11 @@ export function castArt({ line, glow, eye, low, camera, motion = true }) {
     out.set(x, surface(x, z) + 0.155, z)
   }
   function warning(e) {
-    if (e.kind.attack === 'dash' && e.lunge > 0) return beasts.wake(e)
+    const dash = e.kind.attack === 'dash' || e.kind.attack === 'charge'
+    if (e.lunge > 0) {
+      if (dash) return beasts.wake(e)
+      if (e.kind.attack === 'quake') return beasts.quake(e)
+    }
     const progress = e.charge
     if (progress <= 0 || e.frozen > 0) return
     // The floor may be below a first-person camera when standing nose-to-nose.
@@ -388,7 +392,9 @@ export function castArt({ line, glow, eye, low, camera, motion = true }) {
       glow(a, slash, 0.9 + progress, 0.54)
     }
     if (e.kind.attack === 'pulse') return beasts.pulse(e, e.kind.radius, progress)
-    if (e.kind.attack === 'dash') return beasts.lane(e)
+    if (e.kind.attack === 'quake') return beasts.quake(e)
+    if (e.kind.attack === 'sting') return beasts.sting(e)
+    if (dash) return beasts.lane(e)
     const n = low ? 12 : 20
     const power = 0.48 + 0.95 * progress
     for (let i = 0; i <= n; i++) {
@@ -412,7 +418,8 @@ export function castArt({ line, glow, eye, low, camera, motion = true }) {
   }
   function cleave(e, t) {
     if (e.attack === 'pulse') return beasts.pulse(e.from, e.radius, t, true)
-    if (e.attack === 'dash') return beasts.claws(e, t)
+    if (e.attack === 'charge' || e.attack === 'dash') return beasts.claws(e, t)
+    if (e.attack === 'quake') return
     const fade = 1 - ease(0.12, 1, t)
     const angle = e.yaw
     // Never swing behind the near plane when the target is at point-blank range.

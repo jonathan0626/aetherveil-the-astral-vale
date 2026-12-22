@@ -19,7 +19,7 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Call it with Re
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="The stepping stones lead behind Moonveil Falls"></a>
 </p>
 
-[First steps](#first-steps) · [Companions](#companions-of-the-vale) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
+[First steps](#first-steps) · [Companions](#companions-of-the-vale) · [Frontiers](#outer-frontiers) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
 
 ## First steps
 
@@ -110,7 +110,7 @@ All seven companions follow these milestones. Look for the **Evolve** hint on th
 
 ## Treasure & equipment
 
-The bridge chest equips a **Reed broom and padded vest**. Open **B** to change gear or **M → Treasure** to track the 15 chests. Claimed chests vanish, leaving a check on the map.
+The bridge chest equips a **Reed broom and padded vest**. Open **B** to change gear or **M → Treasure** to track the 18 chests. Claimed chests vanish, leaving a check on the map.
 
 <p align="center"><img width="100%" src="./docs/vaults.jpg" alt="Five chest tiers from common field supplies to locked epic and legendary boss vaults"></p>
 
@@ -141,11 +141,29 @@ Land in the center of **Lamplight** outside combat. Press **E** or tap **Browse 
 
 Clear a gate again after looting its vault for one of each potion. Unused potions carry over between sessions. Temporary effects end on defeat or reload.
 
+## Outer frontiers
+
+<p align="center">
+  <a href="./docs/ice.jpg"><img width="32%" src="./docs/ice.jpg" alt="The ice spires of Starfrost"></a>
+  <a href="./docs/jade.jpg"><img width="32%" src="./docs/jade.jpg" alt="Twin trees in Jade Canopy"></a>
+  <a href="./docs/kiln.jpg"><img width="32%" src="./docs/kiln.jpg" alt="The basalt pillars of Cinder Vale"></a>
+</p>
+
+On **M → Sites**, select a colored landmark and follow the compass on foot or by broom. Land within **14 m** of the landmark to unlock return travel. Each pass leads past the arrival pad to a rare supply chest guarded by a roaming elite.
+
+![Rime colossus, Jade scarab and Cinder scorpion](docs/elites.jpg)
+
+| Region | Elite | Counterplay |
+| :--- | :--- | :--- |
+| North · Starfrost | Rime colossus · 344 HP | Jump or roll over the expanding shockwave as it reaches you. |
+| East · Jade Canopy | Jade scarab · 260 HP | Dodge sideways. Its armor halves incoming damage during the wind-up and charge. Strike during recovery. |
+| Southwest · Cinder Vale | Cinder scorpion · 285 HP | Move across the fan of three stingers, shield or take cover behind basalt. |
+
 ## On the trail
 
 ![Five roaming beasts and their health, from the Thorn stag to the Eclipse lynx](docs/patrols.jpg)
 
-Follow the paw prints on **M → Gates** to find 14 patrols. Each beast grants XP and gold, with a chance to drop a regional crest.
+Follow the paw prints on **M → Gates** to find 23 patrols. Each beast grants XP and gold, with a chance to drop a regional crest.
 
 - **Thorn stag, Cinder hound and Rime wolf** · Roll past the shoulder as the beast swipes. Look for the stag west of the bridge.
 - **Thunder ram** · On the trail to Tidal Cloister, leave the glowing ring before the stomp or roll through the shockwave.
@@ -198,7 +216,8 @@ Level 2 takes 80 XP. Each level costs 20 XP more, up to **level 20**. Each level
 
 | Enemy | XP | Gold | Materials | Regional crest |
 | :--- | ---: | ---: | :--- | ---: |
-| Guardian or beast | 18–38 | 11–26 | 65% chance of 1 shard | 4% |
+| Frontier elite | 30–38 | 30–36 | 1 shard | 4% |
+| Guardian or ordinary beast | 18–38 | 11–26 | 65% chance of 1 shard | 4% |
 | Boss | 52–122 | 64–124 | 2 shards and a 55% chance of 1 core | 24% |
 
 **Defeat** sends you back to the bridge and costs 10% of your gold and 5% of the XP earned since your last level, both rounded up. You keep your level and gate victories.

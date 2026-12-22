@@ -147,7 +147,7 @@ test('flight stays within the valley and returns to the local surface on foot', 
   const p = newPilot()
   flightMode(p, true)
   p.third = true
-  walk(p, { forward: 1, right: -1, fast: true, rise: 1 }, 16)
+  walk(p, { forward: 1, right: -1, fast: true, rise: 1 }, (radius + home.z) / 23 + 1)
   assert.ok(Math.abs(Math.hypot(p.x, p.z) - radius) < 1e-6)
   assert.ok(p.y > 80 && p.y <= 115)
   flightMode(p, false)

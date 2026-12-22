@@ -14,6 +14,7 @@ import { chests, nearbyChest, loot, locked, gateFor, items } from './treasure.js
 import { chestArt } from './chest-art.js'
 import { satchel } from './satchel.js'
 import { regions } from './progression.js'
+import { species } from './wildlife.js'
 import { beastName } from './hunts.js'
 import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
@@ -406,7 +407,11 @@ function renderAtlas(site) {
   const busy = accessible(site) && travelBlocked()
   $('go').disabled = busy
   $('destination').textContent =
-    (challenges ? beastName(site, false, settings.zh) : name(site)) +
+    (challenges
+      ? beastName(site, false, settings.zh)
+      : site.species
+        ? name(site) + ' · ' + name(species[site.species])
+        : name(site)) +
     '  ·  ' +
     distance(site) +
     ' m'
@@ -417,6 +422,11 @@ function renderAtlas(site) {
       b.textContent =
         (!accessible(s) ? '◇ ' : challenges && !settings.victories.has(s.id) ? '✧ ' : '✓ ') +
         name(s)
+      if (s.species) {
+        b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
+        b.className = 'outerSite'
+        b.title = name(s) + ' · ' + name(species[s.species])
+      }
       if (challenges) {
         const level = document.createElement('small')
         level.textContent = 'Lv.' + s.rank + ' · ' + beastName(s, true, settings.zh)
@@ -1363,7 +1373,7 @@ function prepare(now) {
       const result = builder.next()
       if (result.done) engine = result.value
       loading(
-        result.done ? 0.82 : result.value,
+        result.done ? 0.89 : result.value,
         engine ? 'warming' : result.value < 0.51 ? 'building' : 'preparing',
       )
     } else if (!player) {

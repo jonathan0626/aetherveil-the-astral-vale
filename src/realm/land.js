@@ -3,6 +3,8 @@ import { distantGrid } from './terrain-lod.js'
 import { Water } from 'three/addons/objects/Water.js'
 import {
   terrainSpacing,
+  radius,
+  frontiers,
   prng,
   heightAt,
   pathDistance,
@@ -20,7 +22,7 @@ function terrain(scene, low, texture, pass) {
   const c = new T.Color()
   const size = 72,
     n = Math.round(size / terrainSpacing(low))
-  // Both detail levels share one immutable element buffer across all 64
+  // Both detail levels share one immutable element buffer across all
   // tiles. A switch only changes the draw range, never the terrain data.
   const far = distantGrid(n),
     tiles = []
@@ -28,12 +30,16 @@ function terrain(scene, low, texture, pass) {
   const frustum = new T.Frustum(),
     clip = new T.Matrix4()
   let shared, activeView
-  for (let a = -4; a < 4; a++)
-    for (let b = -4; b < 4; b++) {
+  const extent = Math.ceil(radius / size)
+  const biomeColors = [0xc8e6f8, 0x37866c, 0x613944].map((c) => new T.Color(c))
+  for (let a = -extent; a < extent; a++)
+    for (let b = -extent; b < extent; b++) {
+      if (Math.hypot(Math.abs(a + 0.5) - 0.5, Math.abs(b + 0.5) - 0.5) * size > radius + 14)
+        continue
       const geom = new T.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2)
       const { position, uv } = geom.attributes
       const colors = new Float32Array(position.count * 3)
-      const trail = new Float32Array(position.count * 2)
+      const trail = new Float32Array(position.count * 3)
       geom.translate((a + 0.5) * size, 0, (b + 0.5) * size)
       // Plane rows run west to east. The nearest trail can get at most one metre
       // closer per metre travelled, so skip exact searches outside its 6 m blend.
@@ -43,27 +49,34 @@ function terrain(scene, low, texture, pass) {
           z = position.getZ(k)
         const y = heightAt(x, z)
         // Beyond the last playable vertex, taper the square tile corners into the foothills.
-        position.setY(k, mix(y, 0, ease(253, 286, Math.hypot(x, z))))
+        position.setY(k, mix(y, -28, ease(radius + 5, radius + 15, Math.hypot(x, z))))
         uv.setXY(k, (x + y * 0.49) / 4, (z + y * 0.36) / 4)
         if (k % (n + 1) === 0 || x >= clearTo) {
           const distance = pathDistance(x, z)
-          trail[k * 2] = Math.min(6, distance)
+          trail[k * 3] = Math.min(6, distance)
           clearTo = x + distance - 6
-        } else trail[k * 2] = 6
-        trail[k * 2 + 1] = Math.hypot(heightAt(x + 0.9, z) - y, heightAt(x, z + 0.9) - y)
+        } else trail[k * 3] = 6
+        trail[k * 3 + 1] = Math.hypot(heightAt(x + 0.9, z) - y, heightAt(x, z + 0.9) - y)
         c.copy(turf)
           .lerp(sunny, 0.44 + 0.48 * noise(x / 12, z / 12))
           .multiplyScalar(1.04 + 0.27 * noise(x * 0.41, z * 0.41) + 0.27 * noise(x / 47, z / 47))
+        for (let j = 0; j < frontiers.length; j++) {
+          const site = frontiers[j]
+          const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
+          if (d2 > 112 * 112) continue
+          const t = (1 - ease(50, 112, Math.sqrt(d2))) * (0.93 + 0.07 * noise(x / 5, z / 5))
+          c.lerp(biomeColors[j], t).multiplyScalar(1 + t * 0.32 * noise(x / 9, z / 9))
+        }
         c.toArray(colors, 3 * k)
       }
-      geom.setAttribute('trail', new T.BufferAttribute(trail, 2))
+      geom.setAttribute('trail', new T.BufferAttribute(trail, 3))
       geom.setAttribute('color', new T.BufferAttribute(colors, 3))
       geom.computeVertexNormals()
       if (!shared) shared = new T.Uint16BufferAttribute([...geom.index.array, ...far], 1)
       geom.setIndex(shared)
       geom.setDrawRange(0, fullCount)
       geom.computeBoundingBox()
-      const tile = { x: (a + 0.5) * size, z: (b + 0.5) * size, near: true }
+      const tile = { trail, x: (a + 0.5) * size, z: (b + 0.5) * size, near: true }
       tiles.push(tile)
       const chunk = new T.Mesh(geom, soil)
       chunk.receiveShadow = true
@@ -87,8 +100,43 @@ function terrain(scene, low, texture, pass) {
       }
       scene.add(chunk)
     }
+  // The outer districts lie beyond the central shadow camera. Bake soft
+  // contact and directional shade into the same world grid on both sides of
+  // each tile seam, without another shadow map or per-frame draw.
+  function shade(solids) {
+    const step = size / n
+    for (const solid of solids) {
+      if (solid.bottom !== undefined) continue
+      const { x, z, r, top } = solid
+      const length = Math.min(24, Math.max(0, top - heightAt(x, z)) * 1.52)
+      const spread = r * 1.36 + 1.8
+      for (const tile of tiles) {
+        if (
+          Math.abs(tile.x - x) > size / 2 + spread + length ||
+          Math.abs(tile.z - z) > size / 2 + spread + length
+        )
+          continue
+        const left = tile.x - size / 2,
+          north = tile.z - size / 2
+        const startX = Math.max(0, Math.floor((x - spread - left) / step))
+        const startZ = Math.max(0, Math.floor((z - spread - length * 0.4 - north) / step))
+        const endX = Math.min(n, Math.ceil((x + spread + length - left) / step))
+        const endZ = Math.min(n, Math.ceil((z + spread - north) / step))
+        for (let j = startZ; j <= endZ; j++)
+          for (let i = startX; i <= endX; i++) {
+            const dx = left + step * i - x,
+              dz = north + step * j - z
+            const t = Math.max(0, Math.min(length, 0.919 * dx - 0.395 * dz))
+            const off = (dx - t * 0.919) ** 2 + (dz + t * 0.395) ** 2
+            const amount = (1 - ease(0, spread ** 2, off)) * (0.68 - (0.43 * t) / (length + 0.01))
+            const k = (j * (n + 1) + i) * 3 + 2
+            tile.trail[k] = Math.max(tile.trail[k], amount)
+          }
+      }
+    }
+  }
   const reach = low ? 96 : 124
-  return (eye) => {
+  function update(eye) {
     activeView = null
     if (!eye) return
     for (const tile of tiles) {
@@ -98,6 +146,7 @@ function terrain(scene, low, texture, pass) {
       tile.shore = distance < 74 ** 2
     }
   }
+  return { update, shade }
 }
 
 function lake(scene, low, pass) {
@@ -362,7 +411,7 @@ export function landscape(scene, low) {
   let baked = false
   return {
     update(time, dusk, eye, force = false, camera) {
-      detail(eye)
+      detail.update(eye)
       ripples(time, dusk, force)
       // All rocks must participate in the initial static shadow map.
       if (baked) {
@@ -374,6 +423,8 @@ export function landscape(scene, low) {
       }
       baked = true
     },
+    texture,
+    shade: detail.shade,
     solids,
   }
 }
