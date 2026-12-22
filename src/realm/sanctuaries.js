@@ -1,3 +1,6 @@
+import { cloister } from './cloister.js'
+import { orrery } from './orrery.js'
+import { frost } from './frost.js'
 import * as T from 'three'
 import { assembleStatic } from '../garden/static-batch.js'
 import { seals, prng } from './valley.js'
@@ -51,9 +54,25 @@ export function sanctuaries(scene, texture, low) {
   const solid = [],
     bright = [],
     solids = []
-  // Independent seed at the start of the frost field, so changing the
-  // garden's vegetation never rearranges the crystal paths.
-  const random = prng(1036281196)
+  const random = prng(366919204)
+  const sundial = orrery(
+    scene,
+    seals.find((s) => s.id === 'observatory'),
+    low,
+  )
+  const ruins = cloister(
+    scene,
+    texture,
+    seals.find((s) => s.id === 'abbey'),
+    low,
+  )
+  const ice = frost(
+    scene,
+    texture,
+    seals.find((s) => s.id === 'rift'),
+    low,
+  )
+  solids.push(...ice.solids)
   const stone = 0xb6af9c,
     bronze = 0xb07b3e,
     gold = 0xf0bd60,
@@ -167,7 +186,6 @@ export function sanctuaries(scene, texture, low) {
           0.4 * i,
           0.63 * i,
         )
-      part(stud, hue, x, y + 8, z - 3, 1.9, 1.9, 1.9, 0, 0, 0, true)
       const sun = halo(texture, hue, 20)
       sun.position.set(x, y + 8, z - 3)
       scene.add(sun)
@@ -210,30 +228,6 @@ export function sanctuaries(scene, texture, low) {
           line([v(0), v(0.25), v(0.5), v(0.75), v(1)], 0.51, stone)
         }
         solids.push({ x: X, z: Z, r: 0.7, top: y + h + 2.6 })
-      }
-    }
-    if (s.id === 'rift') {
-      for (let j = 0; j < 86; j++) {
-        const a = 0.74 + random() * 4.8,
-          r = 7 + random() * 6,
-          h = 2 + random() ** 3 * 19
-        const X = x + r * Math.sin(a),
-          Z = z + r * Math.cos(a)
-        part(
-          gem,
-          j % 4 ? 0x6589c1 : 0xb5f1fc,
-          X,
-          y + h * 0.31,
-          Z,
-          h * 0.21,
-          h * 0.52,
-          h * 0.21,
-          0.04 + random() * 0.36,
-          a,
-          0.2,
-        )
-        part(gem, hue, X, y + h * 0.46, Z, h * 0.073, h * 0.48, h * 0.073, 0.22, a, 0.2, true)
-        if (h > 5) solids.push({ x: X, z: Z, r: h * 0.105, top: y + h })
       }
     }
   }
@@ -410,6 +404,9 @@ export function sanctuaries(scene, texture, low) {
     solids,
     update(t, found) {
       garden(t)
+      sundial(t)
+      ruins(t)
+      ice.update(t)
       for (const [i, { s, group, aura, core, column }] of orbs.entries()) {
         const lit = found.has(s.id)
         group.position.set(s.x, s.y + 2.05 + 0.17 * Math.sin(t * 1.7 + i), s.z)

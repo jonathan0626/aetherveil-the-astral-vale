@@ -18,10 +18,11 @@ const errors = []
 async function open(touch) {
   const page = await browser.newPage({
     viewport: touch ? { width: 390, height: 844 } : { width: 790, height: 510 },
-    deviceScaleFactor: 0.65,
+    deviceScaleFactor: 0.55,
     hasTouch: touch,
     locale: touch ? 'zh-TW' : 'en-US',
   })
+  page.setDefaultTimeout(60000)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
@@ -132,16 +133,23 @@ try {
   await page.keyboard.press('f')
   await page.keyboard.down('Shift')
   await page.keyboard.down('w')
-  for (let batch = 0; batch < 6; batch++) await step(page, 8)
+  // Read back a small sample after each short burst. This keeps the software
+  // GPU queue bounded on shared CI runners and checks the crossing itself.
+  for (let batch = 0; batch < 12; batch++) await step(page, 4, true)
   await page.keyboard.up('w')
   await page.keyboard.up('Shift')
   await visible(page, 'activate')
   await page.keyboard.press('e')
   await step(page, 2, true)
-  assert.equal(await page.textContent('#score'), '1 / 5')
+  const score = () =>
+    page.evaluate(() => ({
+      displayed: document.querySelector('#score').textContent,
+      saved: JSON.parse(localStorage.getItem('magic-park:vale:1')).found,
+    }))
+  assert.deepEqual(await score(), { displayed: '1 / 5', saved: ['spire'] })
   await page.reload()
   await step(page, 3, true)
-  assert.equal(await page.textContent('#score'), '1 / 5')
+  assert.deepEqual(await score(), { displayed: '1 / 5', saved: ['spire'] })
   console.log('Bridge crossing, palace seal and saved progress passed.')
   await page.close()
   console.log('Walking, guidance, ascent, chase view, atlas, sky and resume passed.')
