@@ -37,7 +37,11 @@ async function open(touch) {
     if (!localStorage.getItem('magic-park:vale:1'))
       localStorage.setItem(
         'magic-park:vale:1',
-        JSON.stringify({ quality: touch ? 'low' : 'high', found: touch ? ['grove'] : [] }),
+        JSON.stringify({
+          quality: touch ? 'low' : 'high',
+          found: touch ? ['grove'] : [],
+          roster: touch ? { xp: { fox: 88 } } : undefined,
+        }),
       )
     let tick = 0,
       id = 0,
@@ -214,6 +218,16 @@ try {
   assert.equal(await page.getAttribute('body', 'data-mode'), 'den')
   assert.ok(await page.locator('#denRest').isHidden())
   await visible(page, 'denTrack')
+  assert.equal(await page.locator('#denTabs button').count(), 4)
+  for (const id of ['owl', 'ray', 'fox']) {
+    await page.locator('[data-spirit="' + id + '"]').dispatchEvent('click')
+    await click(page, 'denPreview')
+    await click(page, 'denTry')
+    await step(page, 1, true)
+    assert.ok(await page.locator('#denRest').isHidden())
+    assert.ok(await page.locator('#denEvolve').isHidden())
+    await visible(page, 'denTrack')
+  }
   await click(page, 'denClose')
   assert.equal(await page.getAttribute('body', 'data-mode'), 'book')
   assert.equal(await page.getAttribute('#battlePage', 'aria-pressed'), 'true')
@@ -342,6 +356,23 @@ try {
   assert.equal((await journal(phone)).gear.armor, 'aegis')
   await visible(phone, 'life')
   assert.equal(await phone.textContent('#armor b'), '25%')
+  await phone.tap('#openBook')
+  await phone.tap('#friendTab')
+  await step(phone, 1, true)
+  assert.equal(await phone.textContent('#denName'), '花梨')
+  assert.equal((await journal(phone)).roster.xp.fox, 100)
+  await visible(phone, 'denEvolve')
+  await phone.tap('#denEvolve')
+  await step(phone, 2, true)
+  assert.deepEqual((await journal(phone)).roster.evolved, ['fox'])
+  await phone.tap('#denPreview')
+  await phone.tap('#denTry')
+  await step(phone, 1, true)
+  assert.equal(await phone.getAttribute('#denPreview', 'aria-pressed'), 'false')
+  assert.deepEqual((await journal(phone)).roster.evolved, ['fox'])
+  await phone.tap('#denClose')
+  await phone.tap('#close')
+  await step(phone, 1, true)
   await phone.tap('#switch')
   await step(phone, 1, true)
   assert.equal(await phone.getAttribute('#switch', 'aria-pressed'), 'true')
@@ -400,6 +431,14 @@ try {
   await step(phone, 1, true)
   await phone.tap('#openBook')
   assert.equal(await phone.getAttribute('body', 'data-mode'), 'book')
+  await phone.emulateMedia({ reducedMotion: 'reduce' })
+  await phone.tap('#friendTab')
+  await step(phone, 2, true)
+  await visible(phone, 'denRest')
+  await visible(phone, 'denPreview')
+  assert.equal(await phone.getAttribute('#denPreview', 'aria-pressed'), 'true')
+  await phone.tap('#denClose')
+  console.log('Regional bonds, previews, evolution and landscape controls passed.')
   await phone.tap('#close')
   await phone.tap('#nova')
   await step(phone, 1, true)

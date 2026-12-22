@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { drakeMaterial } from './drake-finish.js'
+import { creatureRig, metal, light, lens, sail, vec } from './creature-rig.js'
 const { cos, sin, exp, PI } = Math
 const teal = 0x157889,
   lagoon = 0x25b7b1,
@@ -7,119 +7,15 @@ const teal = 0x157889,
   gold = 0xffb651,
   ivory = 0xffedc6,
   ink = 0x16132c
-const vec = ([x, y, z]) => new T.Vector3(x, y, z)
-const metal = 1,
-  light = 2,
-  lens = 3,
-  sail = 4
-
-// Assemble in model space. Two influences per vertex are enough to
-// bend the tail and fold the wing spar without separating its membrane.
-function batch() {
-  const xyz = [],
-    norm = [],
-    colour = [],
-    surface = [],
-    index = [],
-    joints = [],
-    weights = []
-  function add(g, color, finish, bind, uv = g.attributes.uv) {
-    const offset = xyz.length / 3
-    const tone = new T.Color(color)
-    const { position: p, normal: n } = g.attributes
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        y = p.getY(i),
-        z = p.getZ(i)
-      const [a, b = 0, w = 0] = typeof bind === 'function' ? bind(x, y, z) : [bind]
-      xyz.push(x, y, z)
-      norm.push(n.getX(i), n.getY(i), n.getZ(i))
-      colour.push(tone.r, tone.g, tone.b)
-      surface.push(uv?.getX(i) ?? 0, uv?.getY(i) ?? 0, finish)
-      joints.push(a, b, 0, 0)
-      weights.push(1 - w, w, 0, 0)
-    }
-    for (let i = 0; i < (g.index?.count ?? p.count); i++)
-      index.push(offset + (g.index ? g.index.getX(i) : i))
-  }
-  function finish(root, rig, glow, web = false) {
-    const g = new T.BufferGeometry()
-    for (const [name, values] of Object.entries({
-      position: xyz,
-      normal: norm,
-      color: colour,
-      surface,
-    }))
-      g.setAttribute(name, new T.Float32BufferAttribute(values, 3))
-    g.setAttribute('skinIndex', new T.Uint8BufferAttribute(joints, 4))
-    g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
-    g.setIndex(index)
-    const mesh = new T.SkinnedMesh(g, drakeMaterial(glow, web))
-    mesh.name = web ? 'Starlit sails' : 'Pearl scales'
-    mesh.boundingSphere = new T.Sphere(new T.Vector3(), 0.94)
-    root.add(mesh)
-    mesh.bind(rig, new T.Matrix4())
-  }
-  return { add, finish }
-}
-
-export function createDrake(low = false) {
-  const root = new T.Group()
-  root.name = 'Star drake'
-  const boneList = [],
-    origins = []
-  function bone(name, parent, origin) {
-    const j = new T.Bone()
-    j.name = name
-    j.position.copy(vec(origin))
-    if (parent != null) j.position.sub(origins[parent])
-    const owner = boneList[parent] || root
-    owner.add(j)
-    origins.push(vec(origin))
-    return boneList.push(j) - 1
-  }
+export function createDrake(low = false, evolved = false) {
+  const { root, bone, boneList, skin, web, oval, gem, tube, blend, bind } = creatureRig(
+    low,
+    'Star drake',
+  )
   const torso = bone('Chest', null, [0, 0, 0])
   const head = bone('Head', torso, [0, 0.071, 0.077])
   const tail = bone('Tail', torso, [0, -0.054, -0.122])
   const fan = bone('Tail fan', tail, [0, -0.103, -0.305])
-  const skin = batch(),
-    web = batch()
-  function oval(bind, c, center, r, finish = 0, angle = 0, n = 8) {
-    const size = low ? n : Math.ceil(1.5 * n)
-    const g = new T.SphereGeometry(1, size, Math.ceil(size * 0.66))
-    const lensUV = finish === lens ? g.attributes.position.clone() : null
-    g.scale(...r)
-      .rotateY(angle)
-      .translate(...center)
-    skin.add(g, c, finish, bind, lensUV || g.attributes.uv)
-  }
-  function gem(bind, c, p, r, finish = metal) {
-    skin.add(new T.OctahedronGeometry(1).scale(...r).translate(...p), c, finish, bind)
-  }
-  function tube(bind, c, pts, sizes, finish = 0, sides = 5) {
-    const steps = (pts.length - 1) * (low ? 2 : 4)
-    const path = new T.CatmullRomCurve3(pts.map(vec))
-    const g = new T.TubeGeometry(path, steps, 1, low ? sides : sides + 2)
-    const p = g.attributes.position,
-      n = g.attributes.normal
-    for (let i = 0; i <= steps; i++) {
-      const center = path.getPointAt(i / steps)
-      const s = (i * (sizes.length - 1)) / steps,
-        k = Math.min(sizes.length - 2, Math.floor(s))
-      const radius = T.MathUtils.lerp(sizes[k], sizes[k + 1], s - k)
-      for (let j = 0; j <= g.parameters.radialSegments; j++) {
-        const id = i * (g.parameters.radialSegments + 1) + j
-        p.setXYZ(
-          id,
-          center.x + radius * n.getX(id),
-          center.y + radius * n.getY(id),
-          center.z + radius * n.getZ(id),
-        )
-      }
-    }
-    skin.add(g, c, finish, bind)
-  }
-  const blend = (a, b, v, l, h) => [a, b, T.MathUtils.smoothstep(v, l, h)]
   const tailBind = (x, y, z) =>
     z > -0.21 ? blend(torso, tail, -z, 0.12, 0.21) : blend(tail, fan, -z, 0.24, 0.36)
   oval(torso, teal, [0, -0.027, -0.042], [0.103, 0.119, 0.173], 0, 0, 14)
@@ -222,9 +118,85 @@ export function createDrake(low = false) {
   )
   gem(head, gold, [0, 0.224, 0.244], [0.027, 0.045, 0.016])
   gem(head, ivory, [0, 0.222, 0.255], [0.012, 0.027, 0.01], light)
+  // Ascended Lumen carries a rotating orrery over the crown. Its axis is
+  // bound to the skull so the gold leaf stays aligned during turns.
+  let crown
+  if (evolved) {
+    crown = bone('Orrery', head, [0, 0.362, 0.085])
+    for (let i = 0; i < 10; i++) {
+      const a = PI * 0.2 * i,
+        x = 0.144 * cos(a),
+        z = 0.085 + 0.144 * sin(a)
+      gem(
+        crown,
+        i % 2 ? ivory : gold,
+        [x, 0.365, z],
+        [0.012, i % 2 ? 0.016 : 0.034, 0.012],
+        i % 2 ? light : metal,
+      )
+    }
+    for (const [r, y] of [
+      [0.144, 0.365],
+      [0.123, 0.346],
+    ]) {
+      skin.add(
+        new T.TorusGeometry(r, 0.004, 5, low ? 26 : 50).rotateX(PI / 2).translate(0, y, 0.085),
+        gold,
+        metal,
+        crown,
+      )
+    }
+    gem(head, gold, [0, 0.292, 0.195], [0.038, 0.076, 0.028])
+    gem(head, ivory, [0, 0.297, 0.211], [0.026, 0.055, 0.021], light)
+  }
   const limbs = []
   for (const side of [-1, 1]) {
     const p = (x, y, z) => [side * x, y, z]
+    if (evolved) {
+      // Side crests, fluted shoulder plates and tapered tail pennants
+      for (let j = 0; j < 3; j++) {
+        const x = 0.17 + 0.044 * j
+        tube(
+          head,
+          j === 1 ? gold : ocean,
+          [
+            p(0.09, 0.224, 0.14),
+            p(x * 0.85, 0.286 - 0.034 * j, 0.07),
+            p(x, 0.402 - 0.06 * j, -0.04),
+          ],
+          [0.033, 0.022, 0.001],
+          j === 1 ? metal : 0,
+          7,
+        )
+        tube(
+          head,
+          ivory,
+          [
+            p(0.097, 0.225, 0.16),
+            p(x * 0.85, 0.286 - 0.034 * j, 0.092),
+            p(x, 0.402 - 0.06 * j, -0.039),
+          ],
+          [0.006, 0.009, 0.0001],
+          light,
+        )
+        gem(torso, gold, p(0.095, 0.043 - 0.022 * j, 0.044), [0.045, 0.034, 0.06])
+        gem(torso, ocean, p(0.097, 0.046 - 0.022 * j, 0.05), [0.041, 0.033, 0.059], 0)
+      }
+      tube(
+        fan,
+        gold,
+        [p(0.02, -0.09, -0.34), p(0.098, -0.043, -0.43), p(0.127, 0.044, -0.55)],
+        [0.009, 0.019, 0.001],
+        metal,
+      )
+      tube(
+        fan,
+        ivory,
+        [p(0.02, -0.08, -0.34), p(0.106, -0.043, -0.43), p(0.127, 0.045, -0.55)],
+        [0.006, 0.013, 0.001],
+        light,
+      )
+    }
     const eye = bone('Eye', head, p(0.078, 0.16, 0.238))
     oval(eye, ocean, p(0.08, 0.158, 0.233), [0.07, 0.074, 0.027], 0, 0.61 * side, 12)
     oval(eye, ink, p(0.082, 0.155, 0.239), [0.06, 0.064, 0.032], lens, 0.61 * side, 14)
@@ -382,6 +354,20 @@ export function createDrake(low = false) {
     )
     gem(wing, ivory, p(0.265, 0.156, -0.049), [0.011, 0.014, 0.009], light)
     gem(wing, ivory, p(0.265, 0.156, -0.006), [0.011, 0.014, 0.009], light)
+    if (evolved) {
+      for (let i = 0; i < 4; i++) {
+        const base = p(0.26 + i * 0.06, 0.15 + i * 0.01, -0.035 - i * 0.021)
+        const tip = p(0.3 + i * 0.09, 0.31 - i * 0.029, -0.12 - i * 0.03)
+        tube(
+          wing,
+          gold,
+          [base, p(0.27 + i * 0.074, 0.22, -0.07 - i * 0.026), tip],
+          [0.012, 0.017, 0.001],
+          metal,
+        )
+        gem(wing, ivory, tip, [0.009, 0.022, 0.009], light)
+      }
+    }
     const rays = [
       [p(0.427, 0.193, -0.043), p(0.594, 0.172, -0.139)],
       [p(0.407, 0.135, -0.118), p(0.483, 0.062, -0.249)],
@@ -416,13 +402,7 @@ export function createDrake(low = false) {
       web.add(g, teal, sail, wing)
     }
   }
-  // Bind at the origin; the owner is free to reparent and scale the root.
-  root.updateMatrixWorld(true)
-  const rig = new T.Skeleton(boneList)
-  const glow = { value: new T.Color() }
-
-  skin.finish(root, rig, glow)
-  web.finish(root, rig, glow, true)
+  const glow = bind()
   let beat = 0.37,
     lean = 0,
     cruise = 0
@@ -433,6 +413,7 @@ export function createDrake(low = false) {
     // Wing frequency and wrist lag change continuously through takeoff.
     beat = (beat + dt * (12 - 6 * cruise + 5 * burst)) % (2 * PI)
     glow.value.set(tint).multiplyScalar(1 + 0.14 * sin(3 * time) + 2 * burst)
+    if (evolved) boneList[crown].rotation.set(0.14, time * 0.49, 0.1 * sin(1.7 * time))
     const body = boneList[torso]
     body.position.y = 0.013 * cos(beat) * (1 - cruise) + 0.011 * sin(time * 3)
     body.rotation.set(0.03 * sin(beat) + 0.36 * cruise + 0.22 * burst, 0, -lean * 0.53)

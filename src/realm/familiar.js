@@ -1,9 +1,25 @@
 import * as T from 'three'
 import { createDrake } from './drake.js'
-import { awake, tintOf } from './bond.js'
+import { createFox } from './violet-fox.js'
+import { createOwl } from './frost-owl.js'
+import { createRay } from './dawn-ray.js'
+import { awake, tintOf, activeId, evolved } from './bond.js'
 import { surface } from './valley.js'
 
-// Keep one set of bones. The spellbook borrows the rig while the valley is paused.
+const makers = { lumen: createDrake, fox: createFox, owl: createOwl, ray: createRay }
+
+function release(model) {
+  const skeletons = new Set()
+  model.root.traverse((o) => {
+    if (!o.isSkinnedMesh) return
+    skeletons.add(o.skeleton)
+    o.geometry.dispose()
+    o.material.dispose()
+  })
+  for (const rig of skeletons) rig.dispose()
+}
+// Only one creature is attached to either scene. Keep the most recent
+// alternate for quick previews without retaining all eight skinned rigs.
 export function familiar(engine, settings) {
   let drake,
     burst = 0,
@@ -11,12 +27,22 @@ export function familiar(engine, settings) {
     drifting = 0
   const goal = new T.Vector3()
   const rest = new T.Vector3()
-  const ensure = () => {
-    if (!drake) {
-      drake = createDrake(engine.low)
+  let spare
+  function ensure(id = activeId(settings), form = evolved(settings, id)) {
+    if (drake?.id === id && drake.form === form) return drake
+    if (drake) {
       drake.root.visible = false
-      engine.scene.add(drake.root)
+      drake.root.removeFromParent()
     }
+    const old = drake
+    if (spare?.id === id && spare.form === form) drake = spare
+    else {
+      if (spare) release(spare)
+      drake = { ...makers[id](engine.low, form), id, form }
+    }
+    spare = old
+    drake.root.visible = false
+    engine.scene.add(drake.root)
     return drake
   }
   function update(p, dt, time, preview, third, aim) {
@@ -24,7 +50,8 @@ export function familiar(engine, settings) {
       if (drake) drake.root.visible = false
       return
     }
-    const { root, update } = ensure()
+    const { root, update, id, form } = ensure()
+    if (root.parent !== engine.scene) engine.scene.add(root)
     const speed = Math.hypot(p.vx, p.vz, p.vy)
     const c = Math.cos(p.yaw),
       s = Math.sin(p.yaw)
@@ -56,7 +83,7 @@ export function familiar(engine, settings) {
       : T.MathUtils.clamp((root.position.x - rest.x) * c + (root.position.z - rest.z) * s, -1, 1)
     drifting += (bank - drifting) * (1 - Math.exp(-6 * dt))
     root.rotation.set(0, heading, 0)
-    root.scale.setScalar(third ? 1.02 : narrow ? 0.59 : 0.74)
+    root.scale.setScalar((third ? 1.02 : narrow ? 0.59 : 0.74) * (form && id === 'owl' ? 0.92 : 1))
     root.visible = true
     burst = Math.max(0, burst - 2.4 * dt)
     update(time, dt, { speed, bank: drifting, burst, tint: tintOf(settings) })
@@ -69,7 +96,11 @@ export function familiar(engine, settings) {
       return ensure().root.position
     },
     reset() {
-      if (drake) drake.root.visible = false
+      if (drake) {
+        drake.root.visible = false
+        drake.root.removeFromParent()
+      }
+      drifting = 0
       burst = 0
     },
   }

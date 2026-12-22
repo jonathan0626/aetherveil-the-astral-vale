@@ -1,4 +1,5 @@
-import { awake, tintOf } from './bond.js'
+import { spiritArt } from './spirit-art.js'
+import { awake, tintOf, activeId, evolved } from './bond.js'
 import { combat, delays } from './combat.js'
 import { battleArt } from './battle-art.js'
 import { beastName, experienceHud } from './hunts.js'
@@ -11,6 +12,7 @@ function text(el, s) {
 }
 export function duels(engine, p, settings, player, audio, t, notice, save, defeat) {
   const art = battleArt(engine)
+  const crest = spiritArt(engine.scene)
   const xp = experienceHud(settings)
   const state = combat(engine.world, settings, signal, art.emit)
   const hud = $('hud'),
@@ -30,6 +32,7 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
   const meter = $('bondMeter')
   function signal(kind, val) {
     if (kind === 'assist') {
+      crest.trigger(activeId(settings), tintOf(settings), val, evolved(settings))
       art.emit({
         type: 'bolt',
         from: player.friend.pulse(),
@@ -74,6 +77,10 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
       meter.dataset.charge = String(state.charge)
       meter.setAttribute('aria-valuenow', String(state.charge))
     }
+    if (!meter.hidden && meter.dataset.tint !== String(tintOf(settings))) {
+      meter.dataset.tint = String(tintOf(settings))
+      meter.style.setProperty('--glow', '#' + tintOf(settings).toString(16).padStart(6, '0'))
+    }
     const hp = Math.ceil(state.hp)
     const defense = stats(settings).defense
     if (count.textContent !== String(hp)) {
@@ -108,12 +115,13 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     }
     pending = Math.max(0, pending - dt)
     art.update(dt, state, p)
+    crest.tick(dt, engine.camera)
     const active = !state.won && state.active
     const engaged = !!active || !!state.hunter
     hud.classList.toggle('aiming', aim)
     hud.classList.toggle('targeting', !!state.focus)
     hud.classList.toggle('hit', state.marked > 0)
-    hud.classList.toggle('protected', !!state.ward)
+    hud.classList.toggle('protected', !!state.ward || !!state.sunshield)
     hud.classList.toggle('fighting', engaged)
     hud.classList.toggle('rolling', !!state.roll)
     if (state.hurt || hud.style.getPropertyValue('--hurt'))
@@ -181,6 +189,7 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
   function clear() {
     xp.clear()
     art.clear()
+    crest.clear()
     state.reset()
     text(count, String(state.hp))
     fill.style.transform = 'scaleX(1)'

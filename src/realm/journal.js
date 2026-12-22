@@ -1,4 +1,4 @@
-import { readBond } from './bond.js'
+import { readBond, readRoster, unlocked } from './bond.js'
 import { readProgress } from './progression.js'
 import { readPack } from './treasure.js'
 import { seals, landmarks, gates } from './valley.js'
@@ -16,13 +16,16 @@ export function readJournal(storage, defaultLanguage) {
       list.filter((s) => Array.isArray(data?.[key]) && data[key].includes(s.id)).map((s) => s.id),
     )
   const chimes = known(echoes, 'chimes')
+  const found = new Set(seals.filter((s) => ids.includes(s.id)).map((s) => s.id))
+  const roster = readRoster(data?.roster, { found, chimes })
   const victories = known(gates, 'victories')
   return {
     ...readPack(data, victories),
     progress: readProgress(data?.progress),
-    found: new Set(seals.filter((s) => ids.includes(s.id)).map((s) => s.id)),
+    found,
+    roster,
     chimes,
-    drake: readBond(data?.drake, chimes.size),
+    drake: readBond(data?.drake, chimes.size, unlocked({ chimes, found }, roster.selected)),
     places: known(landmarks, 'places'),
     victories,
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),

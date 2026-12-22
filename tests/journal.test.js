@@ -13,6 +13,7 @@ const defaults = {
   found: new Set(),
   places: new Set(),
   chimes: new Set(),
+  roster: { selected: 'lumen', xp: { lumen: 0, fox: 0, owl: 0, ray: 0 }, evolved: new Set() },
   drake: { color: 'tide', resting: false },
   zh: false,
   sound: true,
@@ -64,6 +65,7 @@ test('invalid values fall back independently and unknown or repeated seals are i
     ...defaults,
     zh: true,
     found: new Set(['rift']),
+    roster: { ...defaults.roster, selected: 'owl' },
   })
   for (const raw of ['{', 'null', '{"found":"spire"}']) {
     storage.setItem(key, raw)
@@ -99,6 +101,7 @@ test('the valley journal neither reads nor overwrites legacy race and hunt progr
   assert.deepEqual(unchanged, legacy)
   assert.deepEqual(JSON.parse(journal), {
     ...defaults,
+    roster: { ...defaults.roster, evolved: [] },
     found: [],
     places: [],
     chimes: [],

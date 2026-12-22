@@ -28,18 +28,27 @@ Press **V** to walk in third person. **F** takes off or starts a controlled desc
   <a href="./docs/on-foot.jpg"><img width="49%" src="./docs/on-foot.jpg" alt="Walking to the palace in third person with health and armor visible"></a>
 </p>
 
-## Meet Lumen
+## Companions of the Vale
 
-Between the bridge banners, cast **Resonance (3)** and walk into the blue light to wake **Lumen**. Open **G → Companion** to rotate the drake, follow the next chime or let Lumen rest.
+Open **G → Companion** to rotate each model, try a skill or preview an evolution. Select an undiscovered friend to track its home. Previously collected chimes and seals count.
 
 <p align="center">
-  <a href="./docs/lumen.jpg"><img width="49%" src="./docs/lumen.jpg" alt="Lumen spreading both wings in the companion viewer"></a>
-  <a href="./docs/starbound.jpg"><img width="49%" src="./docs/starbound.jpg" alt="A photo from the bridge with Starling and Lumen"></a>
+  <a href="./docs/lumen.jpg"><img width="49%" src="./docs/lumen.jpg" alt="Starfall with Lumen"></a>
+  <a href="./docs/flora.jpg"><img width="49%" src="./docs/flora.jpg" alt="Petal Storm with Flora"></a>
+  <a href="./docs/rime.jpg"><img width="49%" src="./docs/rime.jpg" alt="Hoarfrost with Rime"></a>
+  <a href="./docs/sol.jpg"><img width="49%" src="./docs/sol.jpg" alt="Sunshield with Sol"></a>
 </p>
 
-Every third direct hit calls a starbolt for **12 extra base damage**. At three chimes, the strike also restores **4 HP**. At six, it restores **8 HP**. Chimes unlock Tide, Ember and Nebula colors, including those found in older saves.
+| Companion | How to meet | Every third direct hit |
+| --- | --- | --- |
+| **Lumen** · Celestial drake | Cast Resonance (**3**) near the bridge banners and collect a chime | Starfall deals bonus damage and heals 4 or 8 HP at three or six chimes |
+| **Flora** · Wisteria fox | Light the seal at Wisteria Hollow | Petal Storm hits up to two more nearby enemies |
+| **Rime** · Snow owl | Light the seal at Frostfall | Hoarfrost interrupts the target. Follow with **5** to shatter |
+| **Sol** · Dawn ray | Light the seal at Tidal Cloister | Sunshield briefly blocks damage without consuming a manual parry |
 
-**Photo mode** freezes the action. Press **K** or use the pause menu, drag to look around in first person or orbit your mage in third person. Try the four film looks, then press **S** or **Save PNG**. The grid and controls stay out of the picture.
+One companion travels with you. It earns **10 XP** per enemy, **30 XP** per boss and **12 XP** for opening a new chest, lighting a new seal or discovering a landmark. At **level 4**, select **Evolve** for a new form and a permanent skill upgrade. Each companion keeps its own progress up to **level 5**, including when resting.
+
+[**Photo mode**](./docs/starbound.jpg) freezes the action. Press **K** or use the pause menu, drag to look around in first person or orbit your mage in third person. Try the four film looks, then press **S** or **Save PNG**. The grid and controls stay out of the picture.
 
 ## Treasure & equipment
 

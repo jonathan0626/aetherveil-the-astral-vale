@@ -60,6 +60,14 @@ export function experienceHud(settings) {
     const zh = settings.zh
     if (!remaining || total.id !== drop.id) total = { id: drop.id, xp: 0, shard: 0, core: 0 }
     for (const key of ['xp', 'shard', 'core']) total[key] += drop[key]
+    if (drop.bond) {
+      const b = drop.bond
+      total.bond = {
+        ...b,
+        xp: b.xp + (total.bond?.name === b.name ? total.bond.xp : 0),
+        ready: b.ready || (total.bond?.name === b.name && total.bond.ready),
+      }
+    }
     total.crest ||= drop.crest
     total.levelUp ||= drop.levelUp
     refresh()
@@ -69,6 +77,19 @@ export function experienceHud(settings) {
     if (total.xp) lines.push('+' + total.xp + ' XP')
     for (const id of ['shard', 'core']) if (total[id]) lines.push(material(id, '+' + total[id], zh))
     if (total.crest) lines.push('<b>' + huntArt(total.crest) + crestName(total, zh) + '</b>')
+    if (total.bond) {
+      const b = total.bond
+      lines.push(
+        '<strong>' +
+          b.name +
+          ' Lv.' +
+          b.level +
+          ' +' +
+          b.xp +
+          (b.ready ? (zh ? ' · 可進化' : ' · Evolve') : '') +
+          '</strong>',
+      )
+    }
     if (!saved) lines.push(zh ? '僅本次有效' : 'Session only')
     if (!lines.length) return
     loot.innerHTML = lines.join('')

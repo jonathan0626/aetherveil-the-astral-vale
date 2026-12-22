@@ -1,4 +1,4 @@
-import { assist } from './bond.js'
+import { assist, earn, tintOf } from './bond.js'
 import { wardDuration, perfectWard } from './timing.js'
 import { fireVolley, nextAttack, orbCapacity, pursue } from './attacks.js'
 import { createWildlife, advanceBeast, resetBeast, provoke, freezeBeast } from './wildlife.js'
@@ -84,6 +84,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     hunter: null,
     orbs,
     charge: 0,
+    sunshield: 0,
     parry: false,
     strike: null,
 
@@ -131,6 +132,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       active: null,
       hunter: null,
       charge: 0,
+      sunshield: 0,
       parry: false,
       strike: null,
       hp: 100,
@@ -253,7 +255,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     if (battle.hunter === e) battle.hunter = null
     if (settings.progress) {
       const reward = award(settings, e, random)
-      if (reward) signal('reward', reward)
+      if (reward) {
+        reward.bond = earn(settings, e.boss ? 30 : 10)
+        signal('reward', reward)
+      }
     }
     emit({ type: 'burst', from: e, to: e, hue: e.gate.hue, hit: true })
     if (e.ground) {
@@ -297,17 +302,14 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     if (!hit) return true
     signal('impact')
     // Only direct casts count. Resolve the bonus and kill credit in one hit.
-    const bonus = assist(battle, settings)
+    const skill = assist(battle, settings)
+    const bonus = skill?.damage ?? 0
     if (bonus) signal('assist', target)
     const tag = bonus ? 'twinStrike' : ''
     if (target.ground) provoke(target)
     else if (!battle.active) start(target.gate)
     if (kind === 'frost') {
-      if (target.ground) freezeBeast(target)
-      target.frozen = 3
-      target.charge = 0
-      target.remaining = 0
-      target.timer = 1.5
+      freeze(target, 3)
       damage(target, 30 + bonus, tag)
     } else if (kind === 'arc') {
       let last = target
@@ -327,9 +329,34 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         last = e
       }
     } else damage(target, (aim ? 24 : 18) + bonus, tag)
+    // Resolve after the player's hit so a new freeze cannot shatter itself.
+    if (skill?.freeze && target.alive) freeze(target, skill.freeze)
+    if (skill?.splash) {
+      let left = 2
+      for (const e of target.ground ? wildlife : enemies) {
+        if (
+          e === target ||
+          !e.alive ||
+          (!target.ground && e.gate !== target.gate) ||
+          distance(e, target) > skill.radius ||
+          trace(world, target, e)
+        )
+          continue
+        if (e.ground) provoke(e)
+        emit({ type: 'arc', from: target, to: e, hue: tintOf(settings, 'fox'), hit: true })
+        damage(e, skill.splash, 'twinStrike')
+        if (!--left) break
+      }
+    }
     return true
   }
 
+  function freeze(e, seconds) {
+    if (e.ground) freezeBeast(e)
+    e.frozen = Math.max(seconds, e.frozen)
+    e.charge = e.remaining = 0
+    e.timer = 1.5
+  }
   function arcHit(e, base, tag = '') {
     if (e.frozen <= 0) return damage(e, base, tag)
     e.frozen = 0
@@ -337,8 +364,14 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     damage(e, base + 25, 'shatter')
   }
   function receive(source, amount, point) {
-    if (battle.ward > 0) {
-      emit({ type: 'guard', from: point, to: point, hue: colors.ward, hit: true })
+    if (battle.ward > 0 || battle.sunshield > 0) {
+      emit({
+        type: 'guard',
+        from: point,
+        to: point,
+        hue: battle.ward > 0 ? colors.ward : tintOf(settings, 'ray'),
+        hit: true,
+      })
       signal('block')
       if (
         battle.parry &&
@@ -372,7 +405,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     battle.aim = aim
     battle.time += dt
     for (const k in cooldown) cooldown[k] = Math.max(0, cooldown[k] - dt)
-    for (const k of ['ward', 'immune', 'grace', 'hurt', 'marked', 'power'])
+    for (const k of ['sunshield', 'ward', 'immune', 'grace', 'hurt', 'marked', 'power'])
       battle[k] = Math.max(0, battle[k] - dt)
     const eye = rig(p)
     if (battle.won > 0) {

@@ -242,6 +242,7 @@ export function battleArt(engine) {
     rays.begin()
     missiles(battle, dt)
     if (battle.ward > 0) fx.shield(time, p, chase, battle.ward, battle.parry)
+    else if (battle.sunshield > 0) fx.shield(time, p, chase, battle.sunshield, false, true)
     if (battle.wildlife) {
       for (const e of battle.wildlife) if (e.alive && e.charge > 0) fx.warning(e)
     }

@@ -1,3 +1,4 @@
+import { spirits, earn, recruit, activeId } from './bond.js'
 import { photoMode } from './photo.js'
 import { sanctum } from './sanctum.js'
 import { chests, nearbyChest, loot, locked, gateFor } from './treasure.js'
@@ -312,6 +313,9 @@ function fly() {
   }
   localize()
 }
+function levelNotice(bond) {
+  notice(bond.name + ' · Lv.' + bond.level, bond.ready ? t('canEvolve') : t('bondUp'))
+}
 function cast() {
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
@@ -321,7 +325,9 @@ function cast() {
     treasure.open(chest.id)
     player.flourish()
     $('notice').classList.remove('visible')
+    const bond = earn(settings, 12)
     bag.reward(chest, save())
+    if (bond?.up) levelNotice(bond)
     audio.cue(chest.legendary ? 'finish' : 'star', 3)
     return
   }
@@ -332,7 +338,10 @@ function cast() {
   }
   const s = seals[inReach(p)]
   if (s && !found.has(s.id)) {
+    const bond = earn(settings, 12)
     found.add(s.id)
+    const newId = spirits.find((d) => d.site === s.id)?.id
+    const partner = newId && recruit(settings, newId)
     player.cast(s, true)
     if (tracked === s) tracked = null
     const done = found.size === seals.length
@@ -344,6 +353,14 @@ function cast() {
       !saved ? t('unavailable') : done ? t('freed') : t('lit') + '  ·  ' + found.size + ' / 5',
       done ? 6 : 3,
     )
+    if (saved && partner) {
+      notice(
+        name(partner) + ' · ' + t('joined'),
+        (done ? t('complete') : name(s)) + '  ·  ' + t('bookPath'),
+        4,
+      )
+      spells.emit('collect', s.x, s.y, s.z, p.yaw)
+    } else if (saved && !done && bond?.up) levelNotice(bond)
     audio.cue(done ? 'finish' : 'star', found.size)
   } else {
     const next = target()
@@ -453,6 +470,9 @@ function progress(dt) {
   const event = quest.tick(p, clock)
   if (event) {
     const { site, note } = event
+    const first = note && settings.chimes.size === 1
+    if (first) recruit(settings, 'lumen')
+    const bond = !first && earn(settings, 12)
     if (tracked === (site || note)) tracked = null
     const ok = save()
     if (note) {
@@ -476,6 +496,7 @@ function progress(dt) {
               ? t('noHint')
               : name(note),
     )
+    if (ok && bond?.up) levelNotice(bond)
   }
   for (const [k, end] of Object.entries(quest.ready)) {
     const remain = end - clock
@@ -589,13 +610,14 @@ function wire() {
       save,
       resetCharge() {
         duel.state.charge = 0
+        duel.state.sunshield = 0
       },
       close() {
         book($('battlePage').getAttribute('aria-pressed') === 'true')
         $('friendTab').focus({ preventScroll: true })
       },
-      track() {
-        const note = quest.next(p)
+      track(site) {
+        const note = site || quest.next(p)
         book(false)
         follow(note)
       },

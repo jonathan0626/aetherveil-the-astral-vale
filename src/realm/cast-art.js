@@ -62,7 +62,8 @@ export function castArt({ line, glow, eye, low, camera }) {
   }
   // The perfect parry draws the inner gilded rim. The remaining cyan shell
   // fades with actual guard time, including during aim and camera changes.
-  function shield(time, p, chase, remaining, parry) {
+  function shield(time, p, chase, remaining, parry, solar = false) {
+    const shieldColor = solar ? gold : ward
     const power = ease(0, 0.25, remaining)
     const age = Math.max(0, wardDuration - remaining)
     const perfect = parry && age <= perfectWard
@@ -73,11 +74,11 @@ export function castArt({ line, glow, eye, low, camera }) {
       u.set(1, 0, 0)
       v.set(0, 0.18, 1).normalize()
       if (perfect) sigil(center, 1.5 * open, power, angle, 10)
-      else ring(center, 1.5 * open, 40, angle, ward, 0.67 * power, 0.019, 8)
+      else ring(center, 1.5 * open, 40, angle, shieldColor, 0.67 * power, 0.019, 8)
       v.set(0, 0.8, 0.6)
-      ring(center, 1.55 * open, 40, -angle, ward, 0.56 * power, 0.019, 10)
+      ring(center, 1.55 * open, 40, -angle, shieldColor, 0.56 * power, 0.019, 10)
       v.y *= -1
-      ring(center, 1.55 * open, 40, angle, ward, 0.56 * power, 0.019, 10)
+      ring(center, 1.55 * open, 40, angle, shieldColor, 0.56 * power, 0.019, 10)
     } else {
       u.set(1, 0, 0).applyQuaternion(camera.quaternion)
       v.set(0, 1, 0).applyQuaternion(camera.quaternion)
@@ -89,8 +90,8 @@ export function castArt({ line, glow, eye, low, camera }) {
         for (let j = 0; j <= 16; j++) {
           const theta = 1.05 + (j * 1.03) / 16 + i * PI
           polar(b, center, theta, radius)
-          if (j && j % 5) line(a, b, ward, power * 0.41, radius * 0.0047)
-          if (j % 4 === 0) glow(b, ward, power * 0.46, radius * 0.13)
+          if (j && j % 5) line(a, b, shieldColor, power * 0.41, radius * 0.0047)
+          if (j % 4 === 0) glow(b, shieldColor, power * 0.46, radius * 0.13)
           a.copy(b)
         }
       }

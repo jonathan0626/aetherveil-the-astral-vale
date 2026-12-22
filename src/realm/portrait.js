@@ -13,19 +13,21 @@ export function studio() {
   scene.add(new T.HemisphereLight(0xddeaff, 0x927176, 1.36), key, rim)
   const clock = { value: 0 }
   const pose = { value: new T.Vector3() }
+  const accent = { value: new T.Color(0x7fcaff) }
   const painted = new T.ShaderMaterial({
-    uniforms: { time: clock },
+    uniforms: { time: clock, accent },
     depthTest: false,
     depthWrite: false,
     vertexShader: `varying vec2 coords; void main(){coords=uv; gl_Position=vec4(position.xy,1.,1.);}`,
     fragmentShader: `
       uniform float time;
+      uniform vec3 accent;
       varying vec2 coords;
       float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
       void main(){
         vec2 p=coords-vec2(.5,.55);
         float glow=exp(-dot(p,p)*7.);
-        vec3 c=mix(vec3(.018,.032,.089),vec3(.13,.26,.38),glow);
+        vec3 c=mix(vec3(.018,.032,.089),vec3(.09,.12,.22)+accent*.17,glow);
         vec2 sky=coords*vec2(79.,54.);
         float f=hash(floor(sky));
         float stars=(1.-smoothstep(.0,.097,length(fract(sky)-.5)))*smoothstep(.9,1.,f);
@@ -68,7 +70,7 @@ export function studio() {
   )
   floor.rotation.x = -Math.PI / 2
   scene.add(floor)
-  return { scene, clock, pose }
+  return { scene, clock, pose, accent }
 }
 
 export function wardrobe(engine, rider, settings, close) {
