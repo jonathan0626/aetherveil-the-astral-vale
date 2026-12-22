@@ -50,10 +50,10 @@ test('gear and every regional crest have a bilingual tier independent of forge r
   assert.equal(gearTier('constructor'), undefined)
 })
 
-test('all fifteen chests rest on the walkable surface and require three-dimensional proximity', () => {
+test('all eighteen chests rest on the walkable surface and require three-dimensional proximity', () => {
   const settings = journal()
-  assert.equal(chests.length, 15)
-  assert.equal(new Set(chests.map((c) => c.id)).size, 15)
+  assert.equal(chests.length, 18)
+  assert.equal(new Set(chests.map((c) => c.id)).size, 18)
   assert.equal(nearbyChest(newPilot(), settings), sourceOf('vest'))
   for (const c of chests) {
     assert.equal(c.y, surface(c.x, c.z))

@@ -57,13 +57,13 @@ export function groundMaterial(tex, low) {
   })
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      'attribute vec2 trail; varying vec3 hill;\n' +
+      'attribute vec3 trail; varying vec4 hill;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n hill=vec3(trail,position.y);',
+        '#include <begin_vertex>\n hill=vec4(trail.xy,position.y,trail.z);',
       )
     shader.fragmentShader =
-      'varying vec3 hill;\n' +
+      'varying vec4 hill;\n' +
       shader.fragmentShader
         .replace('#include <map_fragment>', '')
         .replace(
@@ -95,6 +95,7 @@ export function groundMaterial(tex, low) {
         diffuseColor.rgb *= (.57+.38*grit.r+.47*small.r) * (1.+(gritValue-.5)*scree*1.29);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.59,.65,.72),
           smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient)));
+        diffuseColor.rgb *= 1. - hill.w;
       `,
         )
         .replace(
@@ -252,12 +253,12 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
     const x = Math.sin(angle),
       z = Math.cos(angle)
     const rise = noise(x * 3.5, z * 3.5)
-    const shoulder = 384 + 32 * noise(x * 4, z * 4)
-    const distant = 581 + 56 * noise(x * 4 + 43, z * 4)
+    const shoulder = 478 + 32 * noise(x * 4, z * 4)
+    const distant = 660 + 56 * noise(x * 4 + 43, z * 4)
     const wind = noise(x * 6 + 24, z * 6) * 16
     for (let j = 0; j <= rows; j++) {
       const k = i + j * (columns + 1)
-      const d = 252 + (j / rows) * 548
+      const d = 348 + (j / rows) * 523
       const u = x * d,
         v = z * d
       const wobble = noise(u / 79, v / 79) * 8
@@ -273,7 +274,7 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
       const highRidge = 184 + rise * 37 - 0.53 * Math.abs(distant - d)
       const h = Math.max(lowRidge, highRidge) * (1.04 - 0.71 * strata)
       const altitude =
-        (h + noise(u * 0.17, v * 0.17) * 3) * ease(260, 330, d) - 26 * (1 - ease(260, 305, d))
+        (h + noise(u * 0.17, v * 0.17) * 3) * ease(348, 416, d) - 26 * (1 - ease(348, 375, d))
       position.setXYZ(k, u, altitude, v)
       uv.setXY(k, (u * 0.89 - v * 0.39) / 420, (altitude * 0.94 + v * 0.31) / 374)
       c.copy(slate)

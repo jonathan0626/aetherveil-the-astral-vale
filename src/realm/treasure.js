@@ -80,6 +80,9 @@ export const chests = [
   vault('rime', 'Rimefell', '霜牙', 'frost', 'epic', { shard: 3, core: 1 }),
   vault('lunar', 'Northwatch', '哨塔', 'crown', 'legendary', { gear: 'moon' }),
   vault('thunder', 'Stormrest', '雷鳴', 'storm', 'epic', { shard: 4, core: 2 }),
+  cache('iceheart', 'Iceheart', '霜心', -60, -317, 'rare'),
+  cache('orchid', 'Orchid', '翠蘭', 312, -33, 'rare'),
+  cache('slag', 'Foundry', '熔爐', -217, 235, 'rare'),
 ]
 const slotOf = new Map(Object.entries(slots).flatMap(([slot, ids]) => ids.map((id) => [id, slot])))
 const sources = new Map(chests.filter((c) => c.gear).map((c) => [c.gear, c]))

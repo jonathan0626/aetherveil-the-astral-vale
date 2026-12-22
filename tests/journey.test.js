@@ -130,8 +130,14 @@ test('new landmarks unlock once, without consuming a chime discovered on the sam
   const book = journey(settings)
   for (const [i, site] of landmarks.entries()) {
     const note = echoes.find((s) => Math.hypot(s.x - site.x, s.z - site.z) < 14)
-    assert.ok(note, site.id)
     const now = 10 * i
+    if (site.species) {
+      assert.equal(note, undefined)
+      assert.deepEqual(book.tick(site, now), { site })
+      assert.equal(book.tick(site, now + 1), null)
+      continue
+    }
+    assert.ok(note, site.id)
     assert.equal(book.tick({ ...site, y: site.y + 20 }, now), null)
     assert.equal(book.cast('nova', note, empty, now).revealed, 1)
     assert.deepEqual(book.tick(note, now), { site })
@@ -143,7 +149,7 @@ test('new landmarks unlock once, without consuming a chime discovered on the sam
     assert.equal(book.tick(p, now + 0.02), null)
     assert.equal(book.cast('nova', note, empty, now + 5).revealed, 0)
   }
-  assert.equal(settings.chimes.size, landmarks.length)
+  assert.equal(settings.chimes.size, 2)
   assert.equal(settings.found.size, 0)
 })
 

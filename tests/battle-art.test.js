@@ -5,7 +5,7 @@ import { battleArt } from '../src/realm/battle-art.js'
 import { beastSignals } from '../src/realm/beast-signals.js'
 import { createWildlife } from '../src/realm/wildlife.js'
 import { moonPower } from '../src/realm/combat.js'
-import { orbCapacity } from '../src/realm/attacks.js'
+import { fireStings, orbCapacity } from '../src/realm/attacks.js'
 
 // Exercise the real Three.js stream buffers without a WebGL context.
 function fixture(low) {
@@ -141,7 +141,7 @@ test('new patrols render charges, contact shadows and attacks on their own exist
     Object.assign(pilot, { x: e.x, y: e.floor, z: e.z })
     e.charge = 0.83
     update(0.02)
-    assert.ok(batch(e.gate.id + ' prowlers').visible)
+    assert.ok(batch(e.species + ' prowlers').visible)
     assert.ok(batch('Paw shadows').visible)
     sample()
     e.charge = 0
@@ -154,4 +154,47 @@ test('new patrols render charges, contact shadows and attacks on their own exist
     art.clear()
     e.lunge = 0
   }
+})
+
+test('elite hazards trace the active wave and fan even with reduced motion', () => {
+  const points = []
+  const signals = beastSignals({
+    motion: false,
+    low: true,
+    glow() {},
+    line(a, b) {
+      points.push(b.clone())
+    },
+  })
+  const beasts = createWildlife()
+  const golem = beasts.find((e) => e.species === 'colossus')
+  golem.lunge = 0.25
+  signals.quake(golem)
+  assert.ok(
+    points.every(
+      (point) =>
+        Math.abs(Math.hypot(point.x - golem.x, point.z - golem.z) - golem.kind.radius * 0.75) <
+        1e-6,
+    ),
+  )
+  points.length = 0
+  const scorpion = beasts.find((e) => e.species === 'scorpion')
+  scorpion.shotPitch = -0.14
+  scorpion.charge = 0.92
+  signals.sting(scorpion)
+  const { battle, pilot, batch, update, sample } = fixture(true)
+  battle.orbs = Array.from({ length: orbCapacity }, () => ({ alive: false }))
+  assert.equal(fireStings(battle.orbs, scorpion), 3)
+  assert.equal(points.length, 3)
+  points.forEach((v, i) => {
+    const shot = battle.orbs[i]
+    const ray = new T.Vector3(shot.vx, shot.vy, shot.vz).normalize()
+    assert.ok(ray.distanceTo(v.sub(shot).normalize()) < 1e-6)
+  })
+  Object.assign(pilot, { x: scorpion.x, y: scorpion.floor, z: scorpion.z })
+  update(0.016)
+  sample()
+  const needles = batch('Crimson fire')
+  assert.equal(needles.count, 3)
+  assert.ok(needles.instanceMatrix.array.every(Number.isFinite))
 })

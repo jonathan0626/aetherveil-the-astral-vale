@@ -514,7 +514,7 @@ try {
   assert.match(await phone.textContent('#crestInfo'), /雷翼/)
   await phone.tap('#gearTab')
   await phone.tap('#findLoot')
-  assert.equal(await phone.locator('#destinations button').count(), 15)
+  assert.equal(await phone.locator('#destinations button').count(), 18)
   assert.equal(await phone.locator('#destinations .prize').count(), 6)
   await visible(phone, 'go')
   await phone.tap('#close')
@@ -775,6 +775,7 @@ try {
   assert.equal((await journal(phone)).stock.tonic, 1)
   await phone.tap('[data-buy=tonic]')
   assert.equal((await journal(phone)).progress.coins, 0)
+  assert.ok((await journal(phone)).places.includes('village'))
   assert.ok(await phone.locator('[data-buy=tonic]').isDisabled())
   await phone.tap('#close')
   await phone.keyboard.press('Tab')
@@ -796,6 +797,36 @@ try {
   await step(phone)
   assert.equal(await phone.getAttribute('#fly', 'data-short'), '降落')
   console.log('Moonveil, wand swap, localized icons and broom shortcut passed.')
+
+  // Walk onto an unvisited frontier pad. The player can track a second
+  // destination, but only the visited one can be used for the return trip.
+  await phone.evaluate(() => {
+    const key = 'magic-park:vale:1'
+    const s = JSON.parse(localStorage.getItem(key))
+    s.position = { x: -60, y: 43, z: -275, yaw: 0, pitch: 0.2, onGround: true }
+    localStorage.setItem(key, JSON.stringify(s))
+  })
+  await phone.reload()
+  await load(phone)
+  await phone.tap('#enter')
+  await step(phone, 2, true)
+  assert.ok((await journal(phone)).places.includes('spirefall'))
+  await phone.tap('#openMap')
+  assert.equal(await phone.locator('#destinations .outerSite').count(), 3)
+  await phone.locator('#destinations .outerSite').nth(2).tap()
+  assert.equal(await phone.innerText('#go'), '追蹤')
+  const box = await phone.locator('#chart').boundingBox()
+  await phone.touchscreen.tap(
+    box.x + box.width * (0.5 - 60 / 716),
+    box.y + box.height * (0.5 - 285 / 716),
+  )
+  assert.match(await phone.innerText('#destination'), /霜岩巨像/)
+  assert.equal(await phone.innerText('#go'), '傳送')
+  await phone.tap('#go')
+  await arrive(phone)
+  await step(phone, 1, true)
+  assert.equal((await journal(phone)).position.z, -280.5)
+  console.log('Frontier landing, discovery, atlas hit testing and return travel passed.')
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')

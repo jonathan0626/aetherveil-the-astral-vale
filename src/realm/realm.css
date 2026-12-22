@@ -1720,3 +1720,17 @@ body[data-mode='portrait'] #shade {
     min-height: 36px;
   }
 }
+
+
+#destinations .outerSite {
+  box-shadow:inset 0 -2px color-mix(in srgb,var(--region) 40%,transparent);
+  color:var(--region);
+}
+#destinations .outerSite[aria-pressed=true] {
+  box-shadow:inset 0 -2px var(--region);
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #atlas:not(.spirits,.hunting,.challenges) #destinations{
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+}

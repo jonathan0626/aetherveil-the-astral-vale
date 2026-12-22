@@ -1,3 +1,4 @@
+import { groundRelic } from './ground-relics.js'
 import * as T from 'three'
 
 // Coordinates in metres. The spine points along +Z; the sole is at y = 0.
@@ -12,48 +13,49 @@ const FUR = 0,
   FIRE = 2,
   IRIS = 3,
   GILT = 4,
-  CAVITY = 5
+  CAVITY = 5,
+  ICE = 8
 const dark = 0x15101c,
   bone = 0xffecc6,
   gold = 0xd79943
 const coats = {
   briar: {
-    pelt: 0x60402c,
-    back: 0x35241d,
-    collar: 0x1a5548,
+    pelt: 0x412a28,
+    back: 0x211b21,
+    collar: 0x0c3a36,
     bib: 0xe9cd99,
-    guard: 0x387251,
-    stone: 0x7ce7a5,
+    guard: 0x218668,
+    stone: 0x66ffc7,
   },
   frost: {
-    pelt: 0x8099b1,
+    pelt: 0x67829c,
     back: 0x284159,
-    collar: 0x385a83,
+    collar: 0x294166,
     bib: 0xe1edf1,
-    guard: 0x70aedd,
+    guard: 0x46a2d4,
     stone: 0x82edff,
   },
   storm: {
-    pelt: 0x917658,
-    back: 0x41303c,
-    collar: 0x624048,
-    bib: 0xffe3ab,
-    guard: 0xb2733a,
+    pelt: 0x695147,
+    back: 0x211a27,
+    collar: 0x382236,
+    bib: 0xdcb583,
+    guard: 0xa16434,
     stone: 0xffdc73,
   },
   crown: {
-    pelt: 0x514577,
+    pelt: 0x3c345e,
     back: 0x161733,
-    collar: 0x382363,
+    collar: 0x241740,
     bib: 0xd1bce9,
-    guard: 0x7058a4,
+    guard: 0x604778,
     stone: 0xda8bff,
   },
   ember: {
-    pelt: 0x553940,
-    back: 0x231622,
-    collar: 0x6c2721,
-    bib: 0xa75637,
+    pelt: 0x312533,
+    back: 0x1a1017,
+    collar: 0x4d1f1c,
+    bib: 0x8e392e,
     guard: 0x491a1a,
     stone: 0xff8232,
   },
@@ -68,7 +70,7 @@ function surface(low) {
     tangent = new T.Vector3(),
     right = new T.Vector3(),
     up = new T.Vector3()
-  const ring = low ? 7 : 11
+  const ring = low ? 7 : 10
   // Loft sections along a spine. A row is [x,y,z,halfWidth,halfHeight,colour?].
   // Each cross-section uses the adjacent tangents so tapered horns, fur tufts
   // and the hock all curve continuously with very few vertices.
@@ -128,7 +130,7 @@ function surface(low) {
         [...bend, r * 0.76, r * 0.57],
         [...tip, 0.001, 0.001],
       ],
-      low ? 4 : 6,
+      low ? 4 : 5,
       finish,
     )
   }
@@ -185,18 +187,324 @@ function surface(low) {
   return { sweep, thorn, stone, geometry, geometryCount: () => indices.length }
 }
 
+// External bones, frost scales, quills and antler tines share the same
+// skeleton as the body. Keep the identifiable outlines in the far mesh.
+function silhouette({ sweep, thorn, stone }, species, low, head) {
+  const { stone: glow, back, guard, collar } = coats[species]
+  for (const s of [-1, 1]) {
+    if (species === 'briar') {
+      // An irregular outer rack grows up from a pale face shield. Tiny
+      // hanging seed pods carry the same mint light as the stag's eyes.
+      const h = head
+      sweep(
+        HEAD,
+        0xa87b4f,
+        [
+          [s * 0.231, h + 0.375, 1.013, 0.051],
+          [s * 0.501, h + 0.531, 0.828, 0.083],
+          [s * 0.772, h + 0.561, 0.609, 0.056],
+          [s * 0.971, h + 0.834, 0.436, 0.04, 0.035, bone],
+          [s * 0.921, h + 1.083, 0.416, 0.002],
+        ],
+        low ? 5 : 7,
+        HORN,
+      )
+      thorn(
+        HEAD,
+        0x796447,
+        [s * 0.785, h + 0.558, 0.62],
+        [s * 1.029, h + 0.65, 0.55],
+        [s * 1.188, h + 0.84, 0.456],
+        0.056,
+        HORN,
+      )
+      thorn(
+        HEAD,
+        bone,
+        [s * 0.752, h + 0.562, 0.612],
+        [s * 0.723, h + 0.818, 0.396],
+        [s * 0.552, h + 1.092, 0.294],
+        0.042,
+        HORN,
+      )
+      thorn(
+        HEAD,
+        bone,
+        [s * 0.189, h + 0.168, 1.097],
+        [s * 0.121, h + 0.166, 1.262],
+        [s * 0.023, h - 0.005, 1.389],
+        0.089,
+        HORN,
+      )
+      thorn(
+        HEAD,
+        bone,
+        [s * 0.071, h + 0.202, 1.243],
+        [s * 0.062, h + 0.02, 1.35],
+        [s * 0.022, h - 0.091, 1.559],
+        0.061,
+        HORN,
+      )
+      for (let i = 0; i < 3; i++) {
+        const x = s * (0.721 + i * 0.119),
+          y = h + 0.542 + i * 0.059,
+          z = 0.592 - i * 0.06
+        const drop = 0.194 + 0.15 * Math.sin(1.8 * i)
+        sweep(
+          HEAD,
+          collar,
+          [
+            [x, y, z, 0.018],
+            [x * 0.981, y - drop * 0.66, z, 0.012],
+            [x, y - drop, z, 0.011],
+          ],
+          low ? 3 : 4,
+        )
+        stone(HEAD, glow, x, y - drop - 0.026, z, 0.026, 0.063, 0.03, FIRE)
+      }
+      for (let i = 0; i < (low ? 3 : 7); i++) {
+        const f = i / (low ? 3 : 7),
+          x = s * (0.167 + 0.343 * f),
+          z = 0.97 - 0.256 * f
+        thorn(
+          HEAD,
+          i % 2 ? guard : collar,
+          [x, h + 0.294, z],
+          [x + s * 0.05, h + 0.409, z + 0.056],
+          [x + s * 0.116, h + 0.631 + 0.061 * Math.sin(i), z + 0.079],
+          0.087,
+          HORN,
+        )
+      }
+    } else if (species === 'storm') {
+      // Second, forward-pointing horns frame the jaw. Dorsal thunder
+      // plates flare above the wool, tilted back from the neck.
+      sweep(
+        HEAD,
+        back,
+        [
+          [s * 0.289, head + 0.06, 0.856, 0.113],
+          [s * 0.433, head - 0.174, 0.964, 0.117, 0.116, guard],
+          [s * 0.42, head - 0.212, 1.256, 0.082, 0.075, gold],
+          [s * 0.369, head - 0.106, 1.487, 0.056, 0.048, bone],
+          [s * 0.345, head + 0.052, 1.522, 0.003],
+        ],
+        low ? 5 : 8,
+        HORN,
+      )
+      for (let i = 0; i < 4; i++) {
+        const z = 0.615 - 0.21 * i,
+          h = 1.574 - 0.04 * i
+        thorn(
+          BODY,
+          i % 2 ? collar : guard,
+          [s * 0.13, h - 0.268, z],
+          [s * 0.234, h, z - 0.104],
+          [s * (0.317 + 0.02 * i), h + 0.184 - i * 0.06, z - 0.287],
+          0.167,
+          HORN,
+        )
+        thorn(
+          BODY,
+          gold,
+          [s * 0.168, h - 0.12, z],
+          [s * 0.321, h - 0.017, z - 0.117],
+          [s * (0.317 + 0.02 * i), h + 0.184 - i * 0.06, z - 0.287],
+          0.062,
+          GILT,
+        )
+      }
+      thorn(
+        HEAD,
+        gold,
+        [s * 0.193, head + 0.25, 1.146],
+        [s * 0.094, head + 0.174, 1.282],
+        [s * 0.036, head - 0.013, 1.35],
+        0.068,
+        GILT,
+      )
+    } else if (species === 'ember') {
+      // Soot-black scutes separate over a molten dorsal seam.
+      for (let i = 0; i < 5; i++) {
+        const z = 0.655 - i * 0.229,
+          y = 1.564 - 0.041 * i
+        thorn(
+          BODY,
+          back,
+          [s * 0.087, y - 0.281, z],
+          [s * 0.186, y, z - 0.124],
+          [s * 0.222, y + 0.267 - i * 0.03, z - 0.338],
+          0.153,
+          HORN,
+        )
+        thorn(
+          BODY,
+          glow,
+          [s * 0.147, y - 0.18, z + 0.008],
+          [s * 0.288, y, z - 0.108],
+          [s * 0.222, y + 0.235 - i * 0.031, z - 0.311],
+          0.046,
+          FIRE,
+        )
+      }
+      thorn(
+        HEAD,
+        back,
+        [s * 0.244, head - 0.077, 1.064],
+        [s * 0.552, head + 0.047, 0.913],
+        [s * 0.792, head + 0.278, 0.504],
+        0.162,
+        HORN,
+      )
+      thorn(
+        HEAD,
+        glow,
+        [s * 0.315, head - 0.036, 1.141],
+        [s * 0.599, head + 0.058, 0.976],
+        [s * 0.792, head + 0.278, 0.504],
+        0.038,
+        FIRE,
+      )
+      thorn(
+        HEAD,
+        0xffeed2,
+        [s * 0.132, head - 0.089, 1.438],
+        [s * 0.168, head - 0.229, 1.427],
+        [s * 0.119, head - 0.368, 1.361],
+        0.048,
+        HORN,
+      )
+      thorn(
+        TAIL,
+        0xf15e23,
+        [0.1 + s * 0.066, 0.786, -1.805],
+        [0.223 + s * 0.038, 0.927, -2.07],
+        [0.143 + s * 0.111, 1.231, -2.202],
+        0.098,
+        FIRE,
+      )
+    } else if (species === 'frost') {
+      // Long ice lamellae change orientation from the throat to the mane.
+      for (let i = 0; i < 6; i++) {
+        const a = i * 0.391
+        const x = s * (0.084 + 0.287 * Math.sin(a)),
+          y = head + 0.241 * Math.cos(a)
+        const end = [s * (0.266 + 0.515 * Math.sin(a)), y + 0.383 * Math.cos(a), 0.017 + i * 0.055]
+        sweep(
+          HEAD,
+          collar,
+          [
+            [x * 0.78, y - 0.13, 0.85, 0.085],
+            [x, y, 0.644, 0.166, 0.125, guard],
+            [x * 1.28, y + 0.164 * Math.cos(a), 0.37, 0.103, 0.068, 0x9ae1fb],
+            [...end, 0.002, 0.002, 0xe9ffff],
+          ],
+          low ? 5 : 7,
+          ICE,
+        )
+        if (i % 2 || !low)
+          thorn(
+            HEAD,
+            0xc6f8ff,
+            [x, y - 0.068, 0.661],
+            [x + s * 0.146, y + 0.07 * Math.cos(a), 0.427],
+            end,
+            0.041,
+            FIRE,
+          )
+      }
+      thorn(
+        HEAD,
+        guard,
+        [s * 0.125, head + 0.173, 1.194],
+        [s * 0.105, head + 0.321, 1.097],
+        [s * 0.095, head + 0.424, 0.942],
+        0.078,
+        ICE,
+      )
+    } else {
+      // Forked tail streamers and upward crescents keep the crouching
+      // cat readable against dark trunks at a distance.
+      sweep(
+        HEAD,
+        0x917699,
+        [
+          [s * 0.209, head + 0.192, 0.987, 0.077],
+          [s * 0.423, head + 0.32, 0.852, 0.094],
+          [s * 0.474, head + 0.539, 0.749, 0.067, 0.062, 0xdbbbeb],
+          [s * 0.409, head + 0.715, 0.771, 0.039, 0.037, 0xffe7ce],
+          [s * 0.286, head + 0.806, 0.818, 0.001],
+        ],
+        low ? 6 : 8,
+        GILT,
+      )
+      for (let j = 0; j < 3; j++) {
+        const x = s * (0.267 + 0.057 * j),
+          y = head - 0.02 - 0.062 * j
+        const tip = [s * (0.702 - j * 0.054), y + 0.208 - 0.162 * j, 0.374 - 0.092 * j]
+        thorn(
+          HEAD,
+          j ? collar : back,
+          [x * 0.61, y, 1.06],
+          [x + s * 0.161, y + 0.05 - j * 0.037, 0.806],
+          tip,
+          0.128,
+          HORN,
+        )
+        thorn(
+          HEAD,
+          j === 1 ? bone : glow,
+          [x * 0.83, y + 0.03, 1.047],
+          [x + s * 0.208, y + 0.11 - j * 0.041, 0.86],
+          tip,
+          0.03,
+          j === 1 ? GILT : FIRE,
+        )
+      }
+      for (let j = 0; j < 2; j++) {
+        const x = s * (0.12 + 0.092 * j),
+          y = 1.29 - 0.157 * j
+        sweep(
+          TAIL,
+          j ? guard : collar,
+          [
+            [0, 1.145, -1.108, 0.074],
+            [x, y, -1.301, 0.111],
+            [x * 1.48, y + 0.161, -1.456, 0.081, 0.052, guard],
+            [x * 1.346, y + 0.323, -1.626, 0.059, 0.041, 0xd2abf8],
+            [x * 0.8, y + 0.397, -1.903, 0.002],
+          ],
+          low ? 5 : 8,
+          HORN,
+        )
+        thorn(
+          TAIL,
+          glow,
+          [x, y + 0.052, -1.368],
+          [x * 1.83, y + 0.222, -1.541],
+          [x * 0.8, y + 0.397, -1.903],
+          0.022,
+          FIRE,
+        )
+      }
+    }
+  }
+}
+
 export function groundBeast(species, low) {
-  const { sweep, thorn, stone, geometry, geometryCount } = surface(low)
+  const api = surface(low)
+  if (!Object.hasOwn(coats, species)) return groundRelic(api, species, low)
+  const { sweep, thorn, stone, geometry, geometryCount } = api
   const stag = species === 'briar',
     hound = species === 'ember',
     lynx = species === 'crown',
     ram = species === 'storm',
     hoofed = ram || stag
   const { pelt, back, collar, bib, guard, stone: glow } = coats[species]
-  const width = ram ? 0.422 : lynx ? 0.334 : hound ? 0.39 : stag ? 0.3 : 0.34
+  const width = ram ? 0.469 : lynx ? 0.343 : hound ? 0.401 : stag ? 0.288 : 0.34
   const head = ram ? 1.54 : lynx ? 1.396 : stag ? 1.765 : hound ? 1.31 : 1.49
-  const brisket = stag ? 0.32 : lynx ? 0.315 : hound ? 0.44 : 0.392
-  const haunch = stag ? 0.29 : ram ? 0.372 : lynx ? 0.34 : 0.32
+  const brisket = stag ? 0.306 : lynx ? 0.312 : hound ? 0.486 : ram ? 0.464 : 0.391
+  const haunch = stag ? 0.29 : ram ? 0.427 : lynx ? 0.34 : 0.32
   // Continuous tapered rib cage, tucked flanks, raised withers and haunch.
   sweep(
     BODY,
@@ -234,6 +542,7 @@ export function groundBeast(species, low) {
   sweep(HEAD, bib, [
     [0, head - 0.05, 1.05, 0.12],
     [0, head - 0.19, 0.942, 0.234, 0.137],
+    [0, (head + 0.87) * 0.5, 0.868, 0.253, 0.142],
     [0, 1.06, 0.83, 0.21, 0.15],
     [0, 0.69, 0.73, 0.006],
   ])
@@ -352,7 +661,7 @@ export function groundBeast(species, low) {
           [
             [x, 0.555, z - 0.025, r * 1.07],
             [x, 0.485, z, r * 1.31, r * 1.4],
-            [x, 0.347, z + 0.03, r * 1.24, r * 1.31, gold],
+            [x, 0.347, z + 0.03, r * 1.24, r * 1.31, hoofed ? guard : collar],
             [x, 0.309, z + 0.02, r * 1.11],
           ],
           low ? 6 : 9,
@@ -596,7 +905,7 @@ export function groundBeast(species, low) {
         const y = gorget + 0.121 - 0.104 * j
         thorn(
           HEAD,
-          j === 1 ? guard : gold,
+          j === 1 ? guard : collar,
           [0, y - 0.072, 0.975],
           [x, y, 0.944],
           [s * 0.343, y + 0.151, 0.736],
@@ -635,11 +944,11 @@ export function groundBeast(species, low) {
       for (let j = 0; j <= turns; j++) {
         const t = j / turns
         const angle = 5.55 * t
-        const curl = 0.371 - 0.195 * t
-        const radius = 0.143 * (1 - t ** 1.7) * (j % 2 ? 0.917 : 1.035) + 0.004
+        const curl = 0.422 - 0.218 * t
+        const radius = 0.166 * (1 - t ** 1.7) * (j % 2 ? 0.917 : 1.035) + 0.004
         const inlay = (low ? j : j / 2) % 3 === 1
         rows.push([
-          s * (0.347 + 0.263 * t),
+          s * (0.366 + 0.305 * t),
           head + 0.047 + curl * Math.cos(angle),
           0.96 - curl * Math.sin(angle),
           radius,
@@ -650,11 +959,11 @@ export function groundBeast(species, low) {
       sweep(HEAD, guard, rows, low ? 6 : 10, HORN)
       for (let j = 0; j < 3; j++) {
         const a = 0.41 + 0.92 * j
-        const r = 0.365 - a * 0.038
+        const r = 0.413 - a * 0.04
         stone(
           HEAD,
           glow,
-          s * (0.485 + 0.025 * a),
+          s * (0.532 + 0.032 * a),
           head + 0.05 + Math.cos(a) * r,
           0.96 - Math.sin(a) * r,
           0.03,
@@ -762,7 +1071,7 @@ export function groundBeast(species, low) {
           [s * 0.155, head + 0.105, 1.123, 0.112],
           [s * 0.358, head + 0.186, 0.993, 0.122],
           [s * 0.444, head + 0.337, 0.8, 0.077, 0.077, gold],
-          [s * 0.411, head + 0.552, 0.615, 0.01, 0.01, glow],
+          [s * 0.457, head + 0.77, 0.398, 0.01, 0.01, glow],
         ],
         8,
         HORN,
@@ -772,7 +1081,7 @@ export function groundBeast(species, low) {
         glow,
         [s * 0.216, head + 0.111, 1.196],
         [s * 0.45, head + 0.199, 0.954],
-        [s * 0.407, head + 0.542, 0.626],
+        [s * 0.449, head + 0.766, 0.418],
         0.035,
         FIRE,
       )
@@ -801,6 +1110,7 @@ export function groundBeast(species, low) {
   stone(HEAD, glow, 0, gorget, 1.008, 0.051, 0.098, 0.036, FIRE)
   // Keep the close-up details at the end of the index buffer. The one
   // species draw can drop this section for a whole patrol in the distance.
+  silhouette(api, species, low, head)
   const coarse = geometryCount()
   for (const s of [-1, 1]) {
     // Longer hackles around the silhouette, anchored inside the neckline.

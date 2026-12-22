@@ -10,7 +10,15 @@ const $ = (id) => document.getElementById(id)
 function text(el, s) {
   if (el.textContent !== s) el.textContent = s
 }
-const warnings = new Set(['claws', 'dashWarn', 'pulseWarn', 'warn'])
+const warnings = new Set([
+  'claws',
+  'dashWarn',
+  'pulseWarn',
+  'quakeWarn',
+  'chargeWarn',
+  'stingWarn',
+  'warn',
+])
 
 // Show an actionable dodge first. A mark timer never hides a telegraph.
 export function combatHint(state, enemy, threat) {
@@ -19,11 +27,15 @@ export function combatHint(state, enemy, threat) {
   if (enemy.ground && strikeDelay(enemy) < Infinity) {
     if (enemy.kind.attack === 'pulse') return 'pulseWarn'
     if (enemy.kind.attack === 'dash') return 'dashWarn'
+    if (enemy.kind.attack === 'quake') return 'quakeWarn'
+    if (enemy.kind.attack === 'charge') return 'chargeWarn'
+    if (enemy.kind.attack === 'sting') return 'stingWarn'
     return 'claws'
   }
   if (threat || state.orbs.some((o) => o.alive)) return 'warn'
   if (enemy === state.brand) return 'brand'
   if (enemy.frozen) return 'chill'
+  if (enemy.kind?.attack === 'charge' && !enemy.lunge && enemy.timer > 0) return 'chargeSpent'
   return enemy.ground ? 'stalk' : 'alert'
 }
 

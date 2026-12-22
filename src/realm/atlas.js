@@ -3,7 +3,8 @@ import { rarityColor } from './rarity.js'
 import { chests } from './treasure.js'
 import { heightAt, isClear, radius, noise, sites, gates, tracks, prng, clamp } from './valley.js'
 
-const half = 260,
+const half = radius + 14,
+  span = 2 * half,
   scale = 1200 / (2 * half)
 const tau = Math.PI * 2
 const gold = '#dfb66c',
@@ -11,8 +12,8 @@ const gold = '#dfb66c',
   ink = '#07192b'
 const polar = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r]
 const pins = [...sites, ...gates].map((site) => ({
-  x: 0.5 + site.x / 520,
-  y: 0.5 + site.z / 520,
+  x: 0.5 + site.x / span,
+  y: 0.5 + site.z / span,
   site,
 }))
 let parchment
@@ -85,7 +86,7 @@ function star(g, x, y, r, hue) {
 // and cached, so turning, moving or changing the selected site is cheap.
 function relief(g) {
   const n = 336,
-    step = 520 / n,
+    step = span / n,
     random = prng(319)
   const raster = document.createElement('canvas')
   raster.width = raster.height = n
@@ -107,8 +108,8 @@ function relief(g) {
     pixels.data[4 * k + 3] = 255
   }
   ctx.putImageData(pixels, 0, 0)
-  g.drawImage(raster, -half, -half, 520, 520)
-  for (let i = -5; i <= 5; i++) {
+  g.drawImage(raster, -half, -half, span, span)
+  for (let i = -7; i <= 7; i++) {
     shape(
       g,
       [
@@ -178,9 +179,9 @@ function etchings(g) {
   const marks = []
   for (let i = 0; i < 800; i++) {
     const a = rand() * tau,
-      r = 65 + rand() * 163,
+      r = 65 + rand() * (radius - 85),
       [x, y] = polar(a, r)
-    const peak = r > 185 && rand() < 0.46
+    const peak = r > 231 && rand() < 0.46
     if (isClear(x, y, 6) || heightAt(x, y) < 2) continue
     const size = peak ? 14 + rand() * 24 : 5 + rand() * 9
     if (marks.some((m) => (x - m.x) ** 2 + (y - m.y) ** 2 < ((m.size + size) * 0.32) ** 2)) continue
@@ -443,7 +444,57 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site.id === 'village') {
+    if (site.species) {
+      disk(g, 0, 0, 70, light(g, 0, 0, 70, color + '56', color + '00'))
+      if (site.id === 'canopy') {
+        for (const side of [-1, 1])
+          for (let j = 0; j < 3; j++) {
+            const x = side * (26 - j * 8),
+              y = -10 - j * 10
+            shape(
+              g,
+              [
+                [0, 10],
+                [x, y],
+              ],
+              null,
+              gold,
+              2,
+            )
+            disk(g, x, y, 10 + j, '#154d48', color, 1.5)
+          }
+      } else {
+        for (const side of [-1, 1])
+          for (let j = 0; j < 3; j++) {
+            const x = side * (34 - j * 11),
+              h = (j + 1) * 10
+            shape(
+              g,
+              [
+                [x - 6, 5],
+                [x - 6, -h + 5],
+                [x, -h - 8],
+                [x + 6, -h + 5],
+                [x + 6, 5],
+              ],
+              ink,
+              color,
+              1.5,
+            )
+            shape(
+              g,
+              [
+                [x - 5, -h + 6],
+                [x, -h - 7],
+                [x, 3],
+              ],
+              color,
+            )
+          }
+        if (site.id === 'kiln') disk(g, 0, -14, 20, null, color, 3)
+        else star(g, 0, -31, 8, ivory)
+      }
+    } else if (site.id === 'village') {
       for (const [x, y] of [
         [-12, -20],
         [12, -21],
@@ -619,18 +670,24 @@ function landmarks(g) {
 
 function rim(g) {
   disk(g, 0, 0, radius, null, '#a98951', 1.1)
-  disk(g, 0, 0, 256, null, '#e4cc8f94', 0.72)
+  disk(g, 0, 0, radius + 8, null, '#e4cc8f94', 0.72)
   for (let i = 0; i < 180; i++) {
     const a = (i * tau) / 180
-    shape(g, [polar(a, 249), polar(a, i % 5 ? 251 : 255)], null, i % 5 ? '#c39f6e8a' : gold, 0.82)
+    shape(
+      g,
+      [polar(a, radius + 1), polar(a, radius + (i % 5 ? 3 : 7))],
+      null,
+      i % 5 ? '#c39f6e8a' : gold,
+      0.82,
+    )
   }
   for (let i = 0; i < 8; i++) {
-    const [x, y] = polar((i * tau) / 8, 251.5)
+    const [x, y] = polar((i * tau) / 8, radius + 3.5)
     disk(g, x, y, 5.2, ink)
     star(g, x, y, 5.1, ivory)
   }
   g.save()
-  g.translate(204, -204)
+  g.translate(294, -294)
   disk(g, 0, 0, 25, null, gold, 0.7)
   disk(g, 0, 0, 20, null, '#cda365b3', 0.5)
   for (let i = 0; i < 8; i++) {
@@ -665,6 +722,8 @@ function rim(g) {
   g.restore()
   g.fillStyle = ivory
   g.font = 'bold 15px Georgia,serif'
+  g.save()
+  g.translate(-88, 88)
   g.fillText('50 m', -210, 213)
   shape(
     g,
@@ -679,9 +738,10 @@ function rim(g) {
     1.61,
   )
   disk(g, -210, 230, 2, ivory)
+  g.restore()
   for (const side of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
-      star(g, side * (235 - 17 * i), side * (195 + 17 * i), i === 1 ? 9 : 3.5, gold)
+      star(g, side * (311 - 17 * i), side * (277 + 17 * i), i === 1 ? 9 : 3.5, gold)
     }
   }
 }
@@ -690,7 +750,7 @@ function background() {
   const canvas = sheet(),
     g = pen(canvas)
   g.fillStyle = ink
-  g.fillRect(-half, -half, 520, 520)
+  g.fillRect(-half, -half, span, span)
   g.save()
   disk(g, 0, 0, radius, ink)
   g.clip()
@@ -782,10 +842,13 @@ function label(g, site, zh) {
     observatory: [-76, 181],
     village: [72, 192],
     falls: [-166, -43],
+    spirefall: [-60, -242],
+    canopy: [267, 40],
+    kiln: [-197, 242],
   }[site.id]
   const text = zh ? site.zh : site.en
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'
-  g.lineWidth = 5
+  g.lineWidth = 6
   g.strokeStyle = ink
   g.shadowColor = ink
   g.shadowBlur = 13
@@ -849,7 +912,7 @@ export function drawAtlas(
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
-  g.drawImage(parchment, -half, -half, 520, 520)
+  g.drawImage(parchment, -half, -half, span, span)
   if (opened) {
     pilot(g, p)
     const targets = []
@@ -879,7 +942,7 @@ export function drawAtlas(
         g.fillRect(-2, -2, 4, 6)
       }
       g.restore()
-      targets.push({ site: c, x: 0.5 + c.x / 520, y: 0.5 + c.z / 520 })
+      targets.push({ site: c, x: 0.5 + c.x / span, y: 0.5 + c.z / span })
     }
     return targets
   }
@@ -888,8 +951,9 @@ export function drawAtlas(
     for (const h of territories) {
       g.save()
       g.translate(h.x, h.z)
-      disk(g, 0, 0, 8.35, ink, '#cc966b', 0.86)
-      disk(g, 0, 2.15, 3.1, '#ffcc91')
+      const color = h.hue ? '#' + h.hue.toString(16).padStart(6, '0') : '#cc966b'
+      disk(g, 0, 0, h.species && h.species !== h.gate.id ? 10 : 8.35, ink, color, 1.3)
+      disk(g, 0, 2.15, 3.1, color)
       for (const side of [-1, 1]) {
         disk(g, 4.2 * side, -1.2, 1.2, ivory)
         disk(g, 1.65 * side, -3.8, 1.36, ivory)
@@ -987,7 +1051,7 @@ export function paintSpiritMap(canvas, p, entries) {
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
-  g.drawImage(parchment, -half, -half, 520, 520)
+  g.drawImage(parchment, -half, -half, span, span)
   const chosen = entries.find((e) => e.selected)
   if (!chosen.owned) {
     const { x, z } = chosen.point
@@ -1067,7 +1131,7 @@ export function paintSpiritMap(canvas, p, entries) {
     g.fillStyle = selected ? tint : ivory
     g.fillText(label, 0, y)
     g.restore()
-    return { site, x: 0.5 + x / 520, y: 0.5 + z / 520 }
+    return { site, x: 0.5 + x / span, y: 0.5 + z / span }
   })
   pilot(g, p)
   return targets

@@ -1,37 +1,44 @@
+import { anatomy } from './beast-anatomy.js'
 import { mantles } from './beast-mantle.js'
 import { sculpt } from './beast-sculpt.js'
 
 const night = 0x101a30,
   gold = 0xf6b446,
   ivory = 0xffe7a0,
-  bone = 0xd6e6f4,
-  white = 0xfffbe7
+  bone = 0xd8cab7
 const { sin, cos } = Math
 
-function eyes({ lens, jewel, plume, low }, tint, x, y, z, w = 0.21, angle = 0.36) {
-  w *= 0.88
-  // Layer the socket, iris, slit pupil and reflected key light on one axis.
-  lens(night, x, y, z - 0.037, 1.58 * w, w * 0.93, 0.15, angle)
-  lens(tint, x, y, z + 0.079, w, w * 0.54, 0.055, angle, true)
-  lens(night, x, y, z + 0.132, w * 0.19, w * 0.49, 0.014, -0.08)
-  jewel(white, x - 0.024, y + 0.029, z + 0.153, 0.019, 0.024, 0.009, 0, true)
+const eyesByRegion = {
+  mirror: [0x41ffe4, 0x062740, 0x24abb8, 0.73],
+  ember: [0xff8b2a, 0x200b1b, 0x6d1b18, 0.52],
+  briar: [0x99ff83, 0x123026, 0x98653f, 0.79],
+  frost: [0x48deff, 0x0c2349, 0x224877, 0.56],
+  storm: [0xffdb52, 0x15182c, 0x924311, 0.76],
+}
+
+function eyes({ lens, plume, low }, region, x, y, z, w, angle) {
+  // The iris, wet limbal ring and catchlights are painted on the cornea.
+  // Give each species a different expression and lid rather than placing
+  // separate glowing objects in front of a common face.
+  const [tint, shadow, brow, aspect] = eyesByRegion[region]
+  const h = w * aspect
+  lens(shadow, x, y, z - 0.057, 1.45 * w, h * 1.63, 0.143, angle)
+  lens(tint, x, y, z + 0.068, w, h, 0.084, angle, 10)
   plume(
-    gold,
-    [x - w * 1.28, y + 0.015, z + 0.118],
-    [x, y + 0.143, z + 0.09],
-    [x + w * 1.74, y + 0.21, z - 0.144],
-    0.052,
+    brow,
+    [x - w * 1.2, y + 0.025, z + 0.086],
+    [x, y + h * 1.52, z + 0.108],
+    [x + w * 1.87, y + 0.203, z - 0.15],
+    0.085,
   )
-  if (!low) {
+  if (!low)
     plume(
-      0x302238,
-      [x - w * 1.2, y - 0.053, z + 0.111],
-      [x, y - 0.152, z + 0.082],
-      [x + w * 1.64, y + 0.12, z - 0.074],
+      shadow,
+      [x - w * 1.07, y - 0.058, z + 0.043],
+      [x, y - h * 1.52, z + 0.094],
+      [x + w * 1.62, y + 0.092, z - 0.092],
       0.043,
     )
-    lens(tint, x + 0.049, y - 0.017, z + 0.138, w * 0.076, w * 0.21, 0.01, -0.17, true)
-  }
 }
 function crest({ jewel }, tint, x, y, z, s = 1, angle = 0, motion = 0) {
   jewel(gold, x, y, z, 0.136 * s, 0.265 * s, 0.081 * s, angle, false, motion)
@@ -40,37 +47,39 @@ function crest({ jewel }, tint, x, y, z, s = 1, angle = 0, motion = 0) {
 
 // An ocean glider. The cyan channels follow each ray of the sail.
 function manta(a, boss) {
-  const { pair, plume, loft, plate, jewel } = a
-  const blue = 0x095082,
-    teal = 0x049898,
+  const { pair, plume, loft, jewel } = a
+  const blue = 0x123958,
+    teal = 0x16878b,
     light = 0x41ffe4
   loft(blue, [
-    [-1, 0.14, 0, 0],
+    [-1.39, 0.14, 0, 0],
     [-0.51, 0.11, 0.52, 0.36],
-    [0.11, 0.04, 0.86, 0.51],
-    [0.61, -0.05, 0.77, 0.43],
-    [0.87, -0.12, 0.42, 0.24],
+    [0.11, 0.04, 1.02, 0.48],
+    [0.61, -0.05, 0.889, 0.36],
+    [0.87, -0.12, 0.455, 0.18],
     [0.96, -0.16, 0, 0],
   ])
-  plume(teal, [0, 0.08, -0.7], [0.44, -1, -1.9], [0.06, -1.75, -2.2], 0.14, 4, true, true)
+  plume(teal, [0, 0.08, -0.7], [0.44, -1, -1.9], [0.06, -1.75, -2.2], 0.14, 11, false, true)
   pair(() => {
-    const tip = boss ? 2.74 : 2.15
-    plate(
-      blue,
-      [1.3, 0.1, -0.04],
+    const tip = boss ? 2.93 : 2.52
+    a.foil(
+      0x0a506b,
       [
-        [0.51, 0.29, 0.31],
-        [1.49, 0.45, -0.1],
-        [tip, 1.13, -0.46],
-        [1.89, 0.09, -0.42],
-        [1.47, -0.34, -0.55],
-        [0.69, -0.41, -0.61],
-        [0.4, -0.27, 0.32],
+        [0.34, 0.28, 0.12, 0.56, 0.1],
+        [0.69, 0.35, 0.15, 0.84, 0.22],
+        [1.04, 0.36, 0.1, 0.96, 0.25],
+        [1.36, 0.45, 0.036, 0.98, 0.25],
+        [1.64, 0.55, -0.04, 0.92, 0.18],
+        [1.91, 0.63, -0.13, 0.72, 0.17],
+        [2.09, 0.731, -0.24, 0.541, 0.094],
+        [tip - 0.184, 0.933, -0.399, 0.158, 0.036],
+        [tip, 1.13, -0.46, 0.007, 0.005],
       ],
-      1,
+      8,
+      12,
     )
-    plume(teal, [0.39, 0.3, 0.21], [1.72, 0.06, 0.04], [tip, 1.13, -0.46], 0.28, 1)
-    plume(ivory, [0.45, 0.44, 0.42], [1.7, 0.19, 0.14], [tip, 1.13, -0.42], 0.056, 1)
+    plume(teal, [0.39, 0.3, 0.21], [1.72, 0.06, 0.04], [tip, 1.13, -0.46], 0.28, 8)
+    plume(ivory, [0.45, 0.44, 0.42], [1.7, 0.19, 0.14], [tip, 1.13, -0.42], 0.056, 8)
     for (let j = 0; j < 4; j++) {
       const x = 1.93 - j * 0.29,
         y = 0.02 - j * 0.19
@@ -80,7 +89,7 @@ function manta(a, boss) {
         [x - 0.35, 0.18 - 0.13 * j, 0.17],
         [x, y, -0.76],
         0.19,
-        1,
+        8,
       )
       plume(
         light,
@@ -88,7 +97,7 @@ function manta(a, boss) {
         [x - 0.32, 0.19 - 0.13 * j, 0.29],
         [x, y, -0.63],
         0.028,
-        1,
+        8,
         true,
       )
       if (boss) {
@@ -98,29 +107,29 @@ function manta(a, boss) {
           [x - 0.51, -0.55, -0.42],
           [x + 0.31, y - 0.44, -0.58],
           0.11,
-          1,
+          8,
         )
-        jewel(light, x + 0.31, y - 0.48, -0.58, 0.05, 0.11, 0.07, 0, true, 1)
+        jewel(light, x + 0.31, y - 0.48, -0.58, 0.05, 0.11, 0.07, 0, true, 8)
       }
     }
     for (let j = 0; j < 6; j++)
       jewel(
         light,
         0.85 + j * 0.21,
-        0.427 + 0.023 * j * j,
+        0.287 + 0.013 * j * j,
         0.176 - j * 0.05,
         0.033,
         0.046,
         0.035,
         0,
         true,
-        1,
+        8,
       )
     plume(bone, [0.07, -0.24, 0.77], [0.76, -0.68, 0.56], [0.96, -0.04, 0.18], 0.176)
     plume(teal, [0.43, -0.16, 0.65], [1.13, -0.56, 0.8], [1.04, 0.31, 1.07], 0.135, 0, false, true)
     plume(light, [0.4, -0.24, 0.78], [1.05, -0.52, 0.95], [1.04, 0.31, 1.07], 0.044, 0, true)
     plume(teal, [0.03, 0.26, 0.41], [0.41, 0.64, 0.17], [0.74, 0.92, -0.41], 0.165)
-    eyes(a, light, 0.386, -0.01, 0.813, 0.145, 0.2)
+    eyes(a, 'mirror', 0.449, -0.012, 0.789, 0.141, 0.14)
     if (boss) {
       plume(gold, [0.14, 0.39, 0.37], [0.9, 0.61, 0.06], [1.08, 1.32, -0.48], 0.094)
       plume(teal, [0.36, -0.29, -0.23], [0.86, -1, -0.32], [1.2, -1.32, -0.64], 0.116, 4)
@@ -135,9 +144,9 @@ function manta(a, boss) {
 
 // Split wing membranes fan out between obsidian fingers.
 function drake(a, boss) {
-  const { pair, loft, plume, jewel } = a
+  const { pair, loft, plume } = a
   const fire = 0xff6b16,
-    red = 0xad281a,
+    red = 0x882327,
     coal = 0x3e1326
   loft(
     red,
@@ -169,7 +178,7 @@ function drake(a, boss) {
     for (let i = 0; i < 4; i++) {
       const tip = [2.57 - i * 0.51, 0.02 - i * 0.31, -0.57 - 0.09 * i]
       const next = [tip[0] - 0.51, tip[1] - 0.31, tip[2] - 0.09]
-      a.membrane(i % 2 ? 0xcf461c : 0xff7628, knuckle, tip, next)
+      a.membrane(i % 2 ? 0x972321 : 0xd54518, knuckle, tip, next)
       plume(coal, knuckle, [tip[0] - 0.11, 0.62 - i * 0.17, -0.27], tip, 0.075, 1)
       plume(gold, knuckle, [tip[0] - 0.11, 0.66 - i * 0.17, -0.19], tip, 0.024, 1)
     }
@@ -190,20 +199,7 @@ function drake(a, boss) {
     plume(coal, [0.39, 0.5, 0.06], [1.1, 1.02, 0.21], [0.86, 1.67, -0.46], 0.224, 0, false, true)
     plume(gold, [0.44, 0.58, 0.27], [1.05, 0.99, 0.34], [0.86, 1.67, -0.41], 0.06)
     plume(coal, [0.12, 0.21, 0.7], [0.57, 0.31, 0.72], [0.83, 0.56, 0.25], 0.18)
-    eyes(a, ivory, 0.342, 0.064, 0.897, 0.193, 0.48)
-    jewel(coal, 0.13, -0.156, 1.18, 0.068, 0.035, 0.04, 0.27)
-    for (let i = 0; i < 3; i++) {
-      jewel(
-        ivory,
-        0.239 + i * 0.07,
-        -0.426,
-        1.17 - i * 0.117,
-        0.061,
-        i === 0 ? 0.196 : 0.088,
-        0.048,
-        -0.19,
-      )
-    }
+    eyes(a, 'ember', 0.357, 0.059, 0.864, 0.185, 0.41)
     if (boss) {
       plume(gold, [0.24, 0.47, 0.41], [0.74, 1.04, 0.43], [0.33, 1.79, 0.05], 0.11, 0, false, true)
       plume(coal, [0.18, -0.52, 0.18], [0.54, -1.31, -0.2], [1.41, -1.46, -0.34], 0.17, 4)
@@ -215,14 +211,13 @@ function drake(a, boss) {
   plume(coal, [0, -0.4, 0.15], [0, -1, 0.24], [0, -1.48, 0.27], 0.29, 4)
   crest(a, fire, 0, -0.88, 0.43, boss ? 1.2 : 0.67)
   crest(a, fire, 0, 0.479, 0.75, boss ? 1.25 : 0.83)
-  if (boss) crest(a, ivory, 0, 1.12, 0.29, 1.34)
 }
 
 // Forked antlers frame a long, pale mask and a collar of leaves.
 function stag(a, boss) {
-  const { pair, loft, plume, jewel, plate } = a
-  const moss = 0x075344,
-    leaf = 0x37b779,
+  const { pair, loft, plume, plate } = a
+  const moss = 0x0d3730,
+    leaf = 0x49965a,
     light = 0x99ff83
   loft(bone, [
     [-0.65, 0.1, 0, 0],
@@ -280,7 +275,7 @@ function stag(a, boss) {
         [0.26, -0.25, 0.57],
       ],
     )
-    eyes(a, light, 0.327, 0.048, 0.782, 0.176, 0.33)
+    eyes(a, 'briar', 0.335, 0.007, 0.717, 0.139, 0.19)
     plume(gold, [0.14, 0.18, 0.69], [0.12, -0.3, 0.91], [0.2, -0.46, 1.03], 0.033)
     if (boss) {
       plume(gold, [0.28, 0.6, 0.05], [0.79, 0.98, 0.28], [0.39, 1.89, -0.13], 0.093, 0, false, true)
@@ -291,7 +286,7 @@ function stag(a, boss) {
       crest(a, light, 1.2, -0.83, 0.12, 0.87, 0.17, 4)
     }
   })
-  jewel(night, 0, -0.419, 1.037, 0.185, 0.124, 0.104)
+
   crest(a, light, 0, 0.448, 0.684, 1.26)
   crest(a, light, 0, -1, 0.47, boss ? 1.58 : 0.84, 0, 4)
   if (boss) crest(a, light, 0, 1.29, -0.14, 1.35)
@@ -300,9 +295,9 @@ function stag(a, boss) {
 // A crystal mane spreads from behind the jaw in descending tiers.
 function wolf(a, boss) {
   const { pair, loft, plume, jewel, plate } = a
-  const snow = 0xb5f4ff,
+  const snow = 0xadcee6,
     light = 0x48deff,
-    blue = 0x347bcb
+    blue = 0x264575
   loft(
     blue,
     [
@@ -356,15 +351,14 @@ function wolf(a, boss) {
     }
     plume(snow, [0.18, -0.13, 0.67], [0.61, -0.17, 0.77], [1.11, -0.49, -0.16], 0.206)
     plume(snow, [0.21, 0.16, 0.672], [0.48, 0.42, 0.63], [0.76, 0.69, 0.21], 0.15)
-    eyes(a, light, 0.365, 0.056, 0.81, 0.18, 0.51)
-    jewel(snow, 0.23, -0.41, 1.126, 0.084, 0.311, 0.117, 0.04)
-    jewel(snow, 0.326, -0.371, 0.962, 0.066, 0.135, 0.1, 0.04)
+    eyes(a, 'frost', 0.349, 0.043, 0.819, 0.177, 0.352)
+
     if (boss) {
       plume(snow, [0.24, 0.32, 0.42], [0.27, 0.87, 0.38], [0.04, 1.77, -0.44], 0.126)
       crest(a, light, 0.772, -0.825, 0.26, 0.863, 0.48, 4)
     }
   })
-  jewel(night, 0, -0.133, 1.197, 0.249, 0.159, 0.126)
+
   crest(a, light, 0, 0.527, 0.639, 1.11)
   crest(a, light, 0, -1.136, 0.39, boss ? 1.48 : 0.8, 0, 4)
 }
@@ -390,8 +384,8 @@ function raptor(a, boss) {
   ])
   pair(() => {
     for (let j = 0; j < 7; j++) {
-      const x = 2.73 - j * 0.235,
-        y = 1.66 - j * 0.425
+      const x = (boss ? 3.16 : 2.82) - j * 0.193,
+        y = 1.31 - j * 0.368
       plume(
         j % 2 ? indigo : amber,
         [0.24, -0.52, 0.01],
@@ -424,7 +418,7 @@ function raptor(a, boss) {
       )
     plume(amber, [0.08, 0.48, 0.28], [0.56, 0.73, 0.09], [0.86, 1.47, -0.16], 0.148)
     plume(indigo, [0.02, 0.08, 0.76], [0.54, 0.11, 0.67], [0.93, 0.67, -0.12], 0.17)
-    eyes(a, light, 0.292, 0.092, 0.812, 0.166, 0.47)
+    eyes(a, 'storm', 0.271, 0.067, 0.79, 0.148, 0.315)
     if (boss) {
       plate(
         light,
@@ -444,16 +438,6 @@ function raptor(a, boss) {
     }
   })
   plume(gold, [0, 0.33, 0.18], [0, 1, 0.31], [0, boss ? 1.9 : 1.12, -0.45], 0.199)
-  plate(
-    amber,
-    [0, -0.019, 1.184],
-    [
-      [-0.237, -0.04, 0.834],
-      [0, 0.181, 0.875],
-      [0.237, -0.04, 0.834],
-      [0, -0.562, 1.033],
-    ],
-  )
   crest(a, light, 0, 0.51, 0.646, 1.13)
   crest(a, light, 0, -1.1, 0.52, boss ? 1.55 : 0.84, 0, 4)
 }
@@ -464,36 +448,6 @@ export function beast(species, boss, low) {
   const a = sculpt(low)
   forms[species](a, boss)
   mantles[species](a, boss)
-  if (boss) {
-    // A second, counter-rotating orbit marks bosses from any distance.
-    for (let i = 0; i < 32; i++) {
-      const t = (Math.PI * i) / 16
-      a.jewel(
-        ivory,
-        1.7 * cos(t),
-        1.7 * sin(t),
-        -1,
-        0.023,
-        i % 4 ? 0.046 : 0.136,
-        0.026,
-        t - Math.PI / 2,
-        true,
-        2,
-      )
-      if (i % 4 === 0)
-        a.jewel(
-          gold,
-          1.571 * cos(t),
-          1.571 * sin(t),
-          -0.94,
-          0.059,
-          0.135,
-          0.048,
-          t - Math.PI / 2,
-          false,
-          3,
-        )
-    }
-  }
-  return a.geometry()
+  anatomy[species](a, boss)
+  return a.geometry(boss ? species : null)
 }

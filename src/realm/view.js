@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { frontierDistrict } from './frontiers.js'
+import { frontiers } from './valley.js'
 import { waystones } from './waystones.js'
 import { lens } from './light.js'
 import { createFauna } from './fauna.js'
@@ -85,6 +87,14 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   yield 0.7
   const grotto = spring(springbank, tex, falls, low)
   yield 0.78
+  const outposts = []
+  for (const site of frontiers) {
+    const region = frontierDistrict(site, low, land.texture, tex)
+    land.shade(region.solids)
+    scene.add(region.group)
+    outposts.push(region)
+    yield 0.78 + outposts.length * 0.033
+  }
   const districts = [
     { group: market, site: village },
     { group: springbank, site: falls },
@@ -118,7 +128,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const pads = waystones(scene, settings)
   const whale = skyWhale(scene, tex, low)
   const world = obstacles(
-    [land, bridge, city, trees, magic, town, grotto, locals].flatMap((b) => b.solids),
+    [land, bridge, city, trees, magic, town, grotto, locals, ...outposts].flatMap((b) => b.solids),
     [...city.lintels, ...town.lintels, ...grotto.lintels],
   )
   const dawn = new T.Color(0xffdeb0),
@@ -148,6 +158,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   function snapshot(view, boom = 0) {
     renderer.info.reset()
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
+    for (const region of outposts) region.update(frozenTime, view.position)
     trees.update(frozenTime, view, boom)
     land.update(frozenTime, frozenDusk, view.position, true, view)
     light.render(scene, view, sun, frozenDusk, frozenTime)
@@ -182,6 +193,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     }
     if (districts[0].active) town.update(time, dusk)
     if (districts[1].active) grotto.update(time, dusk)
+    for (const region of outposts) region.update(time, camera.position)
     pads(time, camera.position)
     whale(time)
     locals.update(time, camera.position)
