@@ -70,6 +70,20 @@ const target = () => tracked || seals[nearest(p, found)] || null
 const show = (id, visible) => ($(id).hidden = !visible)
 const press = (id, on) => $(id).setAttribute('aria-pressed', String(on))
 const click = (id, run) => $(id).addEventListener('click', run)
+// A second finger (e.g. while steering) may never produce a click.
+// Act on touch-down, then ignore its compatibility click. Keyboard and
+// assistive activation still use click, as do ordinary mouse presses.
+function actionButton(id, run) {
+  const button = $(id)
+  let touchPress = false
+  button.addEventListener('pointerdown', (event) => {
+    touchPress = event.pointerType === 'touch'
+    if (touchPress && !button.disabled && mode === 'play') run()
+  })
+  click(id, (event) => {
+    if (!touchPress || event.detail === 0) run()
+  })
+}
 const heading = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((text) => {
   const el = document.createElement('b')
   el.textContent = text
@@ -477,11 +491,11 @@ function wire() {
       renderAtlas(gates[0])
     } else follow(quest.next(p))
   })
-  click('roll', dodge)
-  for (const id of Object.keys(battleSpells)) click(id, () => attack(id))
+  actionButton('roll', dodge)
+  for (const id of Object.keys(battleSpells)) actionButton(id, () => attack(id))
   click('atlasGates', () => renderAtlas(duel.state.active || gates[0]))
   click('atlasSites', () => renderAtlas(home))
-  for (const k of Object.keys(spellbook)) click(k, () => invoke(k))
+  for (const k of Object.keys(spellbook)) actionButton(k, () => invoke(k))
   click('pauseGame', openManual)
   click('enter', begin)
   click('openMap', atlas)
@@ -537,10 +551,10 @@ function wire() {
       notice(t('unavailable'))
     }
   })
-  click('fly', () => fly())
-  click('switch', () => fly(true))
-  click('spell', cast)
-  click('activate', cast)
+  actionButton('fly', () => fly())
+  actionButton('switch', () => fly(true))
+  actionButton('spell', cast)
+  actionButton('activate', cast)
   addEventListener('resize', () => {
     engine.resize()
     last = 0

@@ -191,13 +191,18 @@ try {
   await click(page, 'atlasGates')
   await visible(page, 'go')
   assert.equal(await page.locator('#destinations button').count(), 3)
-  // Position the cursor over the viewport centre while the atlas is open.
-  // After travel, pointer lock can turn this move into a camera rotation.
-  await page.mouse.move(395, 255)
+  // Run this chord in the unlocked fallback. Headless platforms can turn
+  // absolute CDP mouse positions into relative motion under pointer lock.
+  // Travel, aiming and hit detection all run through the production controls.
+  await page.locator('#world').evaluate((canvas) => {
+    canvas.requestPointerLock = undefined
+  })
   await click(page, 'go')
   await arrive(page)
   await step(page, 1, true)
   await visible(page, 'foe')
+  assert.ok(await page.locator('#hud.targeting').count(), 'No sentry in sight at the gate')
+  await page.mouse.move(395, 255)
   await page.mouse.down({ button: 'right' })
   await step(page, 1, true)
   assert.ok(await page.locator('#hud.aiming').count())
@@ -210,6 +215,9 @@ try {
   assert.notEqual(await enemyHealth(), beforeShot, 'The aimed shot must damage the sentry')
   await page.mouse.up({ button: 'left' })
   await page.mouse.up({ button: 'right' })
+  await page.locator('#world').evaluate((canvas) => {
+    delete canvas.requestPointerLock
+  })
   for (const [key, id] of [
     ['4', 'frost'],
     ['5', 'arc'],
@@ -281,9 +289,23 @@ try {
   await phone.tap('#attack')
   await step(phone, 1, true)
   assert.ok(await phone.locator('#hud.hit').count())
-  await phone.tap('#roll')
+  // Hold the stick with one thumb and tap dodge with the other. A second
+  // finger sends pointerdown/up without the primary touch's click event.
+  const session = await phone.context().newCDPSession(phone)
+  const point = async (selector, id, offset = 0) => {
+    const { x, y, width, height } = await phone.locator(selector).boundingBox()
+    return { id, x: x + width / 2 + offset, y: y + height / 2 }
+  }
+  const touch = (type, ...touchPoints) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const stick = await point('#stick', 1, -20)
+  await touch('touchStart', stick)
+  await touch('touchStart', stick, await point('#roll', 2))
   await step(phone, 1, true)
+  assert.ok(await phone.locator('#hud.rolling').count())
   assert.ok(await phone.locator('#roll').isDisabled())
+  await touch('touchEnd')
+  await session.detach()
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')
