@@ -123,6 +123,11 @@ try {
   assert.equal((await journal(page)).gear.armor, 'aegis')
   await page.keyboard.press('b')
   await visible(page, 'wear')
+  await click(page, 'forgeTab')
+  await visible(page, 'workshop')
+  assert.equal(await page.locator('#crests button').count(), 6)
+  assert.ok(await page.locator('#enhance-wand').isDisabled())
+  await click(page, 'gearTab')
   await page.locator('[data-item=none]').dispatchEvent('click')
   await click(page, 'wear')
   assert.equal((await journal(page)).gear.armor, 'none')
@@ -204,7 +209,7 @@ try {
   await page.keyboard.press('m')
   await click(page, 'atlasGates')
   await visible(page, 'go')
-  assert.equal(await page.locator('#destinations button').count(), 3)
+  assert.equal(await page.locator('#destinations button').count(), 6)
   // Run this chord in the unlocked fallback. Headless platforms can turn
   // absolute CDP mouse positions into relative motion under pointer lock.
   // Travel, aiming and hit detection all run through the production controls.
@@ -241,6 +246,8 @@ try {
     await step(page, 1, true)
     assert.ok(await page.locator('#' + id).isDisabled())
   }
+  assert.ok((await journal(page)).progress.xp > 0, 'First kill should grant persistent XP')
+  await visible(page, 'huntLoot')
   await page.keyboard.down('d')
   await page.keyboard.press('ControlLeft')
   await page.keyboard.up('d')
@@ -275,6 +282,11 @@ try {
   assert.equal((await journal(phone)).gear.armor, 'aegis')
   await phone.tap('#openBag')
   await visible(phone, 'wear')
+  await phone.tap('#forgeTab')
+  await visible(phone, 'crestAction')
+  await phone.tap('#crests [data-key="storm"]')
+  assert.match(await phone.textContent('#crestInfo'), /雷翼/)
+  await phone.tap('#gearTab')
   await phone.tap('#findLoot')
   assert.equal(await phone.locator('#destinations button').count(), 12)
   await visible(phone, 'go')

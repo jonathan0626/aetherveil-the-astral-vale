@@ -1,0 +1,90 @@
+import { huntArt } from './hunt-art.js'
+import { meter } from './progression.js'
+
+const names = {
+  mirror: [
+    ['Tide ray', '潮汐魟'],
+    ['Tideweaver', '織潮者'],
+  ],
+  briar: [
+    ['Grove stag', '林鹿靈'],
+    ['Briar King', '荊冠鹿王'],
+  ],
+  ember: [
+    ['Fire drake', '火龍'],
+    ['Cindermaw', '燼牙'],
+  ],
+  frost: [
+    ['Ice wolf', '冰狼'],
+    ['Winterfang', '冬牙'],
+  ],
+  crown: [
+    ['Winged eye', '翼眼'],
+    ['Eclipse Regent', '蝕月君王'],
+  ],
+  storm: [
+    ['Storm hawk', '雷鷹'],
+    ['Voltwing', '雷翼'],
+  ],
+}
+export const beastName = (gate, boss, zh) => names[gate.id][boss ? 1 : 0][zh ? 1 : 0]
+export const crestName = (gate, zh) => beastName(gate, true, zh) + (zh ? '徽飾' : ' crest')
+export const xpText = (m) => (m.needed ? m.earned + ' / ' + m.needed + ' XP' : 'MAX')
+export function material(id, count, zh, withName = false) {
+  const name = id === 'shard' ? (zh ? '星砂' : 'Shards') : zh ? '晶核' : 'Cores'
+  return (
+    '<span class="gem" title="' +
+    name +
+    '">' +
+    huntArt(id) +
+    (withName ? name + ' ' : '') +
+    count +
+    '</span>'
+  )
+}
+
+// Consecutive kills (including chain lightning) share one banner.
+// Only advance the timeout while gameplay is running.
+export function experienceHud(settings) {
+  const xp = document.getElementById('heroXP')
+  const loot = document.getElementById('huntLoot')
+  let remaining = 0,
+    total
+  function refresh() {
+    const m = meter(settings.progress.xp)
+    xp.querySelector('b').textContent = 'Lv.' + m.level
+    xp.querySelector('i').style.transform = 'scaleX(' + (m.needed ? m.earned / m.needed : 1) + ')'
+    xp.setAttribute('aria-label', 'Lv.' + m.level + ' · ' + xpText(m))
+  }
+  function collect(drop, saved) {
+    const zh = settings.zh
+    if (!remaining || total.id !== drop.id) total = { id: drop.id, xp: 0, shard: 0, core: 0 }
+    for (const key of ['xp', 'shard', 'core']) total[key] += drop[key]
+    total.crest ||= drop.crest
+    total.levelUp ||= drop.levelUp
+    refresh()
+    const lines = []
+    if (total.levelUp)
+      lines.push('<strong>' + (zh ? '升級' : 'Level up') + ' · Lv.' + drop.level + '</strong>')
+    if (total.xp) lines.push('+' + total.xp + ' XP')
+    for (const id of ['shard', 'core']) if (total[id]) lines.push(material(id, '+' + total[id], zh))
+    if (total.crest) lines.push('<b>' + huntArt(total.crest) + crestName(total, zh) + '</b>')
+    if (!saved) lines.push(zh ? '僅本次有效' : 'Session only')
+    if (!lines.length) return
+    loot.innerHTML = lines.join('')
+    loot.hidden = false
+    remaining = total.crest || total.levelUp ? 3 : 1.85
+  }
+  function tick(dt) {
+    if (remaining > 0 && (remaining -= dt) <= 0) {
+      remaining = 0
+      loot.hidden = true
+    }
+  }
+  function clear() {
+    remaining = 0
+    loot.hidden = true
+    refresh()
+  }
+  return { collect, tick, clear }
+}

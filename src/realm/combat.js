@@ -1,4 +1,6 @@
-import { bonuses, powerBonus, restock } from './treasure.js'
+import { fireVolley, nextAttack, orbCapacity, pursue } from './attacks.js'
+import { award, stats } from './progression.js'
+import { bonuses, restock } from './treasure.js'
 import { gates, clamp, move, surface } from './valley.js'
 
 export const battleSpells = { frost: 4.5, arc: 6, ward: 8 }
@@ -63,11 +65,13 @@ function enemy(g, i, level) {
     frozen: 0,
     charge: 0,
     timer: 0,
+    remaining: 0,
+    enraged: false,
   }
 }
-export function combat(world, settings, signal = () => {}, emit = () => {}) {
-  const enemies = gates.flatMap((g, i) => homeOffsets.map((_, k) => enemy(g, k, i)))
-  const orbs = Array.from({ length: 16 }, () => ({ alive: false }))
+export function combat(world, settings, signal = () => {}, emit = () => {}, random = Math.random) {
+  const enemies = gates.flatMap((g) => homeOffsets.map((_, k) => enemy(g, k, g.rank - 1)))
+  const orbs = Array.from({ length: orbCapacity }, () => ({ alive: false }))
   const cooldown = { bolt: 0, frost: 0, arc: 0, ward: 0, roll: 0 }
   const battle = {
     enemies,
@@ -93,12 +97,23 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
     findTarget,
   }
   let escapeTime = 0,
+    nextTrace = 0,
+    lastCandidate = null,
     angle = 0,
     direction = 0,
     lastDamage = 0
   function reset(grace = 2.6) {
     for (const e of enemies)
-      Object.assign(e, e.home, { frozen: 0, alive: true, hp: e.maxHp, hit: 0, charge: 0, timer: 0 })
+      Object.assign(e, e.home, {
+        frozen: 0,
+        alive: true,
+        hp: e.maxHp,
+        hit: 0,
+        charge: 0,
+        timer: 0,
+        remaining: 0,
+        enraged: false,
+      })
     for (const o of orbs) o.alive = false
     Object.assign(battle, {
       active: null,
@@ -113,6 +128,8 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
       won: 0,
     })
     escapeTime = 0
+    nextTrace = 0
+    lastCandidate = null
     for (const key in cooldown) cooldown[key] = 0
   }
   function start(g) {
@@ -161,7 +178,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
   // direction remains fixed even if the player swivels to track an attacker.
   function steer(p, input, dt) {
     if (battle.roll <= 0) {
-      input.flightBoost = settings.gear?.broom === 'phoenix' ? 1 + bonuses.broom / 100 : 1
+      input.flightBoost = p.flying ? 1 + stats(settings).flight / 100 : 1
       move(p, input, dt, world)
       return
     }
@@ -190,12 +207,27 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
     if (dt > step) move(p, input, dt - step, world)
   }
   function damage(e, hp) {
-    const bonus = powerBonus(settings.gear, battle.power)
+    if (!e.alive) return
+    const bonus = stats(settings).attack + (battle.power > 0 ? bonuses.elixir : 0)
     e.hp = Math.max(0, e.hp - Math.round((hp * (100 + bonus)) / 100))
     e.hit = 1
     battle.marked = 0.16
-    if (e.hp > 0) return
+    if (e.hp > 0) {
+      if (e.boss && !e.enraged && e.hp <= e.maxHp / 2) {
+        e.enraged = true
+        e.remaining = 0
+        if (!e.frozen) e.timer = 1.15
+        e.charge = 0
+        emit({ type: 'burst', from: e, to: e, hue: e.gate.hue, hit: true })
+        signal('enrage', e)
+      }
+      return
+    }
     e.alive = false
+    if (settings.progress) {
+      const reward = award(settings, e, random)
+      if (reward) signal('reward', reward)
+    }
     emit({ type: 'burst', from: e, to: e, hue: e.gate.hue, hit: true })
     if (!enemies.some((other) => other.gate === e.gate && other.alive)) {
       restock(settings, e.gate)
@@ -233,6 +265,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
     if (kind === 'frost') {
       target.frozen = 3
       target.charge = 0
+      target.remaining = 0
       target.timer = 1.5
       damage(target, 30)
     } else if (kind === 'arc') {
@@ -253,23 +286,6 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
       }
     } else damage(target, aim ? 24 : 18)
     return true
-  }
-  function launch(e, eye) {
-    const orb = orbs.find((o) => !o.alive)
-    if (!orb) return
-    const k = (8 + e.level * 1.6 + (e.boss ? 2 : 0)) / Math.max(0.1, distance(e, eye))
-    Object.assign(orb, {
-      alive: true,
-      life: 5,
-      x: e.x,
-      y: e.y,
-      z: e.z,
-      vx: k * (eye.x - e.x),
-      vy: k * (eye.y - e.y),
-      vz: k * (eye.z - e.z),
-      damage: (e.boss ? 24 : 15) + e.level * 2,
-    })
-    signal('launch')
   }
   function update(p, dt, aim = false, touch = false) {
     battle.aim = aim
@@ -302,50 +318,40 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
     }
     const time = battle.time
     for (const e of enemies) {
-      if (!e.alive) continue
+      if (!e.alive || e.gate !== battle.active) continue
       e.hit = Math.max(0, e.hit - 5 * dt)
       if (e.frozen > 0) {
         e.frozen = Math.max(0, e.frozen - dt)
         continue
       }
-      const awake = e.gate === battle.active && battle.grace <= 0
-      // Steer within a tether so hostile patrols cannot enter the village.
-      const d = distance(eye, e.home)
-      const pull = awake ? clamp((d - 11) / Math.max(1, d), 0, 8 / Math.max(1, d)) : 0
-      const f = 1 - Math.exp(-dt * 1.8)
-      e.x +=
-        f *
-        (e.home.x +
-          pull * (eye.x - e.home.x) +
-          Math.sin(time * 0.9 + e.index * 2) * (awake ? 1.28 : 0.28) -
-          e.x)
-      e.z += f * (e.home.z + pull * (eye.z - e.home.z) - e.z)
-      e.y +=
-        f *
-        (Math.max(
-          surface(e.x, e.z) + 2.2,
-          e.home.y + Math.sin(2 * time + e.index) * 0.34 + pull * (eye.y - e.home.y),
-        ) -
-          e.y)
-      if (!awake) continue
+      if (battle.grace > 0) continue
+      pursue(e, eye, time, dt)
       e.timer -= dt
       if (e.timer <= 0) {
-        if (!trace(world, e, eye)) launch(e, eye)
-        e.timer = (e.boss ? 3.35 : 4.35) - 0.32 * e.level
+        if (trace(world, e, eye)) e.remaining = 0
+        else if (fireVolley(orbs, e, eye, p)) signal('launch')
+        e.timer = nextAttack(e)
       }
       e.charge = clamp(1 - e.timer / 1.15, 0, 1)
     }
     const candidate = findTarget(p, aim, touch)
-    battle.focus = candidate && !trace(world, eye, candidate) ? candidate : null
+    // Reticle feedback can be throttled. Casts always trace at input time.
+    if (candidate !== lastCandidate || time >= nextTrace) {
+      battle.focus = candidate && !trace(world, eye, candidate) ? candidate : null
+      nextTrace = time + 1 / 20
+      lastCandidate = candidate
+    }
     for (const o of orbs) {
       if (!o.alive) continue
       o.life -= dt
-      const steps = Math.ceil(dt * 50)
+      const steps = Math.ceil((dt * Math.hypot(o.vx, o.vy, o.vz)) / 0.12) || 1
+      const part = dt / steps
       for (let i = 0; i < steps && o.alive; i++) {
-        const part = dt / steps
-        o.x += o.vx * part
+        o.x += (o.vx + o.ax * part * 0.5) * part
         o.y += o.vy * part
-        o.z += o.vz * part
+        o.z += (o.vz + o.az * part * 0.5) * part
+        o.vx += o.ax * part
+        o.vz += o.az * part
         if (o.life <= 0 || obstruction(world, o.x, o.y, o.z)) {
           o.alive = false
           break
@@ -358,7 +364,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}) {
           emit({ type: 'guard', from: o, to: o, hue: colors.ward, hit: true })
           signal('block')
         } else if (!battle.immune && !battle.grace) {
-          const defense = settings.gear?.armor === 'aegis' ? bonuses.armor : 0
+          const defense = stats(settings).defense
           battle.hp = Math.max(0, battle.hp - Math.round((o.damage * (100 - defense)) / 100))
           battle.hurt = 0.45
           battle.immune = 0.46

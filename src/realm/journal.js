@@ -1,3 +1,4 @@
+import { readProgress } from './progression.js'
 import { readPack } from './treasure.js'
 import { seals, landmarks, gates } from './valley.js'
 import { echoes } from './journey.js'
@@ -16,6 +17,7 @@ export function readJournal(storage, defaultLanguage) {
   const victories = known(gates, 'victories')
   return {
     ...readPack(data, victories),
+    progress: readProgress(data?.progress),
     found: new Set(seals.filter((s) => ids.includes(s.id)).map((s) => s.id)),
     chimes: known(echoes, 'chimes'),
     places: known(landmarks, 'places'),

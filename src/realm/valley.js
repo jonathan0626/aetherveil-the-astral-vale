@@ -32,9 +32,21 @@ export const landmarks = [village, falls]
 export const sites = [home, ...seals, ...landmarks]
 // Each gate is the safe southern edge of a clearing. Keep the lake untouched.
 export const gates = [
-  { id: 'mirror', en: 'Glasswater', zh: '鏡湖水庭', x: -34, y: 0.12, z: 14, hue: 0x80edff },
-  { id: 'ember', en: 'Emberfield', zh: '餘燼原野', x: -32, y: 15, z: 160, hue: 0xffab72 },
-  { id: 'crown', en: 'Northwatch', zh: '北境哨塔', x: 57, y: 19, z: -150, hue: 0xdd98ff },
+  {
+    id: 'mirror',
+    rank: 1,
+    en: 'Glasswater',
+    zh: '鏡湖水庭',
+    x: -34,
+    y: 0.12,
+    z: 14,
+    hue: 0x80edff,
+  },
+  { id: 'ember', rank: 3, en: 'Emberfield', zh: '餘燼原野', x: -32, y: 15, z: 160, hue: 0xffab72 },
+  { id: 'crown', rank: 5, en: 'Northwatch', zh: '北境哨塔', x: 57, y: 19, z: -150, hue: 0xdd98ff },
+  { id: 'briar', rank: 2, en: 'Thornwood', zh: '荊棘森境', x: -157, y: 24, z: 72, hue: 0x74ed91 },
+  { id: 'frost', rank: 4, en: 'Rimefell', zh: '霜牙山脊', x: 161, y: 17, z: -40, hue: 0x8dc7ff },
+  { id: 'storm', rank: 6, en: 'Stormrest', zh: '雷鳴高地', x: 151, y: 8, z: 42, hue: 0xffdc73 },
 ]
 export const tracks = [
   [

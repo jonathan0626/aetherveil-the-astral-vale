@@ -1,4 +1,5 @@
 @import './satchel.css';
+@import './hunts.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);

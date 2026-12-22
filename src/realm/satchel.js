@@ -1,19 +1,10 @@
+import { workshop } from './forge.js'
 import { itemArt } from './item-art.js'
-import {
-  bonuses,
-  chests,
-  items,
-  slots,
-  sourceOf,
-  locked,
-  gateFor,
-  powerBonus,
-  drink,
-  equip,
-} from './treasure.js'
+import { chests, items, slots, sourceOf, locked, gateFor, drink, equip } from './treasure.js'
 
 const $ = (id) => document.getElementById(id)
 export function satchel(settings, battle, { save, locate, cue, close }) {
+  const smith = workshop(settings, battle, { save, locate, cue })
   const { gear, stock, opened } = settings
   const tr = (en, zh) => (settings.zh ? zh : en)
   const label = (id) => tr(...items[id])
@@ -140,19 +131,12 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
           .focus({ preventScroll: true })
       }
     }
-    const atk = powerBonus(gear, battle.power)
-    const def = gear.armor === 'aegis' ? bonuses.armor : 0
-    const speed = gear.broom === 'phoenix' ? bonuses.broom : 0
-    $('stats').textContent = [
-      tr('Damage', '傷害') + ' +' + atk + '%',
-      tr('Protection', '減傷') + ' ' + def + '%',
-      tr('Flight', '飛行') + ' +' + speed + '%',
-    ].join(' 　 ')
+    smith.totals()
   }
   function render() {
+    smith.reset()
     const scan = $('findLoot')
-    scan.innerHTML =
-      itemArt('chest') + '<span>' + opened.size + ' / ' + chests.length + ' ↗</span>'
+    scan.innerHTML = itemArt('chest') + '<span>' + opened.size + ' / ' + chests.length + '</span>'
     scan.title = tr('Treasure map', '寶箱地圖')
     scan.setAttribute('aria-label', scan.title + ' ' + opened.size + ' / ' + chests.length)
     scan.onclick = () =>

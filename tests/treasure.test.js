@@ -39,7 +39,10 @@ test('all twelve chests rest on the walkable surface and require three-dimension
 
 test('each gate protects its own chest and only a claimed relic can be equipped', () => {
   const guarded = chests.filter((c) => c.gate)
-  assert.deepEqual(new Set(guarded.map(gateFor)), new Set(gates))
+  assert.deepEqual(
+    guarded.map((c) => gateFor(c).id),
+    ['mirror', 'ember', 'crown'],
+  )
   assert.deepEqual(
     chests
       .filter((c) => c.legendary)

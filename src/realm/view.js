@@ -162,7 +162,7 @@ export function* buildRealm(canvas, quality = 'auto') {
     sky(time, dusk, found.size === 5)
     trees.update(time, camera)
     fauna(time, camera.position)
-    land.update(time, dusk)
+    land.update(time, dusk, position)
     city.update(time)
     bridge.update(time)
     magic.update(time, found)

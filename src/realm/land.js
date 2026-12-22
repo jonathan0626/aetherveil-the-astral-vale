@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { distantGrid } from './terrain-lod.js'
 import { Water } from 'three/addons/objects/Water.js'
 import { prng, heightAt, pathDistance, noise, ease, mix, isClear } from './valley.js'
 import { mineral, groundMaterial, peaks } from './terrain-surface.js'
@@ -10,6 +11,12 @@ function terrain(scene, low, texture) {
   const c = new T.Color()
   const n = low ? 34 : 48,
     size = 72
+  // Both detail levels share one immutable element buffer across all 64
+  // tiles. A switch only changes the draw range, never the terrain data.
+  const far = distantGrid(n),
+    tiles = []
+  const fullCount = n * n * 6
+  let shared
   for (let a = -4; a < 4; a++)
     for (let b = -4; b < 4; b++) {
       const geom = new T.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2)
@@ -41,10 +48,25 @@ function terrain(scene, low, texture) {
       geom.setAttribute('trail', new T.BufferAttribute(trail, 2))
       geom.setAttribute('color', new T.BufferAttribute(colors, 3))
       geom.computeVertexNormals()
+      if (!shared) shared = new T.Uint16BufferAttribute([...geom.index.array, ...far], 1)
+      geom.setIndex(shared)
+      geom.setDrawRange(0, fullCount)
+      tiles.push({ geom, x: (a + 0.5) * size, z: (b + 0.5) * size, near: true })
       const chunk = new T.Mesh(geom, soil)
       chunk.receiveShadow = true
       scene.add(chunk)
     }
+  const reach = low ? 119 : 152
+  return (eye) => {
+    if (!eye) return
+    for (const tile of tiles) {
+      const distance = (eye.x - tile.x) ** 2 + (eye.z - tile.z) ** 2
+      const near = distance < (tile.near ? reach + 14 : reach) ** 2
+      if (near === tile.near) continue
+      tile.near = near
+      tile.geom.setDrawRange(near ? 0 : fullCount, near ? fullCount : far.length)
+    }
+  }
 }
 
 function lake(scene, low) {
@@ -209,7 +231,7 @@ function shoreline(scene, low) {
 
 export function landscape(scene, low) {
   const texture = mineral()
-  terrain(scene, low, texture)
+  const detail = terrain(scene, low, texture)
   peaks(scene, low, texture)
   const ripples = lake(scene, low)
   shoreline(scene, low)
@@ -245,5 +267,11 @@ export function landscape(scene, low) {
   })
   rocks.castShadow = rocks.receiveShadow = true
   scene.add(rocks)
-  return { update: ripples, solids }
+  return {
+    update(time, dusk, eye) {
+      detail(eye)
+      ripples(time, dusk)
+    },
+    solids,
+  }
 }

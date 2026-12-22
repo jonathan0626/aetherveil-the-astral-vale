@@ -21,7 +21,7 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance 
 
 ## Treasure & equipment
 
-Open the blue chest to your left on the bridge with **E** or tap **Open chest**. New gear equips immediately. Press **B** or tap the backpack to switch gear, inspect locked items or use potions while the game is paused. **M → Treasure** shows all 12 chests. Choose a chest to track it, or travel to its gate if the guardians still hold the key.
+Open the blue chest to your left on the bridge with **E** or tap **Open chest**. Gear from chests equips immediately. Press **B** or tap the backpack to switch gear, inspect locked items or use potions while the game is paused. **M → Treasure** shows all 12 chests. Choose a chest to track it, or travel to its gate if the guardians still hold the key.
 
 <p align="center">
   <a href="./docs/relics.png"><img width="86%" src="./docs/relics.png" alt="Phoenix broom, Moonshard wand and Tideguard armor rendered from the in-game models"></a>
@@ -30,19 +30,25 @@ Open the blue chest to your left on the bridge with **E** or tap **Open chest**.
 | Find | Effect | Where |
 | :--- | :--- | :--- |
 | Tideguard | Take 25% less damage | Mirrorlake Bridge |
-| Phoenix | Fly 25% faster | Emberfield · defeat all three guardians |
-| Moonshard | Deal 30% more wand and spell damage | Northwatch · defeat all three guardians |
+| Phoenix | Fly 25% faster | Emberfield · clear the gate |
+| Moonshard | Deal 30% more wand and spell damage | Northwatch · clear the gate |
 
 Each legendary item has one guaranteed chest. **Z** restores up to 50 HP. **X** adds 50% damage for 25 seconds, including with Moonshard. On touch, tap the red or amber bottle. Defeat a gate's guardians again after looting its chest to replenish one of each potion. Equipment, opened chests and remaining potions persist in this browser. Temporary effects end on defeat or reload.
 
-## Battle gates
+## Six battle gates
 
-<p align="center">
-  <a href="./docs/wardens.jpg"><img width="49%" src="./docs/wardens.jpg" alt="Two sentries and a crowned warden lift off over Glasswater"></a>
-  <a href="./docs/flight.jpg"><img width="49%" src="./docs/flight.jpg" alt="Third-person view of the cat mage facing the guardians"></a>
-</p>
+![The six bosses of the Vale, from Tideweaver to Voltwing](docs/bestiary.png)
 
-Press **M → Gates → Glasswater** to start. Emberfield and Northwatch are also open from the start. Guardians pursue you on sight. You have 2.6 seconds of protection after arrival. Watch for the red charge and roll across the path of the shot.
+Start at **M → Gates → Glasswater** or travel straight to any gate. After 2.6 seconds of arrival protection, two guardians and a boss give chase. Watch for a red glow before each volley. At half health, the boss enrages and fires faster.
+
+| Gate · guardian | Boss | Tactic |
+| :--- | :--- | :--- |
+| Glasswater · Tide ray | Tideweaver | Sidestep the slow shot. Save your roll for the faster follow-up. |
+| Thornwood · Grove stag | Briar King | Use Aegis to block the central shot and the ring around it. |
+| Emberfield · Fire drake | Cindermaw | Watch for the dive. Roll sideways through the fan of fire. |
+| Rimefell · Ice wolf | Winterfang | Cast Frost lance as the wolf lunges to stop the burst. |
+| Northwatch · Winged eye | Eclipse Regent | Move as the twin arcs close in on your last position. |
+| Stormrest · Storm hawk | Voltwing | The hawk leads its shots. Reverse direction as it fires. |
 
 | Action | Mouse & keyboard | Touch |
 | :--- | :--- | :--- |
@@ -53,6 +59,24 @@ Press **M → Gates → Glasswater** to start. Emberfield and Northwatch are als
 | Block incoming shots | **R** · Aegis lasts 2.1 s | Combat spell bar |
 
 Defeat sends you back to the bridge. The atlas remembers which gates you have cleared.
+
+## Levels, crests & the Forge
+
+Defeat guardians for **18–38 XP** and bosses for **52–122 XP**. Reaching level 2 takes 80 XP. Each subsequent level costs 20 XP more, up to **level 20**. Each level gained adds 2% damage, and every two levels add 1% damage reduction.
+
+| Enemy | Materials | Chance of a regional crest |
+| :--- | :--- | :--- |
+| Guardian | 65% chance of 1 Shard | 4% |
+| Boss | 2 Shards and a 55% chance of 1 Core | 24% |
+
+Each region guarantees its crest by the **fifth boss kill**. The count survives travel and reloads. Equip one crest at a time. Each duplicate becomes 1 Core.
+
+Open **B → Forge** to upgrade a slot. Each rank adds **4% damage** to wands, **2% damage reduction** to armor or **3% flight speed** to brooms. Upgrades stay with the slot when you swap gear.
+
+| Cost per upgrade | +1 | +2 | +3 | +4 | +5 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Shards | 2 | 4 | 6 | 8 | 10 |
+| Cores | 0 | 0 | 1 | 2 | 3 |
 
 ## Beyond the bridge
 
@@ -77,6 +101,7 @@ Open the spellbook to track a missing chime. Collect all six to cut the Starstep
 | Spells / spellbook | 1–3 / G | Spell bar / book |
 | Fly or land / switch view | F / V | Wing / eye |
 | Jump or climb / descend | Space / Q | ↑ / ↓ |
+| Gear / Forge | B | Backpack |
 | Atlas / pause | M / Esc, P | Map / pause |
 | Change sky / hide HUD | T / H | Moon / — |
 
@@ -103,7 +128,7 @@ npx playwright install --only-shell chromium
 npm run smoke
 ```
 
-Node tests cover combat, movement, collision, travel, spells and persistence. Playwright exercises the WebGL build on desktop and touch viewports. [GitHub Actions](./.github/workflows/vale.yml) publishes the verified `dist/` build to Pages from `main`.
+Node tests cover combat, leveling, loot, forging, movement, collision, travel, spells and persistence. Playwright exercises the WebGL build on desktop and touch viewports. [GitHub Actions](./.github/workflows/vale.yml) publishes the verified `dist/` build to Pages from `main`.
 
 </details>
 

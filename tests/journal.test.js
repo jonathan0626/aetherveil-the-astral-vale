@@ -1,9 +1,11 @@
+import { readProgress } from '../src/realm/progression.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
 
 const key = 'magic-park:vale:1'
 const defaults = {
+  progress: readProgress(),
   gear: { armor: 'none', wand: 'oak', broom: 'reed' },
   stock: { tonic: 0, elixir: 0 },
   opened: new Set(),

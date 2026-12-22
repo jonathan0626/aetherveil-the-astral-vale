@@ -117,6 +117,10 @@
         <button id="tonic" hidden><small>Z</small><b></b></button>
         <button id="elixir" hidden><small>X</small><b></b></button>
       </div>
+      <div id="heroXP">
+        <b></b><span><i></i></span>
+      </div>
+      <div id="huntLoot" role="status" hidden></div>
       <div id="haul" role="status" hidden></div>
       <div id="aura"></div>
       <div id="focus"><i></i></div>
@@ -221,9 +225,11 @@
       <button id="close" data-tip="back">×</button>
       <section id="pack" hidden>
         <header>
-          <h2 data-i="bag"></h2>
+          <h2><button id="gearTab" data-i="bag"></button></h2>
+          <button id="forgeTab" data-i="forgeTab"></button>
           <button id="findLoot"></button>
         </header>
+        <div id="journeyLevel"></div>
         <div id="locker">
           <div id="rack"></div>
           <div id="examine" aria-live="polite">
@@ -237,7 +243,17 @@
           </div>
         </div>
         <div id="vials"></div>
-        <div id="stats"></div>
+        <section id="workshop" hidden>
+          <div id="materials"></div>
+          <div id="upgrades"></div>
+          <div id="crestTitle"></div>
+          <div id="crests"></div>
+          <div id="crestInfo">
+            <div><strong></strong><span></span><small></small></div>
+            <button id="crestAction" class="primary"></button>
+          </div>
+        </section>
+        <div id="stats" aria-live="polite"></div>
       </section>
       <section id="grimoire" hidden>
         <h2 data-i="book"></h2>

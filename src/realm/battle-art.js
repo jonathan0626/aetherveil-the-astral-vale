@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { wardens } from './battle-wardens.js'
-import { ease } from './valley.js'
+import { orbCapacity } from './attacks.js'
+import { gates, ease } from './valley.js'
 
 const tau = 2 * Math.PI
 const { sin, cos, PI } = Math
@@ -8,7 +9,8 @@ const life = { bolt: 0.35, frost: 0.86, arc: 0.47, guard: 0.63, burst: 1.1 }
 const white = new T.Color(0xfff7df),
   flame = new T.Color(0xff310e),
   ice = new T.Color(0x61edff)
-const violet = new T.Color(0xad61ff)
+const accents = new Map(gates.map((g) => [g.id, new T.Color(g.hue)]))
+const tailTint = new T.Color()
 
 // Compact dynamic buffers for all rays, impact shards and soft particles.
 // Each burst can have its own hue and lifetime without a separate material.
@@ -91,7 +93,7 @@ function shots(root) {
         #include <opaque_fragment>`,
       )
   }
-  const mesh = new T.InstancedMesh(geo, m, 16)
+  const mesh = new T.InstancedMesh(geo, m, orbCapacity)
   mesh.name = 'Crimson fire'
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.frustumCulled = false
@@ -128,7 +130,7 @@ export function battleArt(engine) {
     origin = new T.Vector3()
   const up = new T.Vector3(0, 1, 0),
     east = new T.Vector3(1, 0, 0)
-  const trails = Array.from({ length: 16 }, () => ({
+  const trails = Array.from({ length: orbCapacity }, () => ({
     last: new T.Vector3(),
     velocity: new T.Vector3(),
     active: false,
@@ -292,6 +294,7 @@ export function battleArt(engine) {
       else trail.velocity.subVectors(start, eye).normalize()
       trail.last.copy(start)
       trail.active = true
+      tailTint.setHex(o.hue ?? 0xff310e)
       glow(start, flame, 3.6, 1.98)
       basis(trail.velocity)
       for (let j = 0; j < 12; j++) {
@@ -302,7 +305,7 @@ export function battleArt(engine) {
           .addScaledVector(along, 2 * f)
           .addScaledVector(u, 0.31 * cos(a))
           .addScaledVector(v, 0.31 * sin(a))
-        glow(end, flame, (1 - f) * 3, 0.73 * (1 - f))
+        glow(end, tailTint, (1 - f) * 3, 0.73 * (1 - f))
       }
       end.copy(start).addScaledVector(along, 2.1)
       line(start, end, flame, 0.93, 0.185, 0)
@@ -338,8 +341,16 @@ export function battleArt(engine) {
       if (d > (low ? 65 : 95)) continue
       tangent.subVectors(eye, start).normalize()
       start.addScaledVector(tangent, Math.min(d * 0.74, 0.95 * s))
-      const color = e.frozen > 0 ? ice : e.charge > 0.14 ? flame : violet
+      const color = e.frozen > 0 ? ice : e.charge > 0.14 ? flame : accents.get(e.gate.id)
       glow(start, color, 0.73 + e.charge * 2 + e.hit, 2.36 * s)
+      if (e.enraged && e.frozen <= 0) {
+        const r = 1.9 * s
+        for (let j = 0; j < 9; j++) {
+          const a = (j * tau) / 9 + time * 1.9
+          end.set(e.x + r * sin(a), e.y + 0.42 * sin(3 * a - time), e.z + r * cos(a))
+          glow(end, flame, 1.85, 0.54)
+        }
+      }
       if (e.charge > 0 || e.frozen > 0) {
         basis(tangent)
         for (let j = 0; j < 14; j++) {
