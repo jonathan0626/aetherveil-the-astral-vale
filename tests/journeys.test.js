@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { journeys } from '../src/realm/journeys.js'
+import { journeys, journeyName, slotInfo } from '../src/realm/journeys.js'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
 
 const first = 'magic-park:vale:1'
@@ -104,6 +104,7 @@ test('consecutive autosaves keep gameplay, timestamp in milliseconds and target 
   assert.equal(slots.save(settings), true)
   settings.progress.xp = 145
   settings.opened.add('landing')
+  settings.gear.broom = 'reed'
   const start = Date.now()
   assert.equal(slots.save(settings), true)
   const { savedAt } = JSON.parse(storage.getItem(first))
@@ -196,4 +197,49 @@ test('if the active-slot write fails, roll back only the new snapshot we just cr
     assert.equal(storage.getItem(second), replacement)
     assert.equal(journeys(storage).current, first)
   }
+})
+
+test('custom names are normalized without splitting astral characters or overwriting other journeys', () => {
+  assert.equal(journeyName('  🪄  星湖\u202E  遠行  '), '🪄 星湖 遠行')
+  assert.equal(journeyName('⭐'.repeat(23) + '🌟a'), '⭐'.repeat(23) + '🌟')
+  const old = { savedAt: 42, position: { x: 10 }, unknown: { old: true }, found: ['spire'] }
+  const storage = memory({ [first]: JSON.stringify(old) })
+  const slots = journeys(storage)
+  const initial = slots.list()[0]
+  assert.equal(slots.rename(initial, '   '), false)
+  assert.ok(slots.rename(initial, '湖畔'))
+  assert.equal(slots.rename(initial, 'stale'), false)
+  assert.deepEqual(JSON.parse(storage.getItem(first)), { ...old, name: '湖畔' })
+  assert.ok(slots.select(slots.list()[1], readJournal(storage, 'zh'), 'Hollow'))
+  const next = journeys(storage)
+  assert.equal(next.info.name, 'Hollow')
+  assert.equal(next.info.position, undefined)
+  assert.ok(next.rename(next.list()[0], '初遇'))
+  assert.ok(next.save(readJournal(storage, 'en', second)))
+  assert.equal(next.info.name, 'Hollow')
+  assert.deepEqual(JSON.parse(storage.getItem(first)), { ...old, name: '初遇' })
+})
+test('preview data stays local and cannot prevent the position and progress from saving', () => {
+  for (const preview of [
+    'https://example.org/img.jpg',
+    'data:image/svg+xml;base64,WA==',
+    'data:image/jpeg;base64,' + 'A'.repeat(64001),
+  ]) {
+    assert.equal(slotInfo(JSON.stringify({ preview })).preview, null)
+  }
+  const storage = memory()
+  const write = storage.setItem
+  storage.setItem = (key, value) => {
+    if (JSON.parse(value).preview)
+      throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' })
+    write(key, value)
+  }
+  const slots = journeys(storage)
+  const settings = readJournal(storage, 'en')
+  settings.progress.coins = 88
+  const pos = { x: 1, y: 5, z: 77 }
+  assert.ok(slots.save(settings, pos, 'data:image/jpeg;base64,WA=='))
+  assert.deepEqual(journeys(storage).info.position, pos)
+  assert.equal(journeys(storage).info.preview, null)
+  assert.equal(readJournal(storage, 'en').progress.coins, 88)
 })

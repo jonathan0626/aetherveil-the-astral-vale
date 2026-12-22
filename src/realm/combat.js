@@ -1,16 +1,26 @@
 import { assist, earn, tintOf } from './bond.js'
 import { wardDuration, perfectWard } from './timing.js'
-import { fireVolley, nextAttack, orbCapacity, pursue } from './attacks.js'
-import { createWildlife, advanceBeast, resetBeast, provoke, freezeBeast } from './wildlife.js'
+import { fireVolley, nextAttack, orbCapacity, pursue, flyHome, prepareWildShot } from './attacks.js'
+import {
+  createWildlife,
+  advanceBeast,
+  resetBeast,
+  provoke,
+  freezeBeast,
+  sightRange,
+  lostTrail,
+  outsideTerritory,
+  withinWildReach,
+} from './wildlife.js'
 import { award, stats } from './progression.js'
 import { bonuses, restock } from './treasure.js'
 import { gates, clamp, move, surface } from './valley.js'
 
 export const battleSpells = { frost: 4.5, arc: 6, ward: 8 }
-export const delays = { bolt: 0.29, ...battleSpells, roll: 1.35 }
+export const delays = { bolt: 0.34, ...battleSpells, roll: 1.35 }
 export const spellPower = {
-  bolt: 12,
-  aimed: 16,
+  bolt: 9,
+  aimed: 12,
   frost: 22,
   arc: 32,
   chain: 22,
@@ -44,6 +54,7 @@ const homeOffsets = [
   [-5.5, -23, 5],
 ]
 const rollDuration = 0.41
+const guardTerritory = 68
 
 // A pounce is still dangerous after the wind-up, until contact or a miss.
 export function strikeDelay(e) {
@@ -79,9 +90,9 @@ function trace(world, a, b) {
 }
 function enemy(g, i, level) {
   const [dx, dz, dy] = homeOffsets[i]
-  // Eight aimed bolts for a new mage at the bridge gate. Later regions
+  // Thirteen aimed bolts for a new mage at the bridge gate. Later regions
   // ramp faster so a forged wand still needs more than one spell rotation.
-  const maxHp = i === 2 ? 364 + level * (72 + 6 * level) : 124 + level * (26 + 2 * level)
+  const maxHp = i === 2 ? 448 + level * (92 + 8 * level) : 152 + level * (35 + 3 * level)
   const home = { x: g.x + dx, y: g.y + dy, z: g.z + dz }
   return {
     gate: g,
@@ -100,6 +111,8 @@ function enemy(g, i, level) {
     timer: 0,
     remaining: 0,
     enraged: false,
+    lost: 0,
+    returning: false,
   }
 }
 export function combat(world, settings, signal = () => {}, emit = () => {}, random = Math.random) {
@@ -142,8 +155,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     steer,
     findTarget,
   }
-  let escapeTime = 0,
-    nextTrace = 0,
+  let nextTrace = 0,
     lastCandidate = null,
     counterBonus = 0,
     angle = 0,
@@ -161,6 +173,8 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         timer: 0,
         remaining: 0,
         enraged: false,
+        lost: 0,
+        returning: false,
       })
     for (const e of wildlife) if (e.alive) resetBeast(e)
     for (const o of orbs) o.alive = false
@@ -185,11 +199,20 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       focus: null,
       won: 0,
     })
-    escapeTime = 0
     nextTrace = 0
     lastCandidate = null
     for (const key in cooldown) cooldown[key] = 0
   }
+  // A withdrawn guard is still alive. It cannot shoot from outside its
+  // territory or be farmed while returning. Other hostiles keep fighting.
+  function withdraw(e) {
+    e.returning = true
+    e.charge = e.remaining = e.hit = e.frozen = e.lost = 0
+    e.timer = 1.84 + e.index * 0.89
+    if (battle.brand === e) clearBrand()
+    for (const orb of orbs) if (orb.source === e) orb.alive = false
+  }
+
   function start(g) {
     battle.active = g
     for (const e of enemies) if (e.gate === g) e.timer = 1.84 + e.index * 0.89
@@ -205,7 +228,13 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     let nearest = Infinity,
       best = null
     for (const e of targets) {
-      if (!e.alive || (battle.active && (e.ground || e.gate !== battle.active))) continue
+      if (
+        !e.alive ||
+        e.returning ||
+        (e.ground && !withinWildReach(e, p)) ||
+        (battle.active && (e.ground || e.gate !== battle.active))
+      )
+        continue
       const x = e.x - eye.x,
         y = e.y - eye.y,
         z = e.z - eye.z
@@ -349,6 +378,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     const hit = target && !cover
     emit({ type: kind, primary: true, from, to: cover || point, hue, hit: !!hit, wand })
     if (!hit) return true
+    battle.grace = 0
     signal('impact')
     // Only direct casts count. Resolve the bonus and kill credit in one hit.
     const skill = assist(battle, settings)
@@ -361,7 +391,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     if (kind === 'bolt') {
       damage(target, aim ? spellPower.aimed : spellPower.bolt, tag, bonus)
     } else if (wand === 'moon') {
-      lunarHit(kind, target, tag, bonus)
+      lunarHit(kind, target, tag, bonus, p)
     } else if (kind === 'frost') {
       freeze(target, 3)
       damage(target, spellPower.frost, tag, bonus)
@@ -372,6 +402,8 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         if (
           e === target ||
           !e.alive ||
+          e.returning ||
+          (e.ground && !withinWildReach(e, p)) ||
           (!target.ground && e.gate !== target.gate) ||
           distance(e, last) > 19 ||
           trace(world, last, e)
@@ -385,7 +417,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     }
     // Resolve after the player's hit so a new freeze cannot shatter itself.
     if (skill?.freeze && target.alive) freeze(target, skill.freeze)
-    if (skill?.splash) splash(target, skill, 'fox')
+    if (skill?.splash) splash(target, skill, 'fox', p)
     return true
   }
 
@@ -393,7 +425,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     battle.brand = null
     battle.brandTime = 0
   }
-  function lunarHit(kind, target, tag, bonus) {
+  function lunarHit(kind, target, tag, bonus, p) {
     if (kind === 'frost') {
       battle.brand = target
       battle.brandTime = moonPower.duration
@@ -413,11 +445,11 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       radius: moonPower.radius,
     })
     damage(target, moonPower.eclipse + moonPower.detonate, 'eclipse', bonus)
-    splash(target, moonPower, 'moon')
+    splash(target, moonPower, 'moon', p)
   }
   // Each secondary target must be visible from the original impact,
   // even if the direct hit killed the marked enemy.
-  function splash(target, skill, source) {
+  function splash(target, skill, source, p) {
     const fox = source === 'fox'
     const hue = fox ? tintOf(settings, 'fox') : colors.moon.arc
     let left = 2
@@ -425,6 +457,8 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       if (
         e === target ||
         !e.alive ||
+        e.returning ||
+        (e.ground && !withinWildReach(e, p)) ||
         (!target.ground && e.gate !== target.gate) ||
         distance(e, target) > skill.radius ||
         trace(world, target, e)
@@ -445,7 +479,11 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       if (battle.time < e.freezeReady) return
       e.freezeReady = battle.time + seconds + 3
     }
-    if (e.ground) freezeBeast(e)
+    if (e.ground) {
+      freezeBeast(e)
+      // Shatter can thaw the target before the very next simulation step.
+      for (const o of orbs) if (o.source === e && o.windup > 0) o.alive = false
+    }
     e.frozen = Math.max(seconds, e.frozen)
     e.charge = e.remaining = 0
     e.timer = 1.5
@@ -508,6 +546,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     signal('cleave')
     if (hit) receive(e, e.kind.power, eye)
   }
+  const countershot = (e, eye) => prepareWildShot(orbs, e, eye)
   function update(p, dt, aim = false, touch = false) {
     battle.aim = aim
     battle.time += dt
@@ -532,18 +571,13 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     }
     if (!battle.active) {
       for (const g of gates) {
-        if (Math.hypot(p.x - g.x, p.z - g.z + 12, p.y - g.y) < 25) {
+        if (
+          Math.hypot(p.x - g.x, p.z - g.z + 12, p.y - g.y) < 25 &&
+          enemies.some((e) => e.gate === g && e.alive && !e.returning)
+        ) {
           start(g)
           break
         }
-      }
-    } else {
-      const g = battle.active
-      escapeTime = Math.hypot(p.x - g.x, p.z - g.z + 12, p.y - g.y) > 46 ? escapeTime + dt : 0
-      if (escapeTime > 1.2) {
-        reset(0)
-        signal('escape')
-        return
       }
     }
     const time = battle.time
@@ -551,8 +585,20 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     battle.hunter = null
     let soonest = Infinity
     for (const e of wildlife) {
-      advanceBeast(e, world, p, eye, time, dt, !!battle.active || battle.grace > 0, trace, slash)
+      advanceBeast(
+        e,
+        world,
+        p,
+        eye,
+        time,
+        dt,
+        !!battle.active || battle.grace > 0,
+        trace,
+        slash,
+        countershot,
+      )
       if (!battle.hp) return
+      if (e.returning && battle.brand === e) clearBrand()
       if (!e.alive || !e.hunting) continue
       // A nearby idle hunter must not mask a longer-range shockwave or pounce.
       const strikeIn = strikeDelay(e)
@@ -567,7 +613,20 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     }
     if (!previous && battle.hunter) signal('engage', battle.hunter.gate)
     for (const e of enemies) {
-      if (!e.alive || e.gate !== battle.active) continue
+      if (!e.alive) continue
+      if (e.returning) {
+        if (flyHome(e, dt, world) && (e.gate !== battle.active || distance(e, eye) < 25))
+          e.returning = false
+        continue
+      }
+      if (e.gate !== battle.active) continue
+      // A short sprint or dodge keeps aggro. A sustained separation gives
+      // a blocked enemy time to catch up before it gives up the pursuit.
+      const gap = distance(e, eye)
+      if (lostTrail(e, dt, gap * gap, guardTerritory)) {
+        withdraw(e)
+        continue
+      }
       e.hit = Math.max(0, e.hit - 5 * dt)
       if (e.frozen > 0) {
         e.frozen = Math.max(0, e.frozen - dt)
@@ -575,6 +634,15 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       }
       if (battle.grace > 0) continue
       pursue(e, eye, time, dt, world)
+      if (outsideTerritory(e, guardTerritory)) {
+        withdraw(e)
+        continue
+      }
+      if (gap > sightRange) {
+        e.charge = e.remaining = 0
+        e.timer = Math.max(1.15, e.timer)
+        continue
+      }
       e.timer -= dt
       if (e.timer <= 0) {
         if (trace(world, e, eye)) e.remaining = 0
@@ -582,6 +650,14 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         e.timer = nextAttack(e)
       }
       e.charge = clamp(1 - e.timer / 1.15, 0, 1)
+    }
+    if (
+      battle.active &&
+      !enemies.some((e) => e.gate === battle.active && e.alive && !e.returning)
+    ) {
+      battle.active = null
+      for (const o of orbs) o.alive = false
+      signal('escape')
     }
     const candidate = findTarget(p, aim, touch)
     // Reticle feedback can be throttled. Casts always trace at input time.
@@ -592,9 +668,23 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     }
     for (const o of orbs) {
       if (!o.alive) continue
-      o.life -= dt
-      const steps = Math.ceil((dt * Math.hypot(o.vx, o.vy, o.vz)) / 0.12) || 1
-      const part = dt / steps
+      let flight = dt
+      if (o.source?.ground) {
+        const e = o.source
+        if (e.returning || (o.windup > 0 && (!e.hunting || !e.alive || e.frozen > 0))) {
+          o.alive = false
+          continue
+        }
+        if (o.windup > 0) {
+          flight = Math.max(0, dt - o.windup)
+          o.windup = Math.max(0, o.windup - dt)
+          if (o.windup > 0) continue
+          signal('launch')
+        }
+      }
+      o.life -= flight
+      const steps = Math.ceil((flight * Math.hypot(o.vx, o.vy, o.vz)) / 0.12) || 1
+      const part = flight / steps
       for (let i = 0; i < steps && o.alive; i++) {
         o.x += (o.vx + o.ax * part * 0.5) * part
         o.y += o.vy * part

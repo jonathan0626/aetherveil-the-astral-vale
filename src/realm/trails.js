@@ -1,6 +1,7 @@
 import { dens, denFor, objective, phaseOf, stepFor } from './encounters.js'
-import { seals, home } from './valley.js'
-import { awake, activeId, evolved, rankOf, tintOf } from './bond.js'
+import { seals } from './valley.js'
+import { canTravel } from './journey.js'
+import { awake, activeId, formOf, formName, canEvolve, rankOf, tintOf } from './bond.js'
 
 // Store an ID, not a waypoint. Replay the current step when a journal loads.
 // Older journals did not support unpinning, so they resume the first active trial.
@@ -24,7 +25,7 @@ export function pinTrail(s, d) {
 // Rumors point at a landmark, never the hidden creature or a task pickup.
 export function travelSite(s, d) {
   const site = d.id === 'hart' ? seals[0] : d.area
-  return site === home || s.found.has(site.id) || s.places.has(site.id) ? site : null
+  return canTravel(s, site) ? site : null
 }
 export function rumorStatus(s, d) {
   const text = (en, zh) => (s.zh ? zh : en)
@@ -56,8 +57,10 @@ export function trialInfo(s, d) {
           : text('Befriended', '已結伴')) +
         '  ·  Lv. ' +
         rankOf(s, d.id),
-      goal: text(...(evolved(s, d.id) ? d.elder : d.kind)),
-      hint: text('Skill', '專屬技能') + '  ·  ' + text(...d.spell),
+      goal: text(...formName(d, formOf(s, d.id))),
+      hint: canEvolve(s, d.id)
+        ? text('Ready to evolve · Visit companion', '可進化 · 前往星伴')
+        : text('Skill', '專屬技能') + '  ·  ' + text(...d.spell),
     }
   if (mystery)
     return { stage, status: text('Rumor', '傳聞'), goal: rumorStatus(s, d), hint: text(...d.rumor) }

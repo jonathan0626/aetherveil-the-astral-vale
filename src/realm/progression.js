@@ -48,6 +48,7 @@ export function readProgress(raw) {
   for (const slot of Object.keys(forge)) ranks[slot] = integer(raw?.ranks?.[slot], maxForge)
   return {
     xp: integer(raw?.xp, cap),
+    coins: integer(raw?.coins, 999999),
     shard: integer(raw?.shard, 9999),
     core: integer(raw?.core, 9999),
     owned,
@@ -101,6 +102,8 @@ export function award({ progress: s }, enemy, random = Math.random) {
   const level = levelOf(s.xp)
   const xp = Math.min(cap - s.xp, boss ? 52 + (rank - 1) * 14 : 18 + (rank - 1) * 4)
   s.xp += xp
+  const coins = Math.min(999999 - s.coins, boss ? 52 + rank * 12 : 8 + rank * 3)
+  s.coins += coins
   const won = levelOf(s.xp)
   const shard = Math.min(9999 - s.shard, boss ? 2 : Number(random() * 100 < odds.shard))
   let core = Number(boss && random() * 100 < odds.core)
@@ -116,5 +119,5 @@ export function award({ progress: s }, enemy, random = Math.random) {
   core = Math.min(9999 - s.core, core)
   s.shard += shard
   s.core += core
-  return { xp, level: won, levelUp: won > level, shard, core, crest, boss, id }
+  return { xp, coins, level: won, levelUp: won > level, shard, core, crest, boss, id }
 }

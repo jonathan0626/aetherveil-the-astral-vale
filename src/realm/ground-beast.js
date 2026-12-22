@@ -9,7 +9,10 @@ const BODY = 0,
   LEG = 4
 const FUR = 0,
   HORN = 1,
-  FIRE = 2
+  FIRE = 2,
+  IRIS = 3,
+  GILT = 4,
+  CAVITY = 5
 const dark = 0x15101c,
   bone = 0xffecc6,
   gold = 0xd79943
@@ -73,6 +76,9 @@ function surface(low) {
     const [x, y, z] = rows[0],
       last = rows.at(-1)
     const sideways = Math.abs(last[0] - x) > Math.hypot(last[1] - y, last[2] - z)
+    // A single tip on a lock, tooth or gem replaces a ring of almost
+    // coincident points. Spend those triangles on the animal's silhouette.
+    let previous = -1
     for (let i = 0; i < rows.length; i++) {
       const v = rows[i],
         before = rows[i - 1] || v,
@@ -83,10 +89,12 @@ function surface(low) {
       right.crossVectors(up, tangent)
       const start = xyz.length / 3
       col.setHex(v[5] ?? color)
-      for (let j = 0; j < n; j++) {
+      const pole = v[3] <= 0.005 && (i === 0 || i === rows.length - 1)
+      const count = pole ? 1 : n
+      for (let j = 0; j < count; j++) {
         const angle = (j * 2 * Math.PI) / n
-        const a = Math.cos(angle) * v[3],
-          b = Math.sin(angle) * (v[4] ?? v[3])
+        const a = pole ? 0 : Math.cos(angle) * v[3],
+          b = pole ? 0 : Math.sin(angle) * (v[4] ?? v[3])
         const shade = 0.8 + 0.2 * (Math.cos(angle) * right.y + Math.sin(angle) * up.y)
         xyz.push(
           v[0] + a * right.x + b * up.x,
@@ -99,12 +107,16 @@ function surface(low) {
           Math.round(col.b * shade * 255),
         )
         tags.push(part, finish)
-        if (i) {
-          const a = start + j,
-            b = start + ((j + 1) % n)
-          indices.push(a - n, b - n, b, a - n, b, a)
+      }
+      if (i) {
+        const cap = start - previous === 1
+        for (let j = 0; j < n; j++) {
+          const next = (j + 1) % n
+          if (!cap) indices.push(previous + j, previous + next, pole ? start : start + next)
+          if (!pole) indices.push(cap ? previous : previous + j, start + next, start + j)
         }
       }
+      previous = start
     }
   }
   function thorn(part, color, base, bend, tip, r, finish = FUR) {
@@ -170,19 +182,21 @@ function surface(low) {
     g.computeBoundingSphere()
     return g
   }
-  return { sweep, thorn, stone, geometry }
+  return { sweep, thorn, stone, geometry, geometryCount: () => indices.length }
 }
 
 export function groundBeast(species, low) {
-  const { sweep, thorn, stone, geometry } = surface(low)
+  const { sweep, thorn, stone, geometry, geometryCount } = surface(low)
   const stag = species === 'briar',
     hound = species === 'ember',
     lynx = species === 'crown',
     ram = species === 'storm',
     hoofed = ram || stag
   const { pelt, back, collar, bib, guard, stone: glow } = coats[species]
-  const width = ram ? 0.422 : lynx ? 0.315 : hound ? 0.39 : stag ? 0.3 : 0.34
-  const head = ram ? 1.54 : lynx ? 1.396 : stag ? 1.76 : hound ? 1.31 : 1.49
+  const width = ram ? 0.422 : lynx ? 0.334 : hound ? 0.39 : stag ? 0.3 : 0.34
+  const head = ram ? 1.54 : lynx ? 1.396 : stag ? 1.765 : hound ? 1.31 : 1.49
+  const brisket = stag ? 0.32 : lynx ? 0.315 : hound ? 0.44 : 0.392
+  const haunch = stag ? 0.29 : ram ? 0.372 : lynx ? 0.34 : 0.32
   // Continuous tapered rib cage, tucked flanks, raised withers and haunch.
   sweep(
     BODY,
@@ -190,12 +204,13 @@ export function groundBeast(species, low) {
     [
       [0, 1, -1.01, 0.003],
       [0, 1.07, -0.93, 0.21, 0.22],
-      [0, 1.08, -0.71, width, 0.32],
-      [0, 1.05, -0.46, width * 0.89, 0.305],
-      [0, 1.07, -0.21, width * 0.81, 0.26],
-      [0, 1.04, 0.1, width, 0.33],
-      [0, 1.05, 0.46, width * 1.15, 0.405],
-      [0, 1.08, 0.69, width, 0.4],
+      [0, 1.08, -0.71, width, haunch],
+      [0, 1.09, -0.51, width * 0.92, haunch * 0.91],
+      [0, 1.091, -0.29, width * (ram ? 0.92 : 0.76), haunch * 0.76],
+      [0, 1.063, -0.04, width * 0.94, brisket * 0.81],
+      [0, 1.035, 0.26, width * 1.11, brisket],
+      [0, 1.058, 0.5, width * 1.15, brisket * 1.07],
+      [0, 1.088, 0.702, width, brisket],
       [0, 1.13, 0.82, 0.21, 0.29],
       [0, 1.16, 0.9, 0.001],
     ],
@@ -204,7 +219,7 @@ export function groundBeast(species, low) {
   sweep(BODY, back, [
     [0, 1.22, -0.96, 0.01],
     [0, 1.32, -0.68, 0.23, 0.1],
-    [0, 1.29, -0.23, 0.17, 0.07],
+    [0, 1.29, -0.23, width * 0.5, 0.097],
     [0, 1.32, 0.15, 0.21, 0.1],
     [0, 1.38, 0.47, 0.265, 0.112],
     [0, 1.43, 0.67, 0.08, 0.07],
@@ -218,7 +233,7 @@ export function groundBeast(species, low) {
   ])
   sweep(HEAD, bib, [
     [0, head - 0.05, 1.05, 0.12],
-    [0, head - 0.19, 0.98, 0.24, 0.13],
+    [0, head - 0.19, 0.942, 0.234, 0.137],
     [0, 1.06, 0.83, 0.21, 0.15],
     [0, 0.69, 0.73, 0.006],
   ])
@@ -280,12 +295,14 @@ export function groundBeast(species, low) {
         z = k ? -0.7 : 0.64,
         r = ram ? 0.094 : stag ? 0.068 : hound ? 0.103 : 0.085
       const bend = k ? -0.17 : 0.03
+      const muscle = k ? (lynx ? 0.199 : stag ? 0.134 : 0.18) : stag ? 0.123 : hound ? 0.197 : 0.167
       sweep(limb, pelt, [
         [x, 1.38, z - 0.075, 0.04],
-        [x, 1.21, z, 0.156, 0.212],
-        [x, 1.01, z, 0.16, 0.221],
-        [x, 0.8, z + (k ? 0.13 : -0.075), 0.119, 0.164],
-        [x, 0.681, z + (k ? 0.157 : -0.114), 0.095, 0.097],
+        [x, 1.255, z - 0.025, muscle * 0.82, k ? 0.2 : 0.166],
+        [x * 1.06, 1.084, z, muscle, k ? 0.254 : 0.21],
+        [x * 1.08, 0.947, z + (k ? 0.084 : 0.021), muscle * 0.93, k ? 0.222 : 0.166],
+        [x * 1.05, 0.8, z + (k ? 0.13 : -0.075), muscle * 0.75, 0.157],
+        [x, 0.681, z + (k ? 0.157 : -0.114), muscle * 0.62, 0.097],
         [x, 0.48, z + (k ? -0.048 : 0), r * 1.13, r * 1.32],
         [x, 0.34, z + bend, r * 1.06, r * 1.16, back],
         [x, 0.17, z + (k ? -0.133 : 0), r * 0.86, r * 0.88, back],
@@ -339,13 +356,13 @@ export function groundBeast(species, low) {
             [x, 0.309, z + 0.02, r * 1.11],
           ],
           low ? 6 : 9,
-          HORN,
+          GILT,
         )
         stone(limb, glow, x, 0.434, z + r * 1.4, 0.032, 0.069, 0.032, FIRE)
       }
     }
     // Cascading ruff. Inlay follows the ridge of each leaf, shard or cinder.
-    for (let j = 0; j < (low ? 4 : 6); j++) {
+    for (let j = side === 1 ? 1 : 0; j < (low ? 4 : 6); j++) {
       const a = j * 0.49
       const x = side * Math.sin(a) * width
       const y = head - 0.21 + Math.cos(a) * 0.33
@@ -394,21 +411,7 @@ export function groundBeast(species, low) {
           0.132,
         )
       }
-    } else if (lynx) {
-      // Marbled flank and dark rosettes over the haunch.
-      for (let i = 0; i < (low ? 7 : 15); i++) {
-        const z = 0.31 - i * 0.075
-        const y = 1.048 + 0.138 * Math.sin(2.31 * i)
-        const shift = z > 0 ? 0.317 : z < -0.43 ? 0.292 : 0.25
-        const x = side * (shift - 0.015 * Math.abs(Math.sin(2.31 * i)))
-        stone(BODY, back, x, y, z, 0.028, 0.039, 0.055, FUR)
-      }
-    } else if (stag) {
-      for (let j = 0; j < 8; j++) {
-        const x = side * (0.215 + 0.088 * Math.sin(0.34 * j))
-        stone(BODY, bib, x, 1.208 - (j % 3) * 0.054, 0.03 - 0.103 * j, 0.009, 0.021, 0.033, HORN)
-      }
-    } else {
+    } else if (hound || species === 'frost') {
       for (let j = 0; j < 5; j++) {
         const z = 0.505 - j * 0.201
         const y = 1.29 + Math.max(0, z) * 0.28
@@ -437,16 +440,19 @@ export function groundBeast(species, low) {
 
   // Broad cheekbones narrowing towards a dark wet nose. The lower jaw opens
   // on a separate hinge so the fangs and tongue stay attached in a lunge.
-  const muzzle = lynx ? 1.442 : ram ? 1.53 : stag ? 1.57 : hound ? 1.56 : 1.65
+  const muzzle = lynx ? 1.49 : ram ? 1.55 : stag ? 1.62 : hound ? 1.57 : 1.645
+  const cheek = stag ? 0.214 : ram ? 0.244 : hound ? 0.282 : lynx ? 0.266 : 0.256
   sweep(
     HEAD,
     pelt,
     [
       [0, head, 0.74, 0.025],
       [0, head + 0.04, 0.93, 0.226, 0.22],
-      [0, head + 0.04, 1.089, stag ? 0.212 : 0.253, 0.245],
-      [0, head - 0.001, 1.24, stag ? 0.193 : 0.212, 0.203],
-      [0, head - 0.064, 1.337, stag ? 0.13 : 0.15, 0.126, bib],
+      [0, head + 0.04, 1.089, cheek, 0.245],
+      [0, head + 0.028, 1.176, cheek, 0.224],
+      [0, head + 0.015, 1.249, cheek * 0.917, 0.184],
+      [0, head - 0.003, 1.299, cheek * 0.693, 0.137],
+      [0, head - 0.057, 1.36, cheek * 0.587, 0.105, hoofed ? pelt : bib],
       [0, head - (hoofed ? 0.193 : 0.094), muzzle - 0.035, stag ? 0.089 : 0.127, 0.086, bib],
       [0, head - (hoofed ? 0.193 : 0.094), muzzle, 0.003],
     ],
@@ -459,7 +465,7 @@ export function groundBeast(species, low) {
     [
       [0, tip - 0.076, muzzle - 0.121, 0.075, 0.066],
       [0, tip - 0.079, muzzle - 0.027, stag ? 0.086 : 0.102, 0.063],
-      [0, tip - 0.082, muzzle + 0.024, stag ? 0.059 : 0.077, 0.046],
+      [0, tip - 0.082, muzzle + 0.024, stag ? 0.062 : 0.077, 0.043],
       [0, tip - 0.084, muzzle + 0.04, 0.003],
     ],
     9,
@@ -470,14 +476,14 @@ export function groundBeast(species, low) {
       [0, head - 0.125, 1.123, 0.087],
       [0, head - 0.175, 1.284, 0.119, 0.085],
       [0, tip - 0.206, muzzle - 0.09, 0.091, 0.059],
-      [0, tip - 0.211, muzzle - 0.04, 0.015],
+      [0, tip - 0.211, muzzle - 0.018, 0.003],
     ])
   } else {
     sweep(JAW, bib, [
       [0, head - 0.15, 1.039, 0.097],
       [0, head - 0.21, 1.26, 0.149, 0.071],
       [0, head - 0.23, muzzle - 0.079, 0.104, 0.048],
-      [0, head - 0.226, muzzle - 0.03, 0.013],
+      [0, head - 0.226, muzzle - 0.018, 0.003],
     ])
     sweep(JAW, 0x4e1925, [
       [0, head - 0.142, 1.16, 0.1, 0.053],
@@ -485,8 +491,9 @@ export function groundBeast(species, low) {
       [0, head - 0.181, muzzle - 0.066, 0.06, 0.022],
     ])
   }
-  stone(HEAD, gold, 0, head + 0.156, 1.28, 0.073, 0.123, 0.058)
-  stone(HEAD, glow, 0, head + 0.159, 1.323, 0.045, 0.086, 0.036, FIRE)
+  stone(HEAD, gold, 0, head + 0.15, 1.275, 0.058, 0.102, 0.042, GILT)
+  stone(HEAD, glow, 0, head + 0.157, 1.307, 0.032, 0.072, 0.025, FIRE)
+  const gorget = hound ? 0.907 : lynx ? 0.941 : 1.014
   for (const s of [-1, 1]) {
     if (!hoofed) {
       thorn(
@@ -509,38 +516,56 @@ export function groundBeast(species, low) {
           HORN,
         )
     }
-    // Recessed almond-shaped eyes, a brow shield and reflected pin light.
+    // Socket, curved cornea and overhanging brow follow the facial plane.
+    // The iris is shaded in head space, so the pupils never float off the face.
+    const socket = s * cheek * 0.635
     for (const i of [0, 1]) {
-      const w = i ? 0.045 : 0.061,
-        z = 1.29 + 0.038 * i
+      const w = i ? 0.035 : 0.049,
+        z = 1.278 + i * 0.026
       sweep(
         HEAD,
         i ? glow : dark,
         [
-          [s * 0.082, head + 0.024, z + 0.026, 0.002],
-          [s * 0.151, head + 0.048, z, w * 0.93, w * 0.86],
-          [s * 0.213, head + 0.093, z - 0.063, 0.005],
+          [socket - s * 0.055, head + 0.025, z + 0.034, 0.001],
+          [socket - s * 0.023, head + 0.042, z + 0.026, w * 0.63, w * 0.72],
+          [socket + s * 0.012, head + 0.051, z + 0.006, w, w * (i ? 0.83 : 0.49)],
+          [
+            socket + s * (i ? 0.039 : 0.033),
+            head + 0.063,
+            z - 0.022,
+            w * (i ? 0.81 : 0.63),
+            w * (i ? 0.746 : 0.39),
+          ],
+          [socket + s * 0.063, head + 0.089, z - 0.063, 0.001],
         ],
-        7,
-        i ? FIRE : HORN,
+        low ? 5 : 7,
+        i ? IRIS : CAVITY,
       )
     }
-    stone(HEAD, dark, s * 0.15, head + 0.044, 1.375, 0.009, 0.026, 0.006)
-    stone(HEAD, 0xffffff, s * 0.161, head + 0.057, 1.377, 0.012, 0.012, 0.006, FIRE)
     thorn(
       HEAD,
       back,
-      [s * 0.074, head + 0.084, 1.311],
-      [s * 0.187, head + 0.13, 1.29],
-      [s * 0.287, head + 0.153, 1.059],
-      0.042,
+      [s * 0.084, head + 0.056, 1.325],
+      [socket + s * 0.019, head + 0.105, 1.307],
+      [s * cheek * 1.063, head + 0.132, 1.089],
+      0.035,
     )
+    thorn(
+      HEAD,
+      pelt,
+      [s * 0.107, head + 0.013, 1.309],
+      [socket + s * 0.028, head + 0.011, 1.298],
+      [s * cheek * 1.02, head + 0.055, 1.145],
+      0.046,
+    )
+    // Paired nostrils and the outer lip define the nose pad at grazing angles.
+    stone(HEAD, 0x050511, s * 0.051, tip - 0.073, muzzle + 0.03, 0.021, 0.009, 0.008, CAVITY)
     for (let j = 0; j < (stag ? 1 : 3); j++) {
-      const y = head + 0.07 - 0.093 * j
+      const y = head + 0.037 - 0.093 * j
       thorn(
         HEAD,
         j === 1 ? bib : pelt,
-        [s * 0.179, y + 0.019, 1.22],
+        [s * 0.167, y + 0.019, 1.189],
         [s * 0.253, y - 0.013, 1.115],
         [s * (0.373 - 0.025 * j), y - 0.034 - j * 0.043, 0.898],
         0.086,
@@ -552,37 +577,37 @@ export function groundBeast(species, low) {
       thorn(
         HEAD,
         guard,
-        [s * 0.093, head + 0.001, 1.348],
-        [s * 0.159, head - 0.015, 1.316],
-        [s * 0.24, head + 0.05, 1.244],
+        [s * 0.099, head + 0.009, 1.321],
+        [socket, head + 0.006, 1.292],
+        [s * cheek * 0.967, head + 0.052, 1.207],
         0.017,
         HORN,
       )
       thorn(
         HEAD,
         back,
-        [s * 0.098, head + 0.025, 1.341],
-        [s * 0.14, head - 0.05, 1.303],
-        [s * 0.216, head - 0.127, 1.232],
+        [s * 0.105, head + 0.019, 1.32],
+        [socket * 0.94, head - 0.05, 1.293],
+        [s * cheek * 0.848, head - 0.127, 1.202],
         0.019,
       )
       for (let j = 0; j < 3; j++) {
         const x = s * (0.18 + j * 0.038)
-        const y = 1.135 - 0.12 * j
+        const y = gorget + 0.121 - 0.104 * j
         thorn(
           HEAD,
           j === 1 ? guard : gold,
-          [s * 0.013, y - 0.09, 0.976],
+          [0, y - 0.072, 0.975],
           [x, y, 0.944],
-          [s * 0.343, y + 0.14, 0.746],
+          [s * 0.343, y + 0.151, 0.736],
           0.037,
           HORN,
         )
       }
     }
     // Ears retain a dark inner fold even on the low tier.
-    const earX = s * (ram ? 0.59 : stag ? 0.549 : 0.31),
-      earY = head + (ram ? 0.062 : stag ? 0.341 : 0.456)
+    const earX = s * (ram ? 0.59 : stag ? 0.514 : hound ? 0.276 : 0.31),
+      earY = head + (ram ? 0.062 : stag ? 0.294 : hound ? 0.377 : 0.456)
     thorn(
       HEAD,
       back,
@@ -606,12 +631,12 @@ export function groundBeast(species, low) {
         [s * 0.146, head + 0.114, 1.084, 0.128],
         [s * 0.248, head + 0.251, 1.066, 0.149],
       ]
-      const turns = low ? 15 : 30
+      const turns = low ? 15 : 29
       for (let j = 0; j <= turns; j++) {
         const t = j / turns
         const angle = 5.55 * t
         const curl = 0.371 - 0.195 * t
-        const radius = 0.143 * (1 - t ** 1.7) + 0.005
+        const radius = 0.143 * (1 - t ** 1.7) * (j % 2 ? 0.917 : 1.035) + 0.004
         const inlay = (low ? j : j / 2) % 3 === 1
         rows.push([
           s * (0.347 + 0.263 * t),
@@ -772,9 +797,203 @@ export function groundBeast(species, low) {
       )
     }
   }
-  stone(HEAD, gold, 0, 1.005, 0.972, 0.079, 0.144, 0.053)
-  stone(HEAD, glow, 0, 1.014, 1.008, 0.051, 0.098, 0.036, FIRE)
+  stone(HEAD, gold, 0, gorget - 0.009, 0.972, 0.079, 0.144, 0.053, GILT)
+  stone(HEAD, glow, 0, gorget, 1.008, 0.051, 0.098, 0.036, FIRE)
+  // Keep the close-up details at the end of the index buffer. The one
+  // species draw can drop this section for a whole patrol in the distance.
+  const coarse = geometryCount()
+  for (const s of [-1, 1]) {
+    // Longer hackles around the silhouette, anchored inside the neckline.
+    // The cut changes from an upright rime crest to a low feline ruff.
+    const layers = low ? 1 : 2
+    const length = lynx ? 0.176 : stag ? 0.213 : hound ? 0.247 : 0.285
+    for (let k = 0; k < layers; k++) {
+      const locks = low ? 6 : ram ? 9 : 13
+      for (let j = 0; j < locks; j++) {
+        const a = ((j + 0.5 * k) * 2.75) / locks
+        const x = s * Math.sin(a),
+          rise = Math.cos(a)
+        const spread = 0.96 + 0.046 * Math.sin(j * 2.43 + k)
+        const y = head - 0.14 + 0.212 * rise - k * 0.066
+        const extent = length * (0.78 + 0.22 * Math.cos(j * 2.2))
+        const z = 0.91 - 0.116 * k + 0.033 * Math.cos(j * 3.16)
+        const color = rise < -0.32 ? bib : j % 4 === 1 ? back : j % 3 === 0 ? guard : pelt
+        thorn(
+          HEAD,
+          color,
+          [width * x * 0.54, y, z],
+          [width * x * spread, y + 0.092 * rise, z - 0.12],
+          [
+            (width + extent * 0.68) * x * spread,
+            y + 0.14 * rise - 0.137 - k * 0.06,
+            z - 0.11 - extent,
+          ],
+          0.073 + k * 0.016,
+        )
+      }
+    }
+    if (!low) {
+      // Layer small cheek locks and lip whiskers over the jaw hinge.
+      for (let j = 0; j < 6; j++) {
+        const y = head + 0.017 - j * 0.039
+        const x = s * (cheek - 0.002 * j)
+        const z = 1.196 + 0.046 * Math.cos(0.82 * j)
+        thorn(
+          HEAD,
+          j > 2 ? bib : j === 0 ? back : pelt,
+          [x * 0.6, y, z],
+          [x * 1.058, y - 0.036, z - 0.087],
+          [x * 1.37, y - 0.048 - 0.029 * j, z - 0.148],
+          0.054,
+        )
+      }
+      // Flexing tufts on the haunches move with the upper leg.
+      const rear = LEG + 2 + Number(s > 0)
+      for (let j = 0; j < 6; j++) {
+        const x = s * (width * 0.78 + 0.074 * Math.sin(j * 1.27))
+        const y = 1.137 - j * 0.052
+        thorn(
+          rear,
+          j % 4 ? pelt : back,
+          [x * 0.85, y, -0.63],
+          [x, y - 0.085, -0.793 + 0.023 * j],
+          [x * 0.94, y - 0.156, -0.976 + 0.033 * j],
+          0.069,
+        )
+      }
+      if (!hoofed) {
+        const lip = tip - 0.109
+        for (let n = 0; n < 3; n++) {
+          const z = muzzle - 0.093 - 0.025 * n
+          stone(
+            HEAD,
+            0x312127,
+            s * (0.104 + 0.011 * n),
+            lip - 0.014 * n,
+            z,
+            0.013,
+            0.009,
+            0.014,
+            FUR,
+          )
+        }
+        if (!lynx) {
+          stone(HEAD, bib, s * 0.077, lip - 0.018, muzzle - 0.077, 0.077, 0.065, 0.099, FUR)
+          for (let n = 0; n < 4; n++) {
+            const z = muzzle - 0.092 - 0.012 * n
+            thorn(
+              HEAD,
+              bone,
+              [s * 0.084, lip - 0.013 * n, z],
+              [s * 0.197, lip - 0.018 * n, z + 0.018],
+              [s * (0.384 - 0.018 * n), lip + 0.013 - 0.04 * n, z - 0.051],
+              0.003,
+            )
+          }
+        }
+      }
+    }
+    if (stag) {
+      // Twinned brow tines and an outer crown divide into bundled points.
+      const h = head
+      sweep(
+        HEAD,
+        0x815431,
+        [
+          [s * 0.294, h + 0.348, 1.015, 0.051],
+          [s * 0.462, h + 0.508, 1.121, 0.043],
+          [s * 0.507, h + 0.687, 1.194, 0.023, 0.023, gold],
+          [s * 0.45, h + 0.812, 1.213, 0.002, 0.002, bone],
+        ],
+        low ? 6 : 9,
+        HORN,
+      )
+      thorn(
+        HEAD,
+        bone,
+        [s * 0.733, h + 0.754, 0.68],
+        [s * 0.901, h + 0.948, 0.582],
+        [s * 0.87, h + 1.144, 0.564],
+        0.033,
+        HORN,
+      )
+      for (let j = 0; j < 3; j++) {
+        const x = s * (0.244 + 0.151 * j),
+          y = h + 0.318 + 0.109 * j,
+          z = 1.04 - 0.101 * j
+        thorn(
+          HEAD,
+          guard,
+          [x, y, z],
+          [x + s * 0.104, y + 0.029, z + 0.112],
+          [x + s * 0.169, y + 0.141, z + 0.146],
+          0.061,
+          HORN,
+        )
+      }
+      if (!low) {
+        for (let i = 0; i < 6; i++) {
+          const y = h + 0.342 + i * 0.057
+          const x = s * (0.294 + i * 0.07),
+            z = 1.02 - 0.046 * i
+          thorn(
+            HEAD,
+            i % 2 ? glow : back,
+            [x, y - 0.032, z],
+            [x + s * 0.08, y + 0.015, z - 0.038],
+            [x + s * 0.111, y + 0.039, z - 0.073],
+            0.014,
+            i % 2 ? FIRE : HORN,
+          )
+        }
+      }
+    } else if (ram) {
+      for (let j = 0; j < 3; j++) {
+        const x = s * (0.023 + 0.045 * j)
+        thorn(
+          HEAD,
+          j % 2 ? pelt : bib,
+          [x, head - 0.125, 1.252],
+          [x * 1.125, head - 0.318, 1.272],
+          [x * 1.22, head - 0.536 + j * 0.061, 1.111],
+          0.051,
+        )
+      }
+    } else {
+      // Scalloped shoulder plates with a raised fluted edge.
+      const limb = LEG + Number(s > 0)
+      const locks = low ? 3 : 6
+      for (let j = 0; j < locks; j++) {
+        const f = j / locks
+        const x = s * width * (1.14 - 0.095 * f),
+          y = 1.284 - 0.394 * f,
+          z = 0.551 - 0.114 * f
+        const edge = lynx ? 0.083 : 0.125
+        thorn(
+          limb,
+          j % 2 ? guard : collar,
+          [x * 0.726, y + 0.067, z + 0.165],
+          [x, y + 0.01, z],
+          [x + s * edge, y - 0.126, z - 0.236],
+          0.085,
+          HORN,
+        )
+        if (!low)
+          thorn(
+            limb,
+            j % 2 ? glow : gold,
+            [x * 0.886, y + 0.073, z + 0.139],
+            [x + s * 0.077, y + 0.024, z],
+            [x + s * edge, y - 0.126, z - 0.236],
+            0.012,
+            j % 2 ? FIRE : GILT,
+          )
+      }
+    }
+  }
   const model = geometry()
+  model.userData.coarse = coarse
+  model.userData.anatomy = [stag ? 0 : ram ? 1 : lynx ? 2 : hound ? 3 : 4, head, cheek * 0.699]
   model.userData.pawWidth = width * 0.74
   return model
 }

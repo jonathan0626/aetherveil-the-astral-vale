@@ -53,6 +53,12 @@ export function workshop(settings, battle, { save, locate, cue }) {
       const n = s.ranks[slot],
         cost = price(n)
       const action = $('enhance-' + slot)
+      if (!gear[slot]) {
+        action.disabled = true
+        action.innerHTML =
+          itemArt('reed') + '<b>' + tr('Open the bridge chest', '開啟長橋寶箱') + '</b>'
+        continue
+      }
       const tier = markGear(action, gear[slot], settings.zh)
       const fee = cost ? gem('shard', cost.shard) + (cost.core ? gem('core', cost.core) : '') : ''
       const label = tr(...slots[slot])

@@ -18,7 +18,7 @@ import { beastName } from './hunts.js'
 import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
-import { journey, echoes, hostNear, spellbook } from './journey.js'
+import { journey, echoes, hostNear, spellbook, canTravel } from './journey.js'
 import { resonance } from './resonance.js'
 import { controls } from './controls.js'
 import { createAudio } from '../audio.js'
@@ -32,6 +32,7 @@ import {
   nearest,
   inReach,
   sites,
+  village,
   seals,
   home,
   falls,
@@ -40,10 +41,15 @@ import {
 } from './valley.js'
 import { drawAtlas, prepareAtlas } from './atlas.js'
 import { wardrobe } from './portrait.js'
-import { observer } from './observer.js'
+import { market, nearShop, defeatCost } from './market.js'
+import { syncEvolutionHint } from './evolution-hint.js'
+import { staminaMeter } from './stamina.js'
+import { observer, cycleView } from './observer.js'
 import { labels, instructions } from './copy.js'
 import { journeys } from './journeys.js'
 import { saveMenu } from './save-menu.js'
+import { saveView } from './save-view.js'
+import { checkpoint, checkpointSite, restoreCheckpoint } from './checkpoint.js'
 import { readJournal } from './journal.js'
 
 const $ = (id) => document.getElementById(id)
@@ -102,16 +108,49 @@ let pins = [],
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const previous = { x: 0, y: 0, z: 0, flying: false }
 const quality = settings.quality
+const stamina = staminaMeter(settings)
+const shop = market(settings, () => {
+  field.event('trade')
+  bag.sync(0)
+  audio.cue('star', 3)
+  return save()
+})
+const views = saveView(canvas, slots.info.preview)
+let started = false,
+  restored = false,
+  nextSave = 0,
+  nextPicture = 0
 function save() {
-  const saved = slots.save(settings)
+  syncEvolutionHint(settings)
+  const position = started ? checkpoint(p) : undefined
+  const saved = slots.save(settings, position ?? undefined, started ? views.image : undefined)
+  nextSave = clock + 5
   if (saved && mode === 'title') slotLabel()
   return saved
 }
-const library = saveMenu(slots, settings, begin)
+function moved() {
+  const last = slots.info.position
+  return (
+    !last ||
+    p.x !== last.x ||
+    p.y !== last.y ||
+    p.z !== last.z ||
+    p.yaw !== last.yaw ||
+    p.pitch !== last.pitch ||
+    p.third !== last.third ||
+    p.front !== last.front ||
+    p.flying !== last.flying ||
+    p.landing !== last.landing
+  )
+}
+function saveOnExit() {
+  if (started && mode === 'play' && (moved() || views.image !== slots.info.preview)) save()
+}
+window.addEventListener('pagehide', saveOnExit)
+const library = saveMenu(slots, settings, begin, save, views)
 let fromPause = false
 const distance = (s) => Math.round(Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z))
-const accessible = (s) =>
-  gates.includes(s) || s === home || found.has(s.id) || settings.places.has(s.id)
+const accessible = (s) => canTravel(settings, s)
 const target = () => tracked || seals[nearest(p, found)] || null
 const show = (id, visible) => {
   const el = $(id)
@@ -150,6 +189,8 @@ function slotLabel() {
   const row = slots.list()?.find((entry) => entry.key === slots.current)
   $('enter').textContent =
     row?.raw != null ? t('continueSlot') + ' · ' + String(row.number).padStart(2, '0') : t('enter')
+  $('journeyName').textContent = slots.info.name
+  show('journeyName', !!slots.info.name)
 }
 function localize() {
   document.documentElement.lang = settings.zh ? 'zh-Hant' : 'en'
@@ -167,11 +208,14 @@ function localize() {
   $('score').textContent = found.size + ' / ' + seals.length
   show('down', p.flying)
   press('fly', p.flying)
-  press('switch', p.third)
+  cameraLabel()
   field?.localize()
+  stamina.localize()
+  syncEvolutionHint(settings)
 }
-const panels = ['meeting', 'paused', 'guide', 'map', 'book', 'story', 'pack', 'saves']
-function transition(next) {
+const panels = ['meeting', 'paused', 'guide', 'map', 'book', 'story', 'pack', 'saves', 'shop']
+function transition(next, keepPointer = false) {
+  if (mode === 'play' && next !== 'play') saveOnExit()
   if (mode === 'meeting') renderMeeting.cancel()
   if (next !== 'play') lightPath?.hide()
   if (mode === 'portrait') studio.leave()
@@ -187,7 +231,7 @@ function transition(next) {
   show('loading', mode === 'loading' || mode === 'failed' || mode === 'transfer')
   audio.pause(mode !== 'play' && mode !== 'title' && mode !== 'meeting')
   if (mode !== 'play') {
-    input?.release()
+    input?.release(keepPointer)
     hunt?.cancel()
     duel?.cancelFire()
     ignoreBolt = false
@@ -195,6 +239,7 @@ function transition(next) {
   }
   const modal = panels.includes(mode)
   show('saveMenu', mode === 'saves')
+  show('shop', mode === 'shop')
   show('pack', mode === 'pack')
   show('grimoire', mode === 'book')
   show('meeting', mode === 'meeting')
@@ -216,17 +261,21 @@ function atTitle() {
 }
 function begin() {
   const arrival = atTitle()
-  if (arrival && slots.list()?.every((row) => row.raw === null)) save()
+  started = true
+  if (arrival) {
+    if (!restored && !settings.opened.has('landing')) p.pitch = 0.02
+    if (slots.list()?.every((row) => row.raw === null)) save()
+    nextPicture = clock + 18
+  }
   audio.unlock()
   transition('play')
   document.activeElement?.blur()
   input.lock()
   if (arrival) {
-    if (!settings.opened.has('landing')) p.pitch = 0.02
     audio.cue('go')
     if (!$('lesson').hidden) return
     notice(
-      name(home),
+      name(restored ? checkpointSite(p) || home : home),
       settings.opened.has('landing') ? t('battleTip') : t(input.touch ? 'touchTip' : 'arrivalTip'),
       4,
     )
@@ -306,6 +355,8 @@ function renderAtlas(site) {
   $('atlasGates').textContent = t('gateTab') + ' ' + settings.victories.size + '/' + gates.length
   if (spirit) {
     pins = fieldGuide.draw(site)
+    $('trailWarp').disabled = travelBlocked()
+    if (travelBlocked()) $('trailWarp').textContent = t('inBattle')
     return
   }
   const retainFocus = () => {
@@ -315,11 +366,12 @@ function renderAtlas(site) {
   pins = drawAtlas(
     $('chart'),
     p,
-    new Set([...found, ...settings.places, ...settings.victories]),
+    new Set([...found, ...settings.places, home.id]),
     site,
     settings.zh,
     hunting ? settings.opened : null,
     !challenges && tracked?.type ? tracked : null,
+    settings.victories,
   )
   if (hunting) {
     const done = settings.opened.has(site.id)
@@ -351,18 +403,19 @@ function renderAtlas(site) {
     retainFocus()
     return
   }
-  $('go').disabled = false
+  const busy = accessible(site) && travelBlocked()
+  $('go').disabled = busy
   $('destination').textContent =
     (challenges ? beastName(site, false, settings.zh) : name(site)) +
     '  ·  ' +
     distance(site) +
     ' m'
-  $('go').textContent = t(accessible(site) ? 'warp' : 'target')
+  $('go').textContent = t(busy ? 'inBattle' : accessible(site) ? 'warp' : 'target')
   $('destinations').replaceChildren(
     ...(challenges ? regions : sites).map((s) => {
       const b = document.createElement('button')
       b.textContent =
-        (challenges ? (settings.victories.has(s.id) ? '✓ ' : '✧ ') : accessible(s) ? '✓ ' : '') +
+        (!accessible(s) ? '◇ ' : challenges && !settings.victories.has(s.id) ? '✧ ' : '✓ ') +
         name(s)
       if (challenges) {
         const level = document.createElement('small')
@@ -381,6 +434,7 @@ function showTrails() {
   locate(fieldGuide.initial())
 }
 function trackSpirit(d, site) {
+  if (site && (!accessible(site) || travelBlocked())) return
   tracked = pinTrail(settings, d)
   const ok = save()
   if (site) transfer(site)
@@ -404,12 +458,29 @@ function atlas() {
   renderAtlas(duel.state.active || (sites.includes(mark) || chests.includes(mark) ? mark : home))
   panel.scrollTop = 0
 }
-function changeView() {
-  p.third = !p.third
+function cameraLabel() {
+  const id = !p.third ? 0 : p.front ? 2 : 1
+  const button = $('switch')
   press('switch', p.third)
+  button.dataset.view = ['first', 'chase', 'front'][id]
+  const next = settings.zh
+    ? ['背後視角', '正面視角', '第一人稱']
+    : ['Chase view', 'Front view', 'First person']
+  button.title = (input?.touch ? '' : 'V · ') + next[id]
+  button.setAttribute('aria-label', button.title)
+}
+function changeView() {
+  cycleView(p)
+  cameraLabel()
   audio.cue('choose')
 }
 function fly() {
+  if (!p.flying && !settings.gear.broom) {
+    tracked = chests[0]
+    notice(t('broomLocked'), t('bridgeCache'), 3)
+    audio.cue('blocked')
+    return
+  }
   flightMode(p)
   if (p.flying) {
     field.event('fly')
@@ -486,8 +557,9 @@ function cast() {
   lastCast = clock
   const chest = loot(settings, p)
   if (chest) {
-    if (tracked === chest) tracked = null
-    field.event('chest')
+    if (tracked === chest)
+      tracked = trailPoint(settings) || seals.find((site) => !found.has(site.id)) || null
+    if (chest.id === 'landing') field.event('chest')
     treasure.open(chest.id)
     player.flourish()
     $('notice').classList.remove('visible')
@@ -499,6 +571,12 @@ function cast() {
     return
   }
   const speaker = hostNear(p)
+  if (nearShop(p) && !hostile() && (!speaker || speaker.id === 'fox')) {
+    shop.render()
+    transition('shop')
+    panel.scrollTop = 0
+    return
+  }
   if (speaker) {
     talk(speaker)
     return
@@ -639,7 +717,7 @@ function invoke(kind) {
     )
   }
   field.select(false)
-  field.event(kind)
+  if (kind !== 'nova' || settings.chimes.size) field.event(kind)
   trialProgress(kind)
 }
 function progress(dt) {
@@ -659,6 +737,7 @@ function progress(dt) {
       tracked = pinTrail(settings, dens[0])
     const ok = save()
     if (note) {
+      field.event('nova')
       spells.emit('collect', note.x, note.y, note.z, p.yaw)
       $('haul').hidden = true
     }
@@ -749,23 +828,32 @@ function attack(kind) {
   duel.attack(kind, input)
 }
 function dodge() {
-  if (mode === 'play' && duel.state.dodge(p, input.read(0))) field.event('roll')
+  if (mode === 'play' && stamina.dodge(() => duel.state.dodge(p, input.read(0))))
+    field.event('roll')
 }
 function loading(progress, label) {
   $('loadProgress').firstElementChild.style.transform = 'scaleX(' + progress + ')'
   $('loadLabel').textContent = t(label)
 }
+// Arrival grace leaves a short opportunity to change a mistaken destination.
+const travelBlocked = () => hostile() && duel.state.grace <= 0
 function transfer(site, defeated = false) {
-  if (mode === 'transfer') return
-  transit = { site, defeated, step: 0 }
-  transition('transfer')
+  if (!defeated && travelBlocked()) return
+  if (mode === 'transfer' || !accessible(site)) return
+  transition('transfer', defeated)
+  const cost = defeated ? defeatCost(settings.progress) : null
+  if (cost) {
+    stamina.reset()
+    slots.save(settings, checkpoint(newPilot()), null)
+  }
+  transit = { site, defeated, cost, step: 0 }
   $('place').textContent = name(site)
   loading(0.12, 'crossing')
   // Request pointer lock during the gesture, never in a delayed frame.
   if (!defeated) input.lock()
 }
 function advanceTransfer() {
-  const { site, defeated } = transit
+  const { site, defeated, cost } = transit
   if (transit.step === 0) {
     duel.clear()
     bag.clear()
@@ -792,6 +880,10 @@ function advanceTransfer() {
     bag.sync(0)
     wild.update(p, 0, clock)
     player.draw(0, false, {})
+    started = restored = true
+    views.capture()
+    save()
+    nextPicture = clock + 18
     loading(1, 'arrival')
     transit.step++
     return
@@ -800,7 +892,13 @@ function advanceTransfer() {
   slow = fast = 0
   transition('play')
   audio.cue('choose')
-  notice(name(site), defeated ? t('defeat') : gates.includes(site) ? t('protection') : '', 2)
+  if (defeated) {
+    const loss = [
+      cost.coins && '−' + cost.coins + (settings.zh ? ' 金幣' : ' gold'),
+      cost.xp && '−' + cost.xp + ' XP',
+    ].filter(Boolean)
+    notice(t('defeat'), loss.join(' · ') || t('safeReturn'), 4)
+  } else notice(name(site), gates.includes(site) ? t('protection') : '', 2)
 }
 function takePhoto() {
   if (mode !== 'play' && mode !== 'paused') return
@@ -994,9 +1092,13 @@ function wire() {
     notice(name(selected), t('target') + '  ·  ' + distance(selected) + ' m', 2.5)
   })
   click('returnHome', () => {
-    travel(p, home)
-    duel.clear()
-    bag.clear()
+    save()
+    // The title has its own camera. Keep the player in the world and drop
+    // momentum so returning to the menu cannot teleport or fling the rider.
+    p.vx = p.vy = p.vz = 0
+    restored = true
+    started = false
+    // Freeze the fight and its cooldowns while the title camera is showing.
     hud = true
     tracked = trailPoint(settings) || seals.find((s) => !found.has(s.id)) || null
     localize()
@@ -1079,28 +1181,33 @@ function trackingHint() {
   }
   return ''
 }
-function compass() {
+function compass(guidance) {
   const relative = (a) => Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw))
   for (const [i, el] of heading.entries()) {
     const dx = relative((i * Math.PI) / 4)
     el.hidden = Math.abs(dx) > 1.43
     if (!el.hidden) el.style.left = 50 + 31.83 * dx + '%'
   }
-  const s = target()
+  const lessonGoal = guidance === village || guidance?.ground
+  const s = lessonGoal ? guidance : target()
   show('needle', !!s)
   show('trailShortcut', settings.trail)
   if (s) {
     const dx = relative(Math.atan2(s.x - p.x, p.z - s.z))
     $('needle').style.left = 50 + clamp(31.83 * dx, -48, 48) + '%'
     display('needle', dx > 1.51 ? '▶' : dx < -1.51 ? '◀' : '◆')
-    display('goal', name(s) + '  ·  ' + distance(s) + ' m')
+    display(
+      'goal',
+      (lessonGoal && s.ground ? name(s.kind) : name(s)) + '  ·  ' + distance(s) + ' m',
+    )
   } else display('goal', t('free'))
   const nearby = seals[inReach(p)]
   const speaker = hostNear(p)
   const cache = nearbyChest(p, settings)
   const offer = cache && !locked(cache, settings)
   const visitor = nearbyDen(settings, p, 4.8)
-  const ready = offer || speaker || visitor || (nearby && !found.has(nearby.id))
+  const trading = nearShop(p) && !hostile() && (!speaker || speaker.id === 'fox')
+  const ready = offer || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
     !ready &&
     (!settings.trail || settings.trail === 'lumen') &&
@@ -1124,10 +1231,12 @@ function compass() {
     display('chestTier', offer ? rarityName(tier, settings.zh) : '')
     display(
       'actionName',
-      visitor && !offer && !speaker
-        ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
+      trading && !offer
+        ? t('trade')
+        : visitor && !offer && !speaker
+          ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
             name(visitor)
-        : t(offer ? 'openChest' : speaker ? 'talk' : 'activate'),
+          : t(offer ? 'openChest' : speaker ? 'talk' : 'activate'),
     )
   }
   if (clock >= noticeEnd) $('notice').classList.remove('visible')
@@ -1180,11 +1289,13 @@ function frame(now) {
     // Keep the spell useful even at full stick deflection or while sprinting.
     if (quest.boosted(clock)) state.bloom = state.fast = true
     state.aim = input.aiming()
+    state.firing = input.fireHeld() || hunt.equipped
     previous.x = p.x
     previous.y = p.y
     previous.z = p.z
     previous.flying = p.flying
     const wasLanding = p.landing
+    stamina.update(p, state, dt, duel.state.roll > 0)
     duel.state.steer(p, state, dt)
     if (wasLanding && !p.landing) audio.cue('land')
     if (!input.fireHeld()) ignoreBolt = false
@@ -1201,16 +1312,40 @@ function frame(now) {
     if (hostile() && hunt.equipped) hunt.cancel()
     hunt.update(p, dt, input.aiming(), input.touch)
     field.update(dt, p, hostile(), input.aiming(), state.forward || state.right)
-    if (hud && settings.trail && !duel.state.active && !duel.state.hunter)
-      lightPath.update(p, tracked, reducedMotion.matches ? 0 : clock, dt)
+    const guidance = field.guide(
+      p,
+      quest.visible(echoes[0]),
+      echoes[0],
+      chests[0],
+      village,
+      dens[0],
+      duel.state.wildlife,
+    )
+    if (hud && (guidance || settings.trail) && !duel.state.active && !duel.state.hunter)
+      lightPath.update(p, guidance || tracked, reducedMotion.matches ? 0 : clock, dt)
     else lightPath.hide()
-    compass()
+    compass(guidance)
     audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
     ambient ||= audio.layer(ambience)
     ambient?.(p, clock, settings.night ? 1 : 0)
     if (elapsed) adapt(elapsed)
   }
   player.draw(dt, atTitle(), state || {})
+  if (play) {
+    if (clock >= nextPicture && !hostile()) {
+      nextPicture = clock + 18
+      views.capture(true)
+    }
+    if (clock >= nextSave) {
+      nextSave = clock + 5
+      if (moved() || views.image !== slots.info.preview) save()
+    }
+  } else if (mode === 'paused') {
+    // Only one frame is presented while paused. Use that exact frame for
+    // the card even if the player immediately selects a different journey.
+    views.capture()
+    if (views.image !== slots.info.preview) save()
+  }
 }
 function failure() {
   cancelAnimationFrame(frameId)
@@ -1220,7 +1355,7 @@ function failure() {
 localize()
 audio.setEnabled(settings.sound)
 canvas.addEventListener('webglcontextlost', failure)
-const builder = buildRealm(canvas, quality)
+const builder = buildRealm(canvas, quality, settings)
 function prepare(now) {
   try {
     if (mode !== 'loading') return
@@ -1234,12 +1369,29 @@ function prepare(now) {
     } else if (!player) {
       spells = resonance(engine, quest, settings)
       player = observer(engine, settings, p)
-      duel = duels(engine, p, settings, player, audio, t, notice, save, () => transfer(home, true))
+      duel = duels(
+        engine,
+        p,
+        settings,
+        player,
+        audio,
+        t,
+        notice,
+        save,
+        () => transfer(home, true),
+        () => field?.event('hunt'),
+      )
       wild = wildSpirits(engine, settings)
       hunt = snare(engine, settings, wild, spiritEvent)
       lightPath = starlight(engine)
       treasure = chestArt(engine, chests, settings.opened)
       treasure.update(0, p, settings.victories)
+      restored = restoreCheckpoint(p, slots.info.position, engine.world)
+      if (restored && !settings.gear.broom && p.flying) flightMode(p, false)
+      if (restored) {
+        treasure.update(0, p, settings.victories)
+        localize()
+      }
       bag = satchel(settings, duel.state, {
         save() {
           localize()
@@ -1252,12 +1404,15 @@ function prepare(now) {
       bag.sync(0)
       loading(0.91, 'warming')
     } else if (!input) {
+      if (restored && !engine.buffer(p, true))
+        return void (frameId = requestAnimationFrame(prepare))
       prepareAtlas()
       wire()
       // Warm the nearby patrol batches before presenting the start screen.
       // Use the same zero-time pass as fast travel so nothing can attack.
       duel.update(0, input)
       player.draw(0, false, {})
+      views.capture()
       loading(1, 'warming')
     } else {
       transition('title')

@@ -215,6 +215,7 @@ export function newPilot() {
     landing: false,
     clearance: 0,
     third: false,
+    front: false,
     onGround: true,
     stride: 0,
   }

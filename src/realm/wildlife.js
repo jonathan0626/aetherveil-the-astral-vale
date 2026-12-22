@@ -1,3 +1,4 @@
+import { wildWindup } from './attacks.js'
 import { cleaveReach } from './timing.js'
 import { gates, surface } from './valley.js'
 
@@ -20,17 +21,20 @@ export const territories = [
   ['crown', -51, -64, 5, 2],
 ].map(([id, x, z, dx, dz]) => ({ gate: gates.find((g) => g.id === id), x, z, dx, dz }))
 
+const recovery = 1.36
+const pounceLock = 0.55
+
 const species = {
-  briar: { en: 'Thorn stag', zh: '荊角鹿', health: 104, speed: 4.5, tell: 0.88, power: 16 },
-  ember: { en: 'Cinder hound', zh: '熔火獵犬', health: 128, speed: 5.4, tell: 0.73, power: 19 },
-  frost: { en: 'Rime wolf', zh: '霜原狼', health: 152, speed: 6.2, tell: 0.61, power: 21 },
+  briar: { en: 'Thorn stag', zh: '荊角鹿', health: 132, speed: 4.5, tell: 0.88, power: 19 },
+  ember: { en: 'Cinder hound', zh: '熔火獵犬', health: 164, speed: 5.4, tell: 0.73, power: 23 },
+  frost: { en: 'Rime wolf', zh: '霜原狼', health: 196, speed: 6.2, tell: 0.61, power: 25 },
   storm: {
     en: 'Thunder ram',
     zh: '雷紋岩羊',
-    health: 166,
+    health: 232,
     speed: 4.6,
     tell: 1.15,
-    power: 23,
+    power: 29,
     attack: 'pulse',
     reach: 4.5,
     radius: 5.2,
@@ -38,10 +42,10 @@ const species = {
   crown: {
     en: 'Eclipse lynx',
     zh: '蝕影猞猁',
-    health: 160,
+    health: 212,
     speed: 6.3,
     tell: 1,
-    power: 22,
+    power: 27,
     attack: 'dash',
     reach: 5.7,
     radius: 1.5,
@@ -78,6 +82,7 @@ export function resetBeast(e) {
     alive: true,
     hunting: false,
     returning: false,
+    lost: 0,
     speed: 0,
     stride: 0,
     charge: 0,
@@ -169,16 +174,19 @@ function patrol(e, world, dt) {
   const ax = x + dx * e.side - e.x,
     az = z + dz * e.side - e.z
   e.stuck += dt
-  if (ax * ax + az * az < 1 || e.stuck > 13) {
+  const arrived = ax * ax + az * az < 1
+  if (arrived || e.stuck > 13) {
     e.side *= -1
     e.stuck = 0
-    e.returning = false
+    if (arrived) e.returning = false
   }
   walk(e, world, Math.atan2(ax, az), dt, e.returning ? 3.6 : 1.34)
 }
 
 export function provoke(e) {
+  if (e.hunting) return
   e.hunting = true
+  e.lost = 0
   e.returning = false
   e.stuck = 0
 }
@@ -188,7 +196,22 @@ export function freezeBeast(e) {
   e.timer = 0.8
 }
 
-export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, slash) {
+// Distance from the animal, not the player's location relative to the
+// encounter centre. An enemy outside its own territory turns back at once.
+// A sprint, roll or short flight only loses aggro after a sustained gap.
+export const sightRange = 48
+// Above the vertical reach of a patrol's countershot neither side can
+// lock on. A brief climb breaks aim without resetting the encounter.
+export const withinWildReach = (e, p) => Math.abs(p.y - e.floor) <= 9
+export function lostTrail(e, dt, gapSquared, radius, unreachable = false) {
+  e.lost = gapSquared > sightRange ** 2 || unreachable ? e.lost + dt : 0
+  return e.lost >= 3 || outsideTerritory(e, radius)
+}
+export function outsideTerritory(e, radius) {
+  return (e.x - e.home.x) ** 2 + (e.z - e.home.z) ** 2 > radius ** 2
+}
+
+export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, slash, countershot) {
   const dx = p.x - e.x,
     dz = p.z - e.z
   const range2 = dx * dx + dz * dz
@@ -201,22 +224,29 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
       resetBeast(e)
     return
   }
-  if (range2 > 68 ** 2) {
-    if (e.hunting || e.returning) resetBeast(e)
-    return
+  if (range2 > 74 ** 2 && !e.hunting) {
+    // Off-screen only. Preserve damage if a returning animal is stranded
+    // behind a wall or a shoreline on the way back to its patrol.
+    if (e.returning && (p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2 > 74 ** 2) {
+      const remaining = e.hp
+      resetBeast(e)
+      e.hp = remaining
+    }
+    if (!e.returning) return
   }
   e.hit = Math.max(0, e.hit - dt * 5)
-  if (e.frozen > 0) {
-    e.frozen = Math.max(0, e.frozen - dt)
-    return
-  }
   const homeRange = (e.x - e.home.x) ** 2 + (e.z - e.home.z) ** 2
   const high = Math.abs(p.y - e.floor)
-  if (e.hunting && (protectedArea || range2 > 31 ** 2 || homeRange > 29 ** 2 || high > 8)) {
+  const reachable = withinWildReach(e, p)
+  if (e.hunting && (protectedArea || lostTrail(e, dt, range2, 56, !reachable))) {
     e.hunting = false
     e.returning = true
     e.stuck = 0
     freezeBeast(e)
+  }
+  if (e.frozen > 0) {
+    e.frozen = Math.max(0, e.frozen - dt)
+    return
   }
   if (!e.hunting) {
     e.scan -= dt
@@ -224,6 +254,7 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
       e.scan = 0.18
       if (
         !protectedArea &&
+        !e.returning &&
         range2 < 17 ** 2 &&
         high < 4 &&
         homeRange < 19 ** 2 &&
@@ -242,7 +273,10 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     if (e.kind.attack === 'dash') return pounce(e, world, p, eye, dt, trace, slash)
     e.lunge = Math.max(0, e.lunge - dt / 0.33)
     e.speed = 0
-  } else if (e.kind.attack === 'dash' && e.timer > 1) {
+  } else if (e.timer > recovery) {
+    // A countershot holds the animal in place while the orb gathers.
+    e.speed = 0
+  } else if (e.kind.attack === 'dash' && e.timer > recovery - pounceLock) {
     // Plant the paws after the leap. The player has a brief opportunity
     // to counter without the lynx immediately veering back into them.
     e.speed = 0
@@ -253,7 +287,7 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     if (e.charge < 1) return
     e.charge = 0
     e.lunge = 1
-    e.timer = 1.55
+    e.timer = recovery
     if (e.kind.attack === 'dash') {
       e.startX = e.x
       e.startZ = e.z
@@ -267,8 +301,19 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     const hit = inZone && high < 1.55 && !trace(world, e, eye)
     slash(e, hit, eye)
   } else if (
+    high >= 1.55 &&
+    reachable &&
+    range2 <= sightRange ** 2 &&
+    e.timer === 0 &&
+    !trace(world, e, eye) &&
+    countershot(e, eye)
+  ) {
+    e.timer = recovery + wildWindup
+    e.speed = 0
+    e.yaw = yaw
+  } else if (
     range2 < (e.kind.reach ?? 3.15) ** 2 &&
-    high < 1.6 &&
+    high < 1.55 &&
     e.timer === 0 &&
     !trace(world, e, eye)
   ) {

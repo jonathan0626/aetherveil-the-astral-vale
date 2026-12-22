@@ -1,3 +1,4 @@
+import { nearShop } from './market.js'
 import { steps, advanceLesson, prompts } from './lessons.js'
 import { rarityName, rarityColor } from './rarity.js'
 import { spiritTier, snareRange } from './snare.js'
@@ -86,15 +87,109 @@ export function fieldUI(s, hunt, touch, save, audio) {
       roll: 'roll',
       fly: 'fly',
       map: 'openMap',
+      hunt: 'attack',
+      trade: 'activate',
     }[tag]
     $(key).classList.add('teach-action')
+    lesson.dataset.step = tag
+    put(
+      $('lessonKey'),
+      touch
+        ? '✧'
+        : {
+            chest: 'E',
+            walk: 'W',
+            nova: '3',
+            friend: 'E',
+            swap: 'Tab',
+            roll: 'Ctrl',
+            fly: 'F',
+            map: 'M',
+            hunt: 'LMB',
+            trade: 'E',
+          }[tag],
+    )
     put(tip.children[0], s.lesson + 1 + ' / ' + steps.length)
     put(tip.children[1], entry[+s.zh])
     put(tip.children[2], entry[(touch ? 4 : 2) + +s.zh])
     const next = $('nextStep')
     next.title = touch ? say('Skip step', '略過這步') : say('Skip step · N', '略過這步 · N')
-    put(next.lastElementChild, touch ? '' : 'N')
+    put(next.lastElementChild, touch ? say('Skip', '略過') : say('Skip N', '略過 N'))
     lesson.style.setProperty('--percent', (100 * (s.lesson + 1)) / steps.length + '%')
+  }
+  let prey
+  function guide(p, visible, note, chest, village, dragon, beasts) {
+    const step = steps[s.lesson]
+    if (!step) return null
+    let target = null
+    const distance = (site) => Math.hypot(p.x - site.x, p.z - site.z, p.y - site.y)
+    let line = prompts[step][(touch ? 4 : 2) + +s.zh]
+    const needGold = step === 'trade' && s.progress.coins < 10
+    if (step === 'chest' || (step === 'fly' && !s.gear.broom)) {
+      target = chest
+      if (distance(chest) > 5.5 || step === 'fly')
+        line = say('Follow the lights to the bridge chest.', '沿著星光回到長橋，開箱取得掃帚')
+    } else if (step === 'walk') target = note
+    else if (step === 'nova') {
+      target = note
+      if (s.chimes.size) event('nova')
+      else if (combat)
+        line = touch
+          ? say('Tap ⇄ to switch back to exploration.', '點雙箭頭，切回探索技能')
+          : say('Press Tab for your exploration spells.', '按 Tab 切回探索技能')
+      else if (visible)
+        line = say('Walk into the blue chime between the flags.', '已找到星鈴！走進雙旗間的藍光')
+      else if (distance(note) > 21)
+        line = say('Return to the twin flags on the bridge.', '沿著星光回到長橋上的雙旗旁')
+    } else if (step === 'friend') {
+      target = dragon
+      if (s.friends.size) event('friend')
+      else if (!s.chimes.size)
+        line = touch
+          ? say(
+              'Reveal a chime, or tap the lasso to catch the dragon.',
+              '點繩圈，對準幼龍拋繩，進入金色區間再收繩',
+            )
+          : say(
+              'Equip the lasso with L. Throw and reel with left click.',
+              '按 L 裝備套索，瞄準幼龍後左鍵拋繩，進入金色區間再收繩',
+            )
+    } else if (step === 'hunt' || needGold) {
+      if (!prey?.alive) {
+        const alive = beasts.filter((b) => b.alive).sort((a, b) => distance(a) - distance(b))
+        prey = alive.find((b) => b.gate.id === 'briar') || alive[0]
+      }
+      target = prey
+      if (needGold)
+        line = say('Hunt for gold. A tonic costs 10.', '金幣不足，先狩獵賺到 10 金幣再去市集')
+      else if (p.flying)
+        line = touch
+          ? say('Tap the broom to land near the stag.', '順著星光靠近荊角鹿，點掃帚降落')
+          : say('Fly towards the stag, then land with F.', '沿星光接近荊角鹿，按 F 降落')
+      else if (wasDanger)
+        line = touch
+          ? say('Cast Frost, then Arc to shatter.', '先點霜凍，再點閃電碎冰，注意翻滾')
+          : say('Cast 1 then 2 to shatter. Ctrl dodges.', '按 1 冰凍、2 碎冰，按 Ctrl 閃避攻擊')
+    } else if (step === 'trade') {
+      target = village
+      if (nearShop(p))
+        line = touch
+          ? say('Tap Browse wares. Buy a tonic for 10 gold.', '點「旅人補給所」，買一瓶生命藥水')
+          : say('Press E to shop. Buy a tonic for 10 gold.', '按 E 開啟補給所，買一瓶生命藥水')
+    }
+    if (steps[s.lesson] !== step) return null
+    put(tip.children[2], line)
+    if (!touch) {
+      if (step === 'nova')
+        put($('lessonKey'), combat ? 'Tab' : visible || distance(note) > 21 ? 'W' : '3')
+      if (step === 'friend') put($('lessonKey'), s.chimes.size ? 'E' : 'L')
+      if (step === 'hunt' || step === 'trade')
+        put(
+          $('lessonKey'),
+          p.flying ? 'F' : wasDanger ? '1+2' : step === 'hunt' || needGold ? 'LMB' : 'E',
+        )
+    }
+    return target
   }
   function event(action) {
     if (!advanceLesson(s, action)) return
@@ -143,6 +238,11 @@ export function fieldUI(s, hunt, touch, save, audio) {
     $('fly').dataset.short = flying ? say('Land', '降落') : say('Broom', '掃帚')
     $('fly').title =
       (touch ? '' : 'F · ') + (flying ? say('Glide down', '緩降') : say('Mount broom', '騎乘掃帚'))
+    $('fly').classList.toggle('sealed', !s.gear.broom)
+    if (!s.gear.broom) {
+      $('fly').dataset.short = say('Locked', '未解鎖')
+      $('fly').title = say('Open the bridge chest for a broom', '開啟長橋寶箱取得掃帚')
+    }
     $('fly').setAttribute('aria-label', $('fly').title)
     select(combat)
     renderLesson()
@@ -244,6 +344,7 @@ export function fieldUI(s, hunt, touch, save, audio) {
   localize()
   return {
     update,
+    guide,
     localize,
     event,
     swap,

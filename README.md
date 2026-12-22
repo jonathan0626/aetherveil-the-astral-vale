@@ -10,7 +10,7 @@
   <sub><a href="./README.zh-TW.md">繁體中文說明</a>　·　<a href="https://jonathan0626.github.io/magic-park/?lang=zh">中文版遊戲</a>　·　WebGL 2　·　No sign-in</sub>
 </p>
 
-A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance to see what it hides, or take flight and follow the whale over the palace. The valley is yours to explore in any order.
+A blue spark hangs between two banners on **Mirrorlake Bridge**. Call it with Resonance, meet the little drake guarding it, then follow the sky whale across the valley.
 
 <p align="center">
   <a href="./docs/mirrorlake.jpg"><img width="49%" src="./docs/mirrorlake.jpg" alt="First-person view along the rain-darkened bridge"></a>
@@ -19,17 +19,21 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance 
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="The stepping stones lead behind Moonveil Falls"></a>
 </p>
 
+[First steps](#first-steps) · [Companions](#companions-of-the-vale) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
+
 ## First steps
 
-Choose an empty save slot to play all eight lessons. Open the bridge chest, walk toward the flags and press **3** to reveal a chime. Skip a step with **N** or the arrow. Pause to end or restart the tutorial.
+Start a new journey for the **ten-step guide**. Open the bridge chest with **E**, cast **3** by the banners and bring the chime to Lumen. The trail leads through your first hunt to Lamplight, where 10 gold buys a healing tonic. Press **N** or tap the arrow to skip a step. Pause to restart or end the guide.
 
-Press **Tab** or tap **⇄** to switch between Exploration and Combat. Both pages use **1 · 2 · 3** from left to right, including on the number pad. The bar switches automatically when you enter or leave combat. **G** opens the spellbook to the current page.
+Press **Tab** or tap **⇄** to switch between Exploration and Combat. Both use **1 · 2 · 3** from left to right. The bar switches automatically in combat. **G** opens the spellbook to the active page.
 
-## Meet the mage
+## Movement & cameras
 
-Press **V** to walk in third person. Press **F** or tap the broom on the bottom bar to take off or glide down. The Reed broom cruises at 10 m/s. Hold **Shift** to reach 23 m/s or release movement to hover. Steer as you land or press **F** again to climb away.
+- **V** cycles through first person, chase and front views on foot or in flight. Tap the eye on touchscreens.
+- After opening the bridge chest, press **F** or tap the broom to take off or glide down. Cruise at 10 m/s, hold **Shift** for 23 m/s, or release movement to hover.
+- **Stamina** starts at 100. Sprinting costs 12 per second and a roll costs 24. Walk or rest for 0.8 s to recover 18 per second. If exhausted, reach 30 before sprinting again.
 
-Open **B → Hero** to turn the mage around, inspect your gear up close and try the riding pose.
+Open **B → Hero** to inspect your gear. In [**Photo mode**](./docs/starbound.jpg) (**K**), freeze a midair turn, pick one of four film looks and press **S** to save a PNG without the controls.
 
 <p align="center">
   <a href="./docs/starling.jpg"><img width="49%" src="./docs/starling.jpg" alt="Starling wearing Tideguard in the interactive character viewer"></a>
@@ -56,7 +60,7 @@ Prefer a peaceful approach? Look for a floating diamond and press **E** or tap *
 
 | Companion | Field trial | Every third direct hit |
 | --- | --- | --- |
-| **Lumen** · Celestial drake | Cast Resonance (**3**) at the bridge banners. Collect a chime and bring it to Lumen. | Starfall heals 4 or 8 HP at three or six chimes |
+| **Lumen** · Celestial drake | Cast Resonance (**3**) at the bridge banners. Bring a chime to Lumen. | Starfall heals 4 or 8 HP at three or six chimes before evolution |
 | **Flora** · Wisteria fox | Recover a lost petal at Wisteria Hollow. Cast Wildbloom (**2**) by Flora. | Petal Storm hits up to two more foes |
 | **Rime** · Snow owl | Echo a four-note call at Frostfall. Use **1–3** or tap the glyphs. | Hoarfrost freezes a foe. Shatter with Sunlit oak’s Chain lightning (**2**). |
 | **Sol** · Dawn ray | Fly through two rings over Tidal Cloister. Follow the altitude arrows. | Sunshield blocks damage without spending a parry |
@@ -90,13 +94,23 @@ Starlight shows the next few meters and stops at obstacles. Steer around them or
 
 </details>
 
-One companion travels with you. It earns **10 XP** per enemy, **30 XP** per boss and **12 XP** for opening a new chest, lighting a new seal or discovering a landmark. At **level 4**, select **Evolve** for a new form and a permanent skill upgrade. Each companion keeps its own progress up to **level 5**, including when resting.
+### Three forms for every companion
 
-[**Photo mode**](./docs/starbound.jpg) freezes the action. Press **K** or use the pause menu, drag to look around in first person or orbit your mage in third person. Try the four film looks, then press **S** or **Save PNG**. The grid and controls stay out of the picture.
+Only your active companion earns XP. A regular foe grants **10 XP**, a boss **30 XP**, and a new chest, seal or landmark **12 XP**. Resting spirits keep their progress.
+
+| Lumen’s forms | Unlock |
+| :--- | :--- |
+| Celestial drake | Befriend Lumen at the bridge |
+| Astral sovereign | Reach **level 6** with **205 XP** |
+| Constellation wyrm | Evolve once, reach **level 9** with **445 XP** and clear **three different gates** |
+
+All seven companions follow these milestones. Look for the **Evolve** hint on the spellbook, then open **G → Companion** to preview and confirm the next form. Earlier evolutions carry over.
+
+![Companion evolution in Magic Park](docs/evolution.jpg)
 
 ## Treasure & equipment
 
-Press **E** or tap **Open chest** on the bridge for a padded vest. The first chest contains no potions. Open **B** to change gear and **M → Treasure** to track any of the 15 chests. Claimed chests vanish, leaving only a check on the map.
+The bridge chest equips a **Reed broom and padded vest**. Open **B** to change gear or **M → Treasure** to track the 15 chests. Claimed chests vanish, leaving a check on the map.
 
 <p align="center"><img width="100%" src="./docs/vaults.jpg" alt="Five chest tiers from common field supplies to locked epic and legendary boss vaults"></p>
 
@@ -108,28 +122,42 @@ Field chests offer a tonic, two tonics or a tonic and an elixir, depending on ti
 
 | Find | Effect | Where |
 | :--- | :--- | :--- |
+| Reed broom · Common | Unlock flight | Mirrorlake Bridge |
 | Padded vest · Common | Take 8% less damage | Mirrorlake Bridge |
 | Tideguard · Epic | Take 25% less damage | Glasswater · clear the gate |
 | Phoenix · Legendary | Fly 25% faster | Emberfield · clear the gate |
 | Moonshard · Legendary | Deal 30% more wand and spell damage | Northwatch · clear the gate |
 
-Older saves keep Tideguard if it was unlocked on the bridge. **Z** restores up to 50 HP. **X** adds 25% damage for 25 seconds, including with Moonshard. On touch, tap the red or amber bottle. Defeat a gate's guardians again after looting its chest to replenish one of each potion. Equipment, opened chests and remaining potions persist in this browser. Temporary effects end on defeat or reload.
+### Lamplight market
+
+Land in the center of **Lamplight** outside combat. Press **E** or tap **Browse wares** to spend the gold you earn hunting.
+
+| Item | Gold | Use |
+| :--- | ---: | :--- |
+| Healing tonic | 10 | **Z** or red bottle · Restore up to 50 HP |
+| Ember elixir | 22 | **X** or amber bottle · +25% damage for 25 s |
+| Star shard | 32 | Upgrade a gear slot at the Forge |
+| Astral core | 115 | Upgrade a slot to +3 or higher |
+
+Clear a gate again after looting its vault for one of each potion. Unused potions carry over between sessions. Temporary effects end on defeat or reload.
 
 ## On the trail
 
 ![Five roaming beasts and their health, from the Thorn stag to the Eclipse lynx](docs/patrols.jpg)
 
-Follow the paw prints on **M → Gates** to find 14 patrols. Each beast grants XP and a chance at a regional crest.
+Follow the paw prints on **M → Gates** to find 14 patrols. Each beast grants XP and gold, with a chance to drop a regional crest.
 
 - **Thorn stag, Cinder hound and Rime wolf** · Roll past the shoulder as the beast swipes. Look for the stag west of the bridge.
 - **Thunder ram** · On the trail to Tidal Cloister, leave the glowing ring before the stomp or roll through the shockwave.
 - **Eclipse lynx** · West of the Astral Court, wait for the pounce line to lock. Dodge sideways and strike as the lynx lands.
 
+Hovering invites a countershot. Watch for a **0.75 s** wind-up and move sideways or cast a shield. With more than **9 m** of vertical separation, you and a ground beast can no longer target each other.
+
 ## Six battle gates
 
-![The six bosses of the Vale, from Tideweaver to Voltwing](docs/bestiary.png)
+![The six bosses of the Vale, from Tideweaver to Voltwing](docs/guardians.jpg)
 
-Start at **M → Gates → Glasswater** or travel straight to any gate. After 2.6 seconds of arrival protection, two guardians and a boss give chase. Watch for a red glow before each volley. At half health, the boss enrages and fires faster.
+Find **Glasswater** on **M → Gates** for the easiest first fight. Stand within **3.4 m** of the travel pad to unlock return trips, even before you win. Arrival protection lasts up to 2.6 s and ends on your first hit against an enemy. Fast travel is locked while enemies pursue you after protection ends. Watch for a red glow before each volley. At half health the boss enrages and fires faster.
 
 | Gate · guardian | Boss | Tactic |
 | :--- | :--- | :--- |
@@ -140,15 +168,19 @@ Start at **M → Gates → Glasswater** or travel straight to any gate. After 2.
 | Northwatch · Winged eye | Eclipse Regent | Move as the twin arcs close in on your last position. |
 | Stormrest · Storm hawk | Voltwing | The hawk leads its shots. Reverse direction as it fires. |
 
+![The six regional guardians](docs/wardens.jpg)
+
+### Aiming & evasion
+
 | Action | Mouse & keyboard | Touch |
 | :--- | :--- | :--- |
 | Fire / aim | Hold left / right mouse button | Hold wand / crosshair |
 | Dodge | Hold a movement key, tap **Ctrl** or **C** | Steer and tap the double chevron |
 | Cast a combat spell | **1** / **2** / **3** on the Combat page | Tap a spell |
 
-Guardians have 124–304 HP and bosses have 364–874 HP. A basic bolt deals 12 base damage or 16 when aimed. The shield percentage beside your HP shows total damage reduction.
+Guardians have **152–402 HP** and bosses **448–1,108 HP**. A wand fires every **0.34 s** for **9** base damage, or **12** when aimed. The shield percentage next to your HP shows total damage reduction.
 
-Defeat sends you back to the bridge. The atlas remembers which gates you have cleared.
+**Breaking pursuit.** Each enemy turns back when it strays too far from home, **56 m** for beasts or **68 m** for guardians and bosses. Keep more than **48 m** between you and a pursuer for **3 s** to lose it sooner. Returning enemies keep their wounds. Others can still attack.
 
 ### Wand combos
 
@@ -160,16 +192,18 @@ Equip a wand in **B** to change all three combat spells. Cast **1 → 2** on the
 | **2** | **Chain lightning** jumps between foes and shatters frozen targets for +25 base damage. | **Eclipse** detonates the mark for +27 base damage and hits up to two more foes within 9 m. |
 | **3** | **Aegis** counters the first hit blocked within 0.38 s. | **Moonveil** restores 12 HP on the first blocked hit. |
 
-## Levels, crests & the Forge
+## Rewards & the Forge
 
-Defeat guardians for **18–38 XP** and bosses for **52–122 XP**. Reaching level 2 takes 80 XP. Each subsequent level costs 20 XP more, up to **level 20**. Each level gained adds 1% damage, and every two levels add 1% damage reduction.
+Level 2 takes 80 XP. Each level costs 20 XP more, up to **level 20**. Each level adds 1% damage, and every two levels add 1% damage reduction.
 
-| Enemy | Materials | Chance of a regional crest |
-| :--- | :--- | :--- |
-| Guardian or roaming beast | 65% chance of 1 Shard | 4% |
-| Boss | 2 Shards and a 55% chance of 1 Core | 24% |
+| Enemy | XP | Gold | Materials | Regional crest |
+| :--- | ---: | ---: | :--- | ---: |
+| Guardian or beast | 18–38 | 11–26 | 65% chance of 1 shard | 4% |
+| Boss | 52–122 | 64–124 | 2 shards and a 55% chance of 1 core | 24% |
 
-Each region guarantees its crest by the **fifth boss kill**. The count survives travel and reloads. Equip one crest at a time. Each duplicate becomes 1 Core.
+**Defeat** sends you back to the bridge and costs 10% of your gold and 5% of the XP earned since your last level, both rounded up. You keep your level and gate victories.
+
+Each region guarantees its crest by the **fifth boss kill**. Equip one crest at a time. Duplicates become 1 core each.
 
 Open **B → Forge** to upgrade a slot. Each rank adds **4% damage** to wands, **2% damage reduction** to armor or **3% flight speed** to brooms. Upgrades stay with the slot when you swap gear.
 
@@ -180,7 +214,7 @@ Open **B → Forge** to upgrade a slot. Each rank adds **4% damage** to wands, *
 
 ## Beyond the bridge
 
-**Eight destinations.** Follow the high trail behind the court, talk to the herbalist and innkeeper in Lamplight, or walk through the middle waterfall at Moonveil. The atlas unlocks return trips to the market and falls on arrival. Awaken the five crystal seals to unlock the other routes and bring a meteor shower to the northern sky.
+**Fast travel** starts at Mirrorlake Bridge. Land within **14 m** of Lamplight or Moonveil Falls to add each destination to the atlas. Flying overhead leaves the route locked. Awaken the five crystal seals to unlock their routes and bring a meteor shower to the northern sky.
 
 | Exploration | Effect |
 | :--- | :--- |
@@ -190,27 +224,33 @@ Open **B → Forge** to upgrade a slot. Each rank adds **4% damage** to wands, *
 
 Open the spellbook to track a missing chime. Collect all six to cut the Starstep cooldown from 2.4 seconds to 0.42 seconds.
 
+## Saves and new journeys
+
+Choose **Saves & new journey** on the title screen. Each of the **three local slots** has a name of up to **24 characters**, a recent view of the valley and a summary of your progress. Use the pencil to rename a journey. Select the trash icon and confirm to free a slot.
+
+- **Resume** where you left off, including your camera angle and flight state. New journeys and older saves without a valid position start on the bridge.
+- **Autosave** checks for movement or a new preview every **5 seconds**. Previews refresh outside combat and when you pause. For a manual save, choose **Pause → Saves → Save now**.
+- **Local saves** stay in this browser. If local storage is blocked, progress lasts only for the current session.
+
 <details>
-<summary><strong>Controls and saves</strong></summary>
+<summary><strong>Controls</strong></summary>
 
 | Action | Desktop | Touch |
 | :--- | :--- | :--- |
 | Move / sprint | WASD / Shift | Left stick / push to edge |
 | Look | Mouse, drag or arrows | Swipe |
-| Talk, guide or awaken | E | Star or prompt |
+| Talk, shop or awaken | E | Star or prompt |
 | Spells / spellbook | 1–3 / G | Spell bar / book |
 | Switch spells / lasso | Tab / L | ⇄ / loop |
 | Spirit atlas | J | Atlas → Spirits |
 | Companion | G → Companion | Book → Companion |
 | Photo mode / save | K / S | Pause → Photo mode / Save PNG |
-| First / third person | V | Eye |
+| First person / chase / front | V | Eye |
 | Fly / glide down | F | Broom |
 | Jump or climb / descend | Space / Q | ↑ / ↓ |
 | Gear / Forge / Hero | B | Backpack |
 | Atlas / pause | M / Esc, P | Map / pause |
 | Change sky / hide HUD | T / H | Moon / — |
-
-Choose **Saves & new journey** on the title screen. There are **three local slots**. Your existing journey stays in slot 01. Progress saves automatically, or use **Pause → Saves → Save now**. To reuse a slot, select its trash icon and confirm the deletion. Reloading starts you on the bridge. If browser storage is unavailable, progress lasts for the session.
 
 Switch languages on the title screen and choose graphics quality in the field guide.
 

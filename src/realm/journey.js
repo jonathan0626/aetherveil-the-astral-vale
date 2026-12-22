@@ -1,4 +1,28 @@
-import { village, falls, landmarks, surface, radius } from './valley.js'
+import { village, falls, landmarks, surface, radius, home, seals, gates } from './valley.js'
+
+const waypoints = [...landmarks, ...gates]
+export const padRadius = 3.4
+
+// Only canonical travel destinations qualify. In particular, a spirit,
+// chest or tracking pin can share an id with a gate but is never a portal.
+export function canTravel(settings, site) {
+  if (site === home) return true
+  if (seals.includes(site)) return settings.found.has(site.id)
+  return waypoints.includes(site) && settings.places.has(site.id)
+}
+
+function arrive(settings, p) {
+  if (p.flying || p.landing || p.onGround === false) return null
+  for (const site of waypoints) {
+    if (settings.places.has(site.id) || Math.abs(p.y - site.y) > 1.2) continue
+    const reach = landmarks.includes(site) ? 14 : padRadius
+    if ((p.x - site.x) ** 2 + (p.z - site.z) ** 2 <= reach * reach) {
+      settings.places.add(site.id)
+      return site
+    }
+  }
+  return null
+}
 
 export const spellbook = { blink: 2.4, bloom: 6, nova: 3.8 }
 export const hosts = [
@@ -69,12 +93,8 @@ export function journey(settings) {
   }
   function tick(p, clock) {
     for (const [note, end] of revealed) if (clock >= end) revealed.delete(note)
-    for (const site of landmarks) {
-      if (!settings.places.has(site.id) && range(p, site) < 14) {
-        settings.places.add(site.id)
-        return { site }
-      }
-    }
+    const site = arrive(settings, p)
+    if (site) return { site }
     for (const note of revealed.keys()) {
       if (range(p, note) < 2.85) {
         revealed.delete(note)

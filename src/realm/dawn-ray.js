@@ -54,7 +54,7 @@ function iridescence(grid, face) {
   grid.setAttribute('color', colors)
 }
 
-export function createRay(low = false, evolved = false) {
+export function createRay(low = false, evolved = false, exalted = false) {
   const { root, bone, boneList, skin, web, oval, gem, tube, blend, bind } = creatureRig(
     low,
     evolved ? 'Dawn ray · Solstice' : 'Dawn ray',
@@ -408,7 +408,7 @@ export function createRay(low = false, evolved = false) {
     }
     limbs.push({ side, arm, elbow, tip, eye, cheek })
   }
-  const illuminate = bind(0.96)
+  const illuminate = bind(0.96, exalted ? 'ray' : null)
   let phase = 1.06,
     lean = 0,
     cruise = 0

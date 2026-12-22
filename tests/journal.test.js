@@ -6,7 +6,7 @@ import { readJournal, saveJournal } from '../src/realm/journal.js'
 const key = 'magic-park:vale:1'
 const defaults = {
   progress: readProgress(),
-  gear: { armor: 'none', wand: 'oak', broom: 'reed' },
+  gear: { armor: 'none', wand: 'oak', broom: null },
   stock: { tonic: 0, elixir: 0 },
   opened: new Set(),
   legacyAegis: false,
@@ -22,6 +22,7 @@ const defaults = {
     selected: 'lumen',
     xp: { lumen: 0, fox: 0, owl: 0, ray: 0, hare: 0, ember: 0, hart: 0 },
     evolved: new Set(),
+    exalted: new Set(),
   },
   drake: { color: 'tide', resting: false },
   zh: false,
@@ -73,7 +74,7 @@ test('invalid values fall back independently and unknown or repeated seals are i
   assert.deepEqual(readJournal(storage, 'zh-Hant'), {
     ...defaults,
     zh: true,
-    lesson: 8,
+    lesson: 10,
     friends: new Set(['owl']),
     found: new Set(['rift']),
     roster: { ...defaults.roster, selected: 'owl' },
@@ -112,7 +113,8 @@ test('the valley journal neither reads nor overwrites legacy race and hunt progr
   assert.deepEqual(unchanged, legacy)
   assert.deepEqual(JSON.parse(journal), {
     ...defaults,
-    roster: { ...defaults.roster, evolved: [] },
+    lessonPlan: 2,
+    roster: { ...defaults.roster, evolved: [], exalted: [] },
     friends: [],
     found: [],
     places: [],

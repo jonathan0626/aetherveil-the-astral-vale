@@ -20,7 +20,7 @@ export function controls(canvas, p, actions) {
   const held = new Map()
   const touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0
   if (touch) document.body.classList.add('touch')
-  function release() {
+  function release(keepPointer = false) {
     down.clear()
     clearMouse()
     hot.clear()
@@ -28,6 +28,7 @@ export function controls(canvas, p, actions) {
     thumb = turn = null
     stickX = stickY = 0
     knob.style.transform = ''
+    if (keepPointer && locked && document.pointerLockElement === canvas) return
     if (document.pointerLockElement === canvas) document.exitPointerLock()
     locked = false
   }

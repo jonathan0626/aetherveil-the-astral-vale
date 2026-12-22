@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  canEvolve,
+  formOf,
+  spirits,
   ability,
   activeId,
   awake,
@@ -11,6 +14,7 @@ import {
   recruit,
   unlocked,
 } from '../src/realm/bond.js'
+import { syncEvolutionHint } from '../src/realm/evolution-hint.js'
 import { combat } from '../src/realm/combat.js'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
 import { gates, newPilot, obstacles, travel } from '../src/realm/valley.js'
@@ -63,23 +67,104 @@ test('invalid saves cannot award XP or evolution to locked or underlevelled comp
   assert.ok(!evolve(s, 'fox'))
 })
 
-test('level four allows one manual evolution, preserved across save and reload', () => {
-  const s = read({ found, roster: { selected: 'fox', xp: { fox: 94 } } })
-  assert.ok(earn(s, 1).ready)
-  assert.equal(rankOf(s), 4)
-  assert.ok(!evolved(s))
-  assert.equal(ability(s).radius, 14)
-  assert.ok(evolve(s, 'fox'))
-  assert.ok(!evolve(s, 'fox'))
-  assert.equal(ability(s).radius, 19)
-  assert.equal(earn(s, 60).xp, 50)
-  assert.equal(rankOf(s), 5)
-  assert.equal(earn(s, 1), undefined)
+function reload(s) {
   const storage = new Map()
   assert.ok(saveJournal({ setItem: (k, v) => storage.set(k, v) }, s))
-  const after = readJournal({ getItem: (k) => storage.get(k) }, 'en')
-  assert.deepEqual(after.roster, s.roster)
-  assert.ok(evolved(after))
+  return readJournal({ getItem: (k) => storage.get(k) }, 'en')
+}
+
+test('old level-four evolutions survive a round trip without lowering the new unlock requirement', () => {
+  const s = read({ found, roster: { selected: 'fox', xp: { fox: 94 } } })
+  assert.ok(!earn(s, 1).ready)
+  assert.equal(rankOf(s), 4)
+  assert.equal(formOf(s), 1)
+  assert.ok(!evolve(s, 'fox'))
+  const old = reload(
+    read({
+      found,
+      roster: { selected: 'fox', xp: { fox: 95 }, evolved: ['fox'], exalted: ['fox'] },
+    }),
+  )
+  assert.ok(evolved(old))
+  assert.equal(formOf(old), 2)
+  assert.equal(ability(old).radius, 19)
+  assert.ok(!canEvolve(old))
+})
+
+test('all seven companions need two manual advances, XP and three distinct boss victories', () => {
+  for (const { id } of spirits) {
+    const s = read({ friends: [id], roster: { selected: id, xp: { [id]: 204 } } })
+    assert.ok(!canEvolve(s))
+    assert.ok(earn(s, 1).ready)
+    assert.equal(formOf(s), 1)
+    assert.equal(rankOf(s), 6)
+    const first = ability(s).damage
+    assert.ok(evolve(s, id))
+    assert.ok(!evolve(s, id))
+    assert.equal(formOf(s), 2)
+    assert.ok(ability(s).damage > first)
+    for (const gate of gates.slice(0, 2)) s.victories.add(gate.id)
+    assert.equal(earn(s, 999).xp, 240)
+    assert.equal(rankOf(s), 9)
+    assert.ok(!evolve(s, id))
+    assert.equal(earn(s, 1), undefined)
+    const second = ability(s).damage
+    s.victories.add(gates[2].id)
+    assert.ok(canEvolve(s))
+    assert.ok(evolve(s, id))
+    assert.ok(!evolve(s, id))
+    assert.equal(formOf(s), 3)
+    assert.ok(ability(s).damage > second)
+    const after = reload(s)
+    assert.deepEqual(after.roster, s.roster)
+    assert.equal(formOf(after), 3)
+  }
+})
+
+test('when the final rank is reached last, readiness lights up once and survives reload', () => {
+  const s = read({
+    friends: ['owl'],
+    victories: gates.slice(0, 3).map((g) => g.id),
+    roster: { selected: 'owl', xp: { owl: 444 }, evolved: ['owl'] },
+  })
+  assert.ok(earn(s, 1).ready)
+  assert.ok(canEvolve(reload(s)))
+  assert.equal(formOf(s), 2)
+})
+
+test('book hints include resting companions, follow locale and clear after evolution', () => {
+  const s = read({ friends: ['owl', 'fox'], roster: { selected: 'owl', xp: { fox: 205 } } })
+  const node = {
+    dataset: { short: 'Book' },
+    classList: {
+      toggle(name, on) {
+        this[name] = on
+      },
+    },
+    setAttribute(name, v) {
+      this[name] = v
+    },
+  }
+  try {
+    globalThis.document = {
+      getElementById(id) {
+        return id === 'openBook' ? node : null
+      },
+    }
+    syncEvolutionHint(s)
+    assert.equal(node.dataset.short, 'Evolve')
+    assert.match(node['aria-label'], /Flora/)
+    s.zh = true
+    syncEvolutionHint(s)
+    assert.equal(node.dataset.short, '可進化')
+    assert.match(node.title, /花梨/)
+    assert.ok(evolve(s, 'fox'))
+    syncEvolutionHint(s)
+    assert.equal(node.classList.evolutionReady, false)
+    assert.equal(node.dataset.short, '法典')
+  } finally {
+    delete globalThis.document
+  }
 })
 
 function encounter(selected, cover = false) {
@@ -108,7 +193,7 @@ test('Petal storm hits the primary once and respects cover on each secondary pat
     assert.ok(battle.cast('bolt', p))
     assert.deepEqual(
       foes.map((e) => e.maxHp - e.hp),
-      [20, cover ? 0 : 12, 12],
+      [17, cover ? 0 : 12, 12],
     )
     assert.equal(battle.charge, 0)
   }
@@ -199,6 +284,6 @@ test('Last light executes only when the target was already at or below half heal
     foe.maxHp = 160
     const before = (foe.hp = 80 + extra)
     assert.ok(battle.cast('bolt', p))
-    assert.equal(before - foe.hp, extra ? 22 : 36)
+    assert.equal(before - foe.hp, extra ? 19 : 33)
   }
 })

@@ -1,0 +1,68 @@
+#stamina {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  height: 17px;
+  gap: 6px;
+  color: #ffda89;
+  font-size: 12px;
+  font-weight: 700;
+}
+#stamina svg {
+  width: 16px;
+  height: 16px;
+}
+#stamina > div {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: #091325;
+  border-radius: 5px;
+  height: 5px;
+  box-shadow: 0 0 0 1px #f9d28a45;
+}
+#stamina i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #ec994c, #ffe5a2);
+}
+/* The notch marks the cost of a roll. */
+#stamina > div::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 24%;
+  width: 1px;
+  background: #291b14;
+}
+#stamina b {
+  min-width: 3ch;
+  text-align: right;
+}
+#stamina.low,
+#pad #roll.tired {
+  color: #ff977a;
+}
+#stamina.low i {
+  background: currentColor;
+}
+body.touch[data-mode='play'] #prefs {
+  margin-top: 17px;
+}
+@media (orientation: portrait), (max-width: 710px), (max-height: 480px) {
+  #stamina {
+    height: 13px;
+    gap: 3px;
+    font-size: 11px;
+  }
+  #stamina svg {
+    width: 13px;
+    height: 13px;
+  }
+  #stamina span {
+    display: none;
+  }
+  body.touch[data-mode='play'] #prefs {
+    margin-top: 15px;
+  }
+}

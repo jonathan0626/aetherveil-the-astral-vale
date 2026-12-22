@@ -1,4 +1,8 @@
 export const labels = {
+  safeReturn: ['No gold or level progress lost', '本次未損失金幣與經驗值'],
+  trade: ['Browse wares', '旅人補給所'],
+  broomLocked: ['Broom locked', '尚未取得掃帚'],
+  bridgeCache: ['Open the chest at Mirrorlake Bridge', '開啟湖光長橋的寶箱，取得蘆葦掃帚'],
   journeys: ['Saves & new journey', '存檔與新旅程'],
   continueSlot: ['Continue', '繼續旅程'],
   saves: ['Saves', '旅程存檔'],
@@ -186,6 +190,7 @@ export const labels = {
   land: ['Land', '降落'],
   target: ['Track', '追蹤'],
   warp: ['Travel', '傳送'],
+  inBattle: ['In combat', '戰鬥中'],
   activate: ['Awaken seal', '喚醒星印'],
   quest: [
     'Follow the compass to five seals. Cast near each crystal to light the northern sky. Travel between awakened seals on the atlas.',
@@ -208,7 +213,10 @@ export const labels = {
   ],
   tap: ['Drag to look. Tap the broom to fly.', '滑動畫面轉向，輕觸掃帚起飛。'],
   pilot: ['Broom flight', '掃帚飛行'],
-  climb: ['Space to climb · Q to descend · V for chase view', '空白鍵上升 · Q 下降 · V 切換視角'],
+  climb: [
+    'Space to climb · Q to descend · V cycles three views',
+    '空白鍵上升 · Q 下降 · V 切換三種視角',
+  ],
   speed: ['Move', '移動'],
   aim: ['Look', '視角'],
   view: ['View', '切換視角'],

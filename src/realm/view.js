@@ -24,7 +24,7 @@ export function createRealm(canvas, quality = 'auto') {
   } while (!step.done)
   return step.value
 }
-export function* buildRealm(canvas, quality = 'auto') {
+export function* buildRealm(canvas, quality = 'auto', settings) {
   const low =
     quality === 'low' ||
     (quality === 'auto' &&
@@ -115,7 +115,7 @@ export function* buildRealm(canvas, quality = 'auto') {
     }
     return !pending
   }
-  const pads = waystones(scene)
+  const pads = waystones(scene, settings)
   const whale = skyWhale(scene, tex, low)
   const world = obstacles(
     [land, bridge, city, trees, magic, town, grotto, locals].flatMap((b) => b.solids),

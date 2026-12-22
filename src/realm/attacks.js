@@ -2,8 +2,7 @@ import { clamp, surface } from './valley.js'
 
 export const orbCapacity = 24
 
-// Lateral range, beat, vertical range, preferred distance. The tether is
-// measured from home, so even a diving enemy cannot follow a fleeing player.
+// Lateral range, beat, vertical range and preferred distance.
 const motion = {
   mirror: [1.28, 0.9, 0.34, 11],
   ember: [1.7, 1.1, 1.18, 9],
@@ -13,8 +12,8 @@ const motion = {
   storm: [3.6, 1.45, 0.9, 14],
 }
 
-// Pursuit is player-relative. Spread over two flanks while the leader
-// advances, slow for a telegraph and tether only at the arena perimeter.
+// Pursuit is player-relative. The encounter tracks each guardian's own
+// travel from home, so no invisible arena wall blocks a pursuing formation.
 export function pursue(e, eye, time, dt, world) {
   const id = e.gate.id
   const [range, beat, height, spacing] = motion[id]
@@ -32,11 +31,8 @@ export function pursue(e, eye, time, dt, world) {
   const angle = radial + clamp(diff, -0.72, 0.72)
   const gx = eye.x + Math.sin(angle) * distance,
     gz = eye.z + Math.cos(angle) * distance
-  const ox = gx - e.home.x,
-    oz = gz - e.home.z
-  const tether = Math.min(1, 26 / Math.max(0.1, Math.hypot(ox, oz)))
-  const tx = e.home.x + ox * tether - e.x,
-    tz = e.home.z + oz * tether - e.z
+  const tx = gx - e.x,
+    tz = gz - e.z
   const pace =
     (5.3 + range + (e.enraged ? 2 : 0) + pounce * 8) *
     (e.charge > 0.55 && id !== 'frost' ? 0.55 : 1)
@@ -59,11 +55,64 @@ export function pursue(e, eye, time, dt, world) {
     )
 }
 
+// Follow the same terrain and obstacles on the return flight. Only land
+// at the exact home altitude once the horizontal distance closes.
+export function flyHome(e, dt, world) {
+  const dx = e.home.x - e.x,
+    dz = e.home.z - e.z
+  const fraction = Math.min(1, (9 * dt) / Math.max(0.001, Math.hypot(dx, dz)))
+  const x = e.x + dx * fraction,
+    z = e.z + dz * fraction
+  const floor = surface(x, z) + (e.boss ? 3.85 : 2.35)
+  const target = Math.max(floor, e.home.y)
+  let y = Math.max(floor, e.y + clamp(target - e.y, -8 * dt, 8 * dt))
+  if (world.blocked(x, y - 0.8, z)) {
+    y = Math.max(e.y, floor)
+    if (world.blocked(x, y - 0.8, z)) {
+      e.y += 6 * dt
+      return false
+    }
+  }
+  e.x = x
+  e.z = z
+  e.y = y
+  return fraction === 1 && Math.abs(y - target) < 0.01
+}
+
+// Commit to a single aim point before firing. The visible orb hovers
+// during the tell, so a rider can move out of its path or interrupt it.
+export const wildWindup = 0.75
+export function prepareWildShot(orbs, e, eye) {
+  const o = orbs.find((orb) => !orb.alive)
+  if (!o) return false
+  const dx = eye.x - e.x,
+    dy = eye.y - e.y,
+    dz = eye.z - e.z
+  const eta = Math.max(0.38, Math.hypot(dx, dy, dz) / 18)
+  Object.assign(o, {
+    alive: true,
+    source: e,
+    windup: wildWindup,
+    life: eta + 0.4,
+    x: e.x,
+    y: e.y,
+    z: e.z,
+    vx: dx / eta,
+    vy: dy / eta,
+    vz: dz / eta,
+    ax: 0,
+    az: 0,
+    hue: e.gate.hue,
+    damage: e.kind.power,
+  })
+  return true
+}
+
 export function fireVolley(orbs, e, eye, p) {
   const id = e.gate.id
   const first = !e.remaining
   const tier = e.enraged ? 2 : e.boss ? 1 : 0
-  let speed = 8 + e.level * 1.6 + 2 * tier
+  let speed = 8.5 + e.level * 1.7 + 2 * tier
   if (id === 'mirror' && e.boss) speed *= first ? 0.85 : 1.35
   let dx = eye.x - e.x,
     dz = eye.z - e.z
@@ -88,6 +137,7 @@ export function fireVolley(orbs, e, eye, p) {
     Object.assign(o, {
       alive: true,
       source: e,
+      windup: 0,
       life: Math.min(5, eta + (curve ? 0.2 : 1)),
       x: e.x,
       y: e.y,
@@ -98,7 +148,7 @@ export function fireVolley(orbs, e, eye, p) {
       ax: rightX * a,
       az: rightZ * a,
       hue: e.gate.hue,
-      damage: (e.boss ? 24 : 15) + e.level * 2,
+      damage: (e.boss ? 28 : 18) + e.level * 2,
     })
     count++
   }
@@ -133,5 +183,5 @@ export function fireVolley(orbs, e, eye, p) {
 
 export function nextAttack(e) {
   if (e.remaining) return e.gate.id === 'frost' ? 0.62 : 1.12
-  return Math.max(1.75, (e.boss ? 3.35 : 4.35) - 0.24 * e.level - (e.enraged ? 0.65 : 0))
+  return Math.max(1.62, (e.boss ? 3.1 : 4.02) - 0.24 * e.level - (e.enraged ? 0.65 : 0))
 }

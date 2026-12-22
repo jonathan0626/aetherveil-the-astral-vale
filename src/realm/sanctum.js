@@ -13,7 +13,11 @@ import {
   levels,
   evolveAt,
   evolve,
-  evolved,
+  exaltAt,
+  trials,
+  formOf,
+  formName,
+  canEvolve,
   ability,
 } from './bond.js'
 import { denFor, stepFor } from './encounters.js'
@@ -41,7 +45,7 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
 <circle cx="100" cy="100" r="57" opacity=".35"/>
 <path id="denMark" transform="translate(52 52)scale(3)" stroke-width=".8" />
 </svg></div>
-  <div id="denTools"><button id="denPreview"></button><button id="denTry"></button></div>
+  <div id="denTools"><div id="denPreview" role="group"></div><button id="denTry"></button></div>
   <div id="denSheet">
    <header><small id="denRank"></small><h2 id="denName"></h2></header>
    <div id="denProgress"><b id="denLv"></b><span><i></i></span><small id="denPoints"></small></div>
@@ -66,7 +70,8 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     pointer = null,
     bounds
   const owned = () => unlocked(settings, entry.id)
-  const adult = () => evolved(settings, entry.id)
+  const ownedForm = () => formOf(settings, entry.id)
+  const numeral = ['', 'I', 'II', 'III']
   const tabButtons = spirits.map((item, i) => {
     const b = document.createElement('button')
     b.dataset.spirit = item.id
@@ -94,7 +99,7 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     $('Colors').append(b)
     return b
   })
-  function select(item, preview = evolved(settings, item.id)) {
+  function select(item, preview = formOf(settings, item.id)) {
     entry = item
     form = preview
     site = denFor(item.id)
@@ -105,7 +110,9 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
       model = friend.ensure(item.id, form)
       room.scene.add(model.root)
       model.root.visible = true
-      model.root.scale.setScalar(form && ['owl', 'ember', 'hart'].includes(item.id) ? 1.04 : 1.2)
+      model.root.scale.setScalar(
+        form === 3 ? 0.95 : form === 2 && ['owl', 'ember', 'hart'].includes(item.id) ? 1.04 : 1.2,
+      )
     }
     pointer = null
     yaw = -0.38
@@ -123,7 +130,10 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     const tint = tintOf(settings, id)
     const n = settings.chimes.size
     const equipped = activeId(settings) === id && awake(settings)
-    const ready = owned() && !adult() && level >= evolveAt
+    const stage = ownedForm()
+    const ready = canEvolve(settings, id)
+    const otherReady = spirits.some((d) => !!d.rare !== !!entry.rare && canEvolve(settings, d.id))
+    flip.classList.toggle('evolutionReady', otherReady)
     panel.style.setProperty('--accent', hex(tint))
     room.accent.value.set(tint)
     $('Close').setAttribute('aria-label', text('Back to spellbook', '返回魔法書'))
@@ -146,19 +156,21 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
         : present
           ? 'Lv.' + rankOf(settings, d.id)
           : text('Undiscovered', '未結伴')
-      b.setAttribute('aria-label', title + ' · ' + state)
-      b.title = state
+      const available = canEvolve(settings, d.id)
+      b.classList.toggle('evolutionReady', available)
+      b.title = state + (available ? text(' · Ready to evolve', ' · 可進化') : '')
+      b.setAttribute('aria-label', title + ' · ' + b.title)
     })
-    const type = text(...(form ? entry.elder : entry.kind))
+    const type = text(...formName(entry, form))
     const status =
-      form !== adult()
+      form !== stage
         ? text('Preview', '預覽')
         : !owned()
           ? text('Undiscovered', '未結伴')
           : equipped
             ? text('Following', '同行中')
             : text('Resting', '休息中')
-    $('Rank').textContent = type + '  ·  ' + status
+    $('Rank').textContent = numeral[form] + '   ' + type + '  ·  ' + status
     const hidden = unknown(entry)
     $('Name').textContent = hidden ? text(...site.title) : label(entry)
     if (hidden)
@@ -194,8 +206,8 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
         ? text('Heal ' + k.heal + ' HP', '回復 ' + k.heal + ' 點生命')
         : text('Heal from 3 chimes', '3 枚星鈴解鎖回血'),
       fox: text(
-        'Hit 2 nearby foes for ' + k.splash + ' each',
-        '波及附近 2 名敵人，各造成 ' + k.splash + ' 點傷害',
+        'Hit 2 foes within ' + k.radius + ' m for ' + k.splash + ' each',
+        '波及 ' + k.radius + ' 公尺內 2 名敵人，各造成 ' + k.splash + ' 點傷害',
       ),
       owl: text(
         'Freeze for ' + k.freeze?.toFixed(1) + ' s',
@@ -238,19 +250,40 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
                 '. Complete a request to earn their trust.',
               '到' + label(site.area) + '找' + label(entry) + '，完成委託後邀請牠同行。',
             )
-    const tip = ready
-      ? text('Evolution ready · permanent skill boost', '已可進化，永久強化技能')
-      : adult()
-        ? text('Evolved · ' + label(site.area), '已進化 · ' + label(site.area))
-        : text(
-            'Lv. 4 to evolve · Explore and fight together',
-            '同行探索、戰鬥累積經驗 · 4 級可進化',
-          )
+    const nextStage = numeral[Math.min(stage + 1, 3)]
+    const need = stage === 1 ? evolveAt : exaltAt
+    const remaining = Math.max(0, levels[need - 1] - xp)
+    const progress = [
+      text('Stage ' + nextStage, nextStage + ' 階'),
+      'Lv. ' + level + '/' + need,
+      stage === 2
+        ? text('Boss regions ', '區域首領 ') +
+          Math.min(trials, settings.victories.size) +
+          '/' +
+          trials
+        : '',
+      remaining ? text(remaining + ' XP to go', '還差 ' + remaining + ' XP') : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    const tip =
+      stage === 3
+        ? text('Final form · ' + label(site.area), '最終型態 · ' + label(site.area))
+        : ready
+          ? text('Ready to evolve into ', '可進化為') + text(...formName(entry, stage + 1))
+          : progress
+    $('Note').classList.toggle('ready', ready)
     $('Note').textContent = owned() ? tip : hint
-    $('Preview').textContent = form
-      ? text('Base form', '初始外觀')
-      : text('Evolved form', '進化外觀')
-    $('Preview').setAttribute('aria-pressed', String(form))
+    const preview = $('Preview')
+    preview.dataset.form = String(form)
+    preview.setAttribute('aria-label', text('Preview evolution', '預覽進化型態'))
+    for (const b of preview.children) {
+      const i = Number(b.dataset.stage)
+      b.setAttribute('aria-pressed', String(i === form))
+      b.classList.toggle('earned', owned() && i <= stage)
+      b.title = hidden ? numeral[i] : numeral[i] + ' · ' + text(...formName(entry, i))
+      b.setAttribute('aria-label', b.title)
+    }
     $('Try').textContent = text('Try skill', '試放技能')
     $('Rest').hidden = !owned()
     $('Rest').textContent = equipped ? text('Let rest', '休息') : text('Summon', '召喚')
@@ -263,7 +296,9 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
           ? text('Resume', '繼續委託')
           : text('Find', '尋找')
     $('Evolve').hidden = !ready
-    $('Evolve').textContent = text('Evolve', '進化')
+    $('Evolve').textContent = ready
+      ? text('Evolve to ' + nextStage, '進化至 ' + nextStage + ' 階')
+      : ''
     $('Rest').classList.toggle('primary', !ready && $('Track').hidden)
     bounds = null
   }
@@ -317,7 +352,16 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
   }
   $('Close').onclick = close
   $('Track').onclick = () => track(owned() ? null : site)
-  $('Preview').onclick = () => select(entry, !form)
+  for (let i = 1; i <= 3; i++) {
+    const option = document.createElement('button')
+    option.id = 'denForm' + i
+    option.dataset.stage = i
+    option.textContent = numeral[i]
+    option.onclick = () => {
+      if (form !== i) select(entry, i)
+    }
+    $('Preview').append(option)
+  }
   $('Try').onclick = pulse
   $('Rest').onclick = () => {
     const id = entry.id
@@ -325,13 +369,16 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     settings.drake.resting = activeId(settings) === id && awake(settings)
     settings.roster.selected = id
     resetCharge()
-    if (adult() !== form) select(entry)
+    if (ownedForm() !== form) select(entry)
     apply()
   }
   $('Evolve').onclick = () => {
     if (!evolve(settings, entry.id)) return
     select(entry)
     apply()
+    if (!$('Status').textContent)
+      $('Status').textContent =
+        text('Evolution complete · ', '進化完成 · ') + text(...formName(entry, form))
     $('Try').focus({ preventScroll: true })
   }
   pad.onpointerdown = (e) => {

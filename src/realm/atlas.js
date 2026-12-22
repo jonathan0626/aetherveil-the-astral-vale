@@ -706,17 +706,18 @@ function background() {
 }
 
 function marker(g, site, found, target) {
-  const hue = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
+  const lit = found || site.id === 'home'
+  const hue = lit ? '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0') : '#a4b6ca'
   g.save()
   g.translate(site.x, site.z)
-  disk(g, 0, 0, 32, light(g, 0, 0, 32, hue + 'cb', hue + '00'))
+  if (lit) disk(g, 0, 0, 32, light(g, 0, 0, 32, hue + 'cb', hue + '00'))
   if (target) {
     disk(g, 0, 0, 21, ink + '71', ivory, 1.5)
     for (let i = 0; i < 4; i++) star(g, ...polar((tau * i) / 4, 21), 4, ivory)
   }
-  disk(g, 0, 0, 16, ink, gold, 1.8)
-  disk(g, 0, 0, 12, found ? hue : '#102337', hue, 1.24)
-  if (found) {
+  disk(g, 0, 0, 16, ink, lit ? gold : hue, 1.8)
+  disk(g, 0, 0, 12, lit ? hue : '#102337', hue, 1.24)
+  if (found && site.id !== 'home') {
     shape(
       g,
       [
@@ -744,7 +745,7 @@ function marker(g, site, found, target) {
         [-2, 2],
         [-2, 7],
       ],
-      hue,
+      ink,
     )
   } else {
     shape(
@@ -835,7 +836,16 @@ export function prepareAtlas() {
   parchment ??= background()
 }
 // Coordinates returned to the UI deliberately ignore display resolution.
-export function drawAtlas(canvas, p, found, target, zh, opened = null, pursuit = null) {
+export function drawAtlas(
+  canvas,
+  p,
+  found,
+  target,
+  zh,
+  opened = null,
+  pursuit = null,
+  victories = null,
+) {
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
@@ -889,7 +899,9 @@ export function drawAtlas(canvas, p, found, target, zh, opened = null, pursuit =
   }
   for (const s of gates) {
     const selected = s === target,
-      color = found.has(s.id) ? '#90f6cd' : '#ff9875'
+      visited = found.has(s.id),
+      cleared = victories?.has(s.id),
+      color = cleared ? '#90f6cd' : visited ? '#ffb779' : '#abbdd1'
     g.save()
     g.translate(s.x, s.z)
     if (selected) disk(g, 0, 0, 22, '#36122996', ivory, 2)
@@ -915,6 +927,29 @@ export function drawAtlas(canvas, p, found, target, zh, opened = null, pursuit =
         null,
         color,
         2,
+      )
+    }
+    // Clearing the fight and reaching the travel pad are distinct. Show
+    // the lock even if a ranged attack has already cleared the encounter.
+    if (!visited) {
+      disk(g, 11, 10, 8.5, ink, ivory, 1)
+      g.beginPath()
+      g.arc(11, 9, 3, Math.PI, tau)
+      paint(g, null, ivory, 1.7)
+      g.fillStyle = ivory
+      g.fillRect(6.6, 9, 8.8, 6)
+    } else if (cleared) {
+      disk(g, 11, 10, 8, color, ink, 1)
+      shape(
+        g,
+        [
+          [7, 10],
+          [10, 13],
+          [15, 7],
+        ],
+        null,
+        ink,
+        2.5,
       )
     }
     g.restore()
