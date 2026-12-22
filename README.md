@@ -19,6 +19,25 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance 
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="The stepping stones lead behind Moonveil Falls"></a>
 </p>
 
+## Battle gates
+
+<p align="center">
+  <a href="./docs/wardens.jpg"><img width="49%" src="./docs/wardens.jpg" alt="Two sentries and a crowned warden lift off over Glasswater"></a>
+  <a href="./docs/flight.jpg"><img width="49%" src="./docs/flight.jpg" alt="Third-person view of the cat mage facing the guardians"></a>
+</p>
+
+Press **M → Battle gates → Glasswater** to start. Emberfield and Northwatch are also open from the start. Guardians pursue you on sight. You have 2.6 seconds of protection after arrival. Watch for the red charge and roll across the path of the shot.
+
+| Action | Mouse & keyboard | Touch |
+| :--- | :--- | :--- |
+| Fire / aim | Hold left / right mouse button | Hold wand / crosshair |
+| Dodge | Hold a movement key, tap **Ctrl** or **C** | Steer and tap the double chevron |
+| Interrupt a charge | **4** · Frost lance freezes for 3 s | Combat spell bar |
+| Strike nearby enemies | **5** · Chain lightning | Combat spell bar |
+| Block incoming shots | **R** · Aegis lasts 2.1 s | Combat spell bar |
+
+Defeat sends you back to the bridge. The atlas remembers which gates you have cleared.
+
 ## Beyond the bridge
 
 **Eight destinations.** Follow the high trail behind the court, talk to the herbalist and innkeeper in Lamplight, or walk through the middle waterfall at Moonveil. The atlas unlocks return trips to the market and falls on arrival. Awaken the five crystal seals to unlock the other routes and bring a meteor shower to the northern sky.
@@ -68,8 +87,10 @@ npx playwright install --only-shell chromium
 npm run smoke
 ```
 
-Node tests cover motion, collision, travel, spells and persistence. Playwright exercises the WebGL build on desktop and touch viewports. [GitHub Actions](./.github/workflows/vale.yml) publishes the verified `dist/` build to Pages from `main`.
+Node tests cover combat, movement, collision, travel, spells and persistence. Playwright exercises the WebGL build on desktop and touch viewports. [GitHub Actions](./.github/workflows/vale.yml) publishes the verified `dist/` build to Pages from `main`.
 
 </details>
+
+[Find a task to contribute](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
 
 <sub>Three.js　·　Fraunces &amp; Nunito　·　[Third-party notices](./THIRD_PARTY.md)</sub>

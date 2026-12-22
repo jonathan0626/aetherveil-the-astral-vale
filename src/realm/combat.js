@@ -1,0 +1,371 @@
+import { gates, clamp, move, surface } from './valley.js'
+
+export const battleSpells = { frost: 4.5, arc: 6, ward: 8 }
+export const delays = { bolt: 0.29, ...battleSpells, roll: 1.35 }
+const colors = { bolt: 0xffd977, frost: 0x81ebff, arc: 0xc6a2ff, ward: 0x66ffde }
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+const rig = (p) => ({ x: p.x, y: p.y + 1.68, z: p.z })
+const aimVector = (p, pitch) => ({
+  x: Math.sin(p.yaw) * Math.cos(pitch),
+  y: Math.sin(pitch),
+  z: -Math.cos(p.yaw) * Math.cos(pitch),
+})
+const ahead = (a, v, s) => ({ x: a.x + v.x * s, y: a.y + v.y * s, z: a.z + v.z * s })
+const homeOffsets = [
+  [0, -16, 3],
+  [7, -19, 4],
+  [-5.5, -23, 5],
+]
+const rollDuration = 0.41
+
+// Trace only for a reticle candidate, a shot, or a short projectile step.
+// Physical cover uses the same spatial grid as the player, with a point
+// rather than the standing player's height for narrow trajectories.
+function obstruction(world, x, y, z) {
+  if (y < surface(x, z) - 0.01) return true
+  if (world.barrier(x, y, z, 0.07, 0.07)) return true
+  for (const s of world.nearby(x, z))
+    if (
+      y > (s.bottom ?? -Infinity) &&
+      y < s.top &&
+      (x - s.x) ** 2 + (z - s.z) ** 2 <= (s.r + 0.07) ** 2
+    )
+      return true
+  return false
+}
+function trace(world, a, b) {
+  const n = Math.max(1, Math.ceil(distance(a, b) / 0.12))
+  for (let i = 1; i <= n; i++) {
+    const f = i / n,
+      x = a.x + (b.x - a.x) * f,
+      y = a.y + (b.y - a.y) * f,
+      z = a.z + (b.z - a.z) * f
+    if (obstruction(world, x, y, z)) return { x, y, z }
+  }
+  return null
+}
+function enemy(g, i, level) {
+  const [dx, dz, dy] = homeOffsets[i]
+  const maxHp = (i === 2 ? 155 : 66) + level * (i === 2 ? 38 : 12)
+  const home = { x: g.x + dx, y: g.y + dy, z: g.z + dz }
+  return {
+    gate: g,
+    index: i,
+    boss: i === 2,
+    ...home,
+    home,
+    level,
+    maxHp,
+    hp: maxHp,
+    alive: true,
+    hit: 0,
+    frozen: 0,
+    charge: 0,
+    timer: 0,
+  }
+}
+export function combat(world, settings, signal = () => {}, emit = () => {}) {
+  const enemies = gates.flatMap((g, i) => homeOffsets.map((_, k) => enemy(g, k, i)))
+  const orbs = Array.from({ length: 16 }, () => ({ alive: false }))
+  const cooldown = { bolt: 0, frost: 0, arc: 0, ward: 0, roll: 0 }
+  const battle = {
+    enemies,
+    orbs,
+    cooldown,
+    active: null,
+    focus: null,
+    hp: 100,
+    ward: 0,
+    immune: 0,
+    grace: 0,
+    roll: 0,
+    hurt: 0,
+    marked: 0,
+    won: 0,
+    time: 0,
+    cast,
+    reset,
+    update,
+    dodge,
+    steer,
+    findTarget,
+  }
+  let escapeTime = 0,
+    angle = 0,
+    direction = 0,
+    lastDamage = 0
+  function reset(grace = 2.6) {
+    for (const e of enemies)
+      Object.assign(e, e.home, { frozen: 0, alive: true, hp: e.maxHp, hit: 0, charge: 0, timer: 0 })
+    for (const o of orbs) o.alive = false
+    Object.assign(battle, {
+      active: null,
+      hp: 100,
+      ward: 0,
+      immune: 0,
+      grace,
+      roll: 0,
+      hurt: 0,
+      marked: 0,
+      focus: null,
+      won: 0,
+    })
+    escapeTime = 0
+    for (const key in cooldown) cooldown[key] = 0
+  }
+  function start(g) {
+    battle.active = g
+    for (const e of enemies) if (e.gate === g) e.timer = 1.84 + e.index * 0.89
+    signal('engage', g)
+  }
+  function findTarget(p, aim = false, touch = false) {
+    const eye = rig(p)
+    // Chase camera looks slightly downward, from above and behind the rider.
+    const third = p.third && !aim
+    const ray = aimVector(p, p.pitch - (third ? 0.18 : 0))
+    if (third) eye.y += 0.72
+    let nearest = Infinity,
+      best = null
+    for (const e of enemies) {
+      if (!e.alive || (battle.active && e.gate !== battle.active)) continue
+      const x = e.x - eye.x,
+        y = e.y - eye.y,
+        z = e.z - eye.z
+      const t = x * ray.x + y * ray.y + z * ray.z
+      if (t <= 0 || t > 43) continue
+      const d2 = Math.max(0, x * x + y * y + z * z - t * t)
+      const radius = (e.boss ? 2 : 1.28) + t * (touch ? 0.058 : aim ? 0.021 : 0.009)
+      const score = d2 / (radius * radius) + t * 0.0004
+      if (d2 < radius * radius && score < nearest) {
+        nearest = score
+        best = e
+      }
+    }
+    return best
+  }
+  function dodge(p, input = {}) {
+    if (cooldown.roll > 0 || battle.roll > 0) return false
+    let { forward = 0, right = 0 } = input
+    if (Math.hypot(forward, right) < 0.15) forward = 1
+    angle = p.yaw + Math.atan2(right, forward)
+    direction = Math.sign(right) || 1
+    battle.roll = rollDuration
+    battle.immune = Math.max(battle.immune, 0.34)
+    cooldown.roll = delays.roll
+    signal('roll')
+    return true
+  }
+  // Feed a world-space roll through the normal collision integrator. The
+  // direction remains fixed even if the player swivels to track an attacker.
+  function steer(p, input, dt) {
+    if (battle.roll <= 0) {
+      move(p, input, dt, world)
+      return
+    }
+    const step = Math.min(battle.roll, dt)
+    const old = battle.roll
+    battle.roll = Math.max(0, old - step)
+    const progress = 1 - battle.roll / rollDuration
+    const phase = 1 - (old - step * 0.5) / rollDuration
+    const vel = 10 + 13 * Math.sin(phase * Math.PI)
+    const ax = Math.sin(angle),
+      az = -Math.cos(angle)
+    p.vx = ax * vel
+    p.vz = az * vel
+    move(
+      p,
+      { forward: Math.cos(angle - p.yaw), right: Math.sin(angle - p.yaw), fast: true },
+      step,
+      world,
+    )
+    input.dodge = direction * Math.sin(Math.PI * progress)
+    input.turn = direction * (progress * progress * (3 - 2 * progress)) * Math.PI * 2
+    if (!battle.roll) {
+      p.vx *= 0.26
+      p.vz *= 0.26
+    }
+    if (dt > step) move(p, input, dt - step, world)
+  }
+  function damage(e, hp) {
+    e.hp = Math.max(0, e.hp - hp)
+    e.hit = 1
+    battle.marked = 0.16
+    if (e.hp > 0) return
+    e.alive = false
+    emit({ type: 'burst', from: e, to: e, hue: e.gate.hue, hit: true })
+    if (!enemies.some((other) => other.gate === e.gate && other.alive)) {
+      settings.victories.add(e.gate.id)
+      battle.won = 12
+      battle.hp = 100
+      for (const o of orbs) o.alive = false
+      signal('victory', e.gate)
+    } else signal('break')
+  }
+  function cast(kind, p, aim = false, touch = false) {
+    if (!Object.hasOwn(colors, kind) || cooldown[kind] > 0 || battle.roll > 0) return false
+    cooldown[kind] = delays[kind]
+    const hue = colors[kind]
+    signal(kind, hue)
+    const eye = rig(p)
+    if (kind === 'ward') {
+      battle.ward = 2.1
+      emit({ type: 'guard', from: eye, to: eye, hue, hit: true })
+      return true
+    }
+    const ray = aimVector(p, p.pitch - (p.third && !aim ? 0.18 : 0))
+    const from = ahead(eye, ray, 1.1)
+    const right = aim ? 0.14 : 0.34
+    from.x += Math.cos(p.yaw) * right
+    from.z += Math.sin(p.yaw) * right
+    from.y -= 0.24
+    const target = findTarget(p, aim, touch)
+    const point = target || ahead(eye, ray, 50)
+    const cover = trace(world, eye, point)
+    const hit = target && !cover
+    emit({ type: kind, primary: true, from, to: cover || point, hue, hit: !!hit })
+    if (!hit) return true
+    if (!battle.active) start(target.gate)
+    if (kind === 'frost') {
+      target.frozen = 3
+      target.charge = 0
+      target.timer = 1.5
+      damage(target, 30)
+    } else if (kind === 'arc') {
+      let last = target
+      damage(target, 44)
+      for (const e of enemies) {
+        if (
+          e === target ||
+          !e.alive ||
+          e.gate !== target.gate ||
+          distance(e, last) > 19 ||
+          trace(world, last, e)
+        )
+          continue
+        emit({ type: kind, from: last, to: e, hue, hit: true })
+        damage(e, 34)
+        last = e
+      }
+    } else damage(target, aim ? 24 : 18)
+    return true
+  }
+  function launch(e, eye) {
+    const orb = orbs.find((o) => !o.alive)
+    if (!orb) return
+    const k = (8 + e.level * 1.6 + (e.boss ? 2 : 0)) / Math.max(0.1, distance(e, eye))
+    Object.assign(orb, {
+      alive: true,
+      life: 5,
+      x: e.x,
+      y: e.y,
+      z: e.z,
+      vx: k * (eye.x - e.x),
+      vy: k * (eye.y - e.y),
+      vz: k * (eye.z - e.z),
+      damage: (e.boss ? 24 : 15) + e.level * 2,
+    })
+    signal('launch')
+  }
+  function update(p, dt, aim = false, touch = false) {
+    battle.aim = aim
+    battle.time += dt
+    for (const k in cooldown) cooldown[k] = Math.max(0, cooldown[k] - dt)
+    for (const k of ['ward', 'immune', 'grace', 'hurt', 'marked'])
+      battle[k] = Math.max(0, battle[k] - dt)
+    const eye = rig(p)
+    if (battle.won > 0) {
+      battle.focus = null
+      battle.won = Math.max(0, battle.won - dt)
+      if (!battle.won) reset(3)
+      return
+    }
+    if (!battle.active) {
+      for (const g of gates) {
+        if (Math.hypot(p.x - g.x, p.z - g.z + 12, p.y - g.y) < 25) {
+          start(g)
+          break
+        }
+      }
+    } else {
+      const g = battle.active
+      escapeTime = Math.hypot(p.x - g.x, p.z - g.z + 12, p.y - g.y) > 46 ? escapeTime + dt : 0
+      if (escapeTime > 1.2) {
+        reset(0)
+        signal('escape')
+        return
+      }
+    }
+    const time = battle.time
+    for (const e of enemies) {
+      if (!e.alive) continue
+      e.hit = Math.max(0, e.hit - 5 * dt)
+      if (e.frozen > 0) {
+        e.frozen = Math.max(0, e.frozen - dt)
+        continue
+      }
+      const awake = e.gate === battle.active && battle.grace <= 0
+      // Steer within a tether so hostile patrols cannot enter the village.
+      const d = distance(eye, e.home)
+      const pull = awake ? clamp((d - 11) / Math.max(1, d), 0, 8 / Math.max(1, d)) : 0
+      const f = 1 - Math.exp(-dt * 1.8)
+      e.x +=
+        f *
+        (e.home.x +
+          pull * (eye.x - e.home.x) +
+          Math.sin(time * 0.9 + e.index * 2) * (awake ? 1.28 : 0.28) -
+          e.x)
+      e.z += f * (e.home.z + pull * (eye.z - e.home.z) - e.z)
+      e.y +=
+        f *
+        (Math.max(
+          surface(e.x, e.z) + 2.2,
+          e.home.y + Math.sin(2 * time + e.index) * 0.34 + pull * (eye.y - e.home.y),
+        ) -
+          e.y)
+      if (!awake) continue
+      e.timer -= dt
+      if (e.timer <= 0) {
+        if (!trace(world, e, eye)) launch(e, eye)
+        e.timer = (e.boss ? 3.35 : 4.35) - 0.32 * e.level
+      }
+      e.charge = clamp(1 - e.timer / 1.15, 0, 1)
+    }
+    const candidate = findTarget(p, aim, touch)
+    battle.focus = candidate && !trace(world, eye, candidate) ? candidate : null
+    for (const o of orbs) {
+      if (!o.alive) continue
+      o.life -= dt
+      const steps = Math.ceil(dt * 50)
+      for (let i = 0; i < steps && o.alive; i++) {
+        const part = dt / steps
+        o.x += o.vx * part
+        o.y += o.vy * part
+        o.z += o.vz * part
+        if (o.life <= 0 || obstruction(world, o.x, o.y, o.z)) {
+          o.alive = false
+          break
+        }
+        const reach = battle.ward > 0 ? 2.5 : 0.97
+        if (Math.hypot(eye.x - o.x, clamp(o.y, p.y + 0.4, eye.y) - o.y, eye.z - o.z) > reach)
+          continue
+        o.alive = false
+        if (battle.ward > 0) {
+          emit({ type: 'guard', from: o, to: o, hue: colors.ward, hit: true })
+          signal('block')
+        } else if (!battle.immune && !battle.grace) {
+          battle.hp = Math.max(0, battle.hp - o.damage)
+          battle.hurt = 0.45
+          battle.immune = 0.46
+          lastDamage = time
+          if (battle.hp === 0) {
+            signal('defeat', battle.active)
+            return
+          }
+          signal('hurt')
+        }
+      }
+    }
+    if (time - lastDamage > 6) battle.hp = Math.min(100, battle.hp + dt * 4)
+  }
+  return battle
+}

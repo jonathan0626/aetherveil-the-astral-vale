@@ -17,6 +17,9 @@ function terrain(scene, low, texture) {
       const colors = new Float32Array(position.count * 3)
       const trail = new Float32Array(position.count * 2)
       geom.translate((a + 0.5) * size, 0, (b + 0.5) * size)
+      // Plane rows run west to east. The nearest trail can get at most one metre
+      // closer per metre travelled, so skip exact searches outside its 6 m blend.
+      let clearTo = -Infinity
       for (let k = 0; k < position.count; k++) {
         const x = position.getX(k),
           z = position.getZ(k)
@@ -24,7 +27,11 @@ function terrain(scene, low, texture) {
         // Beyond the last playable vertex, taper the square tile corners into the foothills.
         position.setY(k, mix(y, 0, ease(253, 286, Math.hypot(x, z))))
         uv.setXY(k, (x + y * 0.49) / 4, (z + y * 0.36) / 4)
-        trail[k * 2] = Math.min(6, pathDistance(x, z))
+        if (k % (n + 1) === 0 || x >= clearTo) {
+          const distance = pathDistance(x, z)
+          trail[k * 2] = Math.min(6, distance)
+          clearTo = x + distance - 6
+        } else trail[k * 2] = 6
         trail[k * 2 + 1] = Math.hypot(heightAt(x + 0.9, z) - y, heightAt(x, z + 0.9) - y)
         c.copy(turf)
           .lerp(sunny, 0.44 + 0.48 * noise(x / 12, z / 12))
@@ -77,6 +84,11 @@ function lake(scene, low) {
     'vec3(0.002,0.011,0.026) + reflectionSample * vec3(.57,.76,.90)',
   )
   const draw = water.onBeforeRender
+  // Three's broad-phase sphere is much taller than the lake. Test the actual
+  // planar bounds before committing to a second render of the world.
+  const bounds = new T.Box3().setFromObject(water).expandByScalar(0.01)
+  const frustum = new T.Frustum()
+  const projection = new T.Matrix4()
   const lastEye = new T.Vector3()
   const lastView = new T.Quaternion()
   let last = -1,
@@ -90,6 +102,10 @@ function lake(scene, low) {
       lastEye.distanceToSquared(eye.position) > 64 ||
       Math.abs(lastView.dot(eye.quaternion)) < 0.966
     ) {
+      frustum.setFromProjectionMatrix(
+        projection.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse),
+      )
+      if (!frustum.intersectsBox(bounds)) return
       lastEye.copy(eye.position)
       lastView.copy(eye.quaternion)
       last = stamp

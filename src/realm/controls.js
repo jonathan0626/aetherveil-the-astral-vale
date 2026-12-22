@@ -2,6 +2,14 @@ import { clamp } from './valley.js'
 
 export function controls(canvas, p, actions) {
   const down = new Set()
+  let aim = false,
+    firing = false
+  const hot = new Map()
+  const fireHeld = () => firing || hot.has('attack')
+  const aiming = () => aim || hot.has('sight')
+  function clearMouse() {
+    firing = aim = false
+  }
   let stickX = 0,
     stickY = 0
   let turn = null,
@@ -14,6 +22,8 @@ export function controls(canvas, p, actions) {
   if (touch) document.body.classList.add('touch')
   function release() {
     down.clear()
+    clearMouse()
+    hot.clear()
     held.clear()
     thumb = turn = null
     stickX = stickY = 0
@@ -22,11 +32,17 @@ export function controls(canvas, p, actions) {
     locked = false
   }
   function rotate(x, y, rate = 0.00245) {
+    rate *= aiming() ? 0.52 : 1
     p.yaw = (p.yaw + x * rate) % (Math.PI * 2)
     p.pitch = clamp(p.pitch - y * rate, -1.43, 1.43)
   }
   function lock() {
-    if (!touch && actions.playing() && canvas.requestPointerLock && !document.pointerLockElement) {
+    if (
+      !touch &&
+      (actions.playing() || actions.locking()) &&
+      canvas.requestPointerLock &&
+      !document.pointerLockElement
+    ) {
       try {
         canvas.requestPointerLock()?.catch(() => {})
       } catch {}
@@ -37,6 +53,12 @@ export function controls(canvas, p, actions) {
     Digit1: () => actions.invoke('blink'),
     Digit2: () => actions.invoke('bloom'),
     Digit3: () => actions.invoke('nova'),
+    Digit4: () => actions.combat('frost'),
+    Digit5: () => actions.combat('arc'),
+    KeyR: () => actions.combat('ward'),
+    ControlLeft: actions.dodge,
+    ControlRight: actions.dodge,
+    KeyC: actions.dodge,
     KeyG: actions.book,
     KeyF: actions.fly,
     KeyV: actions.view,
@@ -60,7 +82,12 @@ export function controls(canvas, p, actions) {
     'KeyQ',
   ]
   window.addEventListener('keydown', (e) => {
-    if (e.altKey || e.metaKey || e.ctrlKey) return
+    if (
+      e.altKey ||
+      e.metaKey ||
+      (e.ctrlKey && !e.code.startsWith('Control') && !movement.includes(e.code))
+    )
+      return
     if (!actions.playing()) {
       if (e.code === 'KeyM' && !e.repeat && actions.mapping()) actions.map()
       return
@@ -89,18 +116,50 @@ export function controls(canvas, p, actions) {
   document.addEventListener('pointerlockchange', () => {
     const was = locked
     locked = document.pointerLockElement === canvas
-    if (locked && !actions.playing()) release()
+    if (locked && !actions.playing() && !actions.locking()) release()
     else if (was && !locked && actions.playing()) actions.pause()
   })
   document.addEventListener('mousemove', (e) => {
     if (locked && actions.playing()) rotate(e.movementX, e.movementY)
   })
+  // Mouse events keep firing for each button in a chord, unlike pointerdown.
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+  canvas.addEventListener('mousedown', (e) => {
+    if (!actions.playing()) return
+    if (e.button === 2) {
+      e.preventDefault()
+      aim = true
+      lock()
+    }
+    if (e.button === 0 && (locked || aim)) {
+      firing = true
+      actions.combat('bolt')
+    }
+  })
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) firing = false
+    if (e.button === 2) aim = false
+  })
+  canvas.addEventListener('pointercancel', () => {
+    turn = null
+    clearMouse()
+  })
+  for (const id of ['attack', 'sight']) {
+    const button = document.getElementById(id)
+    button.addEventListener('pointerdown', (e) => {
+      if (!actions.playing() || hot.has(id)) return
+      button.setPointerCapture(e.pointerId)
+      hot.set(id, e.pointerId)
+      if (id === 'attack') actions.combat('bolt')
+    })
+    for (const ev of ['pointercancel', 'lostpointercapture', 'pointerup'])
+      button.addEventListener(ev, (e) => {
+        if (hot.get(id) === e.pointerId) hot.delete(id)
+      })
+  }
   canvas.addEventListener('pointerdown', (e) => {
     if (!actions.playing() || turn || e.button !== 0) return
-    if (locked) {
-      actions.cast()
-      return
-    }
+    if (locked || aim) return
     canvas.setPointerCapture(e.pointerId)
     turn = { id: e.pointerId, x: e.clientX, y: e.clientY, d: 0 }
   })
@@ -119,7 +178,10 @@ export function controls(canvas, p, actions) {
   })
   canvas.addEventListener('pointerup', (e) => {
     if (turn?.id !== e.pointerId) return
-    if (turn.d < 6 && e.pointerType === 'mouse') lock()
+    if (turn.d < 6 && e.pointerType === 'mouse' && actions.playing()) {
+      actions.combat('bolt')
+      lock()
+    }
     turn = null
   })
   canvas.addEventListener('lostpointercapture', (e) => {
@@ -168,6 +230,8 @@ export function controls(canvas, p, actions) {
     lock,
     release,
     touch,
+    aiming,
+    fireHeld,
     read(dt) {
       const buttons = [...held.values()]
       rotate(key('ArrowRight') - key('ArrowLeft'), key('ArrowDown') - key('ArrowUp'), dt * 1.6)

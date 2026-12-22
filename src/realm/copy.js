@@ -1,4 +1,51 @@
 export const labels = {
+  building: ['Drawing the valley', '建立山谷地形'],
+  preparing: ['Preparing landmarks', '載入地標'],
+  warming: ['Warming up the scene', '準備光影與材質'],
+  crossing: ['Travelling through the veil', '穿越星門'],
+  arrival: ['Preparing the landing', '準備降落'],
+  vitality: ['Vitality', '生命值'],
+  arenas: ['Battle gates', '戰鬥傳送點'],
+  sites: ['Landmarks', '探索地標'],
+  fieldPage: ['Exploration', '探索'],
+  battlePage: ['Combat', '戰鬥'],
+  bolt: ['Starbolt', '星芒飛彈'],
+  sight: ['Aim', '瞄準'],
+  roll: ['Dodge', '翻滾閃避'],
+  frost: ['Frost lance', '霜凍之矛'],
+  arc: ['Chain lightning', '連鎖閃電'],
+  ward: ['Aegis', '星辰護盾'],
+  frostInfo: [
+    'Freeze a guardian for 3 seconds and interrupt its attack.',
+    '凍結守衛 3 秒，打斷蓄力。',
+  ],
+  arcInfo: ['Lightning jumps between nearby enemies.', '電弧會跳至相鄰敵人。'],
+  wardInfo: ['Block incoming orbs for 2.1 seconds.', '抵擋來襲的魔彈，持續 2.1 秒。'],
+  battleInfo: [
+    'Travel to a battle gate in the atlas. Dodge red shots with Ctrl or C. A defeat returns you to the bridge.',
+    '在地圖選擇戰鬥傳送點。紅光蓄滿後按 Ctrl 或 C 閃避。落敗會回到長橋。',
+  ],
+  mobileBattle: [
+    'Hold the wand to fire. Hold the crosshair to aim. Double chevrons dodge.',
+    '按住魔杖連射，按住準星瞄準。輕觸雙箭頭閃避。',
+  ],
+  left: ['LMB  Fire', '左鍵 攻擊'],
+  right: ['RMB  Aim', '右鍵 瞄準'],
+  ctrl: ['Ctrl  Dodge', 'Ctrl 翻滾'],
+  hostile: ['Crystal sentry', '暗晶哨衛'],
+  regent: ['Eclipse warden', '蝕月守衛'],
+  warn: ['Incoming · dodge', '魔彈來襲・閃避'],
+  protection: ['Arrival protection', '傳送保護'],
+  guarding: ['Aegis active', '護盾生效'],
+  chill: ['Frozen', '冰凍中'],
+  alert: ['Guardians alerted', '守衛已察覺你'],
+  battleTip: ['M · Battle gates to challenge guardians', '按 M 選擇戰鬥傳送點，挑戰守衛'],
+  victories: ['Gates cleared', '已征服據點'],
+  victory: ['Gate secured', '據點已平定'],
+  defeat: ['Returned to safety', '已返回長橋'],
+  away: ['Out of danger', '脫離戰鬥'],
+  ready: ['Ready to travel', '可直接傳送'],
+
   vale: ['The Astral Vale', '星穹秘境'],
   enter: ['Enter the Vale', '進入秘境'],
   book: ['Spellbook', '魔法書'],
@@ -110,7 +157,8 @@ export function instructions(touch, zh) {
           ['羽翼 / 眼睛', '飛行 / 切換視角'],
           ['上下箭頭', '跳躍、上升與下降'],
           ['星芒 / 魔法書', '引路、交談與法術'],
-          ['地圖', '追蹤地標或傳送'],
+          ['魔杖 / 準星 / 》', '攻擊、瞄準與閃避'],
+          ['地圖', '地標與戰鬥傳送點'],
         ]
       : [
           ['Joystick', 'Move · push fully to sprint'],
@@ -118,7 +166,8 @@ export function instructions(touch, zh) {
           ['Wing / eye', 'Fly / switch view'],
           ['Arrows', 'Jump, climb or descend'],
           ['Star / book', 'Interact / spells'],
-          ['Atlas', 'Track or travel'],
+          ['Wand / sight / »', 'Fire, aim or dodge'],
+          ['Atlas', 'Landmarks and battle gates'],
         ]
   return zh
     ? [
@@ -126,7 +175,9 @@ export function instructions(touch, zh) {
         ['滑鼠或方向鍵', '轉向，按 Esc 暫停'],
         ['F · V', '飛行或降落 · 切換視角'],
         ['空白鍵 · Q', '跳躍或上升 · 下降'],
-        ['E / G / 1 – 3', '互動、魔法書與法術'],
+        ['E / G / 1 – 3', '互動、魔法書與探索'],
+        ['左鍵 / 右鍵', '攻擊與瞄準'],
+        ['4 / 5 / R · Ctrl', '戰鬥魔法 · 翻滾'],
         ['M · T · H', '地圖 · 天色 · 隱藏介面'],
       ]
     : [
@@ -135,6 +186,8 @@ export function instructions(touch, zh) {
         ['F · V', 'Fly or land · change view'],
         ['Space · Q', 'Jump or climb · descend'],
         ['E / G / 1 – 3', 'Interact · book · spells'],
+        ['LMB / RMB', 'Fire / aim'],
+        ['4 / 5 / R · Ctrl', 'Combat · dodge'],
         ['M · T · H', 'Atlas · sky · hide HUD'],
       ]
 }

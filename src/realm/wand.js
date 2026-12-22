@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { gauntlet } from '../rider/caster.js'
 import { assembleStatic } from './static-batch.js'
 import { halo } from './sanctuaries.js'
 
@@ -170,6 +171,45 @@ function smith() {
     gem.scale(1, 2.3, 1)
     part(gem, pale, 0.057 * Math.sin(a), 0.057 * Math.cos(a), 0.007 * Math.cos(a), 0, 0, -a)
   }
+  // Inlaid ribs and dark enamel on the long handle, with two overlapping
+  // lance-shaped settings below the astronomical dial.
+  for (const s of [-1, 1]) {
+    curve(
+      pale,
+      [
+        [0, -0.306, 0.031],
+        [s * 0.021, -0.271, 0.025],
+        [s * 0.011, -0.217, 0.025],
+        [0, -0.168, 0.025],
+      ],
+      0.0016,
+    )
+    const feather = new T.OctahedronGeometry().scale(0.008, 0.04, 0.009)
+    part(feather, gold, 0.036 * s, -0.112, 0.003, 0.09, 0, -0.49 * s)
+    part(
+      new T.OctahedronGeometry().scale(0.005, 0.026, 0.005),
+      enamel,
+      0.036 * s,
+      -0.112,
+      0.011,
+      0.09,
+      0,
+      -0.49 * s,
+    )
+    for (let i = 0; i < 3; i++) {
+      part(
+        new T.OctahedronGeometry().scale(0.004, 0.012, 0.006),
+        pale,
+        s * (0.061 + 0.012 * i),
+        -0.068 + i * 0.015,
+        -0.008,
+        0,
+        0,
+        -s * 0.51,
+      )
+    }
+  }
+  part(new T.OctahedronGeometry().scale(0.008, 0.025, 0.007), pale, 0, -0.239, 0.028)
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.26,
@@ -182,7 +222,12 @@ function smith() {
 // from the sphere's surface direction and doesn't require a sky capture.
 function moonstone() {
   const material = new T.ShaderMaterial({
-    uniforms: { clock: { value: 0 }, pulse: { value: 0 } },
+    uniforms: {
+      clock: { value: 0 },
+      pulse: { value: 0 },
+      hue: { value: new T.Color() },
+      aim: { value: 0 },
+    },
     vertexShader: `
       varying vec3 face;
       void main(){
@@ -190,7 +235,8 @@ function moonstone() {
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader: `
-      uniform float clock, pulse;
+      uniform float clock, pulse, aim;
+      uniform vec3 hue;
       varying vec3 face;
       void main(){
         vec3 n=normalize(face);
@@ -203,26 +249,80 @@ function moonstone() {
         float rim=pow(max(1.-n.z,0.),2.);
         float star=exp(-length(n.xy)*6.)*(.76+.24*sin(t*4.));
         float glint=pow(max(dot(n,normalize(vec3(-.54,.59,.74))),0.),136.);
-        vec3 c=mix(vec3(.038,.002,.2),vec3(.002,.09,.31),.5+.5*n.y);
-        c+=beam*vec3(.018,1.5,3.2)+veil*vec3(.44,.05,1.7);
-        c+=rim*vec3(.16,1.2,2.4)+glint*7.+star*vec3(2.,6.,12.);
-        c+=pulse*(.3+beam)*vec3(.18,1.4,2.4);
+        vec3 c=hue*(.03+.07*n.y)+vec3(.014,.008,.03);
+        float orbit=exp(-abs(length(n.xy)-.65+.12*aim)*70.);
+        float spokes=pow(max(0.,cos(12.*atan(n.y,n.x)-clock*1.6)),3.);
+        float crossStar=exp(-min(abs(n.x),abs(n.y))*47.-length(n.xy)*4.);
+        c+=hue*(beam*.77+rim*2.2+pulse*(.24+.93*beam));
+        c+=veil*(.21+hue*.25)+glint*3.+star*hue*.62;
+        c+=vec3(1.,.85,.54)*(crossStar*3.+orbit*(.12+.8*spokes)*(.4+aim));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   })
-  return new T.Mesh(new T.SphereGeometry(0.046, 36, 24), material)
+  return new T.Mesh(new T.SphereGeometry(0.042, 36, 24), material)
+}
+
+// A tilted orbital ring turns on its own axis. The small satellites and
+// the ring form a single rigid mesh, independent of the keeper's grip.
+function orrery() {
+  const goldTint = new T.Color(pale)
+  const orbit = [{ g: new T.TorusGeometry(0.069, 0.0016, 5, 48), color: goldTint }]
+  for (let i = 0; i < 8; i++) {
+    const a = (i * tau) / 8
+    const g = new T.OctahedronGeometry(0.0036)
+      .scale(1, i % 2 ? 1.34 : 2.6, 1)
+      .rotateZ(-a)
+      .translate(0.069 * Math.sin(a), 0.069 * Math.cos(a), 0)
+    orbit.push({ g, color: goldTint })
+  }
+  return new T.Mesh(assembleStatic(orbit), new T.MeshBasicMaterial({ vertexColors: true }))
+}
+
+function motes(wand, texture) {
+  const pos = new T.BufferAttribute(new Float32Array(18 * 3), 3)
+  pos.setUsage(T.DynamicDrawUsage)
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', pos)
+  const ink = new T.PointsMaterial({
+    map: texture,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    sizeAttenuation: false,
+  })
+  const sparks = new T.Points(geometry, ink)
+  sparks.frustumCulled = false
+  wand.add(sparks)
+  return (clock, aim, shot, hue, height) => {
+    ink.color.copy(hue).multiplyScalar(1.4 + shot)
+    ink.opacity = 0.54 + 0.21 * aim + 0.25 * shot
+    ink.size = height * (0.015 + 0.013 * shot)
+    for (let i = 0; i < pos.count; i++) {
+      const t = (i * 0.618 + clock * (0.42 + 0.03 * (i % 4))) % 1
+      const a = 2.4 * i + clock * (i % 2 ? 0.6 : -0.78)
+      const d = 0.055 + t * (0.091 - 0.04 * aim) + shot * (0.09 + 0.031 * Math.sin(3 * i))
+      pos.setXYZ(i, Math.cos(a) * d, 0.013 + 0.048 * t + Math.sin(a) * d, 0.043 * Math.sin(2 * a))
+    }
+    pos.needsUpdate = true
+  }
 }
 
 export function createWand(texture) {
   const scene = new T.Scene()
+  // Shared by the projectile renderer. The event occurs before the next
+  // draw, so it should originate at the last visible center of the crystal.
+  const tip = new T.Vector3(NaN, NaN, NaN)
   // Overlay units are fractions of screen height. Widen the frustum for
   // landscape and narrow the grip on phones, independent of world FOV.
   const camera = new T.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0.01, 4)
   camera.position.z = 2
   const wand = new T.Group(),
     orb = moonstone()
+  const glove = gauntlet(wand),
+    orbit = orrery(),
+    spark = motes(wand, texture)
   const haze = halo(texture, 0x62d5ff, 0.31, 0.63)
   haze.position.z = 0.088
   const key = new T.DirectionalLight(0xffead1, 3.8)
@@ -231,10 +331,21 @@ export function createWand(texture) {
   rim.position.set(1.5, 1, -0.8)
   const glow = new T.PointLight(0x50dcff, 0.017, 0.24)
   glow.position.z = 0.028
-  wand.add(smith(), orb, haze, glow)
+  wand.add(smith(), orb, orbit, haze, glow)
   scene.add(wand, key, rim, new T.HemisphereLight(0xc6dfff, 0xffbf82, 1.8))
   const size = new T.Vector2()
-  function draw(renderer, time, stride = 0, motion = 0, cast = 0, flying = false) {
+  function draw(
+    renderer,
+    time,
+    stride = 0,
+    motion = 0,
+    cast = 0,
+    flying = false,
+    aim = 0,
+    shot = 0,
+    hue = 0x53cfff,
+    dodge = 0,
+  ) {
     renderer.getDrawingBufferSize(size)
     const aspect = size.x / size.y
     if (camera.right !== aspect / 2) {
@@ -243,36 +354,57 @@ export function createWand(texture) {
       camera.updateProjectionMatrix()
     }
     const scale = Math.min(1, 0.35 + aspect * 0.6)
-    const kick = Math.sin(Math.PI * cast)
-    const wind = Math.sin(tau * cast) * cast
+    const kick = Math.sin(Math.PI * cast) * (1 - aim)
+    const wind = Math.sin(tau * cast) * cast * (1 - aim)
+    const recoil = shot * shot
+    const free = 1 - 0.86 * aim
     const step = Math.sin(stride) * motion
     const sway = 0.006 * Math.sin(time * 1.41) + 0.013 * step
     const bob = 0.005 * Math.sin(time * 2.2) + 0.013 * motion * Math.cos(2 * stride)
-    wand.scale.setScalar(scale)
+    wand.scale.setScalar(scale * (1 - 0.11 * aim + 0.06 * recoil))
+    const x = 0.225 - 0.112 * kick - 0.022 * wind + sway * free + 0.034 * Number(flying)
+    const y = -0.148 + bob * free + 0.081 * kick + 0.036 * wind - 0.064 * Number(flying)
+    // The crosshair is at (0,0). Reserve the center even in portrait,
+    // including the first frame of a shot and a simultaneous flourish.
     wand.position.set(
-      aspect * (0.232 - 0.161 * kick - 0.031 * wind + sway + 0.034 * Number(flying)),
-      -0.183 + bob + 0.15 * kick + 0.052 * wind - 0.073 * Number(flying),
+      T.MathUtils.lerp(aspect * x, Math.min(0.165, aspect * 0.107), aim) + 0.023 * recoil * scale,
+      Math.min(-0.067, T.MathUtils.lerp(y, -0.103 + bob * free, aim) + 0.04 * recoil * scale),
       0,
     )
     wand.rotation.set(
-      -0.44 - 0.21 * wind,
-      0.12 * Math.sin(time) + 0.15 * step,
-      Math.atan(0.42 * aspect) + 0.25 * kick + 0.15 * wind + 2 * sway,
+      -0.42 - 0.19 * wind - 0.13 * aim + 0.19 * recoil,
+      (0.12 * Math.sin(time) + 0.15 * step) * free + 0.032 * shot,
+      Math.atan(0.44 * aspect) + 0.115 * kick + 0.15 * wind + 2 * sway * free - 0.146 * recoil,
       'ZXY',
     )
-    orb.material.uniforms.clock.value = time
-    orb.material.uniforms.pulse.value = kick * kick
-    haze.material.opacity = 0.33 + 0.08 * Math.sin(time * 2.6) + kick * 0.3
-    haze.scale.setScalar(0.29 + 0.17 * kick)
-    glow.intensity = 0.017 + 0.04 * kick
+    wand.position.y -= Math.abs(dodge) * 0.17
+    wand.rotation.z += dodge * 0.46
+    const u = orb.material.uniforms
+    const color = u.hue.value.setHex(hue)
+    u.clock.value = time
+    u.aim.value = aim
+    u.pulse.value = kick * kick + shot * 1.7
+    glove.rotation.z = 0.06 * aim - 0.12 * recoil
+    orbit.rotation.set(
+      0.61 + 0.31 * Math.sin(0.89 * time),
+      0.75 * Math.cos(0.74 * time),
+      time * 0.38 + aim * 0.47 + shot * 0.5,
+    )
+    glow.color.copy(color)
+    haze.material.color.copy(color)
+    haze.material.opacity = 0.17 + 0.052 * Math.sin(time * 2.6) + kick * 0.3 + 0.39 * shot
+    haze.scale.setScalar(0.28 + 0.11 * kick + 0.18 * shot)
+    glow.intensity = 0.014 + 0.027 * kick + 0.07 * shot
+    spark(time, aim, shot, color, size.y * scale)
     const clear = renderer.autoClear
     try {
       renderer.autoClear = false
       renderer.clearDepth()
       renderer.render(scene, camera)
+      tip.copy(wand.position).project(camera)
     } finally {
       renderer.autoClear = clear
     }
   }
-  return { draw }
+  return { draw, tip }
 }

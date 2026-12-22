@@ -32,6 +32,7 @@ export function buildCoat(parent) {
     oval('#6a3838', [s * 0.209, -0.206, 0.153], [0.12, 0.096, 0.157], [-0.08, 0, -s * 0.06])
     oval('#3c2342', [s * 0.209, -0.258, 0.153], [0.123, 0.052, 0.151], [-0.08, 0, -s * 0.06])
     oval(milk, [s * 0.209, -0.183, 0.235], [0.1, 0.069, 0.087])
+    if (s < 0) continue
     // Slightly staggered paws, with two contrasting gauntlet cuffs.
     const z = 0.43 + 0.061 * s,
       y = 0.271 + 0.026 * s
@@ -78,7 +79,7 @@ export function buildTail(parent) {
       [0.446, 0.023, -0.485],
     ],
     0.071,
-    undefined,
+    'fur',
     10,
   )
   thread(
@@ -90,16 +91,16 @@ export function buildTail(parent) {
       [0.3, 0.179, -0.604],
     ],
     0.081,
-    undefined,
+    'fur',
     10,
   )
-  oval(milk, [0.295, 0.18, -0.615], [0.118, 0.087, 0.081], [0, -0.106, -0.23])
+  oval(milk, [0.295, 0.18, -0.615], [0.118, 0.087, 0.081], [0, -0.106, -0.23], 'fur', 16)
   finish()
   return tail
 }
 
 export function buildScarf(parent, side) {
-  const banner = joint(parent, 'Silk', [side === 1 ? 0.024 : -0.121, 0.456, -0.21])
+  const banner = joint(parent, 'Silk', [side === 1 ? -0.133 : -0.216, 0.456, -0.21])
   const { add, finish } = parts(banner)
   const length = side === 1 ? 0.61 : 0.88
   const width = side === 1 ? 0.074 : 0.097
@@ -109,7 +110,7 @@ export function buildScarf(parent, side) {
     for (let i = 0; i <= 14; i++) {
       const u = i / 14
       for (const edge of [from, to]) {
-        const x = (side === 1 ? 0.02 : -0.24) * u + edge * width
+        const x = (side === 1 ? -0.16 : -0.32) * u + edge * width
         const y = 0.05 * Math.sin(u * Math.PI * 2.3) + 0.057 * u * u * u + edge * 0.025 * u
         // The ribbons split into swallowtails at the trailing edge.
         const z = -u * length + Math.pow(u, 18) * 0.104 * (1 - Math.abs(edge))
@@ -126,8 +127,10 @@ export function buildScarf(parent, side) {
   }
   for (const s of [-1, 1]) {
     const edge = (a, b) => (s < 0 ? [-b, -a] : [a, b])
-    strip(...edge(0, 0.75), sea, 'wool')
-    strip(...edge(0.75, 0.89), honey, 'metal')
+    strip(...edge(0, 0.62), sea, 'wool')
+    strip(...edge(0.62, 0.71), '#91ead6', 'wool')
+    strip(...edge(0.71, 0.79), sea, 'wool')
+    strip(...edge(0.79, 0.89), honey, 'wool')
     strip(...edge(0.89, 1), deep, 'wool')
   }
   finish()

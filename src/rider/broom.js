@@ -59,7 +59,7 @@ export function buildBroom(parent) {
     '#67331e',
     14,
   )
-  const shades = ['#b96028', '#e19543', '#8c441d', '#c97b32', '#a34a20', '#edaa54']
+  const shades = ['#a55a34', '#ce8941', '#723923', '#af6a33', '#915029', '#d69241']
   for (let i = 0; i < 18; i++) {
     const a = (i * Math.PI) / 9,
       twist = 0.18 * Math.sin(i * 1.63),
@@ -79,6 +79,29 @@ export function buildBroom(parent) {
     )
   }
   // Bronze ferrule with enamel centre, then a polished walnut crook.
+  // Stray reed tips soften the central bundle in the chase camera.
+  for (let i = 0; i < 86; i++) {
+    const a = i * 2.39996
+    const taper = (i % 5) * 0.031
+    const strand = (z, h, r, w, t) => [r * Math.cos(a + t), h + r * Math.sin(a + t), z, w]
+    sweep(
+      [
+        strand(
+          -1.397 + 0.079 * Math.sin(1.43 * i),
+          0.946 + 0.04 * Math.sin(i),
+          0.171 - taper,
+          0.001,
+          0.39,
+        ),
+        strand(-1.32, 0.902, 0.185 - taper * 0.62, 0.011, 0.26),
+        strand(-1.127, 0.863, 0.211 - taper * 0.38, 0.016, 0.18),
+        strand(-0.908, 0.812, 0.215 - taper * 0.32, 0.013, 0.06),
+        strand(-0.657, 0.8, 0.152, 0.008, 0),
+      ],
+      shades[i % 6],
+      4,
+    )
+  }
   function ferrule(z0, z1, a, b, material) {
     const bevel = Math.min(0.008, (z1 - z0) * 0.19)
     sweep(

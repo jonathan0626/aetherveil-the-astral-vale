@@ -30,6 +30,12 @@ export const falls = {
 }
 export const landmarks = [village, falls]
 export const sites = [home, ...seals, ...landmarks]
+// Each gate is the safe southern edge of a clearing. Keep the lake untouched.
+export const gates = [
+  { id: 'mirror', en: 'Glasswater', zh: '鏡湖水庭', x: -34, y: 0.12, z: 14, hue: 0x80edff },
+  { id: 'ember', en: 'Emberfield', zh: '餘燼原野', x: -32, y: 15, z: 160, hue: 0xffab72 },
+  { id: 'crown', en: 'Northwatch', zh: '北境哨塔', x: 57, y: 19, z: -150, hue: 0xdd98ff },
+]
 export const tracks = [
   [
     [-76, 148],
@@ -157,6 +163,11 @@ export function heightAt(x, z) {
   }
   h = mix(village.y, h, ease(31, 47, Math.hypot(x - village.x, z - village.z)))
   h = mix(falls.y, h, ease(23, 39, Math.hypot(x - falls.x, z - falls.z)))
+  for (let i = 1; i < gates.length; i++) {
+    const g = gates[i]
+    const d2 = (x - g.x) ** 2 + (z - g.z + 12) ** 2
+    if (d2 < 32 ** 2) h = mix(g.y, h, ease(16 ** 2, 32 ** 2, d2))
+  }
   return h
 }
 export function isClear(x, z, r = 0) {
@@ -166,6 +177,7 @@ export function isClear(x, z, r = 0) {
     pathDistance(x, z) < r + 2.4 ||
     Math.hypot(x - village.x, z - village.z) < 32 + r ||
     Math.hypot(x - falls.x, z - falls.z) < 28 + r ||
+    gates.some((g) => (x - g.x) ** 2 + (z - g.z + 12) ** 2 < (17 + r) ** 2) ||
     seals.some((p) => Math.hypot(p.x - x, p.z - z) < 15 + r)
   )
 }
@@ -195,6 +207,10 @@ export function newPilot() {
 export function travel(p, site) {
   Object.assign(p, newPilot())
   if (site === home) return
+  if (gates.includes(site)) {
+    Object.assign(p, { x: site.x, y: surface(site.x, site.z), z: site.z, pitch: 0.08 })
+    return
+  }
   p.x = site.x
   // The waterfall chime behind the curtain should be in range on arrival.
   p.z = site.z + (site === falls ? 9.5 : 4.5)
@@ -225,14 +241,33 @@ export function obstacles(solids, lintels = []) {
   }
   const empty = []
   const nearby = (x, z) => cells.get(key(x, z)) || empty
-  function barrier(x, y, z) {
-    return lintels.find(
-      (b) =>
-        Math.abs(x - b.x) < b.w / 2 + 0.32 &&
-        Math.abs(z - b.z) < b.d / 2 + 0.32 &&
-        y + 1.85 > b.bottom &&
-        y < b.top,
+  const roofs = new Map()
+  for (const b of lintels) {
+    for (
+      let i = Math.floor((b.x - b.w / 2 - 1) / 12);
+      i <= Math.floor((b.x + b.w / 2 + 1) / 12);
+      i++
     )
+      for (
+        let j = Math.floor((b.z - b.d / 2 - 1) / 12);
+        j <= Math.floor((b.z + b.d / 2 + 1) / 12);
+        j++
+      ) {
+        const k = i * 100 + j
+        if (!roofs.has(k)) roofs.set(k, [])
+        roofs.get(k).push(b)
+      }
+  }
+  function barrier(x, y, z, height = 1.85, padding = 0.32) {
+    return roofs
+      .get(key(x, z))
+      ?.find(
+        (b) =>
+          Math.abs(x - b.x) < b.w / 2 + padding &&
+          Math.abs(z - b.z) < b.d / 2 + padding &&
+          y + height > b.bottom &&
+          y < b.top,
+      )
   }
   function blocked(x, y, z) {
     return (

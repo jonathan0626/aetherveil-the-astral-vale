@@ -3,6 +3,8 @@ import { joint } from './shapes.js'
 import { buildBroom } from './broom.js'
 import { buildKitten, buildHat } from './head.js'
 import { buildCoat, buildTail, buildScarf } from './coat.js'
+import { mantle, flutter } from './mantle.js'
+import { caster } from './caster.js'
 
 // Saddle at the origin, forward along +Z. The caller owns root for
 // navigation and aerobatics. All secondary motion stays local to it.
@@ -14,13 +16,27 @@ export function createRider() {
   buildBroom(joint(ride, 'Broom'))
   buildCoat(pilot)
   const { head, gaze } = buildKitten(pilot)
-  const hat = buildHat(head)
+  const { hat, charm } = buildHat(head)
   const tail = buildTail(pilot)
   const scarf = [-1, 1].map((s) => buildScarf(pilot, s))
+  const cloth = [mantle(pilot), ...scarf.map(flutter)]
+  const { cast, tip } = caster(pilot)
   let drive = 0
   let lean = 0
 
-  function update(t, dt, { speed = 0, bank = 0, boosting = false, landed = false } = {}) {
+  function update(
+    t,
+    dt,
+    {
+      speed = 0,
+      bank = 0,
+      boosting = false,
+      landed = false,
+      aim = 0,
+      shot = 0,
+      hue = 0x60d9ff,
+    } = {},
+  ) {
     const ease = 1 - Math.exp(-10 * dt)
     drive += ((boosting ? 1 : Math.min(0.76, speed * 0.18)) - drive) * ease
     lean += (bank - lean) * ease
@@ -28,10 +44,21 @@ export function createRider() {
     const breathe = Math.sin(t * 2.6)
     ride.position.y = landed ? 0 : (0.022 + 0.03 * idle) * breathe
     ride.rotation.set(0.038 * idle * breathe + 0.061 * drive, 0, lean)
-    pilot.rotation.x = drive * 0.087
+    pilot.rotation.set(
+      drive * 0.087 + 0.053 * aim - 0.087 * shot,
+      0.067 * aim,
+      0.022 * idle * Math.sin(1.32 * t) - 0.071 * shot,
+    )
+    cast(t, lean, aim, shot, hue)
+    for (const wave of cloth) wave(t, drive, lean)
+    charm.rotation.set(
+      -0.21 - 0.77 * drive + 0.074 * Math.sin(2.52 * t),
+      0,
+      0.26 - 0.62 * lean + 0.202 * Math.sin(t * 3.32),
+    )
     head.rotation.set(
       -0.054 - drive * 0.15 + 0.033 * Math.sin(2 * t),
-      0.14 * idle * Math.sin(t * 1.13) - 0.36 * lean,
+      0.14 * idle * (1 - aim) * Math.sin(t * 1.13) - 0.36 * lean - 0.083 * aim,
       -0.34 * lean + 0.045 * idle * Math.sin(t * 1.6),
     )
     hat.rotation.set(
@@ -56,5 +83,5 @@ export function createRider() {
     gaze.scale.y = 0.065 + 0.935 * Math.min(1, gap / 0.092)
   }
   update(0, 0)
-  return { root, update }
+  return { root, update, tip }
 }

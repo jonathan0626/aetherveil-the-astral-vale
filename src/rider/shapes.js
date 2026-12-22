@@ -1,11 +1,12 @@
 import * as T from 'three'
+import { groom, finishMaterial } from './fibre.js'
 
-export const ink = '#24233c',
-  coat = '#353152',
+export const ink = '#33344e',
+  coat = '#484669',
   milk = '#fff1cc',
   honey = '#ffbc4c'
-export const sea = '#11c7bd',
-  deep = '#08667a',
+export const sea = '#11a9a7',
+  deep = '#124761',
   leather = '#994439'
 const tau = 2 * Math.PI
 const point = ([x, y, z]) => new T.Vector3(x, y, z)
@@ -18,13 +19,15 @@ export function joint(parent, name, offset = [0, 0, 0]) {
   return group
 }
 
-// An articulated assembly has one indexed mesh per finish, regardless
-// of how many individual stitches, whiskers or ornaments it contains.
+// One indexed mesh per articulated piece. A byte per vertex selects the
+// cloth, luminous inlay or brass finish without a material draw break.
 export function parts(parent) {
-  const buckets = new Map()
+  const batch = { pos: [], norm: [], rgb: [], indices: [] }
+  const { pos, norm, rgb, indices } = batch
+  const finishes = []
+  let mixed = false
   function add(shape, color, finish = 'wool') {
-    if (!buckets.has(finish)) buckets.set(finish, { pos: [], norm: [], rgb: [], indices: [] })
-    const { pos, norm, rgb, indices } = buckets.get(finish)
+    const fur = finish === 'fur'
     const offset = pos.length / 3
     const { r, g, b } = new T.Color(color)
     const { position, normal } = shape.attributes
@@ -36,26 +39,26 @@ export function parts(parent) {
     for (let i = 0; i < (shape.index?.count ?? position.count); i++) {
       indices.push(offset + (shape.index ? shape.index.getX(i) : i))
     }
+    if (fur) groom(shape, batch, color, color === milk ? 0.024 : 0.038)
+    const code = finish === 'metal' ? 1 : finish === 'light' ? 2 : 0
+    if (code !== 0) mixed = true
+    for (let j = offset; j < pos.length / 3; j++) finishes.push(code)
   }
   function finish() {
-    for (const [kind, { pos, norm, rgb, indices }] of buckets) {
+    if (indices.length) {
       const geo = new T.BufferGeometry()
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
       geo.setAttribute('normal', new T.Float32BufferAttribute(norm, 3))
       geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
       geo.setIndex(indices)
-      const material =
-        kind === 'light'
-          ? new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
-          : new T.MeshStandardMaterial({
-              vertexColors: true,
-              metalness: kind === 'metal' ? 0.31 : 0,
-              roughness: kind === 'metal' ? 0.31 : 0.83,
-              emissive: kind === 'metal' ? '#301407' : '#070718',
-            })
+      geo.setAttribute('finishId', new T.Uint8BufferAttribute(finishes, 1))
+      const unlit = mixed && finishes.every((v) => v === 2)
+      const material = unlit
+        ? new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+        : finishMaterial()
       const mesh = new T.Mesh(geo, material)
-      mesh.name = parent.name + ' / ' + kind
-      mesh.castShadow = kind !== 'light'
+      mesh.name = parent.name + ' / details'
+      mesh.castShadow = !unlit
       parent.add(mesh)
     }
   }
