@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { groundBeast } from './ground-beast.js'
+import { territories } from './wildlife.js'
 import { clamp, surface, prng, terrainSpacing } from './valley.js'
 
 // The simulation uses continuous heights. Sample the rendered triangles
@@ -62,7 +63,7 @@ function fibres() {
   return map
 }
 
-// A single program drives all three silhouettes. gait.zw is the local slope
+// A single program drives all five silhouettes. gait.zw is the local slope
 // under the paws. state is charge, hit flash (negative for death), ice, strike.
 const vertex = `
   attribute vec2 rig;
@@ -70,6 +71,7 @@ const vertex = `
   attribute vec4 gait;
   attribute vec4 motion;
   attribute vec4 feet;
+  attribute float maneuver;
   varying vec3 coat;
   varying vec2 strand;
   varying vec4 effects;
@@ -94,9 +96,14 @@ const pose = `
   float trot=motion.y;
   float crouch=state.x;
   float pounce=state.w;
+  bool ram=maneuver==1.;
+  bool lynx=maneuver==2.;
+  float leap=lynx ? sin(3.14159265*pounce) : 0.;
   float front=smoothstep(-.9,.82,moved.z);
   float rise=.018*breath-trot*(.032+.026*rush)*motion.z;
   float drop=rise-crouch*(.077+.186*front)+pounce*(.07+.138*front);
+  if(ram)drop-=front*pounce*.35;
+  if(lynx)drop-=crouch*.09;
   float thrust=pounce*(.082+.17*front)-crouch*.095;
   if(rig.x>3.5){
     bool fore=rig.x<5.5;
@@ -110,11 +117,16 @@ const pose = `
     float joint=sin(low*3.14159265);
     float fold=(fore?-1.:1.)*(.083*trot*swing+crouch*.139)*joint;
     // Front paw reaches as the head swings across the target.
-    moved.x += (rig.x==4.?-.14:.035)*low*pounce;
+    if(maneuver==0.)moved.x += (rig.x==4.?-.14:.035)*low*pounce;
     moved.z+=mix(thrust,advance,low)+fold;
     moved.y+=mix(drop,lift+feet[int(rig.x)-4],low);
-    moved.z+=(fore?(rig.x==4.?.52:.22):-.22)*low*pounce;
-    moved.y+=low*pounce*(fore?(rig.x==4.?.41:.21):.04);
+    if(lynx){
+      moved.z+=(fore?.46:-.38)*low*leap;
+      moved.y+=low*leap*(fore?.21:.11);
+    }else if(!ram){
+      moved.z+=(fore?(rig.x==4.?.52:.22):-.22)*low*pounce;
+      moved.y+=low*pounce*(fore?(rig.x==4.?.41:.21):.04);
+    }
     objectNormal.yz=bend(-advance*joint)*objectNormal.yz;
   }else{
     if(rig.x>2.5){
@@ -127,10 +139,10 @@ const pose = `
         moved.yz=jaw*(moved.yz-vec2(moved.y,1.14))+vec2(moved.y,1.14);
         objectNormal.yz=jaw*objectNormal.yz;
       }
-      mat2 nod=bend(.052*trot*motion.w+.033*breath+.38*crouch-.18*pounce-.29*max(0.,state.y));
+      mat2 nod=bend(.052*trot*motion.w+.033*breath+.38*crouch+(ram?.58:-.18)*pounce-.29*max(0.,state.y));
       moved.yz=nod*(moved.yz-vec2(1.205,.568))+vec2(1.205,.568);
       objectNormal.yz=nod*objectNormal.yz;
-      mat2 sweep=bend(.19*crouch-.32*pounce);
+      mat2 sweep=bend(maneuver==0. ? .19*crouch-.32*pounce : 0.);
       moved.xz=sweep*(moved.xz-vec2(0.,.72))+vec2(0.,.72);
       objectNormal.xz=sweep*objectNormal.xz;
     }
@@ -138,6 +150,7 @@ const pose = `
     moved.z+=thrust;
   }
   float death=max(0.,-state.y);
+  moved.y+=.35*leap;
   moved.y*=1.-.83*death*death;
   moved.y+=dot(gait.zw,moved.xz)*(1.-.32*smoothstep(.14,1.4,moved.y));
 `
@@ -189,7 +202,7 @@ function fur(clock) {
       }
       outgoingLight+=.13*diffuseColor.rgb+rim*(vec3(.037,.051,.078)+effects.x*.84*fire);
       outgoingLight=mix(outgoingLight,outgoingLight*.34+vec3(.24,1.,2.3)*(.38+rim),effects.z);
-      outgoingLight+=max(0.,effects.y)*vec3(1.39,.84,.56);
+      outgoingLight+=max(0.,effects.y)*(.17+1.12*rim)*vec3(1.39,.84,.56);
       if(effects.y<0.){
         float cut=coat.y+sin(coat.x*38.+coat.z*23.)*.12+effects.y*3.4;
         if(cut<0.)discard;
@@ -237,7 +250,7 @@ function contact(step, capacity) {
 export function groundArt(root, low) {
   const clock = { value: 0 }
   const material = fur(clock)
-  const capacity = 16
+  const capacity = territories.length
   const batches = []
   function batch(name, g, m) {
     const mesh = new T.InstancedMesh(g, m, capacity)
@@ -257,8 +270,15 @@ export function groundArt(root, low) {
     return mesh
   }
   const models = {}
-  for (const id of ['briar', 'ember', 'frost'])
-    models[id] = batch(id + ' prowlers', groundBeast(id, low), material)
+  for (const id of new Set(territories.map(({ gate }) => gate.id))) {
+    const body = groundBeast(id, low)
+    const maneuver = id === 'storm' ? 1 : id === 'crown' ? 2 : 0
+    body.setAttribute(
+      'maneuver',
+      new T.InstancedBufferAttribute(new Uint8Array(capacity).fill(maneuver), 1),
+    )
+    models[id] = batch(id + ' prowlers', body, material)
+  }
   const { floor, vertex, step } = visualFloor(low)
   const { geometry, material: shade } = contact(step, capacity)
   const shadows = batch('Paw shadows', geometry, shade)

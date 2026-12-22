@@ -21,13 +21,15 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Cast Resonance 
 
 ## First steps
 
-New saves start with eight short prompts. Open the bridge chest, walk toward the flags and try **3** to reveal a chime. Skip one prompt with **N** or the skip arrow. Pause to end or restart the tutorial at any time.
+Choose an empty save slot to play all eight lessons. Open the bridge chest, walk toward the flags and press **3** to reveal a chime. Skip a step with **N** or the arrow. Pause to end or restart the tutorial.
 
-**Tab** or **⇄** switches the three visible spells. Combat brings up Frost, Arc and Shield. Leave the fight to return to exploration. The original spell shortcuts still work in either set.
+Press **Tab** or tap **⇄** to switch between Exploration and Combat. Both pages use **1 · 2 · 3** from left to right, including on the number pad. The bar switches automatically when you enter or leave combat. **G** opens the spellbook to the current page.
 
 ## Meet the mage
 
-Press **V** to walk in third person. **F** takes off or starts a controlled descent. You can steer on the way down or tap **F** again to climb away. Open **B → Hero** to turn the mage around, inspect your gear up close and try the riding pose.
+Press **V** to walk in third person. Press **F** or tap the broom on the bottom bar to take off or glide down. The Reed broom cruises at 10 m/s. Hold **Shift** to reach 23 m/s or release movement to hover. Steer as you land or press **F** again to climb away.
+
+Open **B → Hero** to turn the mage around, inspect your gear up close and try the riding pose.
 
 <p align="center">
   <a href="./docs/starling.jpg"><img width="49%" src="./docs/starling.jpg" alt="Starling wearing Tideguard in the interactive character viewer"></a>
@@ -56,7 +58,7 @@ Prefer a peaceful approach? Look for a floating diamond and press **E** or tap *
 | --- | --- | --- |
 | **Lumen** · Celestial drake | Cast Resonance (**3**) at the bridge banners. Collect a chime and bring it to Lumen. | Starfall heals 4 or 8 HP at three or six chimes |
 | **Flora** · Wisteria fox | Recover a lost petal at Wisteria Hollow. Cast Wildbloom (**2**) by Flora. | Petal Storm hits up to two more foes |
-| **Rime** · Snow owl | Echo a four-note call at Frostfall. Use **1–3** or tap the glyphs. | Hoarfrost freezes a foe for a follow-up shatter |
+| **Rime** · Snow owl | Echo a four-note call at Frostfall. Use **1–3** or tap the glyphs. | Hoarfrost freezes a foe. Shatter with Sunlit oak’s Chain lightning (**2**). |
 | **Sol** · Dawn ray | Fly through two rings over Tidal Cloister. Follow the altitude arrows. | Sunshield blocks damage without spending a parry |
 
 Press **J** or open **Atlas → Spirits** to pick a trial. The compass remembers your choice across reloads. Tap it to change trails or travel to a nearby unlocked landmark. Three hidden spirits leave clues about their region. You’ll need to find the last stretch yourself.
@@ -115,9 +117,13 @@ Older saves keep Tideguard if it was unlocked on the bridge. **Z** restores up t
 
 ## On the trail
 
-![Thorn stag, Rime wolf and Cinder hound](docs/wildlife.png)
+![Five roaming beasts and their health, from the Thorn stag to the Eclipse lynx](docs/patrols.jpg)
 
-Take the western path from the bridge to meet a Thorn stag. **M → Gates** marks all 12 patrol routes with paw prints. When a beast winds up, sidestep or roll past its shoulder. A kill grants XP and a chance at a regional crest. Only a gate's guardians can unlock its chest.
+Follow the paw prints on **M → Gates** to find 14 patrols. Each beast grants XP and a chance at a regional crest.
+
+- **Thorn stag, Cinder hound and Rime wolf** · Roll past the shoulder as the beast swipes. Look for the stag west of the bridge.
+- **Thunder ram** · On the trail to Tidal Cloister, leave the glowing ring before the stomp or roll through the shockwave.
+- **Eclipse lynx** · West of the Astral Court, wait for the pounce line to lock. Dodge sideways and strike as the lynx lands.
 
 ## Six battle gates
 
@@ -130,7 +136,7 @@ Start at **M → Gates → Glasswater** or travel straight to any gate. After 2.
 | Glasswater · Tide ray | Tideweaver | Sidestep the slow shot. Save your roll for the faster follow-up. |
 | Thornwood · Grove stag | Briar King | Use Aegis to block the central shot and the ring around it. |
 | Emberfield · Fire drake | Cindermaw | Watch for the dive. Roll sideways through the fan of fire. |
-| Rimefell · Ice wolf | Winterfang | Cast Frost lance as the wolf lunges to stop the burst. |
+| Rimefell · Ice wolf | Winterfang | Use Sunlit oak’s Frost lance as the wolf lunges to stop the burst. |
 | Northwatch · Winged eye | Eclipse Regent | Move as the twin arcs close in on your last position. |
 | Stormrest · Storm hawk | Voltwing | The hawk leads its shots. Reverse direction as it fires. |
 
@@ -138,15 +144,21 @@ Start at **M → Gates → Glasswater** or travel straight to any gate. After 2.
 | :--- | :--- | :--- |
 | Fire / aim | Hold left / right mouse button | Hold wand / crosshair |
 | Dodge | Hold a movement key, tap **Ctrl** or **C** | Steer and tap the double chevron |
-| Interrupt a charge | **4** · Frost lance freezes for 3 s | Combat spell bar |
-| Strike nearby enemies | **5** · Chain lightning | Combat spell bar |
-| Block a strike or shot | **R** · Aegis lasts 2.1 s | Combat spell bar |
+| Cast a combat spell | **1** / **2** / **3** on the Combat page | Tap a spell |
 
-Guardians now have 124–304 HP and bosses have 364–874 HP. A basic bolt deals 12 base damage or 16 when aimed. Bosses resist repeated freezing, so dodge between combos.
-
-**4 → 5** shatters a frozen target for 25 extra base damage. Cast **R** just before impact to counter the first hit within 0.38 s. The shield percentage beside your HP shows damage reduction, including upgrades.
+Guardians have 124–304 HP and bosses have 364–874 HP. A basic bolt deals 12 base damage or 16 when aimed. The shield percentage beside your HP shows total damage reduction.
 
 Defeat sends you back to the bridge. The atlas remembers which gates you have cleared.
+
+### Wand combos
+
+Equip a wand in **B** to change all three combat spells. Cast **1 → 2** on the same target. Both shields last 2.1 seconds. Switching wands preserves cooldowns.
+
+| Combat | Sunlit oak | Moonshard |
+| :--- | :--- | :--- |
+| **1** | **Frost lance** freezes for 3 s. Bosses resist another freeze for 3 s after thawing. | **Moonbrand** marks one foe for 5 s. Watch for the crescent. |
+| **2** | **Chain lightning** jumps between foes and shatters frozen targets for +25 base damage. | **Eclipse** detonates the mark for +27 base damage and hits up to two more foes within 9 m. |
+| **3** | **Aegis** counters the first hit blocked within 0.38 s. | **Moonveil** restores 12 HP on the first blocked hit. |
 
 ## Levels, crests & the Forge
 
@@ -170,7 +182,7 @@ Open **B → Forge** to upgrade a slot. Each rank adds **4% damage** to wands, *
 
 **Eight destinations.** Follow the high trail behind the court, talk to the herbalist and innkeeper in Lamplight, or walk through the middle waterfall at Moonveil. The atlas unlocks return trips to the market and falls on arrival. Awaken the five crystal seals to unlock the other routes and bring a meteor shower to the northern sky.
 
-| Spell | Effect |
+| Exploration | Effect |
 | :--- | :--- |
 | **1**　Starstep | Dash up to 12 m on foot or in flight. Walls stop the dash. |
 | **2**　Wildbloom | Summon flowers and butterflies. Move faster for five seconds, even while sprinting. |
@@ -192,13 +204,15 @@ Open the spellbook to track a missing chime. Collect all six to cut the Starstep
 | Companion | G → Companion | Book → Companion |
 | Photo mode / save | K / S | Pause → Photo mode / Save PNG |
 | First / third person | V | Eye |
-| Fly / glide down | F | Wing |
+| Fly / glide down | F | Broom |
 | Jump or climb / descend | Space / Q | ↑ / ↓ |
 | Gear / Forge / Hero | B | Backpack |
 | Atlas / pause | M / Esc, P | Map / pause |
 | Change sky / hide HUD | T / H | Moon / — |
 
-Switch languages on the title screen and choose graphics quality in the field guide. The browser saves seals, chimes, destinations and preferences locally. Reloading starts you on the bridge. If storage is unavailable, progress lasts for the session.
+Choose **Saves & new journey** on the title screen. There are **three local slots**. Your existing journey stays in slot 01. Progress saves automatically, or use **Pause → Saves → Save now**. To reuse a slot, select its trash icon and confirm the deletion. Reloading starts you on the bridge. If browser storage is unavailable, progress lasts for the session.
+
+Switch languages on the title screen and choose graphics quality in the field guide.
 
 </details>
 

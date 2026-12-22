@@ -4,10 +4,10 @@ import { fireVolley } from '../src/realm/attacks.js'
 import { combat } from '../src/realm/combat.js'
 import { readJournal } from '../src/realm/journal.js'
 import { perfectWard } from '../src/realm/timing.js'
-import { gates, newPilot, obstacles, surface, travel } from '../src/realm/valley.js'
+import { gates, isClear, newPilot, obstacles, sites, surface, travel } from '../src/realm/valley.js'
 import { territories } from '../src/realm/wildlife.js'
 
-function encounter(range = 2, world = obstacles([])) {
+function encounter(range = 2, world = obstacles([]), region = 'briar') {
   const settings = readJournal(null, 'en')
   const effects = [],
     signals = []
@@ -19,7 +19,7 @@ function encounter(range = 2, world = obstacles([])) {
     () => 0,
   )
   const p = newPilot()
-  const beast = battle.wildlife.find((e) => e.gate.id === 'briar')
+  const beast = battle.wildlife.find((e) => e.gate.id === region)
   function stand(dx, dz) {
     p.x = beast.x + dx
     p.z = beast.z + dz
@@ -29,8 +29,8 @@ function encounter(range = 2, world = obstacles([])) {
   }
   stand(0, range)
   battle.update(p, 0)
-  function advance(seconds) {
-    const n = Math.ceil(seconds * 60)
+  function advance(seconds, fps = 60) {
+    const n = Math.ceil(seconds * fps)
     for (let i = 0; i < n; i++) {
       if (battle.roll) battle.steer(p, {}, seconds / n)
       battle.update(p, seconds / n)
@@ -38,6 +38,84 @@ function encounter(range = 2, world = obstacles([])) {
   }
   return { battle, settings, beast, p, signals, effects, advance, stand }
 }
+
+test('new patrols follow clear trails away from arrivals, the bridge and battle gates', () => {
+  for (const region of ['storm', 'crown']) {
+    const { beast, battle, advance } = encounter(25, undefined, region)
+    const { x, z, dx, dz } = beast.home
+    for (const t of [-1, 0, 1]) {
+      const a = x + t * dx,
+        b = z + t * dz
+      assert.ok(isClear(a, b))
+      for (const s of sites) assert.ok(Math.hypot(a - s.x, b - s.z) > 22)
+      for (const g of gates) assert.ok(Math.hypot(a - g.x, b - g.z + 12) > 42)
+    }
+    const side = beast.side
+    advance(5)
+    assert.equal(beast.side, -side)
+    assert.equal(battle.hunter, null)
+  }
+})
+
+test('the ram telegraphs a full shockwave that can be outrun, rolled or blocked by cover', () => {
+  for (const response of ['behind', 'retreat', 'roll', 'cover']) {
+    const world = obstacles([])
+    const { battle, beast, p, effects, advance, stand } = encounter(3.8, world, 'storm')
+    advance(beast.kind.tell - 0.12)
+    assert.equal(battle.hp, 100)
+    assert.ok(beast.charge > 0.8)
+    if (response === 'behind') stand(0, -3.8)
+    if (response === 'retreat') stand(0, beast.kind.radius + 0.1)
+    if (response === 'roll') assert.ok(battle.dodge(p))
+    if (response === 'cover') world.add({ x: beast.x, z: beast.z + 2, r: 0.3, top: beast.y + 5 })
+    advance(0.6)
+    assert.equal(battle.hp, response === 'behind' ? 77 : 100)
+    assert.deepEqual(
+      effects.filter((e) => e.type === 'cleave').map((e) => e.hit),
+      [response === 'behind' || response === 'roll'],
+    )
+  }
+})
+
+test('the lynx locks a lane, moves through it and hits at most once even on slow frames', () => {
+  for (const fps of [10, 60, 120]) {
+    for (const dodge of [false, true]) {
+      const { battle, beast, effects, advance, stand } = encounter(5.4, undefined, 'crown')
+      const { x, z } = beast
+      advance(0.6, fps)
+      if (dodge) stand(2.5, 4)
+      advance(0.4, fps)
+      assert.equal(beast.z, z)
+      assert.equal(battle.hp, 100)
+      assert.ok(beast.lunge > 0)
+      advance(0.4, fps)
+      assert.equal(beast.x, x)
+      assert.ok(Math.abs(beast.z - z - beast.kind.travel) < 0.001)
+      assert.equal(battle.hp, dodge ? 100 : 78)
+      assert.deepEqual(
+        effects.filter((e) => e.type === 'cleave').map((e) => e.hit),
+        [!dodge],
+      )
+    }
+  }
+})
+
+test('a lynx cannot dash through a thin post, a freeze or arrival protection', () => {
+  for (const stop of ['solid', 'freeze', 'grace']) {
+    const world = obstacles([])
+    const { battle, beast, p, advance } = encounter(5.4, world, 'crown')
+    const z = beast.z
+    advance(1)
+    assert.ok(beast.lunge > 0)
+    if (stop === 'solid') world.add({ x: beast.x, z: z + 2, r: 0.08, top: beast.y + 4 })
+    if (stop === 'freeze') assert.ok(battle.cast('frost', p))
+    if (stop === 'grace') battle.grace = 2
+    advance(0.4, 10)
+    assert.equal(battle.hp, 100)
+    assert.equal(beast.lunge, 0)
+    assert.ok(beast.z < z + 2)
+  }
+})
 
 test('a nearby patrol turns at its endpoint, chases on sight and disengages above flight reach', () => {
   const { battle, beast, stand, p, advance, signals } = encounter(26)

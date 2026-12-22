@@ -67,6 +67,25 @@
   --accent: #ffdc90;
   margin-left: 6px;
 }
+#hud #casting #fly {
+  --accent: #f3d2a3;
+}
+#hud #casting #fly[aria-pressed='true'] {
+  --accent: #a4f4fc;
+  background: #1b515a;
+  border-color: #96e4eb8c;
+}
+#hud #casting.moon.battle {
+  background: radial-gradient(ellipse at 50% 105%, #873bbc54, transparent 67%), #12152af5;
+}
+#hud #casting.moon #frost { --accent: #91e7ff }
+#hud #casting.moon #arc { --accent: #e2abff }
+#hud #casting.moon #ward { --accent: #c0ccff }
+.protected.moonveil #aura {
+  box-shadow: inset 0 0 11vmin #a892ff91;
+  outline-color: #e1d6ff8a;
+}
+#strike.eclipse { color: #e3c0ff }
 #hud #casting #openBook {
   --accent: #fff0d3;
   background: none;
@@ -343,6 +362,14 @@ body:not(.touch) #hud #casting button[data-short]:before {
 #hud #notice {
   pointer-events: none;
 }
+@media (orientation: portrait) and (max-width: 480px) {
+  .touch #hud #notice {
+    top: max(24%, 190px);
+  }
+  .touch #notice h2 {
+    font-size: clamp(20px, 6vw, 25px);
+  }
+}
 @media (min-height: 560px) {
   body:not(.touch) #hud #tetherHud {
     bottom: calc(50% + 75px);
@@ -358,7 +385,7 @@ body:not(.touch) #hud #casting button[data-short]:before {
     top: auto;
   }
 }
-@media (max-width: 1030px) {
+@media (max-width: 1090px) {
   body:not(.touch) #hud #lesson {
     bottom: 110px;
     width: 238px;
@@ -376,7 +403,7 @@ body:not(.touch) #hud #casting button[data-short]:before {
   }
 }
 .touch #hud #casting {
-  --slot: clamp(38px, 12vw, 48px);
+  --slot: clamp(36px, calc((100vw - 58px) / 7), 48px);
   bottom: max(env(safe-area-inset-bottom), 9px);
   gap: 4px;
   padding: 5px 7px;
@@ -438,7 +465,7 @@ body:not(.touch) #hud #casting button[data-short]:before {
     font-size: clamp(10px, 3.4vh, 13px);
   }
   .touch #hud #casting {
-    --slot: clamp(33px, 5.3vw, 42px);
+    --slot: clamp(30px, 4.9vw, 42px);
     left: 46%;
     gap: 3px;
     padding: 4px 5px;
@@ -531,4 +558,14 @@ body:not(.touch) #hud #casting button[data-short]:before {
     gap: 7px;
     font-size: 13px;
   }
+}
+
+
+@media (max-width: 480px) {
+  body:not(.touch) #hud #casting {
+    --slot: clamp(32px, calc((100vw - 62px) / 7), 46px);
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  body:not(.touch) #hud #casting button[data-short]:before { font-size: 10px }
 }

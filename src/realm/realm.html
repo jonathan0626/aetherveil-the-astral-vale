@@ -15,6 +15,9 @@
   </head>
   <body data-mode="loading">
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol viewBox="0 0 24 24" id="trash">
+        <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+      </symbol>
       <symbol viewBox="0 0 24 24" id="map">
         <path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16" />
       </symbol>
@@ -31,11 +34,6 @@
       <symbol viewBox="0 0 24 24" id="star">
         <path
           d="m12 1 2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2zM4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"
-        />
-      </symbol>
-      <symbol viewBox="0 0 24 24" id="wing">
-        <path
-          d="M3 20c2-3 0-9 5-11C15 6 17 6 22 3c-1 5-4 7-9 9l6-1c-3 4-7 5-10 5l4 1-6 2M3 20q3-7 8-9"
         />
       </symbol>
       <symbol viewBox="0 0 24 24" id="eye">
@@ -89,6 +87,7 @@
           <svg><use href="#book" /></svg><span data-i="help"></span>
         </button>
       </div>
+      <button id="journeySlot"><svg><use href="#crystal" /></svg><span data-i="journeys"></span></button>
     </main>
     <section id="hud" hidden>
       <section id="vitals">
@@ -213,19 +212,19 @@
             <path
               d="M14 2v24M4 8l20 12M4 20 24 8M10 5l4 4 4-4M10 23l4-4 4 4M4 13l5-2-1-6M20 5l-1 6 5 2M4 15l5 2-1 6M20 23l-1-6 5-2"
             /></svg
-          ><small>4</small>
+          ><small>1</small>
         </button>
         <button id="arc" data-tip="arc">
           <svg viewBox="0 0 28 28">
             <path d="m17 2-12 14 8-1-3 11L23 11l-8 1zM5 5h4m-2-2v4M20 22h5m-2.5-2.5v5" /></svg
-          ><small>5</small>
+          ><small>2</small>
         </button>
         <button id="ward" data-tip="ward">
           <svg viewBox="0 0 28 28">
             <path
               d="M14 2Q10 6 4 6V13Q4 20 14 26Q24 20 24 13V6Q18 6 14 2ZM14 7l1.8 4.9L20 14l-4.2 1.6L14 21l-1.8-5.4L8 14l4.2-2.1Z"
             /></svg
-          ><small>R</small>
+          ><small>3</small>
         </button>
         <button id="lasso" data-tip="lasso">
           <svg viewBox="0 0 28 28">
@@ -234,6 +233,12 @@
             />
           </svg>
           <small>L</small>
+        </button>
+        <button id="fly" data-tip="fly">
+          <svg viewBox="0 0 28 28" aria-hidden="true">
+            <path d="m13 14 10-10q2-2 2 0L15 16m-4-3 5 5-2 2-6-5zM9 16Q4 17 2 25q9 0 11-6M6 24l4-5M4 6h6M7 3v6m12 2h5m-2.5-2.5v5" />
+          </svg>
+          <small>F</small>
         </button>
         <button id="openBook" data-tip="book">
           <svg><use href="#book" /></svg><small>G</small>
@@ -260,9 +265,6 @@
         </button>
         <button id="switch" data-tip="camera">
           <svg><use href="#eye" /></svg>
-        </button>
-        <button id="fly" data-tip="fly">
-          <svg><use href="#wing" /></svg>
         </button>
         <button id="up" data-tip="up">
           <svg><use href="#rise" /></svg>
@@ -299,6 +301,25 @@
     </section>
     <dialog id="panel">
       <button id="close" data-tip="back">×</button>
+      <section id="saveMenu" hidden aria-labelledby="saveHeading">
+        <div id="slotPicker">
+          <header>
+            <h2 id="saveHeading" tabindex="-1" data-i="saves"></h2>
+            <span id="activeSave"></span>
+          </header>
+          <div id="saveList"></div>
+          <button id="saveNow" hidden data-i="saveNow"></button>
+        </div>
+        <div id="slotConfirm" hidden>
+          <svg aria-hidden="true"><use href="#trash" /></svg>
+          <h2 id="slotConfirmTitle"></h2>
+          <strong id="slotConfirmStats"></strong>
+          <p id="slotConfirmNote"></p>
+          <button id="slotCancel" data-i="keepSave"></button>
+          <button id="slotDelete" data-i="deleteSave"></button>
+        </div>
+        <small id="saveStatus" role="status"></small>
+      </section>
       <section id="pack" hidden>
         <header>
           <h2><button id="gearTab" data-i="bag"></button></h2>
@@ -365,7 +386,8 @@
         ></label>
         <button id="resume" class="primary"></button>
         <div id="manualLinks">
-          <button id="takePhoto" data-i="cameraMode"></button
+          <button id="pauseSaves" data-i="saves"></button
+          ><button id="takePhoto" data-i="cameraMode"></button
           ><button id="returnHome" data-i="home"></button>
         </div>
       </section>

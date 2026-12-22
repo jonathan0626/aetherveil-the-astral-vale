@@ -208,7 +208,10 @@ test('old and malformed journals cannot bypass chest locks or grant invalid supp
   })
   assert.deepEqual(capped.gear, basic)
   assert.deepEqual(capped.stock, { tonic: 99, elixir: 0 })
-  loot(capped, chests.find((c) => c.id === 'quay'))
+  loot(
+    capped,
+    chests.find((c) => c.id === 'quay'),
+  )
   assert.equal(capped.stock.tonic, 99)
 })
 
@@ -256,7 +259,7 @@ test('the vest and Tideguard reduce the same sentry shot by 8 and 25 percent bef
   assert.equal(firstHit('aegis'), 11)
 })
 
-test('Moonshard and the elixir add their bonuses to the original damage before rounding', () => {
+test('Moonshard and the elixir apply additive bonuses to each spell’s own base damage', () => {
   function hit(wand, powered, kind) {
     const chest = sourceOf('moon')
     const settings = journal({ victories: [chest.gate] })
@@ -271,15 +274,16 @@ test('Moonshard and the elixir add their bonuses to the original damage before r
     assert.ok(battle.cast(kind, p, true))
     return enemy.maxHp - enemy.hp
   }
-  for (const [kind, damage] of [
-    ['bolt', 16],
-    ['frost', 22],
-    ['arc', 32],
+  for (const [kind, oak, moon] of [
+    ['bolt', 16, 16],
+    ['frost', 22, 22],
+    // An unmarked Eclipse and a Chain Lightning hit differ before gear bonuses.
+    ['arc', 32, 30],
   ]) {
-    assert.equal(hit('oak', false, kind), damage)
-    assert.equal(hit('moon', false, kind), Math.round(damage * 1.3))
-    assert.equal(hit('oak', true, kind), Math.round(damage * 1.25))
-    assert.equal(hit('moon', true, kind), Math.round(damage * 1.55))
+    assert.equal(hit('oak', false, kind), oak)
+    assert.equal(hit('moon', false, kind), Math.round(moon * 1.3))
+    assert.equal(hit('oak', true, kind), Math.round(oak * 1.25))
+    assert.equal(hit('moon', true, kind), Math.round(moon * 1.55))
   }
 })
 

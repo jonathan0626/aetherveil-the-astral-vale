@@ -1,6 +1,6 @@
 import { spiritArt } from './spirit-art.js'
 import { awake, tintOf, activeId, evolved } from './bond.js'
-import { combat, delays } from './combat.js'
+import { combat, delays, strikeDelay } from './combat.js'
 import { battleArt } from './battle-art.js'
 import { beastName, experienceHud } from './hunts.js'
 import { stats } from './progression.js'
@@ -10,6 +10,23 @@ const $ = (id) => document.getElementById(id)
 function text(el, s) {
   if (el.textContent !== s) el.textContent = s
 }
+const warnings = new Set(['claws', 'dashWarn', 'pulseWarn', 'warn'])
+
+// Show an actionable dodge first. A mark timer never hides a telegraph.
+export function combatHint(state, enemy, threat) {
+  if (state.grace) return 'protection'
+  if (state.ward) return state.wardWand === 'moon' ? 'veilActive' : 'guarding'
+  if (enemy.ground && strikeDelay(enemy) < Infinity) {
+    if (enemy.kind.attack === 'pulse') return 'pulseWarn'
+    if (enemy.kind.attack === 'dash') return 'dashWarn'
+    return 'claws'
+  }
+  if (threat || state.orbs.some((o) => o.alive)) return 'warn'
+  if (enemy === state.brand) return 'brand'
+  if (enemy.frozen) return 'chill'
+  return enemy.ground ? 'stalk' : 'alert'
+}
+
 export function duels(engine, p, settings, player, audio, t, notice, save, defeat) {
   const art = battleArt(engine)
   const crest = spiritArt(engine.scene)
@@ -26,8 +43,7 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
   const armor = $('armor').querySelector('b'),
     strike = $('strike'),
     descent = $('descent')
-  let previous,
-    pending = 0
+  let pending = 0
   const controls = ['frost', 'arc', 'ward', 'roll'].map((id) => [id, $(id)])
   const meter = $('bondMeter')
   function signal(kind, val) {
@@ -93,11 +109,9 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     if (p.landing) text(descent, t('landing') + ' · ' + Math.ceil(p.clearance) + ' m')
     if (state.strike && state.time - state.strike.time < 0.54) {
       const hit = state.strike
-      if (previous !== hit) {
-        previous = hit
-        strike.className = hit.technique
-        strike.textContent = (hit.technique ? t(hit.technique) + '  ' : '') + hit.amount
-      }
+      if (strike.className !== hit.technique) strike.className = hit.technique
+      const key = hit.technique === 'eclipse' ? 'eclipseSpell' : hit.technique
+      text(strike, (key ? t(key) + '  ' : '') + hit.amount)
       strike.hidden = false
       strike.style.opacity = String(Math.min(1, (0.54 - state.time + hit.time) * 4))
     } else strike.hidden = true
@@ -123,6 +137,7 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     hud.classList.toggle('targeting', !!state.focus)
     hud.classList.toggle('hit', state.marked > 0)
     hud.classList.toggle('protected', !!state.ward || !!state.sunshield)
+    hud.classList.toggle('moonveil', state.wardWand === 'moon')
     hud.classList.toggle('fighting', engaged)
     hud.classList.toggle('rolling', !!state.roll)
     if (state.hurt || hud.style.getPropertyValue('--hurt'))
@@ -161,22 +176,10 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
         )
         foe.classList.toggle('fury', enemy.enraged)
         bar.style.transform = 'scaleX(' + enemy.hp / enemy.maxHp + ')'
-        const danger = threat || state.hunter?.charge > 0 || state.orbs.some((o) => o.alive)
-        const hint = state.grace
-          ? 'protection'
-          : state.ward
-            ? 'guarding'
-            : danger
-              ? enemy.ground
-                ? 'claws'
-                : 'warn'
-              : enemy.frozen
-                ? 'chill'
-                : enemy.ground
-                  ? 'stalk'
-                  : 'alert'
-        text(warning, t(hint))
-        warning.classList.toggle('warning', hint === 'warn' || hint === 'claws')
+        const hint = combatHint(state, enemy, threat)
+        const timer = hint === 'brand' ? ' · ' + Math.ceil(state.brandTime) + 's' : ''
+        text(warning, t(hint) + timer)
+        warning.classList.toggle('warning', warnings.has(hint))
       }
     }
     for (const [id, el] of controls) {
@@ -198,7 +201,15 @@ export function duels(engine, p, settings, player, audio, t, notice, save, defea
     pending = 0
     strike.hidden = descent.hidden = foe.hidden = true
     life.classList.remove('critical')
-    hud.classList.remove('aiming', 'hit', 'targeting', 'fighting', 'protected', 'rolling')
+    hud.classList.remove(
+      'aiming',
+      'hit',
+      'targeting',
+      'fighting',
+      'protected',
+      'moonveil',
+      'rolling',
+    )
   }
   clear()
   return {

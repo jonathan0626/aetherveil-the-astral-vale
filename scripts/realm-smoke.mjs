@@ -81,7 +81,7 @@ async function open(touch) {
   await load(page)
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
   assert.equal(await page.locator('#classic').count(), 0)
-  assert.equal(await page.locator('#casting button').count(), 9)
+  assert.equal(await page.locator('#casting button').count(), 10)
   return page
 }
 const step = (page, n = 1, test = false) =>
@@ -124,9 +124,22 @@ try {
   const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
   await visible(page, 'activate')
   await visible(page, 'lesson')
-  assert.equal(await page.locator('#casting button:visible').count(), 6)
+  assert.equal(await page.locator('#casting button:visible').count(), 7)
   await page.keyboard.press('Tab')
   await visible(page, 'frost')
+  assert.deepEqual(await page.locator('#casting button:visible small').allTextContents(), [
+    'Tab',
+    '1',
+    '2',
+    '3',
+    'L',
+    'F',
+    'G',
+  ])
+  await page.keyboard.press('g')
+  await visible(page, 'spells')
+  assert.match(await page.textContent('#spells'), /1.*Frost lance.*2.*Chain lightning.*3.*Aegis/s)
+  await page.keyboard.press('g')
   await page.keyboard.press('Tab')
   await visible(page, 'nova')
   await page.keyboard.press('e')
@@ -202,7 +215,8 @@ try {
   await page.keyboard.down('w')
   // Read back a small sample after each short burst. This keeps the software
   // GPU queue bounded on shared CI runners and checks the crossing itself.
-  for (let batch = 0; batch < 12; batch++) await step(page, 4, true)
+  assert.equal(await page.getAttribute('#fly', 'data-short'), 'Land')
+  for (let batch = 0; batch < 16; batch++) await step(page, 4, true)
   await page.keyboard.up('w')
   await page.keyboard.up('Shift')
   await visible(page, 'activate')
@@ -358,9 +372,9 @@ try {
     delete canvas.requestPointerLock
   })
   for (const [key, id] of [
-    ['4', 'frost'],
-    ['5', 'arc'],
-    ['r', 'ward'],
+    ['1', 'frost'],
+    ['2', 'arc'],
+    ['3', 'ward'],
   ]) {
     await page.keyboard.press(key)
     await step(page, 1, true)
@@ -622,6 +636,91 @@ try {
   await step(phone)
   assert.ok(await phone.locator('#lesson').isHidden())
   console.log('Modal recovery, tutorial, touch throw, timed capture and saved bond passed.')
+  // Keep the old slot byte-for-byte while starting the entire guide over.
+  const first = await phone.evaluate(() => localStorage.getItem('magic-park:vale:1'))
+  await phone.reload()
+  await load(phone)
+  const switchJourney = async (n) => {
+    await phone.tap('#journeySlot')
+    assert.equal(await phone.locator('#saveList article').count(), 3)
+    await Promise.all([phone.waitForEvent('load'), phone.tap(`[data-slot="${n}"] .chooseSlot`)])
+    await load(phone)
+    assert.equal(
+      await phone.evaluate(() => localStorage.getItem('magic-park:vale:active')),
+      'magic-park:vale:' + n,
+    )
+  }
+  await switchJourney(2)
+  await phone.tap('#enter')
+  await step(phone, 1, true)
+  await visible(phone, 'activate')
+  assert.match(await phone.textContent('#lessonLine'), /^1 \/ 8/)
+  await phone.tap('#activate')
+  await step(phone)
+  assert.equal(await phone.evaluate(() => localStorage.getItem('magic-park:vale:1')), first)
+  const other = await phone.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:2')))
+  assert.equal(other.lesson, 1)
+  assert.deepEqual(other.friends, [])
+  await phone.tap('#pauseGame')
+  await phone.tap('#pauseSaves')
+  await phone.tap('#saveNow')
+  assert.match(await phone.textContent('#saveStatus'), /已儲存/)
+  await phone.tap('#close')
+  assert.equal(await phone.getAttribute('body', 'data-mode'), 'paused')
+  await phone.tap('#returnHome')
+  await switchJourney(3)
+  await phone.tap('#journeySlot')
+  assert.equal(await phone.locator('.empty').count(), 0)
+  assert.match(await phone.textContent('#saveStatus'), /已滿/)
+  await phone.tap('[data-slot="2"] .removeSlot')
+  assert.match(await phone.textContent('#slotConfirmTitle'), /02/)
+  await phone.keyboard.press('Escape')
+  assert.equal(await phone.locator('[data-slot="2"] .removeSlot').count(), 1)
+  await phone.tap('[data-slot="2"] .removeSlot')
+  await phone.tap('#slotDelete')
+  assert.equal(await phone.locator('#saveList .empty').count(), 1)
+  assert.equal(await phone.evaluate(() => localStorage.getItem('magic-park:vale:2')), null)
+  assert.equal(await phone.evaluate(() => localStorage.getItem('magic-park:vale:1')), first)
+  await phone.tap('#close')
+  await switchJourney(1)
+  assert.deepEqual((await journal(phone)).friends, ['lumen'])
+  console.log('Three journeys, first lesson, manual save, cancel, delete and return passed.')
+
+  await phone.evaluate(() =>
+    localStorage.setItem(
+      'magic-park:vale:1',
+      JSON.stringify({
+        sound: false,
+        quality: 'low',
+        opened: ['lunar'],
+        victories: ['crown'],
+        gear: { wand: 'moon' },
+      }),
+    ),
+  )
+  await phone.reload()
+  await load(phone)
+  await phone.tap('#enter')
+  await step(phone, 1, true)
+  await phone.keyboard.press('Tab')
+  assert.equal(await phone.getAttribute('#frost', 'data-short'), '月印')
+  await phone.keyboard.press('Numpad3')
+  await step(phone, 1, true)
+  assert.ok(await phone.locator('#hud.moonveil.protected').count())
+  await phone.tap('#openBook')
+  assert.match(await phone.textContent('#spells'), /月印.*月蝕.*月幕/s)
+  await phone.tap('#close')
+  await phone.tap('#openBag')
+  await phone.tap('[data-item=oak]')
+  await phone.tap('#wear')
+  await phone.tap('#close')
+  await step(phone)
+  assert.equal(await phone.getAttribute('#frost', 'data-short'), '霜凍')
+  assert.equal(await phone.getAttribute('#arc', 'title'), '連鎖閃電')
+  await phone.tap('#fly')
+  await step(phone)
+  assert.equal(await phone.getAttribute('#fly', 'data-short'), '降落')
+  console.log('Moonveil, wand swap, localized icons and broom shortcut passed.')
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')

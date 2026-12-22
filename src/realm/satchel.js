@@ -23,11 +23,14 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
   const potions = ['tonic', 'elixir']
   const text = {
     none: ['A cloak embroidered with the night sky.', '繡著夏夜星座的旅行斗篷。'],
-    oak: ['The first wand of a young stargazer.', '觀星學徒的第一把魔杖。'],
+    oak: ['Freeze, shatter with lightning, or parry.', '霜凍定身，閃電碎冰，護盾反擊。'],
     reed: ['Bound with reeds from Mirrorlake.', '以鏡湖畔的蘆葦紮成。'],
     vest: [`Incoming damage −${bonuses.vest}%`, `受到的傷害 −${bonuses.vest}%`],
     aegis: [`Incoming damage −${bonuses.armor}%`, `受到的傷害 −${bonuses.armor}%`],
-    moon: [`Wand and spell damage +${bonuses.wand}%`, `魔杖與法術傷害 +${bonuses.wand}%`],
+    moon: [
+      `+${bonuses.wand}% damage · Detonate marks or block to heal.`,
+      `傷害 +${bonuses.wand}% · 月蝕引爆月印，月幕格擋回血。`,
+    ],
     phoenix: [`Flight speed +${bonuses.broom}%`, `飛行速度 +${bonuses.broom}%`],
     tonic: [`Restore ${bonuses.tonic} HP`, `回復 ${bonuses.tonic} 生命`],
     elixir: [
