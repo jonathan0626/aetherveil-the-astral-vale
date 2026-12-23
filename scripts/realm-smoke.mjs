@@ -97,7 +97,7 @@ const step = (page, n = 1, test = false) =>
 const click = (page, id) => page.locator('#' + id).dispatchEvent('click')
 async function load(page) {
   let steps = 0
-  while ((await page.getAttribute('body', 'data-mode')) === 'loading' && steps++ < 24)
+  while ((await page.getAttribute('body', 'data-mode')) === 'loading' && steps++ < 32)
     await step(page)
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
   await step(page, 1, true)
@@ -891,6 +891,7 @@ try {
   assert.ok((await journal(phone)).places.includes('spirefall'))
   await phone.tap('#openMap')
   assert.equal(await phone.locator('#destinations .outerSite').count(), 3)
+  assert.equal(await phone.locator('#destinations .district').count(), 3)
   assert.equal(await phone.locator('#destinations .lookout').count(), 2)
   await phone.locator('#destinations .lookout').last().tap()
   assert.match(await phone.innerText('#destination'), /琉光花房/)

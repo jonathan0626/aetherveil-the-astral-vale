@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { highRoad } from '../src/realm/high-road.js'
+import { highRoad, districtRoads } from '../src/realm/high-road.js'
 import {
+  districts,
+  retreats,
   frontiers,
   havens,
   sanctuaries,
@@ -17,11 +19,26 @@ import { highlandPaths } from '../src/realm/highland-paths.js'
 import { windHarps } from '../src/realm/wind-harps.js'
 import { vesperArch } from '../src/realm/vesper-arch.js'
 import { frontierDistrict } from '../src/realm/frontiers.js'
+import { starLibrary } from '../src/realm/star-library.js'
+import { silverBasin } from '../src/realm/silver-basin.js'
+import { amberMill } from '../src/realm/amber-mill.js'
+import { wagonCamp } from '../src/realm/wagon-camp.js'
+import { fairyRing } from '../src/realm/fairy-ring.js'
 
-test('the ridge circuit and its five spurs are clear of scenery on both presets', () => {
+test('the ridge circuit, district paths and camp trail are clear of scenery on both presets', () => {
   const [loop, ...spurs] = highRoad
   assert.deepEqual(loop.at(-1), loop[0])
   for (const spur of spurs) assert.ok(loop.includes(spur.at(-1)))
+  for (const route of districtRoads)
+    assert.ok(loop.some((point) => point.every((v, i) => v === route[0][i])))
+  const builds = {
+    library: starLibrary,
+    basin: silverBasin,
+    mill: amberMill,
+    camp: wagonCamp,
+    bluebell: fairyRing,
+    foxglove: fairyRing,
+  }
   for (const low of [true, false]) {
     const scenery = [
       ...frontiers.map((s) => frontierDistrict(s, low)),
@@ -30,9 +47,13 @@ test('the ridge circuit and its five spurs are clear of scenery on both presets'
       rookery(sanctuaries[0], low),
       glasshouse(sanctuaries[1], low),
       ...sanctuaries.map((s) => highlandPaths(s, low)),
+      ...[...districts, ...retreats].map((s) => builds[s.id](s, low)),
     ]
-    const world = obstacles(scenery.flatMap((s) => s.solids))
-    for (const route of highRoad) {
+    const world = obstacles(
+      scenery.flatMap((s) => s.solids),
+      scenery.flatMap((s) => s.lintels ?? []),
+    )
+    for (const route of [...highRoad, ...districtRoads]) {
       for (let i = 1; i < route.length; i++) {
         const [x0, z0] = route[i - 1],
           [x1, z1] = route[i],
@@ -45,7 +66,7 @@ test('the ridge circuit and its five spurs are clear of scenery on both presets'
             y = surface(x, z)
           assert.ok(Math.abs(y - prev) < (0.38 * d) / n)
           assert.ok(Math.hypot(x, z) < radius - 17)
-          assert.ok(!world.blocked(x, y, z))
+          assert.ok(!world.blocked(x, y, z), `blocked at (${x}, ${y}, ${z}) on low=${low}`)
           prev = y
         }
       }

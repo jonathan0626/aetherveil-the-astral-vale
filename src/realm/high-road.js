@@ -64,12 +64,71 @@ export const highRoad = [
   [[128, 342, 36], [143, 354, 36], south],
 ]
 
+// Two approaches meet south of each district, keeping the main ring open.
+export const districtRoads = [
+  [
+    [-32, -406, 61],
+    [6, -436, 58],
+    [31, -431, 57],
+    [53, -451, 61],
+    [94, -467, 63],
+    [94, -505, 63],
+  ],
+  [
+    [187, -339, 49],
+    [161, -376, 54],
+    [166, -415, 60],
+    [124, -436, 63],
+    [94, -467, 63],
+  ],
+  [
+    [-410, -81, 49],
+    [-442, -54, 46],
+    [-443, 3, 41],
+    [-458, 54, 43],
+    [-479, 78, 42],
+    [-506, 76, 42],
+    [-506, 36, 42],
+  ],
+  [
+    [-380, 96, 49],
+    [-409, 125, 46],
+    [-442, 110, 44],
+    [-479, 78, 42],
+  ],
+  [
+    [386, 83, 53],
+    [421, 113, 49],
+    [415, 151, 44],
+    [401, 188, 41],
+    [410, 231, 38],
+    [430, 254, 37],
+    [453, 250, 37],
+    [453, 212, 37],
+  ],
+  [
+    [268, 265, 53],
+    [311, 292, 48],
+    [362, 288, 43],
+    [396, 265, 40],
+    [430, 254, 37],
+  ],
+  [
+    [24, 407, 52],
+    [-4, 438, 51],
+    [-10, 477, 49],
+    [2, 504, 48],
+    [38, 511, 48],
+    [38, 484, 48],
+  ],
+]
+
 // Local buckets include the entire feathered shoulder of each segment.
 // Sampling the rest of the world never walks the list of road segments.
 const grid = new Map()
 const span = 23
 const cell = (x) => Math.floor(x / 40)
-for (const line of highRoad) {
+for (const line of [...highRoad, ...districtRoads]) {
   for (let i = 1; i < line.length; i++) {
     const [x, z, y] = line[i - 1],
       [b, d, h] = line[i]

@@ -23,7 +23,7 @@ for (const low of [true, false]) {
       const { attributes, index, drawRange } = mesh.geometry
       const { position, color, normal, trail } = attributes
       const bytes = Object.values(attributes).reduce((n, attr) => n + attr.array.byteLength, 0)
-      assert.ok(bytes / position.count <= 36)
+      assert.ok(bytes / position.count <= 30)
       near += drawRange.count
       for (let k = 0; k < position.count; k++) {
         const x = position.getX(k),

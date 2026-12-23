@@ -21,6 +21,7 @@ import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
 import { journey, echoes, hostNear, spellbook, canTravel } from './journey.js'
+import { districtAt, awaken } from './awakening.js'
 import { playHaven } from './harmonics.js'
 import { resonance } from './resonance.js'
 import { controls } from './controls.js'
@@ -431,26 +432,33 @@ function renderAtlas(site) {
     '  ·  ' +
     distance(site) +
     ' m' +
-    (havens.includes(site) && accessible(site)
-      ? '  ·  ' + t(settings.voices?.has(site.id) ? 'tuned' : 'nova')
-      : sanctuaries.includes(site) && accessible(site)
-        ? '  ·  ' + t('fieldPhotos') + ' ' + (settings.photos?.size ?? 0) + '/2'
-        : '')
+    (site.spell && accessible(site)
+      ? '  ·  ' +
+        (settings.awakened?.has(site.id) ? t('awakened') : t(site.spell)) +
+        '  ' +
+        (settings.awakened?.size ?? 0) +
+        '/3'
+      : havens.includes(site) && accessible(site)
+        ? '  ·  ' + t(settings.voices?.has(site.id) ? 'tuned' : 'nova')
+        : sanctuaries.includes(site) && accessible(site)
+          ? '  ·  ' + t('fieldPhotos') + ' ' + (settings.photos?.size ?? 0) + '/2'
+          : '')
   $('go').textContent = t(busy ? 'inBattle' : accessible(site) ? 'warp' : 'target')
   $('destinations').replaceChildren(
     ...(challenges ? regions : sites).map((s) => {
       const b = document.createElement('button')
       b.textContent =
-        (settings.photos?.has(s.id) && sanctuaries.includes(s)
+        ((settings.photos?.has(s.id) && sanctuaries.includes(s)) ||
+        (s.spell && settings.awakened?.has(s.id))
           ? '✦ '
           : !accessible(s)
             ? '◇ '
             : challenges && !settings.victories.has(s.id)
               ? '✧ '
               : '✓ ') + (!settings.zh && s.short ? s.short : name(s))
-      if (sanctuaries.includes(s)) {
+      if (sanctuaries.includes(s) || s.spell) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
-        b.className = 'lookout'
+        b.className = s.spell ? 'district' : 'lookout'
         b.title = name(s)
         b.setAttribute('aria-label', b.textContent.replace(s.short, name(s)))
       }
@@ -712,6 +720,7 @@ function invoke(kind) {
   if (mode !== 'play') return
   if (hunt.equipped) hunt.cancel()
   const { x, y, z, yaw } = p
+  const district = districtAt(settings, p)
   const result = quest.cast(kind, p, engine.world, clock)
   if (!result) return
   if (result.blocked) {
@@ -759,6 +768,21 @@ function invoke(kind) {
           : t('noHint'),
       2,
     )
+  }
+  const lit = awaken(settings, district, kind)
+  if (lit) {
+    if (!lit.full) {
+      spells.emit('collect', district.x, district.y + 5, district.z - 6, yaw)
+      audio.cue(lit.complete ? 'finish' : 'star', lit.count)
+    }
+    const message = lit.full
+      ? t('awakeFull')
+      : !save()
+        ? t('unavailable')
+        : lit.complete
+          ? t('awakeReward')
+          : t('awakened') + ' · ' + lit.count + '/3'
+    notice(name(district), message, 3.6)
   }
   field.select(false)
   if (kind !== 'nova' || settings.chimes.size) field.event(kind)
@@ -1233,6 +1257,12 @@ function display(id, value) {
   if (el.textContent !== value) el.textContent = value
 }
 function trackingHint() {
+  const district = districtAt(settings, p)
+  if (district) {
+    if (field.battle) return (input.touch ? '' : 'Tab · ') + t('kit') + ' · ' + t('fieldPage')
+    const key = { blink: 1, bloom: 2, nova: 3 }[district.spell]
+    return t(district.id + 'Hint') + '  ·  ' + (input.touch ? '' : key + '  ') + t(district.spell)
+  }
   if (!tracked) return ''
   if (tracked.type === 'rumor') return rumorStatus(settings, denFor(tracked.owner))
   const note = tracked.type === 'chime' ? echoes[0] : echoes.includes(tracked) ? tracked : null

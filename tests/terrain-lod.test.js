@@ -4,7 +4,7 @@ import { PerspectiveCamera, Scene } from 'three'
 import { peaks } from '../src/realm/terrain-surface.js'
 import { distantGrid } from '../src/realm/terrain-lod.js'
 for (const n of [34, 48]) {
-  for (const step of [2, 4])
+  for (const step of [2, 4, 8])
     test(
       'Distant ' +
         n +
@@ -49,7 +49,7 @@ for (const n of [34, 48]) {
           }
         }
         for (const count of edges.values()) assert.equal(count, 2)
-        assert.ok(indices.length < 6 * n * n * (step === 4 ? 0.18 : 0.46))
+        assert.ok(indices.length < 6 * n * n * (step === 8 ? 0.11 : step === 4 ? 0.18 : 0.46))
       },
     )
 }

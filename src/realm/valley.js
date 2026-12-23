@@ -1,9 +1,9 @@
-import { highRoad, ridgeHeight, rideCurrent } from './high-road.js'
+import { highRoad, districtRoads, ridgeHeight, rideCurrent } from './high-road.js'
 
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 474
+export const radius = 570
 export const spawn = { x: 0, z: 78 }
 export const seals = [
   { id: 'spire', zh: '星鐘王庭', en: 'The Astral Court', x: 0, z: -85, y: 8, hue: 0xffce6c },
@@ -93,7 +93,55 @@ export const sanctuaries = [
     hue: 0x82f7cb,
   },
 ]
-const uplands = [...frontiers, ...havens, ...sanctuaries]
+// Scenic stops have no pin, fast travel unlock or achievement requirement.
+export const retreats = [
+  { id: 'camp', x: 38, y: 48, z: 484, clear: 21 },
+  { id: 'bluebell', x: -253, y: 36, z: 65, clear: 14 },
+  { id: 'foxglove', x: 218, y: 41, z: 144, clear: 14 },
+]
+// Each of the three outer districts answers a different exploration spell.
+export const districts = [
+  {
+    id: 'library',
+    en: 'Starfall Library',
+    short: 'Starfall',
+    zh: '星落書殿',
+    x: 94,
+    z: -505,
+    y: 63,
+    hue: 0xdcc1ff,
+    spell: 'nova',
+    pitch: 0.29,
+    entry: 8,
+  },
+  {
+    id: 'basin',
+    en: 'Silverveil Basin',
+    short: 'Silverveil',
+    zh: '銀瀑水庭',
+    x: -506,
+    z: 36,
+    y: 42,
+    hue: 0x85e9ff,
+    spell: 'blink',
+    pitch: 0.22,
+    entry: 11,
+  },
+  {
+    id: 'mill',
+    en: 'Honeywind Mill',
+    short: 'Honeywind',
+    zh: '蜜風磨坊',
+    x: 453,
+    z: 212,
+    y: 37,
+    hue: 0xffce78,
+    spell: 'bloom',
+    pitch: 0.31,
+    entry: 6,
+  },
+]
+const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
 export const landmarks = [village, falls, ...uplands]
 export const sites = [home, ...seals, ...landmarks]
 // Each gate is the safe southern edge of a clearing. Keep the lake untouched.
@@ -184,6 +232,7 @@ export const sanctuaryTrails = [
   ],
 ]
 export const tracks = [
+  ...districtRoads,
   ...highRoad,
   ...sanctuaryTrails,
   ...havenTrails,
@@ -389,13 +438,24 @@ export function heightAt(x, z) {
   if (x < -39 && x > -240 && z < -196 && z > -406) h = gradeTrail(x, z, h, 0)
   if (x > 179 && x < 372 && z < -39 && z > -290) h = gradeTrail(x, z, h, 1)
   if (dist > 280) h = ridgeHeight(x, z, h)
-  // The outer mountains rise beneath the sweeping wind. Keep the two
-  // wildlife lookouts level and the crest below the flight ceiling.
+  // The outer mountains rise into the wind, below the flight ceiling.
   if (dist > radius - 50) {
     const crown = 74 + 7 * noise(x / 55, z / 55) + 3 * noise(x / 16, z / 16)
-    const lookout =
-      z < 0 ? Math.min(Math.hypot(x + 214, z + 380), Math.hypot(x - 346, z + 264)) : Infinity
-    h = mix(h, crown, ease(radius - 50, radius + 5, dist) * ease(24, 63, lookout))
+    h = mix(h, crown, ease(radius - 50, radius + 5, dist))
+  }
+  // Keep courtyards and lintels on a level foundation.
+  if (dist > 432) {
+    for (const site of districts) {
+      const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
+      if (d2 < 63 ** 2) h = mix(site.y, h, ease(35, 63, Math.sqrt(d2)))
+    }
+  }
+  if (dist > 218) {
+    for (const site of retreats) {
+      const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
+      if (d2 < (site.clear + 26) ** 2)
+        h = mix(site.y, h, ease(site.clear, site.clear + 26, Math.sqrt(d2)))
+    }
   }
   if (dist > 230) return h
   for (let i = 1; i < seals.length; i++) {
@@ -418,8 +478,11 @@ export function isClear(x, z, r = 0) {
     pathDistance(x, z) < r + 2.4 ||
     (x + 380) ** 2 + (z + 148) ** 2 < (8 + r) ** 2 ||
     (x + 118) ** 2 + (z - 388) ** 2 < (8 + r) ** 2 ||
+    retreats.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.clear + r) ** 2) ||
     uplands.some(
-      (site) => (site.x - x) ** 2 + (site.z - z) ** 2 < ((site.species ? 18 : 24) + r) ** 2,
+      (site) =>
+        (site.x - x) ** 2 + (site.z - z) ** 2 <
+        ((site.spell ? 34 : site.species ? 18 : 24) + r) ** 2,
     ) ||
     Math.hypot(x - village.x, z - village.z) < 32 + r ||
     Math.hypot(x - falls.x, z - falls.z) < 28 + r ||
@@ -465,8 +528,12 @@ export function travel(p, site) {
   }
   p.x = site.x
   // The waterfall chime behind the curtain should be in range on arrival.
-  p.z = site.z + (site === falls ? 9.5 : 4.5)
+  p.z = site.z + (site.entry ?? (site === falls ? 9.5 : 4.5))
   p.y = surface(p.x, p.z)
+  if (site.spell) {
+    p.pitch = site.pitch
+    return
+  }
   p.pitch =
     site === falls
       ? 0.22

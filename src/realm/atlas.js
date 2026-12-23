@@ -445,7 +445,101 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site.id === 'rookery' || site.id === 'glasshouse') {
+    if (site.spell) {
+      disk(g, 0, 0, 51, light(g, 0, 0, 51, color + '6e', color + '00'))
+      if (site.id === 'library') {
+        for (const sign of [-1, 1]) {
+          shape(
+            g,
+            [
+              [0, -17],
+              [sign * 12, -29],
+              [sign * 34, -34],
+              [sign * 34, 9],
+              [sign * 14, 13],
+              [0, 23],
+              [0, -17],
+            ],
+            '#272849',
+            color,
+            2,
+          )
+          for (let i = -15; i <= 5; i += 6)
+            shape(
+              g,
+              [
+                [sign * 14, i],
+                [sign * 28, i - 5],
+              ],
+              null,
+              gold,
+              1.7,
+            )
+        }
+        star(g, 0, -31, 7, ivory)
+      } else if (site.id === 'mill') {
+        g.save()
+        g.rotate(-0.65)
+        for (let i = 0; i < 4; i++) {
+          shape(
+            g,
+            [
+              [0, 0],
+              [0, -40],
+              [13, -37],
+              [6, -14],
+              [0, -14],
+            ],
+            '#76512d',
+            color,
+            2,
+          )
+          g.rotate(Math.PI / 2)
+        }
+        g.restore()
+      } else {
+        for (let i = -1; i <= 1; i++) {
+          const x = i * 22
+          const top = i === 0 ? -35 : -20
+          shape(
+            g,
+            [
+              [x - 8, top],
+              [x + 7, top],
+              [x + 10, 9],
+              [x + 15, 16],
+              [x - 13, 16],
+              [x - 7, 4],
+              [x - 8, top],
+            ],
+            '#125378',
+            color,
+            1.6,
+          )
+          shape(
+            g,
+            [
+              [x, top],
+              [x + 1, 3],
+              [x + 7, 13],
+            ],
+            null,
+            ivory,
+            2,
+          )
+        }
+        shape(
+          g,
+          [
+            [-38, 21],
+            [38, 21],
+          ],
+          null,
+          color,
+          2,
+        )
+      }
+    } else if (site.id === 'rookery' || site.id === 'glasshouse') {
       disk(g, 0, 0, 48, light(g, 0, 0, 48, color + '64', color + '00'))
       for (const side of [-1, 1]) {
         if (site.id === 'rookery') {
@@ -939,6 +1033,9 @@ function label(g, site, zh) {
     harps: [130, 289],
     rookery: [-190, -332],
     glasshouse: [300, -211],
+    library: [94, -460],
+    basin: [-477, 86],
+    mill: [421, 258],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

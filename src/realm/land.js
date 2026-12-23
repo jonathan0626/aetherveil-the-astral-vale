@@ -5,6 +5,7 @@ import { Water } from 'three/addons/objects/Water.js'
 import {
   terrainSpacing,
   radius,
+  districts,
   frontiers,
   havens,
   sanctuaries,
@@ -21,6 +22,9 @@ import { mineral, groundMaterial, peaks } from './terrain-surface.js'
 const skirt = -28
 const edge = radius + 15
 const pigments = {
+  library: 0x585682,
+  basin: 0x316560,
+  mill: 0xa97939,
   spirefall: 0xc8e6f8,
   canopy: 0x37866c,
   kiln: 0x613944,
@@ -30,6 +34,9 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  library: 0x8b97a8,
+  basin: 0x56a87c,
+  mill: 0x96ad51,
   glasshouse: 0x64bba1,
   rookery: 0xe48f52,
 }
@@ -89,7 +96,7 @@ export function terrain(scene, low, texture, pass) {
   const fine = new T.PlaneGeometry(size, size, n, n).index.array
   const mediumGrid = distantGrid(n)
   const shared = {
-    index: new T.Uint16BufferAttribute([...fine, ...mediumGrid, ...distantGrid(n, 4)], 1),
+    index: new T.Uint16BufferAttribute([...fine, ...mediumGrid, ...distantGrid(n, 8)], 1),
     medium: fine.length,
     horizon: fine.length + mediumGrid.length,
   }
@@ -99,7 +106,7 @@ export function terrain(scene, low, texture, pass) {
   let activeView
   const extent = Math.ceil(edge / size)
   const { heights, stride } = elevationGrid(extent * n, step)
-  const biomes = [...frontiers, ...havens, ...sanctuaries].map(({ x, z, id }) => ({
+  const biomes = [...frontiers, ...havens, ...sanctuaries, ...districts].map(({ x, z, id }) => ({
     x,
     z,
     tint: new T.Color(pigments[id]),
@@ -123,7 +130,7 @@ export function terrain(scene, low, texture, pass) {
       // shader. Half colors retain highlights above 1 on snow and crystals.
       const normal = new T.BufferAttribute(new Int16Array(count * 3), 3, true)
       const colors = new T.Float16BufferAttribute(count * 3, 3)
-      const trail = new Float32Array(position.count * 3)
+      const trail = new T.Float16BufferAttribute(position.count * 3, 3)
       const base = ((b + extent) * n + 1) * stride + (a + extent) * n + 1
       let rim = false
       // Plane rows run west to east. The nearest trail can get at most one metre
@@ -141,20 +148,20 @@ export function terrain(scene, low, texture, pass) {
         if (y === skirt) {
           rim = true
           normal.setXYZ(k, 0, 1, 0)
-          trail[k * 3] = 6
+          trail.setX(k, 6)
           continue
         }
         if (x >= clearTo) {
           const distance = pathDistance(x, z)
-          trail[k * 3] = Math.min(6, distance)
+          trail.setX(k, Math.min(6, distance))
           clearTo = x + distance - 6
-        } else trail[k * 3] = 6
+        } else trail.setX(k, 6)
         const dx = (heights[h - 1] - heights[h + 1]) / (2 * step)
         const dz = (heights[h - stride] - heights[h + stride]) / (2 * step)
         const grade = dx * dx + dz * dz
         const inv = 1 / Math.sqrt(1 + grade)
         normal.setXYZ(k, dx * inv, inv, dz * inv)
-        trail[k * 3 + 1] = 0.9 * Math.sqrt(grade)
+        trail.setY(k, 0.9 * Math.sqrt(grade))
         c.copy(turf)
           .lerp(sunny, 0.44 + 0.48 * noise(x / 12, z / 12))
           .multiplyScalar(1.04 + 0.27 * noise(x * 0.41, z * 0.41) + 0.27 * noise(x / 47, z / 47))
@@ -173,7 +180,7 @@ export function terrain(scene, low, texture, pass) {
       }
       geom.setAttribute('position', position)
       geom.setAttribute('normal', normal)
-      geom.setAttribute('trail', new T.BufferAttribute(trail, 3))
+      geom.setAttribute('trail', trail)
       geom.setAttribute('color', colors)
       const { index, medium, horizon } = rim ? trimSkirt(shared, position) : shared
       geom.setIndex(index)
@@ -230,8 +237,8 @@ export function terrain(scene, low, texture, pass) {
             const t = Math.max(0, Math.min(length, 0.919 * dx - 0.395 * dz))
             const off = (dx - t * 0.919) ** 2 + (dz + t * 0.395) ** 2
             const amount = (1 - ease(0, spread ** 2, off)) * (0.68 - (0.43 * t) / (length + 0.01))
-            const k = (j * (n + 1) + i) * 3 + 2
-            tile.trail[k] = Math.max(tile.trail[k], amount)
+            const k = j * (n + 1) + i
+            if (amount > tile.trail.getZ(k)) tile.trail.setZ(k, amount)
           }
       }
     }

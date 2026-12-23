@@ -359,7 +359,7 @@ export function createForest(scene, { heightAt, isClear, low }) {
   const random = generator(8821)
   const trees = [],
     solids = []
-  function plant(x, z, pine, s, hue, magic) {
+  function plant(x, z, pine, s, hue, magic, collection = trees) {
     const y = heightAt(x, z)
     if (y < 0.53) return
     const matrix = new T.Matrix4().compose(
@@ -368,7 +368,7 @@ export function createForest(scene, { heightAt, isClear, low }) {
       new T.Vector3(s, s * (0.92 + 0.2 * random()), s),
     )
     const color = new T.Color(hue).multiplyScalar(magic ? 1.47 : 1.05)
-    trees.push({ x, y, z, pine, magic, s, color, matrix })
+    collection.push({ x, y, z, pine, magic, s, color, matrix })
     solids.push({ x, z, r: s * (pine ? 0.41 : 0.72), top: y + s * (pine ? 15.8 : 9.7) })
   }
 
@@ -408,6 +408,39 @@ export function createForest(scene, { heightAt, isClear, low }) {
       trees.at(-1).alpine = true
     }
   }
+  // Distinct belts give the long approaches a readable colour rhythm. Each
+  // stand uses the existing forest batches and can disappear as one unit.
+  const copses = []
+  const copper = [0xd79746, 0xb55837, 0xe9be53, 0xb87733]
+  const silver = [0x88abc4, 0x88b5ac, 0xb5c8bf, 0x559eac]
+  const fern = [0x267971, 0x509355, 0x497e4b, 0x779073]
+  const randomStand = generator(96514)
+  for (let i = 0; i < 105; i++) {
+    const bearing = ((i + randomStand()) * tau) / 105
+    const reach = i % 3 === 0 ? 268 + randomStand() * 65 : 438 + randomStand() * 84
+    const a = Math.cos(bearing) * reach,
+      b = Math.sin(bearing) * reach
+    const palette = b < -282 ? silver : a > 247 || b > 361 ? copper : fern
+    const members = []
+    for (let j = 0; j < 8; j++) {
+      const x = a + (randomStand() - 0.5) * 45,
+        z = b + (randomStand() - 0.5) * 38
+      if (x * x + z * z < 251 ** 2 || isClear(x, z, 5)) continue
+      const y = surface(x, z)
+      if (y > 71 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.73) continue
+      if (
+        members.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 7 ** 2) ||
+        trees.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 7 ** 2)
+      )
+        continue
+      const pine = palette === silver || (palette === fern && j % 3 === 0)
+      plant(x, z, pine, 0.54 + 0.52 * randomStand(), palette[(j + i) % 4], false, members)
+    }
+    if (members.length) copses.push({ x: a, z: b, members, visible: false })
+  }
+  // Size the instance buffers once. Colliders stay active even for culled stands.
+  const coreCount = trees.length
+  const capacity = coreCount + copses.reduce((n, stand) => n + stand.members.length, 0)
   const gap = { value: 0.5 }
   const wood = clearance(
     new T.MeshLambertMaterial({ map: barkPlate(random), vertexColors: true }),
@@ -428,7 +461,7 @@ export function createForest(scene, { heightAt, isClear, low }) {
         }
         refresh(clusters)
       }
-      return treeSet(scene, shape, { wood, crown }, trees.length, i ? 'Silver fir' : 'Wishing tree')
+      return treeSet(scene, shape, { wood, crown }, capacity, i ? 'Silver fir' : 'Wishing tree')
     })
   })
   const bugs = lanternBugs(scene, trees, low)
@@ -444,6 +477,20 @@ export function createForest(scene, { heightAt, isClear, low }) {
     const cull = view.begin(eye)
     beds(p, cull && view.eitherPass)
     let changed = false
+    // Compact only the visible stand list when crossing a distance band.
+    // The culler still checks each of those trees against both camera passes.
+    for (const stand of copses) {
+      const range = low ? 164 : 220
+      const active =
+        (stand.x - p.x) ** 2 + (stand.z - p.z) ** 2 < (range + (stand.visible ? 21 : 0)) ** 2
+      if (active === stand.visible) continue
+      stand.visible = active
+      changed = true
+    }
+    if (changed) {
+      trees.length = coreCount
+      for (const stand of copses) if (stand.visible) trees.push(...stand.members)
+    }
     for (const tree of trees) {
       const d = (tree.x - p.x) ** 2 + (tree.z - p.z) ** 2 + (tree.y - p.y) ** 2
       // Separate entry and exit distances avoid repeated LOD swaps at rest.

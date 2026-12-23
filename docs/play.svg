@@ -5,6 +5,6 @@
   <rect x="8" y="2" width="286" height="62" rx="8" fill="#0a1022" stroke="#dcb776" stroke-width="1.5"/>
   <rect x="13" y="7" width="276" height="52" rx="4" fill="url(#foil)"/>
   <path fill="#ffe4a3" d="m8 25 8 8-8 8-8-8zm286 0 8 8-8 8-8-8z"/>
-  <path fill="#2a2031" d="m52 18 3.6 11.4L67 33l-11.4 3.6L52 48l-3.6-11.4L37 33l11.4-3.6zM246 26l11 7-11 7z"/>
-  <text x="151" y="40.5" fill="#271d26" font-family="Georgia, 'Noto Serif TC', serif" font-weight="bold" font-size="22" text-anchor="middle" letter-spacing="0.6">Enter the Vale</text>
+  <path fill="#2a2031" d="m45 20 3 10 10 3-10 3-3 10-3-10-10-3 10-3zM249 26l11 7-11 7z"/>
+  <text x="151" y="40.5" fill="#271d26" font-family="Georgia, 'Noto Serif TC', serif" font-weight="bold" font-size="20" text-anchor="middle" letter-spacing="0.6">Enter the Vale</text>
 </svg>
