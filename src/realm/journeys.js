@@ -1,3 +1,4 @@
+import { courtSpawn } from './checkpoint.js'
 import { encodeJournal } from './journal.js'
 
 // Slot 01 keeps the original key, including saves from before the tutorial.
@@ -119,6 +120,7 @@ export function journeys(storage) {
           zh,
           sound,
           lesson: 0,
+          position: courtSpawn,
           savedAt: Date.now(),
         })
         storage.setItem(entry.key, fresh)

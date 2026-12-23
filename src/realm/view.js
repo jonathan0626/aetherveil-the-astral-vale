@@ -28,6 +28,7 @@ import { landscape } from './land.js'
 import { createForest } from './forest.js'
 import { createCitadel } from './citadel.js'
 import { createCauseway } from './causeway.js'
+import { courtScene, courtSolid } from './court.js'
 import { sanctuaries, gleam } from './sanctuaries.js'
 import { obstacles, heightAt, isClear, clamp, mix, village, falls } from './valley.js'
 import { hamlet } from './hamlet.js'
@@ -247,6 +248,13 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     camera.updateProjectionMatrix()
   }
   resize()
+  let interior,
+    inside = false
+  function drawHall(view, time, player) {
+    interior ??= courtScene(tex, low)
+    if (player) interior.tick(time, player, !!settings.night)
+    light.render(interior.scene, view, null, frozenDusk, time)
+  }
   let frozenTime = 0,
     frozenDusk = 0
   function updateOutposts(time, eye) {
@@ -262,6 +270,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   function snapshot(view, boom = 0) {
     renderer.info.reset()
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
+    if (inside) return drawHall(view, frozenTime)
     updateOutposts(frozenTime, view.position)
     wind.update(frozenTime, view.position)
     trees.update(frozenTime, view, boom)
@@ -290,6 +299,8 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       camera.fov = fov
       camera.updateProjectionMatrix()
     }
+    inside = !!pilot?.court
+    if (inside) return drawHall(camera, time, pilot)
     hemi.intensity = mix(1.14, 0.49, dusk)
     sun.intensity = mix(3.35, 1.32, dusk)
     sun.color.lerpColors(dawn, moon, dusk)
@@ -323,6 +334,15 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   }
   return {
     world,
+    get inCourt() {
+      return inside
+    },
+    indoorBlocked: (x, y, z) => courtSolid(x, z, 0.14) || y < 0,
+    placeRider(root, inCourt) {
+      if (inCourt) interior ??= courtScene(tex, low)
+      const parent = inCourt ? interior.scene : scene
+      if (root.parent !== parent) parent.add(root)
+    },
     buffer,
     paint,
     snapshot,

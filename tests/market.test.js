@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { Scene } from 'three'
+import { hamlet } from '../src/realm/hamlet.js'
+import { stalls } from '../src/realm/market-stalls.js'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
-import { nearShop, purchase, defeatCost, wares } from '../src/realm/market.js'
+import { nearShop, purchase, defeatCost, stallAt, wares } from '../src/realm/market.js'
 import { award, meter, readProgress, regions } from '../src/realm/progression.js'
-import { village } from '../src/realm/valley.js'
+import { obstacles, village } from '../src/realm/valley.js'
 
 test('the market requires a landing and stays available on both sides of the square', () => {
   for (const dx of [-12, 0, 12]) assert.ok(nearShop({ ...village, x: village.x + dx }))
@@ -15,6 +18,45 @@ test('the market requires a landing and stays available on both sides of the squ
     { z: village.z - 13 },
   ]) {
     assert.equal(nearShop({ ...village, ...patch }), false)
+  }
+})
+
+test('each specialist has a distinct inventory and a clear approach to the counter', () => {
+  assert.deepEqual(stalls.flatMap((s) => s.goods).sort(), wares.map((w) => w.id).sort())
+  assert.ok(stallAt(village).goods.includes('tonic'), 'a new arrival can buy the tutorial tonic')
+  for (const low of [true, false]) {
+    const model = hamlet(new Scene(), null, village, low)
+    const world = obstacles(model.solids, model.lintels)
+    for (const stall of stalls) {
+      const p = { x: village.x + stall.x + 1.25, y: village.y, z: village.z + stall.z }
+      assert.ok(nearShop(p))
+      assert.equal(stallAt(p), stall)
+      assert.equal(world.blocked(p.x, p.y, p.z), false)
+      assert.equal(world.blocked(p.x - 1.5, p.y, p.z), true, 'solid counter')
+      assert.equal(world.blocked(p.x - 3.95, p.y, p.z), true, 'solid shelves')
+    }
+  }
+})
+
+test('stale stall requests and malformed balances cannot spend gold or mint stock', () => {
+  const s = readJournal(null, 'en')
+  s.progress.coins = 500
+  for (const stall of stalls) {
+    for (const { id, cost } of wares) {
+      const before = s.progress.coins
+      const listed = stall.goods.includes(id)
+      assert.equal(purchase(s, id, stall.id), listed)
+      assert.equal(s.progress.coins, before - (listed ? cost : 0))
+    }
+  }
+  for (const { id } of wares) assert.equal(s.stock[id] ?? s.progress[id], 1)
+  for (const invalid of [Infinity, NaN, undefined, {}, -1, 1.5, '23']) {
+    const bad = { progress: { coins: invalid }, stock: { tonic: 1 } }
+    const broken = { progress: { coins: 400, core: invalid } }
+    assert.equal(purchase(bad, 'tonic', 'herb'), false)
+    assert.equal(bad.stock.tonic, 1)
+    assert.equal(purchase(broken, 'core', 'gem'), false)
+    assert.equal(broken.progress.coins, 400)
   }
 })
 

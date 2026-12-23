@@ -1,3 +1,5 @@
+import { courtUI } from './court-ui.js'
+import { arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
 import { frameBudget } from './frame-budget.js'
 import { snare, returnDelay, spiritTier } from './snare.js'
 import { rarityColor, rarityName } from './rarity.js'
@@ -68,7 +70,7 @@ import { recordMonster } from './achievements.js'
 import { journeys } from './journeys.js'
 import { saveMenu } from './save-menu.js'
 import { saveView } from './save-view.js'
-import { checkpoint, checkpointSite, restoreCheckpoint } from './checkpoint.js'
+import { checkpoint, courtSpawn, checkpointSite, restoreCheckpoint } from './checkpoint.js'
 import { readJournal } from './journal.js'
 
 const $ = (id) => document.getElementById(id)
@@ -95,7 +97,7 @@ let spells,
   transit,
   fromTitle = false
 const { found } = settings
-const moonSpells = { frost: 'brand', arc: 'eclipseSpell', ward: 'veil' }
+const moonSpells = { frost: 'brand', arc: 'eclipseSpell', pulse: 'moonwake', ward: 'veil' }
 function t(key) {
   if (settings.gear.wand === 'moon') {
     const k = key.endsWith('Info') ? key.slice(0, -4) : key
@@ -106,6 +108,9 @@ function t(key) {
 const name = (s) => (settings.zh ? s.zh : s.en)
 const audio = createAudio()
 const p = newPilot()
+// A pre-existing journey without a saved pose still belongs at the bridge.
+const firstPose =
+  slots.info.position ?? (!slots.list()?.some((row) => row.raw !== null) ? courtSpawn : undefined)
 const rooms = hallQuests(settings)
 let mode = 'loading',
   engine,
@@ -141,7 +146,7 @@ let started = false,
   nextPicture = 0
 function save() {
   syncEvolutionHint(settings)
-  const position = started ? checkpoint(p) : undefined
+  const position = started ? checkpoint(p) : firstPose
   const saved = slots.save(settings, position ?? undefined, started ? views.image : undefined)
   nextSave = clock + 5
   if (saved && mode === 'title') slotLabel()
@@ -152,6 +157,7 @@ function moved() {
   const last = slots.info.position
   return (
     !last ||
+    p.court !== !!last.court ||
     p.x !== last.x ||
     p.y !== last.y ||
     p.z !== last.z ||
@@ -169,9 +175,13 @@ function saveOnExit() {
 window.addEventListener('pagehide', saveOnExit)
 const library = saveMenu(slots, settings, begin, save, views)
 let fromPause = false
-const distance = (s) => Math.round(Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z))
+const onMap = () => (p.court ? seals[0] : p)
+const distance = (s) => {
+  const origin = onMap()
+  return Math.round(Math.hypot(s.x - origin.x, s.y - origin.y, s.z - origin.z))
+}
 const accessible = (s) => canTravel(settings, s)
-const target = () => tracked || seals[nearest(p, found)] || null
+const target = () => tracked || seals[nearest(onMap(), found)] || null
 const show = (id, visible) => {
   const el = $(id)
   if (el.hidden === Boolean(visible)) el.hidden = !visible
@@ -235,7 +245,17 @@ function localize() {
   syncEvolutionHint(settings)
 }
 const panels = ['meeting', ...folioModes, 'map', 'story', 'pack', 'saves', 'shop']
+function toggleSound() {
+  settings.sound = !settings.sound
+  audio.setEnabled(settings.sound)
+  audio.unlock()
+  audio.cue('choose')
+  press('sound', settings.sound)
+  save()
+}
 const pages = fieldbook(settings, {
+  audio,
+  toggleSound,
   save,
   track: (target) => follow(typeof target === 'string' ? patrolPoint(target, p) : target),
   sound: () => audio.cue('star', 4),
@@ -278,6 +298,7 @@ function transition(next, keepPointer = false) {
   show('meeting', mode === 'meeting')
   if (mode === 'title') wild?.hide()
   show('story', mode === 'story')
+  show('courtRole', mode === 'story' && p.court)
   show('manual', mode === 'guide' || mode === 'paused')
   show('atlas', mode === 'map')
   if (modal && !panel.open) panel.showModal()
@@ -292,10 +313,69 @@ function atTitle() {
     (mode === 'saves' && !fromPause)
   )
 }
+const chamber = courtUI(p, settings, {
+  exit: () => switchCourt(false),
+  talk() {
+    transition('story')
+    panel.scrollTop = 0
+    audio.cue('choose')
+  },
+  bridge: () => transfer(home),
+  heal() {
+    duel.state.hp = 100
+    stamina.reset()
+    begin()
+    audio.cue('star', 3)
+    notice(settings.zh ? '泉水回復了生命與體力' : 'Health and stamina restored')
+  },
+  listen: () => openRecords('bestiary'),
+  sky() {
+    sky()
+    begin()
+    audio.cue('star', 1)
+    notice(
+      settings.zh
+        ? settings.night
+          ? '星夜降臨'
+          : '晨光初現'
+        : settings.night
+          ? 'Starlit sky'
+          : 'Daybreak',
+    )
+  },
+})
+function switchCourt(enter, pose) {
+  input.release(true)
+  hunt.cancel()
+  rooms.cancel()
+  field.select(false)
+  duel.cancelFire()
+  lightPath.hide()
+  player.reset()
+  adapt.reset()
+  if (enter) arriveInCourt(p, pose)
+  else leaveCourt(p)
+  $('hud').classList.toggle('indoors', enter)
+  $('hud').classList.remove('atHall', 'aiming', 'rolling', 'targeting')
+  $('notice').classList.remove('visible')
+  $('activate').dataset.tier = ''
+  $('activate').style.setProperty('--tier', 'var(--gold)')
+  display('chestTier', '')
+  for (const id of ['reedScore', 'trailShortcut', 'activate', 'needle']) show(id, false)
+  show('chimeHint', enter)
+  cameraLabel()
+  if (enter) chamber.prompt()
+  last = 0
+  nextPicture = nextSave = clock
+}
 function begin() {
   const arrival = atTitle()
   started = true
-  if (arrival) {
+  if (arrival && !restored && firstPose?.court === true) {
+    switchCourt(true, checkpoint(firstPose))
+    restored = true
+  }
+  if (arrival && !p.court) {
     if (!restored && !settings.opened.has('landing')) p.pitch = 0.02
     if (slots.list()?.every((row) => row.raw === null)) save()
     nextPicture = clock + 18
@@ -306,6 +386,7 @@ function begin() {
   input.lock()
   if (arrival) {
     audio.cue('go')
+    if (p.court) return
     if (!$('lesson').hidden) return
     notice(
       name(restored ? checkpointSite(p) || home : home),
@@ -396,7 +477,7 @@ function renderAtlas(site) {
   }
   pins = drawAtlas(
     $('chart'),
-    p,
+    onMap(),
     new Set([...found, ...settings.places, home.id]),
     site,
     settings.zh,
@@ -538,6 +619,7 @@ function changeView() {
   audio.cue('choose')
 }
 function fly() {
+  if (p.court) return
   if (!p.flying && !settings.gear.broom) {
     tracked = chests[0]
     notice(t('broomLocked'), t('bridgeCache'), 3)
@@ -642,6 +724,8 @@ function cast() {
   if (hunt.phase === 'reel' || hunt.phase === 'cast') return
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
+  if (p.court) return chamber.interact()
+  if (outsideDoor(p) && !hostile()) return switchCourt(true)
   const room = stopAt(settings, p)
   if (room && room !== blossom && !hostile()) {
     hunt.cancel()
@@ -665,7 +749,7 @@ function cast() {
   }
   const speaker = hostNear(p)
   if (nearShop(p) && !hostile() && (!speaker || speaker.id === 'fox')) {
-    shop.render()
+    shop.open(p)
     transition('shop')
     panel.scrollTop = 0
     return
@@ -751,6 +835,13 @@ function follow(point) {
     save()
   }
   tracked = point
+  if (p.court) {
+    notice(
+      name(point),
+      settings.zh ? '從南門離開大殿後跟隨指引' : 'Leave by the south doors to follow the trail',
+    )
+    return
+  }
   if (point.type) player.flourish()
   else player.cast(point, false)
   notice(
@@ -760,7 +851,7 @@ function follow(point) {
   audio.cue('choose')
 }
 function invoke(kind) {
-  if (mode !== 'play') return
+  if (mode !== 'play' || p.court) return
   if (rooms.cursor >= 0 && organNote({ blink: 1, bloom: 2, nova: 3 }[kind])) return
   if (hunt.equipped) hunt.cancel()
   const { x, y, z, yaw } = p
@@ -921,7 +1012,7 @@ function spiritEvent(kind, den) {
   else if (kind === 'escape' || kind === 'miss') audio.cue('blocked')
 }
 function toggleRope() {
-  if (mode !== 'play') return
+  if (mode !== 'play' || p.court) return
   if (!hud) show('hud', (hud = true))
   if (hostile() && !hunt.equipped) {
     audio.cue('blocked')
@@ -931,7 +1022,7 @@ function toggleRope() {
   field.toggle()
 }
 function attack(kind) {
-  if (mode !== 'play') return
+  if (mode !== 'play' || p.court) return
   if (kind === 'bolt') {
     if (!hostile() && hunt.fire(p, input.aiming(), input.touch)) {
       ignoreBolt = true
@@ -940,12 +1031,12 @@ function attack(kind) {
     }
   } else {
     if (hunt.equipped) hunt.cancel()
-    field.select(true)
+    if (kind !== 'ward') field.select(true)
   }
   duel.attack(kind, input)
 }
 function dodge() {
-  if (mode === 'play' && stamina.dodge(() => duel.state.dodge(p, input.read(0))))
+  if (mode === 'play' && !p.court && stamina.dodge(() => duel.state.dodge(p, input.read(0))))
     field.event('roll')
 }
 function loading(progress, label) {
@@ -975,6 +1066,10 @@ function advanceTransfer() {
     duel.clear()
     bag.clear()
     travel(p, site)
+    // A new destination has its own interactable, even on the first frame.
+    lastCast = -1
+    $('hud').classList.remove('indoors')
+    show('chimeHint', false)
     tracked = trailPoint(settings)
     hud = true
     localize()
@@ -1037,6 +1132,7 @@ function takePhoto() {
 let photoPaused = false
 function wire() {
   function swapKit() {
+    if (p.court) return
     rooms.cancel()
     duel.cancelFire()
     field.swap()
@@ -1056,7 +1152,7 @@ function wire() {
     combat: attack,
     rope: toggleRope,
     swap: swapKit,
-    skip: () => field.event('skip'),
+    skip: () => !p.court && field.event('skip'),
     closeKey: (key) => {
       if (!folioModes.includes(mode) || document.activeElement === $('quality')) return
       const destination = {
@@ -1180,14 +1276,7 @@ function wire() {
     localize()
     save()
   })
-  click('sound', () => {
-    settings.sound = !settings.sound
-    audio.setEnabled(settings.sound)
-    audio.unlock()
-    audio.cue('choose')
-    press('sound', settings.sound)
-    save()
-  })
+  click('sound', toggleSound)
   click('time', sky)
   click('help', openManual)
   click('openBook', () => book(field.battle))
@@ -1337,13 +1426,17 @@ function trackingHint() {
   }
   return ''
 }
-function compass(guidance) {
+function bearings() {
   const relative = (a) => Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw))
   for (const [i, el] of heading.entries()) {
     const dx = relative((i * Math.PI) / 4)
     el.hidden = Math.abs(dx) > 1.43
     if (!el.hidden) el.style.left = 50 + 31.83 * dx + '%'
   }
+  return relative
+}
+function compass(guidance) {
+  const relative = bearings()
   const lessonGoal = guidance === village || guidance?.ground
   const place = roomVicinity(p)
   $('hud').classList.toggle('atHall', !!place)
@@ -1389,7 +1482,12 @@ function compass(guidance) {
       if (notes[i].className !== state) notes[i].className = state
     }
   }
-  const prompt = hallAction(settings, stop, playing)
+  const prompt =
+    outsideDoor(p) && !hostile()
+      ? settings.zh
+        ? '進入星鐘大殿'
+        : 'Enter Starclock Hall'
+      : hallAction(settings, stop, playing)
   const ready =
     prompt || offer || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
@@ -1419,7 +1517,7 @@ function compass(guidance) {
       'actionName',
       prompt ||
         (trading && !offer
-          ? t('trade')
+          ? shop.prompt(p)
           : visitor && !offer && !speaker
             ? t(
                 { offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)],
@@ -1476,7 +1574,19 @@ function frame(now) {
   last = now
   const dt = clamp(elapsed * 0.001, 0, 0.14)
   let state
-  if (play) {
+  if (play && p.court) {
+    clock += dt
+    state = input.read(dt)
+    stamina.update(p, state, dt, false)
+    walkInCourt(p, state, dt)
+    duel.vitals()
+    bag.sync(dt)
+    bearings()
+    chamber.prompt()
+    if (clock >= noticeEnd) $('notice').classList.remove('visible')
+    audio.update(Math.hypot(p.vx, p.vz) * 0.22, state.fast)
+    if (elapsed && quality === 'auto') adapt(elapsed, engine)
+  } else if (play) {
     clock += dt
     state = input.read(dt)
     // Keep the spell useful even at full stick deflection or while sprinting.

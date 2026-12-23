@@ -8,7 +8,17 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
-## Past the lanterns
+## Starclock Hall · GitHub Pages
+
+New journeys begin behind the great clock of the Astral Court. The game builds the hall on first entry and records whether you saved indoors or out in the valley. The three residents use the same materials as the villagers. At Lamplight, the renderer draws the bottles and crystals with each stall, avoiding separate draw calls for individual items.
+
+城門上的星鐘背後，如今有了一座可以走進去的大殿。新旅程從這裡開始，首次進入時才載入室內場景。存檔會區分大殿與戶外的位置。三位住民沿用村民的材質，暮燈市集的藥瓶和晶石則與攤位一起繪製，省去逐件繪製的開銷。
+
+In the [bestiary](./guide.md#field-guide), compare a windup with the strike it warns you about. In combat, **3** sends a pulse in every direction. Both wands draw their waves using the same buffers as other spells. **Q** casts the ward from either spell bar.
+
+在[怪獸圖鑑](./guide.zh-TW.md#探索指南)裡，可以先聽蓄力聲，再聽出招聲。進入戰鬥後，按 **3** 震擊周圍敵人。兩種魔杖的震波共用現有法術的繪圖緩衝區。護盾獨立改到 **Q**，探索與戰鬥都能使用。
+
+## Past the lanterns · [v1.4.0](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases/tag/v1.4.0)
 
 A blue light leads into an observatory in the northwest. A line of orange lamps ends in a working glass studio. Follow the pale gold lights southwest to play a pipe organ. All three interiors occupy the same terrain as the paths outside. The player can walk through the doorway, look up at the ceiling and return by the same path.
 

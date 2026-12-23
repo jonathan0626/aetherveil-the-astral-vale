@@ -1,3 +1,4 @@
+import { voicePanel } from './voice-panel.js'
 import { gates, frontiers, surface } from './valley.js'
 import { species, territories } from './wildlife.js'
 import { guardianHealth } from './combat.js'
@@ -178,7 +179,9 @@ export function patrolPoint(id, p) {
   const { x, z } = best
   return { x, z, y: surface(x, z), hue: best.hue, en: species[id].en, zh: species[id].zh }
 }
-export function bestiary(settings, { track }) {
+export function bestiary(settings, actions) {
+  const { track } = actions
+  const player = voicePanel(settings, actions)
   const root = get('bestiary')
   let rank = 0,
     choice = 2
@@ -192,7 +195,7 @@ export function bestiary(settings, { track }) {
       ' / ' +
       plates.length +
       '</strong></header>' +
-      '<div id="beastPlate"></div><div id="beastList"></div>'
+      '<div id="beastPlate"></div><div id="creatureVoice"></div><div id="beastList"></div>'
     selectRow(
       get('speciesIndex'),
       [tr('Bosses', '首領'), tr('Wardens', '守衛'), tr('Wilds', '野獸')],
@@ -233,6 +236,7 @@ export function bestiary(settings, { track }) {
   function choose(n) {
     choice = n
     const entry = entries[rank][n]
+    player.mount(get('creatureVoice'), entry)
     const { notes, tag, id, ground, place } = entry
     const zh = Number(settings.zh)
     const region = place ? tr(place.en, place.zh) : placeNames[id][zh]
@@ -274,5 +278,5 @@ export function bestiary(settings, { track }) {
       '</button></article>'
     get('followBeast').onclick = () => track(ground ? id : place)
   }
-  return { open }
+  return { open, close: player.close }
 }

@@ -78,8 +78,8 @@ export const prompts = {
   fly: [
     'Take flight',
     '駕馭掃帚',
-    'F to fly or land. Space rises, Q descends.',
-    '按 F 起降，空白鍵上升、Q 下降',
+    'F to fly or land. Space rises, Ctrl descends.',
+    '按 F 起降，空白鍵上升、Ctrl 下降',
     'Tap the broom to fly or land. Use ↑ and ↓.',
     '點下方掃帚起降，按上下箭頭改變高度',
   ],
@@ -102,9 +102,9 @@ export const prompts = {
   trade: [
     'Lamplight market',
     '前往暮燈市集',
-    'Land in the market. Press E and buy a tonic for 10 gold.',
-    '在市集降落，按 E 進補給所，花 10 金幣買生命藥水',
-    'Land at Lamplight. Tap Browse wares and buy a tonic.',
-    '降落後點「旅人補給所」，花 10 金幣買生命藥水',
+    'Land at Lamplight. Press E and buy a tonic under Potions.',
+    '在市集降落，按 E 選「藥水」，花 10 金幣買生命藥水',
+    'Land at Lamplight. Tap a stall and buy a tonic under Potions.',
+    '降落後點攤位，選「藥水」，花 10 金幣買生命藥水',
   ],
 }

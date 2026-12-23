@@ -104,6 +104,16 @@ export const labels = {
   veilActive: ['Moonveil active', '月幕生效'],
   frost: ['Frost lance', '霜凍之矛'],
   arc: ['Chain lightning', '連鎖閃電'],
+  pulse: ['Sunburst', '日耀震波'],
+  moonwake: ['Moonwake', '月華潮汐'],
+  pulseInfo: [
+    'Hit foes within 8 m. Frozen targets take extra damage.',
+    '震擊 8 公尺內的敵人，對凍結目標造成額外傷害。',
+  ],
+  moonwakeInfo: [
+    'Strike in an 8 m ring. Deal extra damage to marked enemies.',
+    '月潮震擊周圍 8 公尺，對月印目標造成額外傷害。',
+  ],
   ward: ['Aegis', '星辰護盾'],
   frostInfo: [
     'Freeze for 3 s. Follow with lightning to shatter. Bosses resist another freeze for 3 s after thawing.',
@@ -229,8 +239,8 @@ export const labels = {
   tap: ['Drag to look. Tap the broom to fly.', '滑動畫面轉向，輕觸掃帚起飛。'],
   pilot: ['Broom flight', '掃帚飛行'],
   climb: [
-    'Space to climb · Q to descend · V cycles three views',
-    '空白鍵上升 · Q 下降 · V 切換三種視角',
+    'Space to climb · Ctrl to descend · V cycles three views',
+    '空白鍵上升 · Ctrl 下降 · V 切換三種視角',
   ],
   speed: ['Move', '移動'],
   aim: ['Look', '視角'],

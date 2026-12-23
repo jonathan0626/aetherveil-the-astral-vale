@@ -2,6 +2,8 @@ import { itemArt } from './item-art.js'
 import { huntArt } from './hunt-art.js'
 import { village } from './valley.js'
 import { meter } from './progression.js'
+import { stalls } from './market-stalls.js'
+import { storefront, tradeSeal } from './market-art.js'
 
 export const wares = [
   {
@@ -38,13 +40,38 @@ export function nearShop(p) {
     Math.hypot(p.x - village.x, p.z - village.z) <= 12
   )
 }
+// All counters face the square. A landing at the central waypoint starts
+// at Fennel's stall so the first purchase remains accessible.
+export function stallAt(p) {
+  const dx = p.x - village.x
+  const dz = p.z - village.z
+  let nearest = stalls[0]
+  let best = Infinity
+  for (const stall of stalls) {
+    const d2 = (dx - stall.x) ** 2 + (dz - stall.z) ** 2
+    if (d2 < best) {
+      nearest = stall
+      best = d2
+    }
+  }
+  return nearest
+}
+
 const isPotion = (id) => id === 'tonic' || id === 'elixir'
 const inventory = (s, id) => (isPotion(id) ? s.stock : s.progress)
 function check(s, item) {
-  if (inventory(s, item.id)[item.id] >= (isPotion(item.id) ? 99 : 9999)) return 'full'
+  const stock = inventory(s, item.id)?.[item.id]
+  if (!Number.isSafeInteger(stock) || stock < 0 || stock >= (isPotion(item.id) ? 99 : 9999))
+    return 'full'
+  if (!Number.isSafeInteger(s.progress?.coins)) return 'short'
   return s.progress.coins < item.cost ? 'short' : 'ok'
 }
-export function purchase(s, id) {
+export function purchase(s, id, stallId) {
+  if (
+    stallId !== undefined &&
+    !stalls.some((stall) => stall.id === stallId && stall.goods.includes(id))
+  )
+    return false
   const item = wares.find((w) => w.id === id)
   if (!item || check(s, item) !== 'ok') return false
   s.progress.coins -= item.cost
@@ -63,19 +90,48 @@ export function market(settings, onPurchase) {
   const $ = (id) => document.getElementById(id)
   const say = (en, zh) => (settings.zh ? zh : en)
   const gold = (n) => n + say(' gold', ' 金幣')
-  function render(message = '') {
+  const shop = $('shop')
+  const sign = document.createElement('div')
+  sign.className = 'marketSign'
+  sign.setAttribute('aria-hidden', 'true')
+  shop.querySelector('header').prepend(sign)
+  const counter = document.createElement('div')
+  counter.setAttribute('role', 'group')
+  counter.id = 'stalls'
+  $('wares').before(counter)
+  const switches = stalls.map((stall) => {
+    const button = document.createElement('button')
+    button.dataset.stall = stall.id
+    button.setAttribute('aria-controls', 'wares')
+    button.innerHTML = tradeSeal(stall.id) + '<span></span>'
+    button.onclick = () => visit(stall)
+    counter.append(button)
+    return button
+  })
+
+  function visit(stall) {
+    shop.dataset.vendor = stall.id
+    shop.setAttribute('aria-labelledby', 'marketTitle')
     $('marketName').textContent = say('LAMPLIGHT MARKET', '暮燈市集')
-    $('marketTitle').textContent = say('Wayfarer Supplies', '旅人補給所')
+    $('marketTitle').textContent = say(...stall.name)
+    sign.innerHTML = storefront(stall.id)
+    counter.setAttribute('aria-label', say('Market stalls', '選擇攤位'))
+    switches.forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(stalls[i] === stall))
+      button.lastElementChild.textContent = say(...stalls[i].label)
+    })
+    offer(stall)
+  }
+
+  // Transactions replace just the item rows. Keep the illustration, tab
+  // focus and scroll position intact while the player buys several items.
+  function offer(stall, message = '') {
     $('purse').textContent = '✦ ' + gold(settings.progress.coins)
-    $('tradeStatus').textContent =
-      message ||
-      say(
-        'Defeat roaming beasts and guardians to earn gold.',
-        '擊敗巡邏野獸與據點守衛就能獲得金幣。',
-      )
+    $('tradeStatus').textContent = message || say(...stall.tip)
     $('wares').replaceChildren(
-      ...wares.map((item) => {
-        const { id, label, cost } = item
+      ...stall.goods.map((id) => {
+        const item = wares.find((w) => w.id === id)
+        const { label, cost } = item
         const row = document.createElement('div')
         const have = inventory(settings, id)[id]
         row.innerHTML =
@@ -84,10 +140,8 @@ export function market(settings, onPurchase) {
           say(...label) +
           '</strong><small>' +
           say(...item.description) +
-          '</small></span><small>' +
-          say('Owned ', '持有 ') +
-          have +
-          '</small>'
+          '</small></span><small></small>'
+        row.lastElementChild.textContent = say('Owned ', '持有 ') + have
         const buy = document.createElement('button')
         const result = check(settings, item)
         buy.dataset.buy = id
@@ -97,24 +151,31 @@ export function market(settings, onPurchase) {
           'aria-label',
           say('Buy ', '購買') + say(...label) + ' · ' + buy.textContent,
         )
+        if (result === 'short')
+          buy.title = say('Need ', '還差 ') + gold(cost - settings.progress.coins)
         buy.onclick = () => {
-          if (!row.isConnected || !purchase(settings, id)) return
+          if (shop.hidden || !row.isConnected || !purchase(settings, id, stall.id)) return
           const ok = onPurchase()
-          render(
+          offer(
+            stall,
             say('Bought ', '已購買') +
               say(...label) +
               '  ·  −' +
               gold(cost) +
               (ok ? '' : say(' · Session only', ' · 僅本次有效')),
           )
-          $('wares')
-            .querySelector('[data-buy="' + id + '"]')
-            .focus({ preventScroll: true })
+          const next = $('wares').querySelector('[data-buy="' + id + '"]')
+          const focus = next.disabled ? counter.querySelector('[aria-pressed=true]') : next
+          focus.focus({ preventScroll: true })
         }
         row.append(buy)
         return row
       }),
     )
   }
-  return { render }
+
+  return {
+    prompt: (p) => say(...stallAt(p).name),
+    open: (p) => visit(stallAt(p)),
+  }
 }

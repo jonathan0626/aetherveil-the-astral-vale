@@ -101,6 +101,15 @@ const art = {
     <path d="M23 -50 -6 -5 -31 8Z M34 -11 -24 51 9 0Z" fill="#fff5ea" stroke="none"/>
     <path d="M-30 8 9 0 34 -11M-23 48 9 0 -5 6" stroke="#fff7fc"/>
     ${star(22, -48, 8)}${star(-34, -21, 8)}${star(39, 25, 6)}${star(-39, 29, 6)}`,
+  pulse: `
+    ${repeat(8, 45, '<path d="M-5 -30 0 -52 5 -30 0 -18Z" stroke="#ffe295" fill="url(#@light)"/>')}
+    <circle r="23" fill="url(#@light)"/>${star(0, 0, 20)}
+  `,
+  moonwake: `
+    <path d="M12 -44 A31 31 0 1 0 36 2 A29 29 0 0 1 12 -44Z" fill="url(#@light)"/>
+    <path d="M-45 26Q-19 6 0 24T45 20M-41 37Q-16 17 1 34T42 31" stroke="#f5edff" stroke-width="4"/>
+    ${star(14, -11, 12)}
+  `,
   ward: `
     ${ward}
     <path d="M0 -27 6 -7 21 0 6 5 0 26 -6 5 -21 0 -6 -7Z"
@@ -141,6 +150,8 @@ const inks = {
   nova: ['#a2fff2', '#12bdc7', '#154487'],
   frost: ['#bcf4ff', '#4ac2ff', '#2149a7'],
   arc: ['#ddbeff', '#b367f6', '#5231ba'],
+  pulse: ['#ffec98', '#f48534', '#952c29'],
+  moonwake: ['#f7efff', '#9076ff', '#233799'],
   ward: ['#8af3ce', '#25c7a5', '#005461'],
   brand: ['#adf5ff', '#4abfff', '#3342bb'],
   eclipse: ['#e6b8ff', '#ca70ff', '#4924ab'],

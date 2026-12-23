@@ -19,7 +19,7 @@ const desktop = [
     ['V', 'Cycle camera', '切換視角'],
     ['F', 'Fly or land', '起飛／降落'],
     ['Space|空白鍵', 'Jump or rise', '跳躍／上升'],
-    ['Q', 'Descend', '下降'],
+    ['Ctrl', 'Descend', '下降'],
     ['E', 'Interact', '互動'],
   ],
   [
@@ -29,8 +29,8 @@ const desktop = [
     ['Tab', 'Swap spell set', '切換技能組'],
     ['1 2 3', 'Cast a spell', '施放法術'],
     ['L', 'Ready lasso', '拿出套索'],
-    ['Z', 'Drink tonic', '使用回血藥'],
-    ['X', 'Power elixir', '使用增攻藥'],
+    ['Q', 'Shield', '護盾'],
+    ['Z / X', 'Heal / boost', '回血／增攻'],
   ],
   [
     ['M', 'Atlas', '地圖'],
@@ -48,7 +48,7 @@ const desktop = [
 ]
 const touchIcons = [
   ['stick', 'sprint', 'swipe', 'switch', 'fly', 'up', 'down', 'spell'],
-  ['attack', 'sight', 'roll', 'kit', 'nova', 'lasso', 'openBag'],
+  ['attack', 'sight', 'roll', 'kit', 'pulse', 'ward', 'lasso', 'openBag'],
   ['openMap', 'openBag', 'openBook', 'companion', 'time', 'pauseGame'],
 ]
 function gesture(id) {
@@ -77,6 +77,7 @@ const touch = [
     ['»', 'Dodge', '翻滾閃避'],
     ['⇄', 'Swap spell set', '切換技能組'],
     ['Rune|符文', 'Cast a spell', '施放法術'],
+    ['Shield|護盾', 'Block an attack', '抵擋攻擊'],
     ['Loop|繩圈', 'Ready lasso', '拿出套索'],
     ['Bag|背包', 'Drink potions', '使用藥水'],
   ],
@@ -153,6 +154,7 @@ export function fieldbook(settings, actions) {
     page(section)
   }
   function show(mode) {
+    book.close()
     const open = folioModes.includes(mode)
     panel.classList.toggle('folio', open)
     get('folioNav').hidden = !open

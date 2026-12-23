@@ -26,7 +26,7 @@ import { recordMonster } from './achievements.js'
 import { bonuses, restock } from './treasure.js'
 import { gates, clamp, move, surface } from './valley.js'
 
-export const battleSpells = { frost: 4.5, arc: 6, ward: 8 }
+export const battleSpells = { frost: 4.5, arc: 6, pulse: 7.5, ward: 8 }
 export const delays = { bolt: 0.34, ...battleSpells, roll: 1.35 }
 export const spellPower = {
   bolt: 9,
@@ -34,6 +34,9 @@ export const spellPower = {
   frost: 22,
   arc: 32,
   chain: 22,
+  pulse: 26,
+  pulseBonus: 10,
+  pulseRadius: 8,
   shatter: 25,
   counter: 40,
 }
@@ -47,8 +50,8 @@ export const moonPower = {
   heal: 12,
 }
 const colors = {
-  oak: { bolt: 0xffd977, frost: 0x81ebff, arc: 0xc6a2ff, ward: 0x66ffde },
-  moon: { bolt: 0xb8cdff, frost: 0x8beaff, arc: 0xda9dff, ward: 0xbba8ff },
+  oak: { bolt: 0xffd977, frost: 0x81ebff, arc: 0xc6a2ff, pulse: 0xffcb69, ward: 0x66ffde },
+  moon: { bolt: 0xb8cdff, frost: 0x8beaff, arc: 0xda9dff, pulse: 0xb897ff, ward: 0xbba8ff },
 }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 const rig = (p) => ({ x: p.x, y: p.y + 1.68, z: p.z })
@@ -145,7 +148,7 @@ export function combat(
   const wildlife = createWildlife()
   const targets = [...enemies, ...wildlife]
   const orbs = Array.from({ length: orbCapacity }, () => ({ alive: false }))
-  const cooldown = { bolt: 0, frost: 0, arc: 0, ward: 0, roll: 0 }
+  const cooldown = { bolt: 0, frost: 0, arc: 0, pulse: 0, ward: 0, roll: 0 }
   const startPosition = {}
   const intermediate = {}
   let steered = null
@@ -258,6 +261,11 @@ export function combat(
     if (closest) monster('aggro', closest)
     signal('engage', g)
   }
+  function eligible(e, p) {
+    if (!e.alive || e.returning) return false
+    if (battle.active) return !e.ground && e.gate === battle.active
+    return !e.ground || withinWildReach(e, p)
+  }
   function findTarget(p, aim = false, touch = false) {
     const eye = rig(p)
     // Chase camera looks slightly downward, from above and behind the rider.
@@ -268,13 +276,7 @@ export function combat(
     let nearest = Infinity,
       best = null
     for (const e of targets) {
-      if (
-        !e.alive ||
-        e.returning ||
-        (e.ground && !withinWildReach(e, p)) ||
-        (battle.active && (e.ground || e.gate !== battle.active))
-      )
-        continue
+      if (!eligible(e, p)) continue
       const x = e.x - eye.x,
         y = e.y - eye.y,
         z = e.z - eye.z
@@ -398,6 +400,30 @@ export function combat(
       signal('victory', e.gate)
     } else signal('break')
   }
+  // A pulse is one radial hit, independent of aim. Only trace candidates
+  // inside the sphere and never spend a mark, freeze or companion charge.
+  function pulse(p, eye, wand, hue) {
+    const radius = spellPower.pulseRadius
+    let hit = false
+    for (const e of targets) {
+      if (battle.won) break
+      if (!eligible(e, p)) continue
+      const dx = e.x - eye.x,
+        dy = e.y - eye.y,
+        dz = e.z - eye.z
+      if (dx * dx + dy * dy + dz * dz > radius * radius || trace(world, eye, e)) continue
+      if (!hit) {
+        hit = true
+        battle.grace = 0
+        signal('impact')
+      }
+      if (e.ground) provoke(e, monster)
+      else if (!battle.active) start(e.gate, p)
+      const primed = wand === 'moon' ? battle.brand === e && battle.brandTime > 0 : e.frozen > 0
+      damage(e, spellPower.pulse + (primed ? spellPower.pulseBonus : 0))
+    }
+    emit({ type: 'pulse', from: eye, to: eye, hue, wand, radius, hit })
+  }
   function cast(kind, p, aim = false, touch = false) {
     // Both wands share cooldowns by slot. A shield retains the wand that
     // cast it, even if the player changes gear during a volley.
@@ -407,6 +433,10 @@ export function combat(
     const hue = colors[wand][kind]
     signal(kind, hue)
     const eye = rig(p)
+    if (kind === 'pulse') {
+      pulse(p, eye, wand, hue)
+      return true
+    }
     if (kind === 'ward') {
       battle.wardWand = wand
       battle.parry = wand === 'oak'

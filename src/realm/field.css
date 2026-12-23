@@ -1,3 +1,5 @@
+#hud #casting #pulse { --accent:#ffd46a }
+#hud #casting.moon #pulse { --accent:#bca8ff }
 /* The field tray keeps one set of three spells within reach. */
 #hud #casting {
   --slot: 49px;
@@ -384,7 +386,7 @@ body:not(.touch) #hud #casting button[data-short]:before {
   }
 }
 .touch #hud #casting {
-  --slot: clamp(36px, calc((100vw - 58px) / 7), 48px);
+  --slot: clamp(31px, calc((100vw - 56px) / 8), 48px);
   bottom: max(env(safe-area-inset-bottom), 9px);
   gap: 4px;
   padding: 5px 7px;
@@ -528,7 +530,7 @@ body:not(.touch) #hud #casting button[data-short]:before {
 
 @media (max-width: 480px) {
   body:not(.touch) #hud #casting {
-    --slot: clamp(32px, calc((100vw - 62px) / 7), 46px);
+    --slot: clamp(32px, calc((100vw - 62px) / 8), 46px);
     padding-inline: 6px;
     gap: 3px;
   }

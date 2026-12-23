@@ -1,107 +1,264 @@
 #panel:has(#shop:not([hidden])) {
-  width: min(555px, 96vw);
-  padding: clamp(16px, 4vw, 30px);
-  background: radial-gradient(ellipse at top left, #37354a, transparent 67%), #0b1429;
+  width: min(650px, 96vw);
+  padding: 0;
+  border: 1px solid #c9a56d99;
+  border-radius: 14px;
+  outline: 0;
+  background: #101a2d;
+  box-shadow:
+    0 24px 90px #030916af,
+    0 0 0 3px #0c1323;
+  scrollbar-gutter: auto;
+}
+#panel:has(#shop:not([hidden])) #close {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid #f7daa775;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1;
+  color: #ffedc6;
+  background: #071120d9;
+}
+#shop {
+  --inset: clamp(14px, 4vw, 28px);
+  --tone: #ffbb97;
+  --shelf: #542537;
+  --edge: #f7cb8f36;
+  --wash: #ffc19912;
+  text-align: left;
+}
+#shop[data-vendor='gem'] {
+  --tone: #89ecea;
+  --shelf: #103e54;
+  --wash: #81f6ff11;
 }
 #shop header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-  padding-right: 30px;
-  gap: 8px;
-  margin-bottom: 16px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px var(--inset);
+  display: grid;
+  gap: 9px;
+  align-content: center;
+  min-height: 151px;
+  border-bottom: 1px solid var(--edge);
+  background: linear-gradient(110deg, #0a1425 5%, var(--shelf) 72%, #0e1326);
+}
+.marketSign {
+  position: absolute;
+  inset: 0 0 0 37%;
+  z-index: -1;
+  pointer-events: none;
+}
+.marketSign svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
 }
 #marketName {
-  color: var(--gold);
+  color: var(--tone);
   font-size: 12px;
+  font-weight: 750;
   letter-spacing: 0.17em;
 }
-#shop h2 {
-  font-size: clamp(19px, 4vw, 26px);
+#marketTitle {
+  margin: 5px 0 0;
+  font: 540 clamp(21px, 4.8vw, 30px) / 1.18 var(--serif);
+  letter-spacing: 0.015em;
+  color: #ffecc2;
+  text-shadow: 0 2px 9px #160818;
 }
 #purse {
   color: var(--gold);
-  font-size: 16px;
-  white-space: nowrap;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#stalls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--edge);
+  background: #0a1325;
+}
+#stalls button {
+  gap: 8px;
+  min-height: 48px;
+  color: #b4c6df;
+  font-weight: 700;
+}
+#stalls button svg {
+  width: 20px;
+  height: 20px;
+}
+#stalls button[aria-pressed='true'] {
+  color: var(--tone);
+  background: linear-gradient(transparent, var(--wash));
+}
+#stalls button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 5%, var(--tone) 38% 62%, transparent 95%);
+}
+#shop button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+#wares {
+  padding: 0 var(--inset);
 }
 #wares > div {
   display: grid;
-  grid-template-columns: 55px 1fr auto 98px;
-  align-items: center;
+  grid-template-columns: 60px minmax(0, 1fr) auto 106px;
   gap: 12px;
-  text-align: left;
-  padding: 12px 0;
-  border-top: 1px solid #ddbd7436;
+  align-items: center;
+  padding: 13px 0;
+}
+#wares > div + div {
+  border-top: 1px solid var(--edge);
 }
 #wares svg {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
+  background: radial-gradient(closest-side, var(--wash), transparent);
 }
 #wares strong {
   display: block;
-  font-size: 16px;
+  margin-bottom: 3px;
+  font-size: 17px;
+  color: #fff3d5;
 }
 #wares small {
-  color: #b8c7dc;
+  color: #bdcce1;
+  line-height: 1.36;
   font-size: 13px;
+}
+#wares > div > small {
+  font-variant-numeric: tabular-nums;
 }
 #wares button {
   font-size: 15px;
-  background: #f0cf89;
-  color: #211909;
+  font-weight: 750;
+  background: linear-gradient(#ffecbc, #dfb271);
+  color: #25182a;
+  border: 1px solid #ffedb3;
   min-height: 44px;
-  border-radius: 4px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #78533269;
+}
+#wares button:focus-visible {
+  outline-color: #492a25;
 }
 #wares button:disabled {
-  color: #bdc6da;
-  background: #fff1;
+  color: #b1c3dc;
+  border-color: #ccdbf030;
+  box-shadow: none;
+  background: #b4c3e00d;
   cursor: default;
   filter: none;
 }
 #tradeStatus {
-  margin: 6px 0;
+  padding: 12px var(--inset);
+  margin: 0;
+  border-top: 1px solid var(--edge);
+  color: #eed4a2;
+  background: #0b1525;
   font-size: 14px;
-  color: var(--gold);
+  line-height: 1.44;
+  text-align: center;
 }
 #bagCoins {
   color: var(--gold);
   font-size: 14px;
   margin: 4px 0;
 }
-@media (max-width: 485px) {
+@media (max-width: 545px) {
+  #shop header {
+    min-height: 121px;
+    padding-block: 14px;
+    gap: 6px;
+  }
+  #shop header > div:not(.marketSign) {
+    width: 51%;
+  }
+  #marketTitle {
+    font-size: 21px;
+    text-wrap: balance;
+  }
+  #marketName {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  #purse {
+    font-size: 14px;
+  }
+  .marketSign {
+    inset: 0 -4% -9% 30%;
+  }
   #wares > div {
-    grid-template-columns: 44px 1fr 76px;
-    gap: 1px 8px;
+    grid-template-columns: 46px 1fr 76px;
+    gap: 2px 9px;
   }
   #wares > div > small {
     grid-area: 2 / 2;
   }
   #wares svg {
     grid-row: 1/3;
-    width: 43px;
-    height: 43px;
+    width: 45px;
+    height: 45px;
   }
   #wares button {
     grid-area: 1 / 3 / 3;
     font-size: 13px;
   }
+  #wares strong {
+    font-size: 15px;
+  }
   #wares small {
+    display: block;
     font-size: 12px;
   }
+  #tradeStatus {
+    font-size: 13px;
+  }
 }
-@media (max-height: 495px) {
+@media (max-height: 480px) {
   #shop header {
-    margin-bottom: 4px;
+    min-height: 82px;
+    padding-block: 9px;
+    gap: 4px;
+  }
+  #marketTitle {
+    font-size: 21px;
+    margin: 0;
+  }
+  #marketName {
+    display: none;
+  }
+  #shop .marketSign {
+    inset: 0 8% 0 34%;
+  }
+  #stalls button {
+    min-height: 40px;
+    font-size: 14px;
   }
   #wares > div {
-    padding: 5px 0;
+    padding: 6px 0;
   }
   #wares svg {
     width: 42px;
     height: 42px;
   }
-  #shop #marketName {
-    display: none;
+  #wares button {
+    min-height: 40px;
+  }
+  #tradeStatus {
+    padding-block: 8px;
+    font-size: 13px;
   }
 }

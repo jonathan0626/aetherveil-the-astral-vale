@@ -91,7 +91,14 @@ export function photoMode(engine, settings, close, saveJournal) {
       while (arm < radius) {
         const step = Math.min(radius, arm + 0.18)
         probe.copy(pivot).addScaledVector(offset, step)
-        if (engine.world.blocked(probe.x, probe.y - 0.18, probe.z)) break
+        if (
+          (engine.inCourt ? engine.indoorBlocked : engine.world.blocked)(
+            probe.x,
+            probe.y - 0.18,
+            probe.z,
+          )
+        )
+          break
         arm = step
       }
       if (arm < 1.1) {
@@ -106,7 +113,9 @@ export function photoMode(engine, settings, close, saveJournal) {
     camera.aspect = source.clientWidth / Math.max(1, source.clientHeight)
     camera.updateProjectionMatrix()
     engine.snapshot(camera, arm)
-    subject = framedSubject(camera, engine.photoSubjects, settings, engine.world)
+    subject = engine.inCourt
+      ? null
+      : framedSubject(camera, engine.photoSubjects, settings, engine.world)
     const target =
       subject?.id === 'rookery' ? t('Crownfire phoenix', '金冠鳳凰') : t('Glasswing', '琉光鳳蝶')
     $('Hint').textContent = subject

@@ -524,6 +524,7 @@ export function surface(x, z) {
 export function newPilot() {
   return {
     ...spawn,
+    court: false,
     y: 5,
     yaw: 0,
     pitch: 0.106,

@@ -2,6 +2,8 @@ import * as T from 'three'
 import { frame, masonry } from './citadel-mesh.js'
 import { hamletFinishes } from './hamlet-finishes.js'
 import { lightMarket } from './hamlet-light.js'
+import { stockStall } from './market-props.js'
+import { stalls } from './market-stalls.js'
 import { prng } from './valley.js'
 
 const pi = Math.PI
@@ -310,8 +312,9 @@ export function hamlet(scene, texture, site, low) {
     solid(chimney, 0.55, rise + 1.36)
   }
 
-  function stall(z, hue) {
-    const p = frame(-9, 0, z, pi / 2)
+  function stall(counter) {
+    const { x, z, hue } = counter
+    const p = frame(x, 0, z, pi / 2)
     block(p, 'wood', timber, 0, 0.03, -0.39, 4.49, 0.96, 0.88)
     block(p, 'wood', dark, 0, 0.94, -0.39, 4.63, 0.12, 1.01)
     box(p, 0, -0.39, 4.56, 0.94, 0, 1.06)
@@ -338,19 +341,8 @@ export function hamlet(scene, texture, site, low) {
       }
       panel('cloth', tint, edge(0.22, 2.66, 0.47), edge(0.44, 2.83, 0.47), edge(0, 2.83, 0.47))
     }
-    for (let j = 0; j < 4; j++) {
-      const x = j * 1.02 - 1.56
-      block(p, 'wood', 0xbd8b56, x, 1.05, -0.428, 0.94, 0.14, 0.761)
-      for (let k = 0; k < 8; k++)
-        bottle(
-          p,
-          x + 0.21 * ((k % 4) - 1.5),
-          1.19,
-          -0.58 + 0.29 * (k % 2) + 0.08 * Math.floor(k / 4),
-          j,
-        )
-    }
-    cask(p, 1.32, -2.64)
+    stockStall(counter, p, { block, panel, lathe, box }, low)
+    cask(p, 1.44, -1.83)
   }
 
   function tower(x, z, r, h, tile) {
@@ -385,8 +377,7 @@ export function hamlet(scene, texture, site, low) {
   for (const s of [-1, 1]) block(ground, 'stone', bone, s * 3.74, -0.1, 0, 0.28, 0.138, 56)
   block(ground, 'paving', 0xe0cdbb, 0, -0.23, 0, 40, 0.262, 13.92)
   for (const s of [-1, 1]) block(ground, 'paving', 0xb6adb0, s * 13.92, -0.24, 0, 3.21, 0.258, 35)
-  stall(-3.3, 0xa53b3d)
-  stall(3.3, 0x21756f)
+  for (const counter of stalls) stall(counter)
   tower(-20.42, 0.43, 4.33, 12.44, slate[3])
   tower(21.6, -1.41, 3.24, 11.43, slate[0])
   house(8.5, 0, -1, 11.3, 9.5, 8.14, 5, true)
