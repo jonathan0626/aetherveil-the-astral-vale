@@ -14,6 +14,7 @@
 @import './voice-panel.css';
 @import './spell-pages.css';
 @import './court.css';
+@import './chronicle.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
@@ -1573,6 +1574,7 @@ body[data-mode='portrait'] #shade {
   background-color: #a9ccff06;
 }
 
+#atlas:not(.spirits, .hunting, .challenges) #destinations .skyline:last-child {grid-column:1 / -1}
 #atlas:not(.spirits, .hunting, .challenges) #destinations button {
   overflow-wrap: anywhere;
 }
@@ -1602,19 +1604,19 @@ body[data-mode='portrait'] #shade {
   #atlas:not(.spirits, .hunting, .challenges) {
     grid-template-columns: min(47%, 81dvh, max(36%, 100% - 292px)) minmax(0, 1fr);
     --site-columns: 3;
-    --site-height: clamp(25px, 8dvh, 42px);
+    --site-height: clamp(23px, 7dvh, 42px);
   }
 }
 @media (max-width: 719px) and (orientation: portrait) {
   #atlas:not(.spirits, .hunting, .challenges) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto 1fr auto;
-    --site-height: clamp(31px, 5.2dvh, 45px);
+    --site-height: clamp(29px, 4.7dvh, 45px);
   }
   #atlas:not(.spirits, .hunting, .challenges) #chart {
     grid-area: auto;
-    /* Leave room for tabs, the action, six row separators and focus rings. */
-    max-width: calc(94dvh - 101px - 2 * var(--atlas-pad) - 3 * var(--atlas-gap) - 7 * var(--site-height));
+    /* Leave room for tabs, the action, seven row separators and focus rings. */
+    max-width: calc(94dvh - 103px - 2 * var(--atlas-pad) - 3 * var(--atlas-gap) - 8 * var(--site-height));
   }
 }
 @media (max-height: 360px) and (orientation: landscape) {

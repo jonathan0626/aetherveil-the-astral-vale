@@ -93,6 +93,10 @@
 #strike.counter {
   color: #9dffcd;
 }
+#strike.afterchime {
+  color: #ffd38a;
+  font-size: clamp(14px, 4.4vw, 23px);
+}
 #descent {
   left: 50%;
   bottom: 28%;

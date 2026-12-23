@@ -157,11 +157,12 @@ export const hallRoads = [
   ],
 ]
 
-// The three forks sit on the south approaches. Each can be reached
+// The forks sit on the south approaches. Each can be reached
 // from the original network without walking through any of the buildings.
 const port = [491, -511, 69],
   bell = [443, 632, 39],
-  root = [-731, -22, 55]
+  root = [-731, -22, 55],
+  abbey = [32, -780, 81]
 const circle = [
   port,
   [544, -465, 64],
@@ -299,6 +300,31 @@ export const skylineTrails = [
   [port, [491, -560, 69]],
   [bell, [443, 588, 39]],
   [root, [-731, -68, 55]],
+  // The direct ascent continues the library trail. Two longer passes
+  // rejoin the loop so the abbey is also a way through the mountains.
+  [[32, -707, 63], [9, -728, 68], [17, -753, 74], abbey],
+  [
+    [-222, -680, 66],
+    [-205, -736, 72],
+    [-168, -760, 68],
+    [-146, -798, 72],
+    [-95, -827, 79],
+    [-67, -817, 76],
+    [-38, -782, 74],
+    [-5, -778, 80],
+    abbey,
+  ],
+  [
+    [230, -661, 71],
+    [211, -714, 75],
+    [218, -751, 72],
+    [182, -782, 67],
+    [131, -777, 69],
+    [102, -796, 76],
+    [65, -781, 80],
+    abbey,
+  ],
+  [abbey, [32, -824, 81]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

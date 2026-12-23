@@ -2,6 +2,7 @@ import * as T from 'three'
 import { perfectWard, wardDuration, cleaveReach } from './timing.js'
 import { ease, surface } from './valley.js'
 import { beastSignals } from './beast-signals.js'
+import { afterchime } from './bell-techniques.js'
 
 const { sin, cos, PI } = Math
 const tau = PI * 2
@@ -145,6 +146,91 @@ export function castArt({ line, glow, eye, low, camera, motion = true }) {
         line(a, b, tint, power, 0.136 * spread, 0)
         line(a, b, light, power, 0.038 * spread, 0)
         glow(b, e.color, power, spread * 0.82)
+      }
+    }
+  }
+  // A clock face stays at the cast site while the player moves. Its twelve
+  // hour marks fill from the combat timer, even after a skipped render.
+  function dial(echo) {
+    const elapsed = 1 - echo.remaining / afterchime.delay
+    const power = ease(0.08, 0.38, elapsed)
+    if (!power) return
+    const r = echo.radius
+    center.copy(echo.eye)
+    center.y -= 1.33
+    u.copy(east)
+    v.set(0, 0, 1)
+    ring(center, r, low ? 36 : 60, 0, gold, power, 0.035)
+    for (let i = 0; i < 12; i++) {
+      const theta = (i * tau) / 12 - PI / 2
+      const lit = i < elapsed * 12
+      polar(a, center, theta, r)
+      polar(b, center, theta, r * (i % 3 ? 0.91 : 0.78))
+      line(a, b, lit ? ivory : gold, power, 0.088, 0)
+      if (lit) glow(a, ivory, power, 0.69)
+    }
+    if (!motion) return
+    const hand = elapsed * tau - PI / 2
+    polar(a, center, hand, r * 0.12)
+    polar(b, center, hand, r * 0.89)
+    line(a, b, ivory, power, 0.062, 0)
+    glow(b, gold, power * 1.6, 1.4)
+  }
+  // The dial's rim breaks into golden chimes, with a pale striker framed
+  // by a pair of tapering sides. Keep the central line of sight open.
+  function chime(e, t) {
+    const phase = motion ? 1 - (1 - t) ** 4 : 1
+    const power = (e.hit ? 1.7 : 1) * (1 - ease(0.24, 1, t))
+    const r = e.radius * (0.82 + phase * 0.18)
+    center.copy(e.from)
+    center.y -= 1.22
+    u.copy(east)
+    v.set(0, 0, 1)
+    ring(center, r, low ? 36 : 60, 0, e.color, power, 0.061)
+    ring(center, r * 0.94, low ? 36 : 60, 0, ivory, power, 0.019, 3)
+    for (let i = 0; i < 12; i++) {
+      const angle = (i * tau) / 12
+      const height = (i % 3 ? 1.64 : 3.08) * phase
+      polar(a, center, angle - 0.052, r)
+      polar(b, center, angle + 0.052, r)
+      polar(c, center, angle, r * 0.91)
+      c.y += height
+      line(a, c, gold, power, 0.11, 0)
+      line(b, c, gold, power, 0.11, 0)
+      polar(d, center, angle, r * 0.98)
+      d.y += height * 0.23
+      line(d, c, ivory, power, 0.047, 0)
+      glow(d, e.color, power, 1.94)
+      glow(c, ivory, power, 0.72)
+    }
+  }
+  // Eight intertwined arches unfold like the ribs of the abbey's vault.
+  // Each uses the same filament stream as its parent shield.
+  function veil(e, t) {
+    const power = 1 - ease(0.22, 1, t)
+    const phase = motion ? 1 - (1 - t) ** 5 : 1
+    const r = e.radius * (0.27 + 0.73 * phase)
+    const n = low ? 6 : 10
+    center.copy(e.from)
+    center.y -= 0.92
+    u.copy(east)
+    v.set(0, 0, 1)
+    ring(center, r, low ? 32 : 56, 0, ward, power * 1.25, 0.048)
+    for (let i = 0; i < 8; i++) {
+      const start = (i * tau) / 8 + phase * 0.17
+      for (let j = 0; j <= n; j++) {
+        const f = j / n
+        const h = sin(PI * f)
+        polar(b, center, start + (f * PI) / 4, r * (1 - 0.2 * h))
+        b.y += h * r * 0.34
+        if (j) line(a, b, e.color, power, 0.036)
+        if (j === n / 2 || !j) {
+          d.copy(b)
+          d.y += phase * (j ? 0.9 : 1.67)
+          line(b, d, silver, power * 1.6, 0.098, 0)
+          glow(b, ward, power * 1.6, 1.38)
+        }
+        a.copy(b)
       }
     }
   }
@@ -490,5 +576,5 @@ export function castArt({ line, glow, eye, low, camera, motion = true }) {
       }
     }
   }
-  return { streak, impact, shield, warning, cleave, brand, pulse }
+  return { streak, impact, shield, warning, cleave, brand, pulse, dial, chime, veil }
 }

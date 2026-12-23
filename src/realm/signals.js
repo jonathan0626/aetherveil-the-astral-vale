@@ -3,6 +3,13 @@ const actions = {
   skyport: ['Light the mooring beacons', '點亮繫船燈'],
   tidebell: ['Ring the tide bell', '敲響潮音鐘'],
   moonroot: ['Wake the lantern tree', '喚醒月華古樹'],
+  carillon: ['Sound the abbey bell', '敲響修院之鐘'],
+}
+// The northern abbey is a story stop. Original saves keep the three
+// signal circuit, including its single core, in any order of discovery.
+const circuit = ['skyport', 'tidebell', 'moonroot']
+export function trailCount(s) {
+  return circuit.reduce((n, id) => n + (s.signals?.has(id) ? 1 : 0), 0)
 }
 export function signalName(s, site) {
   return actions[site.id][+s.zh]
@@ -14,16 +21,22 @@ export function skylineNear(p, reach = 4.2) {
       Math.abs(p.y - site.y) < 1.1 && (p.x - site.x) ** 2 + (p.z - site.z) ** 2 <= reach * reach,
   )
 }
-// A first interaction at each site gives one shard. Completing the loop
-// adds an Astral core. Don't consume a visit if either reward would overflow.
+// Circuit stops award a shard each and a final core. The abbey only records
+// the echo, so a full pack must never prevent the story from moving on.
 export function ringSignal(s, p) {
   const site = skylineNear(p)
   if (!site || !s.places.has(site.id) || s.signals?.has(site.id)) return
-  const complete = skyline.every((other) => other === site || s.signals?.has(other.id))
+  const count = trailCount(s)
+  if (!circuit.includes(site.id)) {
+    s.signals ??= new Set()
+    s.signals.add(site.id)
+    return { site, count }
+  }
+  const complete = count + 1 === circuit.length
   if (s.progress.shard >= 9999 || (complete && s.progress.core >= 9999)) return { site, full: true }
   s.signals ??= new Set()
   s.signals.add(site.id)
   s.progress.shard++
   if (complete) s.progress.core++
-  return { site, complete, count: s.signals.size }
+  return { site, complete, count: count + 1 }
 }

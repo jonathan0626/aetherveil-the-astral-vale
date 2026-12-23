@@ -127,6 +127,16 @@ function lantern(site, low) {
         )
     }
     place(body, drop, brass, 1.966, 0, 0.069, 0.111, 0.069)
+  } else if (site.id === 'carillon') {
+    // Paired bronze spires support a warm pane of lancet glass.
+    for (const sign of [-1, 1]) {
+      place(body, drop, bronze, 1.53, sign * 0.19, 0.071, 0.34, 0.086)
+      place(body, drop, brass, 1.816, sign * 0.19, 0.048, 0.215, 0.058)
+      place(body, drop, brass, 1.782, sign * 0.1, 0.04, 0.176, 0.039, 0, sign * 0.69)
+    }
+    place(glass, drop, site.hue, 1.569, 0, 0.14, 0.265, 0.127)
+    place(glass, drop, site.hue, 1.95, 0, 0.051, 0.104, 0.051)
+    if (!low) place(body, drop, brass, 1.366, 0, 0.29, 0.035, 0.173)
   } else if (site.id === 'tidebell') {
     // A little bronze bell. The clapper is visible below the flared lip.
     turn(
@@ -200,7 +210,7 @@ function lantern(site, low) {
   return [assembleStatic(body), shade]
 }
 
-// Three pairs of small, shared prototypes. Repack only on a change of
+// One pair of shared prototypes per landmark. Repack only on a change of
 // viewpoint, including a teleport. Daylight never touches the instance data.
 export function skylineLights(scene, low) {
   const marks = ridgeMarkers()

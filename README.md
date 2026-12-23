@@ -18,6 +18,14 @@
   <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Watch the 32-second gameplay trailer. Fly across Mirrorlake, explore the hidden halls and duel a manta."></a>
 </p>
 
+## The Missing Hour
+
+<a href="./docs/hushbell.jpg"><img width="100%" src="./docs/hushbell.jpg" alt="The great bell and rose window of Hushbell Abbey beneath the northern lights"></a>
+
+At midnight Lyra counts twelve strokes. Her brother always rings a thirteenth just for her. Last night he didn’t.
+
+Ask Lyra **“Who are you waiting for?”** in Starclock Hall. Follow two witnesses to [Hushbell Abbey](./docs/guide.md#the-missing-hour), play the notes on her locket and decide how to answer the call.
+
 ## The skyline trail
 
 <a href="./docs/skyline-trail.jpg"><img width="100%" src="./docs/skyline-trail.jpg" alt="Zephyr Anchorage on the northeastern rim of the Vale"></a>

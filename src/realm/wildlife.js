@@ -35,6 +35,7 @@ const routes = [
   ['frost', 523, -567, 0, 4.6],
   ['storm', 523, -553, 0, 4.6],
   ['ember', 411, 588, 0, 6],
+  ['storm', 0, -824, 0, 5],
 ]
 
 const recovery = 1.36

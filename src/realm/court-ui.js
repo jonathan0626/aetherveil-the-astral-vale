@@ -1,3 +1,4 @@
+import { talePanel } from './chronicle-ui.js'
 import { bed } from './court-decor.js'
 import { courtRoute } from './court-route.js'
 import { courtNear, door } from './court.js'
@@ -33,7 +34,8 @@ export function courtUI(p, settings, actions) {
     [bed, 'Guest bed', '月光臥榻', 'M20 15A9 9 0 0 1 9 4a8.6 8.6 0 1 0 11 11ZM17 3v6m-3-3h6'],
     [door, 'South doors', '南門出口', 'M5 21V10a7 7 0 0 1 14 0v11M3 21h18M12 3v18M9 13v2m6-2v2'],
   ]
-  let destination, points, speaker, directionLabel, routeX, routeZ
+  let destination, points, speaker, departed, directionLabel, routeX, routeZ
+  const tale = talePanel(settings, actions)
   const routes = $('hallRoutes')
   const ask = $('askLyra')
   const paths = directory.map(([station, , , path]) => {
@@ -44,6 +46,7 @@ export function courtUI(p, settings, actions) {
       '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + path + '"/></svg><span></span>'
     routes.append(button)
     button.onclick = () => {
+      departed = speaker
       destination = station
       directionLabel = button.lastElementChild.textContent
       refresh()
@@ -51,6 +54,13 @@ export function courtUI(p, settings, actions) {
     }
     return button
   })
+  function guideTo(id) {
+    const station = courtResidents.find((r) => r.id === id) || door
+    departed = courtNear(p)
+    destination = station
+    directionLabel = name(station)
+    refresh()
+  }
   function refresh() {
     routeX = p.x
     routeZ = p.z
@@ -59,11 +69,12 @@ export function courtUI(p, settings, actions) {
   }
   function cancelRoute() {
     if (destination) actions.trace(null)
-    destination = points = null
+    destination = departed = points = null
   }
   function options(open) {
     routes.hidden = !open
     $('words').hidden = $('accept').hidden = open
+    if (speaker === guide) $('askTale').hidden = open
     ask.setAttribute('aria-expanded', String(open))
     ask.lastElementChild.textContent = open
       ? tr('Back', '返回')
@@ -75,12 +86,14 @@ export function courtUI(p, settings, actions) {
   }
   function close() {
     if (!speaker) return
+    tale.close()
     speaker = null
     $('hallOptions').hidden = true
     options(false)
   }
   function prompt() {
     const spot = courtNear(p)
+    if (departed !== spot) departed = null
     if (destination === spot) cancelRoute()
     if (destination && Math.hypot(p.x - routeX, p.z - routeZ) > 0.55) refresh()
     const near =
@@ -95,7 +108,7 @@ export function courtUI(p, settings, actions) {
           ? courtResidents.find((e) => e.id === 'archivist')
           : null)
     const activate = $('activate')
-    const leaving = destination && (!spot || spot === guide)
+    const leaving = destination && (!spot || spot === departed)
     const interactive = leaving || (spot && spot.id !== 'door')
     if (activate.hidden === !!interactive) activate.hidden = !interactive
     if (interactive)
@@ -145,7 +158,7 @@ export function courtUI(p, settings, actions) {
   }
   function interact() {
     const spot = courtNear(p)
-    if (destination && (!spot || spot === guide)) return cancelRoute()
+    if (destination && (!spot || spot === departed)) return cancelRoute()
     if (!spot) return
     if (spot.id === 'door') return
     speaker = spot
@@ -215,13 +228,18 @@ export function courtUI(p, settings, actions) {
     put('words', line[1])
     put('accept', line[2])
     $('accept').onclick = line[3]
+    tale.invite(spot)
     actions.talk()
   }
   return {
     interact,
+    guideTo,
     prompt,
     close,
     cancelRoute,
+    get reaction() {
+      return tale.reaction
+    },
     get speaker() {
       return speaker
     },

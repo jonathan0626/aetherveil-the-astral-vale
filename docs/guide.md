@@ -2,7 +2,7 @@
 
 [Overview](../README.md)　·　[Enter the Vale](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en)　·　[繁體中文](./guide.zh-TW.md)
 
-[First steps](#first-steps) · [Field guide](#field-guide) · [Companions](#companions-of-the-vale) · [Skyline trail](#the-skyline-trail) · [Frontiers](#outer-frontiers) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
+[First steps](#first-steps) · [The Missing Hour](#the-missing-hour) · [Field guide](#field-guide) · [Companions](#companions-of-the-vale) · [Skyline trail](#the-skyline-trail) · [Frontiers](#outer-frontiers) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
 
 ## First steps
 
@@ -28,6 +28,22 @@ The **south doors** behind you open as you approach. Walk between the two leaves
 Read the clock below your health and stamina. Each second of play advances the clock by one minute. Press **T** or tap the moon to jump to **21:00** by day or **07:00** at night.
 
 To recover, find the **Moonlit bed** in the southeast corner of the hall. Press **E** or tap the prompt and choose **Sleep until dawn**. You wake at **06:00** with full health and stamina.
+
+### The Missing Hour
+
+1. In Starclock Hall, speak to Lyra and choose **Who are you waiting for?** Tap a reply or type a suggested subject such as **brother** or **locket**. Topics match the current conversation locally. Your questions are never sent or saved.
+2. Listen to Alden in the east wing and Iris in the west wing, in either order. Open the spellbook with **G** and select the story bookmark to pick up the trail.
+3. Walk out the south doors. Follow the gold lamps west of Starfall Library, then north to **Hushbell Abbey**. The new paths total about 780 m. If you already have a broom, you can fly there. Land beneath the bell outside combat and press **E** or tap the prompt. An early visit counts too.
+4. Return to Lyra. Play the locket by following the two clues. You can read both clues again, play without sound and retry without losing progress.
+
+Your reply determines how the rescue ends and which technique you learn first. Visit the other teacher in the hall for the second lesson. Both techniques work with either wand.
+
+| Technique | How it works |
+| --- | --- |
+| **Afterchime** | Combat **3** repeats the blast at its original position after 0.8 seconds. |
+| **Hushveil** | Block within 0.38 seconds of raising your shield with **Q** to clear nearby projectiles and recover 2 seconds of cooldown. |
+
+The abbey bell is separate from the three [skyline signals](#the-skyline-trail). You can ring it with a full pouch.
 
 ### Your first flight
 
@@ -173,7 +189,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley now extends **812 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley now extends **879 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |

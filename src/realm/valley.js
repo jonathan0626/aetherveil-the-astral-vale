@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 812
+export const radius = 879
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -199,6 +199,18 @@ export const skyline = [
     hue: 0xffade2,
     entry: 14,
     pitch: 0.31,
+  },
+  {
+    id: 'carillon',
+    en: 'Hushbell Abbey',
+    short: 'Hushbell',
+    zh: '靜鈴修院',
+    x: 32,
+    z: -824,
+    y: 81,
+    hue: 0xffdb8d,
+    entry: 14,
+    pitch: 0.29,
   },
 ]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]

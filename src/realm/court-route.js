@@ -9,7 +9,6 @@ const fronts = new Map([
   ['bed', { x: bed.x - 2.5, z: bed.z }],
 ])
 for (const { id, x, z, yaw } of courtResidents) {
-  if (id === 'guide') continue
   const distance = id === 'orrery' ? 3 : 2.4
   fronts.set(id, { x: x + distance * Math.sin(yaw), z: z + distance * Math.cos(yaw) })
 }

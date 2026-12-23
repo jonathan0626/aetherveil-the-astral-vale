@@ -1,7 +1,18 @@
 import { territories } from './wildlife.js'
 import { rarityColor } from './rarity.js'
 import { chests } from './treasure.js'
-import { heightAt, isClear, radius, noise, sites, gates, tracks, prng, clamp } from './valley.js'
+import {
+  heightAt,
+  isClear,
+  radius,
+  noise,
+  sites,
+  gates,
+  tracks,
+  prng,
+  clamp,
+  skyline,
+} from './valley.js'
 
 const half = radius + 14,
   span = 2 * half,
@@ -445,7 +456,7 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (['moonroot', 'skyport', 'tidebell'].includes(site.id)) {
+    if (skyline.includes(site)) {
       disk(g, 0, 0, 56, light(g, 0, 0, 56, color + '70', color + '00'))
       if (site.id === 'skyport') {
         g.rotate(-0.33)
@@ -487,6 +498,60 @@ function landmarks(g) {
           gold,
           ink,
           2,
+        )
+      } else if (site.id === 'carillon') {
+        // Split belfry and twin pinnacles flank the interactive centre pin.
+        for (const side of [-1, 1]) {
+          g.save()
+          g.scale(side, 1)
+          shape(
+            g,
+            [
+              [12, 16],
+              [12, -18],
+              [26, -45],
+              [35, -18],
+              [35, 16],
+            ],
+            ink,
+            gold,
+            3,
+          )
+          shape(
+            g,
+            [
+              [18, -17],
+              [25, -30],
+              [30, -17],
+              [30, 5],
+              [18, 5],
+            ],
+            color,
+          )
+          star(g, 26, -45, 8, ivory)
+          g.restore()
+        }
+        shape(
+          g,
+          [
+            [-17, -19],
+            [0, -31],
+            [17, -19],
+          ],
+          null,
+          gold,
+          3,
+        )
+        star(g, 0, -24, 7, ivory)
+        shape(
+          g,
+          [
+            [-39, 17],
+            [39, 17],
+          ],
+          null,
+          gold,
+          4,
         )
       } else if (site.id === 'moonroot') {
         shape(
@@ -1123,6 +1188,7 @@ function label(g, site, zh) {
     skyport: [482, -509],
     tidebell: [425, 636],
     moonroot: [-691, -23],
+    carillon: [32, -782],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

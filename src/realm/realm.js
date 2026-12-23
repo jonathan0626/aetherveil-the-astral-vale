@@ -1,6 +1,8 @@
 import { readHour, setHour, tickDay, sleepToDawn, dial, duskAt } from './daylight.js'
 import { crossesCourtDoor } from './court-doors.js'
-import { signalName, ringSignal, skylineNear } from './signals.js'
+import { nextThread } from './chronicle.js'
+import { objective, title as taleTitle } from './bell-scenes.js'
+import { signalName, ringSignal, skylineNear, trailCount } from './signals.js'
 import { courtUI } from './court-ui.js'
 import { crossThreshold, arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
 import { frameBudget } from './frame-budget.js'
@@ -92,6 +94,11 @@ let savedHour = settings.hour,
 const linkLanguage = new URL(location.href).searchParams.get('lang')
 if (['en', 'zh', 'zh-TW', 'zh-Hant'].includes(linkLanguage)) settings.zh = linkLanguage !== 'en'
 const quest = journey(settings)
+const abbey = skyline.find((site) => site.id === 'carillon')
+function threadTarget() {
+  if (!settings.chronicle || !nextThread(settings)) return null
+  return nextThread(settings) === 'carillon' ? abbey : seals[0]
+}
 let spells,
   duel,
   treasure,
@@ -129,7 +136,7 @@ let mode = 'loading',
   frameId,
   ambient
 let selected = seals[0],
-  tracked = trailPoint(settings) || seals.find((s) => !found.has(s.id)) || null
+  tracked = trailPoint(settings) || threadTarget() || seals.find((s) => !found.has(s.id)) || null
 let pins = [],
   clock = 0,
   last = 0,
@@ -326,7 +333,44 @@ function atTitle() {
     (mode === 'saves' && !fromPause)
   )
 }
+function followThread() {
+  const id = nextThread(settings)
+  if (!id) return
+  // Only replace a pinned spirit if the player explicitly follows the quest.
+  if (!p.court || id === 'carillon') {
+    if (settings.trail) {
+      pinTrail(settings, null)
+      save()
+    }
+    tracked = id === 'carillon' ? abbey : seals[0]
+  }
+  if (p.court) chamber.guideTo(id === 'carillon' ? 'door' : id)
+  begin()
+  audio.cue('choose')
+  if (p.court && id === 'carillon')
+    notice(
+      name(abbey),
+      settings.zh
+        ? '出南門，循指引往北。抵達修院後落地敲鐘。'
+        : 'Leave by the south doors. Head north and land at the bell.',
+      5,
+    )
+  if (!p.court)
+    notice(
+      name(tracked),
+      id === 'carillon'
+        ? objective(settings)
+        : settings.zh
+          ? '走進星鐘王庭的大門'
+          : 'Walk through the palace gates',
+      4,
+    )
+}
 const chamber = courtUI(p, settings, {
+  save,
+  path: followThread,
+  leave: begin,
+  tone: (index) => audio.locket(index),
   trace(points) {
     engine?.setCourtPath(points)
   },
@@ -771,6 +815,16 @@ function cast() {
     if (signal.full) return notice(settings.zh ? '強化素材已滿' : 'Material pouch full')
     player.flourish()
     spells.emit('collect', p.x, p.y + 1.2, p.z, p.yaw)
+    if (signal.site === abbey) {
+      if (!settings.trail) tracked = seals[0]
+      const ok = save()
+      audio.cue('finish', 3)
+      return notice(
+        settings.zh ? '第十三聲 · 回聲已留存' : 'The thirteenth stroke · Echo captured',
+        ok ? objective(settings) : t('unavailable'),
+        5,
+      )
+    }
     audio.cue(signal.complete ? 'finish' : 'ring', signal.count + 1)
     save()
     return notice(
@@ -788,7 +842,8 @@ function cast() {
   const chest = loot(settings, p)
   if (chest) {
     if (tracked === chest)
-      tracked = trailPoint(settings) || seals.find((site) => !found.has(site.id)) || null
+      tracked =
+        trailPoint(settings) || threadTarget() || seals.find((site) => !found.has(site.id)) || null
     if (chest.id === 'landing') field.event('chest')
     treasure.open(chest.id)
     player.flourish()
@@ -847,6 +902,10 @@ function book(battle = false) {
   press('battlePage', battle)
   const spells = Object.keys(battle ? battleSpells : spellbook)
   spellPages(spells, settings, t, input.touch)
+  const showThread = !fromTitle && !!settings.chronicle && !!nextThread(settings)
+  show('threadMark', showThread)
+  if (showThread)
+    $('threadMark').textContent = taleTitle[+settings.zh] + '   ·   ' + objective(settings)
   $('lost').textContent = t('spellIntro') + '  ·  ' + settings.chimes.size + ' / ' + echoes.length
   $('clue').textContent = quest.done()
     ? t('noHint')
@@ -1124,7 +1183,7 @@ function advanceTransfer() {
     lastCast = -1
     $('hud').classList.remove('indoors')
     show('chimeHint', false)
-    tracked = trailPoint(settings)
+    tracked = trailPoint(settings) || (site === threadTarget() ? null : threadTarget())
     hud = true
     localize()
     loading(0.4, 'crossing')
@@ -1347,6 +1406,7 @@ function wire() {
   for (const id of Object.keys(battleSpells)) actionButton(id, () => attack(id))
   click('atlasGates', () => renderAtlas(duel.state.active || gates[0]))
   click('atlasSites', () => renderAtlas(home))
+  click('threadMark', followThread)
   for (const k of Object.keys(spellbook)) actionButton(k, () => invoke(k))
   click('pauseGame', openManual)
   click('enter', begin)
@@ -1393,7 +1453,7 @@ function wire() {
     started = false
     // Freeze the fight and its cooldowns while the title camera is showing.
     hud = true
-    tracked = trailPoint(settings) || seals.find((s) => !found.has(s.id)) || null
+    tracked = trailPoint(settings) || threadTarget() || seals.find((s) => !found.has(s.id)) || null
     localize()
     transition('title')
   })
@@ -1459,6 +1519,14 @@ function trackingHint() {
     return t(district.id + 'Hint') + '  ·  ' + (input.touch ? '' : key + '  ') + t(district.spell)
   }
   if (!tracked) return ''
+  if (settings.chronicle && tracked === threadTarget())
+    return tracked === abbey
+      ? settings.zh
+        ? '北境 · 落地敲鐘'
+        : 'Land by the bell'
+      : settings.zh
+        ? '進入星鐘大殿'
+        : 'Enter Starclock Hall'
   if (tracked.type === 'rumor') return rumorStatus(settings, denFor(tracked.owner))
   const note = tracked.type === 'chime' ? echoes[0] : echoes.includes(tracked) ? tracked : null
   if (note) {
@@ -1556,7 +1624,9 @@ function compass(guidance) {
         : 'Walk through to Starclock Hall'
       : outer && !beacon
         ? settings.signals?.has(outer.id)
-          ? (settings.zh ? '天際巡禮' : 'Skyline trail') + ' · ' + settings.signals.size + ' / 3'
+          ? outer === abbey
+            ? objective(settings)
+            : (settings.zh ? '天際巡禮' : 'Skyline trail') + ' · ' + trailCount(settings) + ' / 3'
           : signalName(settings, outer) + ' · ' + distance(outer) + ' m'
         : playing
           ? ''
@@ -1618,7 +1688,11 @@ function frame(now) {
   if (mode === 'story' && p.court && chamber.speaker) {
     // Keep the speaker breathing while the simulation and the clock are paused.
     if (!last || now - last >= (engine.low ? 1000 / 20 : 1000 / 30)) {
-      player.converse(last ? clamp((now - last) * 0.001, 0, 0.1) : 0, chamber.speaker)
+      player.converse(
+        last ? clamp((now - last) * 0.001, 0, 0.1) : 0,
+        chamber.speaker,
+        chamber.reaction,
+      )
       last = now
     }
     return

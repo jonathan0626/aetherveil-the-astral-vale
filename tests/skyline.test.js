@@ -6,17 +6,21 @@ import {
   skyline,
   village,
   obstacles,
+  isClear,
+  pathDistance,
   surface,
   travel,
   newPilot,
 } from '../src/realm/valley.js'
 import { hamlet } from '../src/realm/hamlet.js'
 import { skylineTrails } from '../src/realm/high-road.js'
-import { skylineNear, ringSignal, signalName } from '../src/realm/signals.js'
+import { skylineNear, ringSignal, signalName, trailCount } from '../src/realm/signals.js'
 import { encodeJournal, readJournal } from '../src/realm/journal.js'
 const reload = (s) => readJournal({ getItem: () => encodeJournal(s) }, 'en')
+const abbey = skyline.find((s) => s.id === 'carillon')
+const circuit = skyline.filter((s) => s !== abbey)
 
-test('skyline roads form a closed, gently graded loop with three level arrivals', () => {
+test('skyline roads form a closed, gently graded loop with level arrivals', () => {
   const loop = skylineTrails[0]
   assert.deepEqual(loop[0], loop.at(-1))
   let length = 0
@@ -33,6 +37,7 @@ test('skyline roads form a closed, gently graded loop with three level arrivals'
           b = z + ((v - z) * step) / n,
           h = surface(a, b)
         assert.ok(Math.hypot(a, b) < radius - 12)
+        assert.ok(pathDistance(a, b) < 1e-9 && isClear(a, b))
         assert.ok((Math.abs(h - last) * n) / d < 0.4, 'steep grade at ' + a + ',' + b)
         last = h
       }
@@ -46,10 +51,27 @@ test('skyline roads form a closed, gently graded loop with three level arrivals'
     assert.equal(skylineNear(p), undefined)
   }
 })
+test('the northern passes reconnect to the circuit at three different forks', () => {
+  const [loop, ...forks] = skylineTrails
+  const nave = forks.find((road) => road.at(-1)[0] === abbey.x && road.at(-1)[1] === abbey.z)
+  const passes = forks.filter((road) => road.at(-1) === nave[0])
+  assert.ok(abbey.z < -812 && abbey.z - 40 > -radius)
+  assert.equal(passes.length, 3)
+  assert.equal(new Set(passes.map(([start]) => start[0])).size, 3)
+  for (const [start] of passes)
+    assert.ok(loop.some((point) => point.every((v, i) => v === start[i])))
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12
+    const x = abbey.x + Math.cos(a) * 30
+    const z = abbey.z + Math.sin(a) * 30
+    assert.equal(surface(x, z), abbey.y)
+    assert.ok(isClear(x, z))
+  }
+})
 test('signals require a grounded visit, survive reload and only grant one completion bonus', () => {
   let s = reload({ signals: ['skyport', 'unknown'] })
   assert.equal(s.signals, undefined)
-  for (const [i, site] of skyline.entries()) {
+  for (const [i, site] of circuit.entries()) {
     const p = { ...site, onGround: true }
     assert.ok(signalName(s, site))
     assert.equal(ringSignal(s, p), undefined)
@@ -69,6 +91,34 @@ test('signals require a grounded visit, survive reload and only grant one comple
     assert.equal(s.progress.shard, i + 1)
     assert.equal(s.progress.core, i === 2 ? 1 : 0)
   }
+})
+test('the abbey story bell works with a full pack without advancing or replaying the trail bonus', () => {
+  const p = { ...abbey, onGround: true }
+  let s = reload({ signals: [abbey.id], progress: { core: 9999, shard: 9999 } })
+  assert.equal(s.signals, undefined)
+  assert.equal(ringSignal(s, p), undefined)
+  assert.equal(trailCount(s), 0)
+  s.places.add(abbey.id)
+  assert.equal(ringSignal(s, { ...p, flying: true }), undefined)
+  assert.equal(ringSignal(s, p).site, abbey)
+  s = reload(s)
+  assert.ok(s.signals.has(abbey.id))
+  assert.equal(ringSignal(s, p), undefined)
+  assert.equal(s.progress.shard, 9999)
+  assert.equal(s.progress.core, 9999)
+  s.progress.shard = s.progress.core = 0
+  for (const [i, site] of circuit.entries()) {
+    s.places.add(site.id)
+    const result = ringSignal(s, { ...site, onGround: true })
+    assert.equal(result.count, i + 1)
+    assert.equal(result.complete, i === 2)
+  }
+  assert.equal(trailCount(reload(s)), 3)
+  assert.equal(s.progress.core, 1)
+  const old = reload({ places: [...s.places], signals: circuit.map((site) => site.id) })
+  assert.equal(ringSignal(old, p).count, 3)
+  assert.equal(old.progress.core, 0)
+  assert.equal(old.progress.shard, 0)
 })
 test('full material pouches never consume the final signal or part of its reward', () => {
   const places = skyline.map((e) => e.id)

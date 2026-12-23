@@ -5,7 +5,7 @@ import { courtNear, courtSolid } from '../src/realm/court.js'
 import { courtResidents } from '../src/realm/court-people.js'
 import { courtRoute } from '../src/realm/court-route.js'
 
-const targets = [bed, { id: 'door' }, ...courtResidents.filter((spot) => spot.id !== 'guide')]
+const targets = [bed, { id: 'door' }, ...courtResidents]
 
 test('all hall routes lead to an approachable station without clipping a fixture', () => {
   // Include the narrow pocket behind the bed and the backs of both stalls.
@@ -60,6 +60,5 @@ test('invalid targets, obstructed starts and outdoor visitors leave no trail', (
   const p = { x: 0, z: 1 }
   for (const start of [null, {}, { x: NaN, z: 0 }, bed, { ...p, court: false }, { x: 22, z: 1 }])
     assert.deepEqual(courtRoute(start, 'door'), [])
-  for (const target of ['missing', 'guide', undefined, null, {}])
-    assert.deepEqual(courtRoute(p, target), [])
+  for (const target of ['missing', undefined, null, {}]) assert.deepEqual(courtRoute(p, target), [])
 })

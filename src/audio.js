@@ -148,6 +148,32 @@ export function createAudio() {
     for (const voice of current.voices) voice.stop(now + 0.01)
   }
 
+  // An intimate three-part music-box tone. Reuse the single audition bus
+  // while the dialogue is open and let pause() clear it on dismissal.
+  function locket(index) {
+    if (!enabled || !paused || !bus || ctx.state !== 'running') return
+    const pitch = [293.66, 440, 587.33][index]
+    if (!pitch) return
+    stopPreview()
+    try {
+      const channel = { voices: new Set(), output: ctx.createGain() }
+      preview = channel
+      channel.output.gain.value = 0.48
+      channel.output.connect(ctx.destination)
+      for (const [ratio, gain, duration] of [
+        [1, 0.21, 1.55],
+        [2.01, 0.06, 0.83],
+        [3.97, 0.025, 0.37],
+      ]) {
+        const osc = ctx.createOscillator()
+        osc.type = 'sine'
+        osc.frequency.value = pitch * ratio
+        schedule(channel, osc, ctx.currentTime, duration, gain)
+      }
+    } catch {
+      stopPreview()
+    }
+  }
   async function previewMonster(event, enemy) {
     stopPreview()
     if (!enabled || !paused || !enemy) return false
@@ -249,6 +275,7 @@ export function createAudio() {
     unlock,
     cue,
     previewMonster,
+    locket,
     stopPreview,
     monster(event, enemy, listener) {
       if (!bus || !enabled || paused || ctx.state !== 'running') return

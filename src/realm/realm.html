@@ -420,6 +420,7 @@
           ><button id="battlePage" data-i="battlePage"></button
           ><button id="friendTab" data-i="companion"></button>
         </div>
+        <button type="button" id="threadMark" hidden></button>
         <div id="spells"></div>
         <footer id="spellTrail">
           <div><div id="lost"></div><p id="clue"></p></div>
@@ -428,14 +429,28 @@
       </section>
       <section id="meeting" hidden></section>
       <section id="story" hidden>
-        <small id="courtRole" hidden></small>
-        <h2 id="speakerName"></h2>
-        <p id="words"></p>
-        <div id="hallOptions" hidden>
-          <button type="button" id="askLyra" aria-expanded="false" aria-controls="hallRoutes"><svg aria-hidden="true"><use href="#map"/></svg><span></span></button>
-          <div id="hallRoutes" hidden></div>
+        <div id="greeting">
+          <small id="courtRole" hidden></small>
+          <h2 id="speakerName"></h2>
+          <p id="words"></p>
+          <button id="askTale" type="button" hidden></button>
+          <div id="hallOptions" hidden>
+            <button type="button" id="askLyra" aria-expanded="false" aria-controls="hallRoutes"><svg aria-hidden="true"><use href="#map"/></svg><span></span></button>
+            <div id="hallRoutes" hidden></div>
+          </div>
+          <button class="primary" id="accept"></button>
         </div>
-        <button class="primary" id="accept"></button>
+        <div id="talePanel" hidden>
+          <header><button type="button" id="taleBack"></button><span id="taleMarks"></span></header>
+          <div id="taleScript" tabindex="-1" aria-live="polite" aria-atomic="true"></div>
+          <div id="taleChoices"></div>
+          <form id="taleQuery" hidden>
+            <input id="topic" type="text" autocomplete="off" maxlength="90" />
+            <button type="submit"></button>
+            <small id="taleHelp" role="status"></small>
+          </form>
+          <small role="status" id="taleWarning" hidden></small>
+        </div>
       </section>
       <section id="manual" hidden>
         <div id="guideScene">

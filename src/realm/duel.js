@@ -1,6 +1,7 @@
 import { spiritArt } from './spirit-art.js'
 import { awake, tintOf, activeId, formOf } from './bond.js'
 import { combat, delays, strikeDelay } from './combat.js'
+import { hushveil, techniqueName } from './bell-techniques.js'
 import { castInput, spellLead } from './cast-input.js'
 import { battleArt } from './battle-art.js'
 import { beastName, experienceHud } from './hunts.js'
@@ -78,7 +79,13 @@ export function duels(
   const casting = castInput(state, p)
   const controls = ['frost', 'arc', 'pulse', 'ward', 'roll'].map((id) => [id, $(id)])
   const meter = $('bondMeter')
+  let hushUntil = 0
   function signal(kind, val) {
+    if (kind === 'afterchime') return audio.cue('ring', 4)
+    if (kind === 'hushveil') {
+      hushUntil = state.time + 1.1
+      return audio.cue('star', 3)
+    }
     if (kind === 'assist') {
       crest.trigger(activeId(settings), tintOf(settings), val, formOf(settings))
       art.emit({
@@ -140,7 +147,8 @@ export function duels(
       const hit = state.strike
       if (strike.className !== hit.technique) strike.className = hit.technique
       const key = hit.technique === 'eclipse' ? 'eclipseSpell' : hit.technique
-      text(strike, (key ? t(key) + '  ' : '') + hit.amount)
+      const name = key === 'afterchime' ? techniqueName.afterchime[+settings.zh] : key && t(key)
+      text(strike, (name ? name + '  ' : '') + hit.amount)
       strike.hidden = false
       strike.style.opacity = String(Math.min(1, (0.54 - state.time + hit.time) * 4))
     } else strike.hidden = true
@@ -198,7 +206,10 @@ export function duels(
         const hint = combatHint(state, enemy, threat)
         const timer = hint === 'brand' ? ' · ' + Math.ceil(state.brandTime) + 's' : ''
         if (warning.hidden !== !hint) warning.hidden = !hint
-        text(warning, hint ? t(hint) + timer : '')
+        if (state.ward && state.time < hushUntil) {
+          const zh = settings.zh
+          text(warning, techniqueName.hushveil[+zh] + ' −' + hushveil.refund + (zh ? ' 秒' : ' s'))
+        } else text(warning, hint ? t(hint) + timer : '')
         warning.classList.toggle('warning', warnings.has(hint))
       }
     }
@@ -211,6 +222,7 @@ export function duels(
     }
   }
   function clear() {
+    hushUntil = 0
     xp.clear()
     art.clear()
     crest.clear()

@@ -10,6 +10,8 @@ const life = {
   frost: 0.86,
   arc: 0.47,
   pulse: 0.76,
+  afterchime: 0.68,
+  hushveil: 0.72,
   guard: 0.63,
   burst: 1.1,
 }
@@ -269,7 +271,9 @@ export function battleArt(engine) {
     sparks.begin()
     rays.begin()
     missiles(battle, dt)
-    if (battle.ward > 0) fx.shield(time, p, chase, battle.ward, battle.parry, battle.wardWand)
+    if (battle.echo) fx.dial(battle.echo)
+    if (battle.ward > 0)
+      fx.shield(time, p, chase, battle.ward, battle.parry || battle.hushReady, battle.wardWand)
     else if (battle.sunshield > 0) fx.shield(time, p, chase, battle.sunshield, false, 'solar')
     if (battle.brandTime > 0 && battle.brand?.alive) fx.brand(battle.brand, battle.brandTime)
     if (battle.wildlife) {
@@ -323,6 +327,14 @@ export function battleArt(engine) {
       }
       if (e.type === 'pulse') {
         fx.pulse(e, t)
+        continue
+      }
+      if (e.type === 'afterchime') {
+        fx.chime(e, t)
+        continue
+      }
+      if (e.type === 'hushveil') {
+        fx.veil(e, t)
         continue
       }
       const ray = e.type !== 'burst' && e.type !== 'guard'
