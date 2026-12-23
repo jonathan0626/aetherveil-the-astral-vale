@@ -132,7 +132,9 @@ Only your active companion earns XP. A regular foe grants **10 XP**, a boss **30
 
 All seven companions follow these milestones. Look for the **Evolve** hint on the spellbook, then open **G → Companion** to preview and confirm the next form. Earlier evolutions carry over.
 
-![Companion evolution in Magic Park](docs/evolution.jpg)
+Each final form grows **35% larger** than its second form. Look for Flora’s nine tails, Cinder’s swept flight feathers and Sylvan’s branching antlers. Drag to rotate the preview or use the arrow keys. The progression requirements and skill bonuses stay the same.
+
+![Second and third forms of all seven companions, rendered from the game models](docs/evolution.jpg)
 
 ## Treasure & equipment
 

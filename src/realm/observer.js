@@ -1,4 +1,5 @@
 import { familiar } from './familiar.js'
+import { awake, formOf } from './bond.js'
 import { createRider } from '../rider/index.js'
 import { createWand } from './wand.js'
 import { guidingLight } from './guide.js'
@@ -22,7 +23,7 @@ export function cameraBoom(world, motion) {
     arm = 0
   }
   reset()
-  function sample(p, input, dt, portrait, bob = 0, impact = 0, attacking = false) {
+  function sample(p, input, dt, portrait, bob = 0, impact = 0, attacking = false, pair = false) {
     const chase = p.third && !input.aim
     const front = !!(chase && p.front && !input.firing && !attacking)
     const start = phase === undefined
@@ -47,7 +48,7 @@ export function cameraBoom(world, motion) {
       const landing = p.landing ? ease(0, 1.4, p.clearance) : 0
       const reach = mix(
         p.flying ? 6.6 : 5.35 + landing * 1.25,
-        p.flying ? 4.2 : portrait ? 2.65 : 3.12,
+        p.flying ? 4.2 : portrait && pair ? 3.84 : portrait ? 2.65 : 3.12,
         turn,
       )
       const target = start || !motion ? reach : mix(arm, reach, 1 - Math.exp(-dt * 8))
@@ -64,7 +65,9 @@ export function cameraBoom(world, motion) {
         eye.z = p.z + dz * arm
         view.distance = arm
         view.visible = true
-        view.yaw = yaw
+        // Frame the pair together on a phone. The player's actual aim,
+        // the collision sweep and the firing camera stay on the original axis.
+        view.yaw = yaw + (portrait && pair ? 0.104 * turn : 0)
         view.pitch = pitch
         return view
       }
@@ -148,7 +151,8 @@ export function observer(engine, settings, p) {
     const amount = p.onGround && !p.flying && motion ? Math.min(1, speed / 5) : 0
     const bob = Math.sin(p.stride * 2) * amount * 0.037
     combatView = Math.max(0, combatView - dt)
-    const view = boom.sample(p, input, dt, portrait, bob, impact, combatView > 0)
+    const pair = aspect < 0.85 && p.front && awake(settings) && formOf(settings) === 3
+    const view = boom.sample(p, input, dt, portrait, bob, impact, combatView > 0, pair)
     rider.root.visible = view.visible
     if (view.visible) {
       rider.root.position.set(
@@ -177,7 +181,15 @@ export function observer(engine, settings, p) {
       })
     }
     engine.chasing = rider.root.visible
-    friend.update(p, dt, clock, false, rider.root.visible, input.aim)
+    friend.update(
+      p,
+      dt,
+      clock,
+      false,
+      rider.root.visible,
+      input.aim,
+      p.front && !input.firing && combatView <= 0,
+    )
     wake(p, clock, rider.root.visible, speed, contact && motion)
     paint(
       view.eye,

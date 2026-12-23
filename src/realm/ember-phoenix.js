@@ -166,11 +166,11 @@ export function createPhoenix(low = false, evolved = false, exalted = false) {
   gem(neckSkin, gold, [0, -0.029, 0.185], [0.029, 0.045, 0.018])
   fire(neckSkin, [0, -0.029, 0.199], 0.024)
   const crown = (_, y) => blend(head, crest, y, 0.23, 0.29)
-  const point = evolved ? [0, 0.449, -0.169] : [0, 0.349, -0.035]
+  const point = exalted ? [0, 0.512, -0.229] : evolved ? [0, 0.449, -0.169] : [0, 0.349, -0.035]
   plume(
     crown,
     [[0, 0.225, 0.205], [0, 0.311, 0.149], [0, evolved ? 0.359 : 0.313, 0.039], point],
-    evolved ? 0.065 : 0.055,
+    exalted ? 0.073 : evolved ? 0.065 : 0.055,
     flame,
     top,
     0.72,
@@ -296,22 +296,22 @@ export function createPhoenix(low = false, evolved = false, exalted = false) {
       )
     }
     for (let i = 0; i < (evolved ? 3 : 1); i++) {
-      const reach = evolved ? 0.102 : 0.086
+      const reach = exalted ? 0.125 : evolved ? 0.102 : 0.086
       const tip = p(
-        reach + 0.045 * i,
-        evolved ? 0.397 - 0.053 * i : 0.348,
-        evolved ? -0.132 - i * 0.026 : -0.047,
+        reach + (exalted ? 0.063 : 0.045) * i,
+        exalted ? 0.458 - 0.067 * i : evolved ? 0.397 - 0.053 * i : 0.348,
+        exalted ? -0.177 - i * 0.041 : evolved ? -0.132 - i * 0.026 : -0.047,
       )
       plume(
         crown,
         [
           p(0.034 + i * 0.024, 0.214, 0.162),
           p(reach * 0.71 + i * 0.031, 0.294 - i * 0.022, 0.09),
-          p(reach + i * 0.044, tip[1] - 0.055, -0.03),
+          p(reach + i * 0.044, tip[1] - (exalted ? 0.098 : 0.055), -0.03),
           tip,
         ],
-        0.035,
-        i === 1 ? sun : flame,
+        exalted ? 0.044 : 0.035,
+        i === 1 ? sun : exalted ? blaze : flame,
         top,
         0.61,
       )
@@ -353,16 +353,27 @@ export function createPhoenix(low = false, evolved = false, exalted = false) {
     for (let i = 0; i < count; i++) {
       const t = i / (count - 1),
         angle = (PI * t) / 2
-      const x = 0.141 + (evolved ? 0.47 : 0.402) * cos(angle)
-      const y = (evolved ? 0.428 : 0.34) - (evolved ? 0.567 : 0.449) * sin(angle)
-      const z = -0.06 - 0.232 * t
+      // Stagger the flame tips along the fan, keeping each gold vein
+      // rooted in its quill as the wings fold.
+      const short = exalted && i % 2 === 1
+      const x = 0.141 + (exalted ? (short ? 0.45 : 0.509) : evolved ? 0.47 : 0.402) * cos(angle)
+      const y = exalted
+        ? (short ? 0.431 : 0.492) - (short ? 0.553 : 0.653) * sin(angle)
+        : (evolved ? 0.428 : 0.34) - (evolved ? 0.567 : 0.449) * sin(angle)
+      const z = -0.06 - (exalted ? 0.301 : 0.232) * t
       const path = [
         p(0.195 - 0.116 * t, 0.111 - 0.111 * t, -0.025 - 0.041 * t),
         p(0.305 - 0.176 * t, 0.161 - 0.188 * t, -0.007 - 0.14 * t),
-        p(x * 0.828, 0.52 * y + 0.005 - 0.027 * t, z * 0.57),
+        p(x * (exalted ? 0.797 : 0.828), 0.52 * y + 0.005 - 0.027 * t, z * 0.57),
         p(x, y, z),
       ]
-      plume(wing, path, 0.054, i % 3 === 1 ? flame : blaze, wingFace)
+      plume(
+        wing,
+        path,
+        exalted ? 0.06 : 0.054,
+        short ? [plum, wine, ruby] : i % 3 === 1 ? flame : blaze,
+        wingFace,
+      )
       if (i % 2 === 0) {
         const vein = path.map(([x, y, z], j) => (j === 3 ? [x, y, z] : [x, y + 0.013, z - 0.012]))
         tube(wing, gold, vein, [0.003, 0.004, 0.003, 0.0005], metal, 4)
@@ -423,7 +434,12 @@ export function createPhoenix(low = false, evolved = false, exalted = false) {
     if (evolved) {
       plume(
         wing,
-        [knuckle, p(0.348, 0.22, 0.008), p(0.421, 0.347, -0.075), p(0.47, 0.448, -0.176)],
+        [
+          knuckle,
+          p(0.348, 0.22, 0.008),
+          p(0.421, 0.347, -0.075),
+          exalted ? p(0.447, 0.508, -0.208) : p(0.47, 0.448, -0.176),
+        ],
         0.043,
         sun,
         wingFace,
@@ -431,7 +447,12 @@ export function createPhoenix(low = false, evolved = false, exalted = false) {
       tube(
         wing,
         spark,
-        [knuckle, p(0.351, 0.217, 0.02), p(0.432, 0.341, -0.072), p(0.474, 0.453, -0.177)],
+        [
+          knuckle,
+          p(0.351, 0.217, 0.02),
+          p(0.432, 0.341, -0.072),
+          exalted ? p(0.448, 0.51, -0.208) : p(0.474, 0.453, -0.177),
+        ],
         [0.004, 0.005, 0.004, 0.0003],
         light,
         4,
@@ -445,26 +466,30 @@ export function createPhoenix(low = false, evolved = false, exalted = false) {
   for (let i = -fan; i <= fan; i++) {
     const n = i / fan,
       a = Math.abs(n),
-      reach = (evolved ? 0.786 : 0.557) - a * 0.123
+      reach = exalted ? 0.847 - a * 0.174 : (evolved ? 0.786 : 0.557) - a * 0.123
     const path = [
       [n * 0.042, -0.065, -0.123],
       [n * 0.096, -0.137, -0.239],
-      [n * 0.178, -0.29 + a * 0.134, -0.66 * reach],
-      [n * 0.242, -0.318 + a * 0.212, -0.87 * reach],
-      [n * 0.249, -0.207 + a * 0.245, -reach],
+      [n * (exalted ? 0.241 : 0.178), -0.29 + a * 0.134, -0.66 * reach],
+      [n * (exalted ? 0.332 : 0.242), -0.318 + a * 0.212, -0.87 * reach],
+      [n * (exalted ? 0.363 : 0.249), -0.207 + a * (exalted ? 0.316 : 0.245), -reach],
     ]
     const base = bone('Train', body, path[0])
     const tip = bone('Flame tip', base, path[2])
     tails.push({ base, tip, n })
     const train = (_, y, z) => blend(base, tip, -z, reach * 0.51, reach * 0.81)
-    plume(train, path, 0.054, i % 2 ? blaze : flame, top)
+    plume(train, path, exalted ? 0.065 : 0.054, i % 2 ? blaze : flame, top)
     const line = path.map(([x, y, z], j) => [x, y + (j === 4 ? 0 : 0.014), z])
     tube(train, gold, line, [0.006, 0.009, 0.008, 0.007, 0.001], metal)
     const end = path[4]
     fire(tip, end, 0.018)
     if (evolved) {
-      const finial = [end[0] * 0.88, end[1] + 0.129, end[2] - 0.046]
-      plume(tip, [path[3], end, finial], 0.034, sun, front)
+      const finial = [
+        end[0] * (exalted ? 0.765 : 0.88),
+        end[1] + (exalted ? 0.184 : 0.129),
+        end[2] - 0.046,
+      ]
+      plume(tip, [path[3], end, finial], exalted ? 0.049 : 0.034, sun, front)
       tube(
         tip,
         spark,

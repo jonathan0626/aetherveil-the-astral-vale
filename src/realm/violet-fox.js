@@ -12,32 +12,61 @@ const plum = 0x552375,
   gold = 0xffbf54,
   ink = 0x211124
 
-// Tails emerge from a shared fan. Each brush is one continuous,
-// curved surface with its own animated root and a softer trailing bend.
-function plume(rig, torso, index, pairs, low) {
+// Nine staggered tips leave alternating windows between the outer flames
+// instead of hiding one brush behind another in the rear chase view.
+function bloomFan(start, index) {
+  const [reach, rise] = [
+    [0, 0.49],
+    [0.17, 0.41],
+    [0.352, 0.339],
+    [0.408, 0.13],
+    [0.47, -0.108],
+  ][Math.abs(index)]
+  const x = Math.sign(index) * reach
+  const sweep = Math.abs(index) / 4
+  return [
+    start,
+    [x * 0.22, -0.052 - 0.068 * sweep, -0.224],
+    [x * 0.54, rise * 0.28 - 0.097, -0.335 + 0.073 * sweep],
+    [x * 0.86, rise * 0.66 - 0.064, -0.403 + 0.086 * sweep],
+    [x * 1.02, rise * 0.91 - 0.044, -0.44 + 0.106 * sweep],
+    [x, rise, -0.495 + 0.121 * sweep],
+  ].map(vec)
+}
+
+// Each brush is one curved surface with a soft trailing bend.
+function plume(rig, torso, index, pairs, low, twin) {
   const { bone, skin, blend } = rig
+  const bloom = pairs === 4
   const lean = index / pairs,
     sweep = Math.abs(lean)
   const x0 = 0.054 * lean
   const start = [x0, -0.045, -0.134]
   const height = pairs === 1 ? 0.235 - 0.229 * sweep : 0.354 - 0.443 * sweep ** 1.6
   const end = 0.43 * lean
-  const spine = new T.CatmullRomCurve3([
-    vec(start),
-    vec([0.126 * lean, -0.042 - 0.057 * sweep, -0.222]),
-    vec([0.258 * lean, 0.012 - 0.124 * sweep, -0.314]),
-    vec([0.85 * end, 0.76 * height - 0.041, -0.379 + 0.082 * sweep]),
-    vec([0.987 * end, height + 0.006, -0.423 + 0.111 * sweep]),
-    vec([end * 0.914, height + 0.085, -0.474 + 0.125 * sweep]),
-  ])
-  const base = bone('Brush', torso, start)
-  const curl = bone('Brush tip', base, spine.getPointAt(0.55).toArray())
+  const spine = new T.CatmullRomCurve3(
+    bloom
+      ? bloomFan(start, index)
+      : [
+          vec(start),
+          vec([0.126 * lean, -0.042 - 0.057 * sweep, -0.222]),
+          vec([0.258 * lean, 0.012 - 0.124 * sweep, -0.314]),
+          vec([0.85 * end, 0.76 * height - 0.041, -0.379 + 0.082 * sweep]),
+          vec([0.987 * end, height + 0.006, -0.423 + 0.111 * sweep]),
+          vec([end * 0.914, height + 0.085, -0.474 + 0.125 * sweep]),
+        ],
+  )
+  const base = twin?.base ?? bone('Brush', torso, start)
+  const curl = twin?.curl ?? bone('Brush tip', base, spine.getPointAt(0.55).toArray())
   const length = spine.getLength()
   const bind = (x, y, z) =>
     blend(base, curl, Math.hypot(x - x0, y + 0.045, z + 0.134), length * 0.32, length * 0.69)
-  const sides = low ? 9 : 13,
-    steps = (low ? 14 : 21) + (sweep === 1 ? 7 : 0)
-  const widths = [0.023, 0.041, 0.057, 0.066, 0.062, 0.047, 0.022, 0.0002]
+  // Redistribute the dense preset's existing rings across the two new tails.
+  const sides = low ? 9 : bloom ? 11 : 13,
+    steps = (low ? 14 : bloom ? 19 : 21) + (sweep === 1 ? 7 : 0)
+  const widths = bloom
+    ? [0.021, 0.032, 0.043, 0.061, 0.074, 0.058, 0.024, 0.0002]
+    : [0.023, 0.041, 0.057, 0.066, 0.062, 0.047, 0.022, 0.0002]
   const shell = new T.TubeGeometry(spine, steps, 1, sides)
   const { normal, position, uv } = shell.attributes
   for (let i = 0; i <= steps; i++) {
@@ -116,8 +145,15 @@ export function createFox(low = false, evolved = false, exalted = false) {
   const sides = [],
     tails = [],
     petals = []
-  const pairs = evolved ? 3 : 1
-  for (let i = -pairs; i <= pairs; i++) tails.push(plume(rig, torso, i, pairs, low))
+  const pairs = exalted ? 4 : evolved ? 3 : 1
+  const roots = Math.min(pairs, 3)
+  for (let i = -roots; i <= roots; i++) {
+    const brush = plume(rig, torso, i, pairs, low)
+    tails.push(brush)
+    // The outermost pair splits from the last moving roots. All nine
+    // brushes flex without another skinning matrix or animation track.
+    if (exalted && Math.abs(i) === roots) plume(rig, torso, Math.sign(i) * pairs, pairs, low, brush)
+  }
   const coat = evolved ? plum : iris
   oval(torso, coat, [0, -0.047, -0.027], [0.091, 0.104, 0.177], 0, 0, 13)
   oval(torso, pearl, [0, -0.058, 0.048], [0.083, 0.1, 0.102], 0, 0, 11)
@@ -354,11 +390,15 @@ export function createFox(low = false, evolved = false, exalted = false) {
     for (let k = 0; k < 5; k++) {
       const extent = (evolved ? 0.588 : 0.542) - 0.048 * k
       const start = vec(p(0.068, 0.008, -0.025))
-      const end = vec(p(extent, 0.275 - 0.061 * k, -0.113 - 0.048 * k))
-      const width = 0.045 - k * 0.002
+      const end = exalted
+        ? vec(p([0.536, 0.595, 0.581, 0.493, 0.346][k], 0.335 - 0.104 * k, -0.081 - 0.071 * k))
+        : vec(p(extent, 0.275 - 0.061 * k, -0.113 - 0.048 * k))
+      const width = (exalted ? 0.068 : 0.045) - k * 0.002
       const curve = new T.CatmullRomCurve3([
         start,
-        vec(p(0.229, 0.103 - 0.017 * k, 0.018 - 0.056 * k)),
+        exalted
+          ? vec(p(0.251, 0.162 - 0.044 * k, 0.018 - 0.068 * k))
+          : vec(p(0.229, 0.103 - 0.017 * k, 0.018 - 0.056 * k)),
         end,
       ])
       const g = new T.PlaneGeometry(1, 1, low ? 3 : 7, low ? 9 : 12)
@@ -367,7 +407,7 @@ export function createFox(low = false, evolved = false, exalted = false) {
         const u = uv.getX(i),
           t = uv.getY(i)
         const c = curve.getPoint(t)
-        const r = width * sin(PI * t) ** 0.7
+        const r = width * sin(PI * t) ** 0.7 * (exalted ? 0.4 + 1.08 * t : 1)
         c.y += r * (u * 2 - 1) + r * 0.28 * sin(PI * u)
         c.z -= r * (u * 2 - 1) * 0.57
         position.setXYZ(i, c.x, c.y, c.z)
@@ -382,6 +422,11 @@ export function createFox(low = false, evolved = false, exalted = false) {
         k === 0 ? metal : 0,
       )
       gem(wing, pearl, end.toArray(), [0.012, 0.007, 0.008], light)
+      if (exalted && k % 2 === 0) {
+        const bud = curve.getPoint(0.77).toArray()
+        gem(wing, gold, bud, [0.019, 0.031, 0.012])
+        gem(wing, pearl, bud, [0.009, 0.022, 0.016], light)
+      }
     }
     tube(
       wing,

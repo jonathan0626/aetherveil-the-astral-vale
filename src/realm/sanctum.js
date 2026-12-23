@@ -23,6 +23,7 @@ import {
 import { denFor, stepFor } from './encounters.js'
 import { crests } from './crests.js'
 import { spiritArt } from './spirit-art.js'
+import { previewFit, previewScale } from './companion-size.js'
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 export function sanctum(engine, settings, friend, { save, resetCharge, close, track, sound }) {
@@ -67,6 +68,7 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     yaw,
     t = 0,
     flash = 0,
+    growth = 0,
     pointer = null,
     bounds
   const owned = () => unlocked(settings, entry.id)
@@ -100,6 +102,7 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     return b
   })
   function select(item, preview = formOf(settings, item.id)) {
+    growth = item === entry && preview === 3 && form !== 3 ? 0 : 1
     entry = item
     form = preview
     site = denFor(item.id)
@@ -110,9 +113,6 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
       model = friend.ensure(item.id, form)
       room.scene.add(model.root)
       model.root.visible = true
-      model.root.scale.setScalar(
-        form === 3 ? 0.95 : form === 2 && ['owl', 'ember', 'hart'].includes(item.id) ? 1.04 : 1.2,
-      )
     }
     pointer = null
     yaw = -0.38
@@ -328,7 +328,7 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
         renderer.getPixelRatio() !== density
       )
         renderer.setDrawingBufferSize(w, h, density)
-      const fit = Math.max(1.85 / Math.max(1, r.width), 1.47 / Math.max(1, r.height))
+      const fit = previewFit(entry.id, r.width, r.height)
       const dist = (fit * h) / (2 * Math.tan((16 * Math.PI) / 180))
       const cx = r.left + r.width / 2,
         cy = r.top + r.height * 0.52
@@ -341,6 +341,8 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     if (model) {
       const root = model.root,
         calm = reduced.matches
+      growth = Math.min(1, growth + dt)
+      root.scale.setScalar(previewScale(form, growth, calm))
       root.position.set(0, 1 + (calm ? 0 : 0.04 * Math.sin(t * 2.3)), 0)
       root.rotation.set(0, yaw + (calm ? 0 : 0.085 * Math.sin(t * 1.6)), 0)
       model.update(t, calm ? 0 : dt, { tint: tintOf(settings, entry.id), burst: flash })

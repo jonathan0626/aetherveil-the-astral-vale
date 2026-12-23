@@ -165,10 +165,10 @@ export function createHart(low = false, evolved = false, exalted = false) {
       mint,
       [
         [0, 0.109, -0.443],
-        [0, 0.187, -0.53],
-        [0, 0.189, -0.648],
+        [0, exalted ? 0.218 : 0.187, -0.53],
+        [0, exalted ? 0.282 : 0.189, -0.648],
       ],
-      0.047,
+      exalted ? 0.068 : 0.047,
       0.026,
       [0, 1, 0],
     )
@@ -407,7 +407,9 @@ export function createHart(low = false, evolved = false, exalted = false) {
       evolved ? p(0.191, 0.434, 0.112) : p(0.176, 0.418, 0.121),
       evolved ? p(0.164, 0.536, 0.066) : p(0.161, 0.467, 0.082),
     ]
-    tube(head, gold, beam, [0.022, 0.017, 0.014, 0.01, 0.001], metal, 7)
+    if (exalted) beam[4] = p(0.131, 0.619, 0.013)
+    const girth = exalted ? [0.029, 0.021, 0.019, 0.014, 0.001] : [0.022, 0.017, 0.014, 0.01, 0.001]
+    tube(head, gold, beam, girth, metal, 7)
     tube(
       head,
       gold,
@@ -472,7 +474,7 @@ export function createHart(low = false, evolved = false, exalted = false) {
         metal,
         4,
       )
-      const apex = p(0.297, 0.489, 0.076)
+      const apex = exalted ? p(0.316, 0.555, 0.048) : p(0.297, 0.489, 0.076)
       tube(
         head,
         amber,
@@ -488,6 +490,23 @@ export function createHart(low = false, evolved = false, exalted = false) {
         0.01,
       )
       star(head, apex, 0.019)
+      if (exalted) {
+        // A sweeping outer tine frames a window of sky beneath each fork.
+        // The leaf forms a palm at the joint, with two luminous buds above.
+        const fork = p(0.381, 0.431, 0.107)
+        const spur = p(0.467, 0.532, 0.066)
+        tube(
+          head,
+          gold,
+          [p(0.269, 0.435, 0.089), p(0.321, 0.408, 0.104), fork, spur],
+          [0.019, 0.016, 0.011, 0.001],
+          metal,
+          5,
+        )
+        leaf(head, mint, [fork, p(0.369, 0.488, 0.085), p(0.391, 0.564, 0.058)], 0.032, 0.014)
+        star(head, spur, 0.021)
+        star(head, p(0.391, 0.564, 0.058), 0.012)
+      }
       tube(
         head,
         gold,
@@ -517,8 +536,10 @@ export function createHart(low = false, evolved = false, exalted = false) {
       leaf(
         tailSkin,
         jade,
-        [p(0.01, 0.112, -0.455), p(0.057, 0.113, -0.54), p(0.069, 0.047, -0.627)],
-        0.039,
+        exalted
+          ? [p(0.01, 0.112, -0.455), p(0.089, 0.114, -0.531), p(0.15, 0.026, -0.637)]
+          : [p(0.01, 0.112, -0.455), p(0.057, 0.113, -0.54), p(0.069, 0.047, -0.627)],
+        exalted ? 0.055 : 0.039,
         0.024,
         [0, 1, 0],
       )
@@ -623,14 +644,23 @@ export function createHart(low = false, evolved = false, exalted = false) {
 
     // Each wing is one continuous ginkgo fan. The pleats rise between
     // gilded ribs, then taper to a scalloped trail of starlight.
-    const points = [
-      p(0.579, 0.26, -0.176),
-      p(0.569, 0.157, -0.219),
-      p(0.514, 0.075, -0.263),
-      p(0.423, 0.009, -0.299),
-      p(0.323, -0.042, -0.318),
-      p(0.219, -0.071, -0.318),
-    ]
+    const points = exalted
+      ? [
+          p(0.627, 0.301, -0.159),
+          p(0.597, 0.164, -0.239),
+          p(0.532, 0.052, -0.321),
+          p(0.442, -0.033, -0.392),
+          p(0.335, -0.097, -0.436),
+          p(0.207, -0.144, -0.431),
+        ]
+      : [
+          p(0.579, 0.26, -0.176),
+          p(0.569, 0.157, -0.219),
+          p(0.514, 0.075, -0.263),
+          p(0.423, 0.009, -0.299),
+          p(0.323, -0.042, -0.318),
+          p(0.219, -0.071, -0.318),
+        ]
     const paths = points.map((end, i) => {
       const path = [
         p(0.067, 0.005, -0.017),
@@ -645,7 +675,7 @@ export function createHart(low = false, evolved = false, exalted = false) {
       const k = Math.min(4, Math.floor(s)),
         u = s - k
       const fold = sin(u * PI)
-      const r = t * (1 - 0.092 * fold * t * t)
+      const r = t * (1 - (exalted ? 0.154 : 0.092) * fold * t * t)
       const q = paths[k].getPoint(r).lerp(paths[k + 1].getPoint(r), u)
       q.z += 0.021 * fold * sin(t * PI)
       return q
