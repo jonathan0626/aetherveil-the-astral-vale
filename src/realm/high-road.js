@@ -162,7 +162,9 @@ export const hallRoads = [
 const port = [491, -511, 69],
   bell = [443, 632, 39],
   root = [-731, -22, 55],
-  abbey = [32, -780, 81]
+  abbey = [32, -780, 81],
+  pier = [-668, 655, 78],
+  overlook = [-633, 672, 78]
 const circle = [
   port,
   [544, -465, 64],
@@ -325,6 +327,34 @@ export const skylineTrails = [
     abbey,
   ],
   [abbey, [32, -824, 81]],
+  // Two long arcs follow the cloud shelf. Hikers on the inner loop can
+  // also climb straight to the overlook and turn north onto the pier.
+  [
+    [-623, 307, 52],
+    [-685, 318, 55],
+    [-737, 382, 61],
+    [-751, 443, 63],
+    [-783, 475, 68],
+    [-758, 527, 72],
+    [-723, 555, 73],
+    [-704, 598, 77],
+    [-688, 644, 78],
+    pier,
+  ],
+  [
+    [-309, 639, 55],
+    [-331, 713, 57],
+    [-397, 741, 59],
+    [-421, 790, 63],
+    [-480, 778, 66],
+    [-529, 742, 70],
+    [-584, 720, 72],
+    [-604, 682, 76],
+    overlook,
+    pier,
+  ],
+  [[-491, 520, 61], [-535, 544, 66], [-552, 591, 70], [-594, 633, 73], overlook],
+  [pier, [-668, 620, 78]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

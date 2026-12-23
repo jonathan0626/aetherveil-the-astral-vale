@@ -6,13 +6,21 @@
 </p>
 
 <p align="center">
-  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh"><img width="235" src="./docs/play-zh.svg" alt="用繁體中文遊玩"></a><br>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh"><img width="202" src="./docs/play-zh.svg" alt="用繁體中文遊玩"></a><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh"><img width="202" src="./docs/call-zh.svg" alt="演奏星鯨之歌"></a><br>
   <sub><a href="./README.md">English</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en">Play in English</a>　·　WebGL 2　·　免登入</sub>
 </p>
 
 **AETHERVEIL · 星穹秘境** 是 Jonathan Peng 以 Three.js 打造的開放世界奇幻 RPG。與幼龍結伴，聽聲辨認山谷守衛，再騎上掃帚飛越山脊。
 
-[觀看遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [秘殿](./docs/guide.zh-TW.md#山徑盡頭的三座秘殿) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+[觀看遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [點子與美術提案](#分享你的想法) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+
+## 星鯨灣 · 把一段旋律送給朋友
+
+<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh"><img width="100%" src="./docs/starwhale.jpg" alt="極光從雙帆之間灑落，星鯨游向月、潮、星三座水晶。點圖開始演奏。"></a>
+
+[直接演奏](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh)，讓星鯨循聲靠近。按「編新曲」彈五個音，把連結傳給朋友，讓對方用同一段旋律呼喚牠。
+
+想自己走到海灣？在完整遊戲中開啟**地圖 → 地標 → 星鯨灣**，循著西南山徑的鯨尾燈前進。[查看路線與玩法](./docs/guide.zh-TW.md#星鯨灣)
 
 <p align="center">
   <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh"><img width="100%" src="./docs/film/cover-zh.jpg" alt="觀看 32 秒遊玩宣傳片，飛越鏡湖、探索三座秘殿、迎戰潮汐魟。"></a>
@@ -25,6 +33,9 @@
 每晚十二點，哥哥都會為黎菈多敲一聲鐘。昨晚，她等到蠟燭都燒完了。
 
 走進星鐘大殿，問黎菈「**妳在等誰？**」。循著兩位住民的線索前往[靜鈴修院](./docs/guide.zh-TW.md#失落的一刻)，敲出懷錶的暗號，決定要如何回應山口傳來的求救聲。
+
+<details>
+<summary><strong>打開山谷相簿 · 天際環道、星鐘大殿與秘殿</strong></summary>
 
 ## 天際環道
 
@@ -61,6 +72,8 @@
 </p>
 <p align="center"><sub>銀瀑水庭 · 星隙瞬移　／　蜜風磨坊 · 繁花之息</sub></p>
 
+</details>
+
 ## 長橋彼端
 
 開啟湖光長橋的寶箱，取得第一把掃帚。循著新手導引結識第一隻星伴，或飛上山脊，從空中挑一條喜歡的山徑。沿途有些燈火不會出現在地圖上。
@@ -71,7 +84,10 @@
 | --- | --- |
 | [星伴](./docs/guide.zh-TW.md#山谷星伴) | 用套索馴服野生星伴，或解開各自的試煉。七隻星伴各有三種形態。 |
 | [戰鬥](./docs/guide.zh-TW.md#六大據點與首領) | 依魔杖切換法術，凍結巡邏獸或引爆月印，挑戰六座據點的首領。 |
-| [探索](./docs/guide.zh-TW.md#外域探索) | 步行或騎掃帚穿越山谷。從 21 處地標與 6 座戰鬥據點規劃路線。 |
+| [探索](./docs/guide.zh-TW.md#外域探索) | 步行或騎掃帚穿越山谷。從 23 處地標與 6 座戰鬥據點規劃路線。 |
+
+<details>
+<summary><strong>生態攝影 · 金冠鳳凰與琉光鳳蝶</strong></summary>
 
 ## 山巔的兩位住客
 
@@ -80,6 +96,8 @@
 </p>
 
 循著羽翼和蝶形路牌尋找金冠鳳凰與琉光鳳蝶。按 **K** 或從暫停選單進入拍照模式，調整鏡頭後存成 PNG。圖鑑會記下拍攝進度，照片留在你的裝置上。
+
+</details>
 
 <p align="center"><sub>以上皆為遊戲實景。點選照片可查看原尺寸。</sub></p>
 

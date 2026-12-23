@@ -1,4 +1,5 @@
 import { skyport } from './skyport.js'
+import { starbay } from './starbay.js'
 import { carillon } from './carillon.js'
 import { moonroot } from './moonroot.js'
 import { tidebell } from './tidebell.js'
@@ -115,6 +116,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const outposts = []
   const photoSubjects = []
   const special = {
+    starbay,
     skyport,
     carillon,
     moonroot,
@@ -275,12 +277,19 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     if (!player) interior.trail.tick(time, true)
     light.render(interior.scene, view, null, frozenDusk, time)
   }
+  let bayNote = 0
   let frozenTime = 0,
     frozenDusk = 0
   function updateOutposts(time, eye) {
     for (const region of outposts) {
       if (region.signal)
-        region.update(time, eye, frozenDusk, settings?.signals?.has(region.signal) ?? false)
+        region.update(
+          time,
+          eye,
+          frozenDusk,
+          settings?.signals?.has(region.signal) ?? false,
+          region.signal === 'starbay' ? bayNote : 0,
+        )
       else if (region.hall)
         region.update(time, eye, settings?.halls?.[region.hall] ?? 0, frozenDusk)
       else if (region.district)
@@ -359,6 +368,9 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     world,
     get inCourt() {
       return inside
+    },
+    soundCrystal(note) {
+      bayNote = note
     },
     setCourtPath(points) {
       interior?.trail.trace(points)

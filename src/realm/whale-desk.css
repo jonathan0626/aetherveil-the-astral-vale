@@ -1,0 +1,468 @@
+/* The same instrument can sit over a journey or a standalone invitation. */
+#whaleDesk {
+  --gold: #ffdf9c;
+  --hand: Fraunces, 'Noto Serif TC', 'Songti TC', serif;
+  --pad: clamp(14px, 3.6vw, 64px);
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fff5dc;
+  background: linear-gradient(#04081dd6, transparent 22%);
+  font:
+    670 16px Nunito,
+    'PingFang TC',
+    'Microsoft JhengHei',
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#whaleDesk * {
+  box-sizing: border-box;
+}
+#whaleDesk [hidden] {
+  display: none !important;
+}
+#whaleDesk svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+#whaleDesk :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  line-height: 1.2;
+  color: inherit;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  background: none;
+  appearance: none;
+  min-height: 42px;
+  gap: 8px;
+  padding: 0 8px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+#whaleDesk :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#whaleDesk :disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#whaleDesk header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: max(env(safe-area-inset-top), 4vh) max(env(safe-area-inset-right), var(--pad)) 0
+    max(env(safe-area-inset-left), var(--pad));
+}
+#whaleDesk .bay-brand {
+  text-shadow:
+    0 2px 6px #081024,
+    0 1px 22px #060b21;
+}
+#whaleDesk small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 0.32em;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 850;
+}
+#whaleDesk small::after {
+  content: '';
+  width: 42px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+#whaleDesk h1 {
+  margin: 6px 0 0;
+  padding: 0;
+  font: 470 clamp(28px, 3.3vw, 52px) / 1.1 var(--hand);
+  color: #fff2da;
+  letter-spacing: 0.005em;
+  filter: none;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: inherit;
+}
+#whaleDesk nav {
+  display: flex;
+  gap: 9px;
+  position: static;
+  font-size: 14px;
+  font-weight: 750;
+}
+#whaleDesk nav :is(a, button) {
+  border: 1px solid #ffe4ad80;
+  background: #0a142ec9;
+  min-width: 44px;
+  border-radius: 50%;
+  height: 44px;
+  color: #fff0c9;
+}
+#whaleDesk nav .bayGilt,
+#whaleDesk #bayCopy {
+  color: #291b1a;
+  border: 1px solid #ffde9b;
+  background: linear-gradient(104deg, #e8b875, #ffedb8 49%, #e8b875);
+  box-shadow:
+    inset 0 0 0 2px #d6ab63,
+    inset 0 0 0 3px #ffebbc,
+    0 3px 15px #02061e66;
+  border-radius: 7px;
+  padding: 0 20px;
+  font-weight: 840;
+}
+#whaleDesk .bay-orbit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 80px 10px max(env(safe-area-inset-bottom), 2.8vh);
+  background: linear-gradient(0deg, #030719 4%, #060d24e8 45%, #040918a6 67%, transparent);
+  text-align: center;
+  text-shadow:
+    0 2px 6px #040616,
+    0 0 16px #040616;
+}
+#whaleDesk [data-tone='1'] {
+  --gem: #e2b3ff;
+  --shade: #442769;
+}
+#whaleDesk [data-tone='2'] {
+  --gem: #7df4f8;
+  --shade: #0a485e;
+}
+#whaleDesk [data-tone='3'] {
+  --gem: #ffdc89;
+  --shade: #573822;
+}
+#bayPhrase {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#bayPhrase::before,
+#bayPhrase::after {
+  content: '';
+  height: 1px;
+  width: min(12vw, 92px);
+  background: linear-gradient(90deg, transparent, #efc979);
+}
+#bayPhrase::after {
+  transform: scaleX(-1);
+}
+#bayPhrase span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, var(--shade, #273350), #070d21 85%);
+  border: 1px solid color-mix(in srgb, var(--gem, #ddbd86) 55%, transparent);
+  color: var(--gem, #e8d6b5);
+  box-shadow: 0 2px 7px #060a20;
+}
+#bayPhrase b {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  color: #fff;
+  background: #0c1126;
+  border-radius: 50%;
+  min-width: 16px;
+  font:
+    750 12px/16px Nunito,
+    sans-serif;
+}
+#bayPhrase .next,
+#bayPhrase .sounding {
+  box-shadow:
+    0 0 15px var(--gem),
+    0 0 0 2px var(--gem);
+}
+#bayPhrase .sung,
+#bayPhrase .sounding {
+  background: var(--gem);
+  color: #141c38;
+}
+#bayMessage {
+  margin: 4px 0 1px;
+  font: 500 clamp(17px, 1.6vw, 24px) / 1.32 var(--hand);
+  text-wrap: balance;
+}
+#bayKeys {
+  display: flex;
+  gap: 10px;
+  width: min(100%, 520px);
+}
+#whaleDesk #bayKeys button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 58px;
+  font: 540 19px var(--hand);
+  border-radius: 8px;
+  background: linear-gradient(160deg, var(--shade), #0c1530);
+  border: 1px solid var(--gem);
+  box-shadow:
+    inset 0 0 0 3px #07091caa,
+    0 5px 20px #0206194d;
+  transition: box-shadow 0.16s;
+}
+#bayKeys svg {
+  width: 24px;
+  height: 24px;
+  color: var(--gem);
+  filter: drop-shadow(0 0 8px var(--gem));
+}
+#bayKeys kbd {
+  background: #060d2294;
+  color: var(--gem);
+  padding: 2px 5px;
+  border-radius: 5px;
+  font:
+    750 13px Nunito,
+    sans-serif;
+  border: 1px solid #ffffff42;
+  margin: 0 0 0 5px;
+  min-width: 21px;
+}
+#whaleDesk #bayKeys :is(.sounding, button:active) {
+  box-shadow:
+    inset 0 0 26px var(--gem),
+    0 0 16px var(--gem);
+}
+#bayTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--gold);
+  font-size: 15px;
+}
+#bayTools svg {
+  width: 17px;
+  height: 17px;
+}
+#whaleDesk #bayIdea {
+  color: #ccdcf9;
+  font-weight: 620;
+}
+#whaleDesk #bayURL {
+  font:
+    16px Nunito,
+    sans-serif;
+  color: #fff;
+  background: #0d172e;
+  padding: 9px;
+  text-align: center;
+  border-radius: 5px;
+  width: min(92vw, 440px);
+  border: 1px solid var(--gold);
+  user-select: text;
+  -webkit-user-select: text;
+}
+@media (hover: hover) {
+  #whaleDesk :is(a, button):enabled:hover,
+  #whaleDesk a:hover {
+    filter: brightness(1.23) drop-shadow(0 0 6px #fddc943b);
+  }
+}
+@media (max-width: 620px) {
+  #whaleDesk nav {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #whaleDesk nav :is(a, button) {
+    min-width: 38px;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 5px;
+  }
+  #whaleDesk nav .bayGilt {
+    padding: 0 11px;
+    gap: 3px;
+    height: 38px;
+  }
+  #whaleDesk h1 {
+    font-size: 24px;
+    margin-top: 5px;
+  }
+  #whaleDesk small {
+    font-size: 9px;
+    letter-spacing: 0.22em;
+  }
+  #whaleDesk small::after {
+    display: none;
+  }
+  #whaleDesk #bayKeys button {
+    font-size: 17px;
+    gap: 5px;
+  }
+  #bayKeys {
+    gap: 6px;
+  }
+  #bayKeys kbd {
+    min-width: 16px;
+    padding: 1px 3px;
+    margin: 0;
+  }
+  #bayKeys svg {
+    width: 20px;
+    height: 20px;
+  }
+  #bayTools {
+    gap: 2px 6px;
+    font-size: 14px;
+  }
+  #whaleDesk #bayTools > * {
+    gap: 4px;
+    padding: 0 7px;
+  }
+  #whaleDesk[data-verse='heard'] #bayTools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #bayMessage {
+    font-size: 17px;
+  }
+}
+@media (max-width: 475px) {
+  #whaleDesk header {
+    flex-direction: column;
+    align-items: center;
+    gap: 1.7vh;
+    padding-top: max(2.5vh, env(safe-area-inset-top));
+  }
+  #whaleDesk .bay-brand {
+    text-align: center;
+  }
+  #whaleDesk small {
+    justify-content: center;
+  }
+  #whaleDesk h1 {
+    font-size: 29px;
+  }
+  #whaleDesk nav {
+    gap: 8px;
+  }
+  #whaleDesk nav :is(a, button) {
+    min-width: 42px;
+    min-height: 42px;
+  }
+  #whaleDesk .bay-orbit {
+    padding-bottom: max(2vh, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+  #bayPhrase::after,
+  #bayPhrase::before {
+    width: 6vw;
+  }
+}
+@media (max-height: 580px) {
+  #whaleDesk header {
+    padding-top: max(10px, env(safe-area-inset-top));
+    --pad: 12px;
+  }
+  #whaleDesk h1 {
+    font-size: 22px;
+    margin: 2px 0 0;
+  }
+  #whaleDesk small {
+    font-size: 9px;
+  }
+  #whaleDesk .bay-orbit {
+    gap: 4px;
+    padding: 44px max(10px, env(safe-area-inset-left)) max(2px, env(safe-area-inset-bottom));
+  }
+  #whaleDesk #bayKeys button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  #bayMessage {
+    font-size: 16px;
+    margin: 1px 0;
+  }
+  #bayPhrase span {
+    width: 32px;
+    height: 32px;
+  }
+  #bayPhrase svg {
+    width: 16px;
+    height: 16px;
+  }
+  #bayTools {
+    font-size: 13px;
+  }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  #whaleDesk .bay-orbit {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 16px;
+    padding: 35px max(2vw, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+      max(2vw, env(safe-area-inset-left));
+  }
+  #bayPhrase {
+    justify-content: center;
+  }
+  #bayPhrase::before,
+  #bayPhrase::after {
+    width: 0;
+  }
+  #whaleDesk nav {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #whaleDesk nav :is(a, button) {
+    min-width: 38px;
+    min-height: 38px;
+    height: 38px;
+  }
+  #whaleDesk nav .bayGilt {
+    padding: 0 10px;
+  }
+  #whaleDesk #bayKeys button {
+    padding: 0 3px;
+    gap: 4px;
+  }
+  #bayKeys kbd {
+    margin: 0;
+    padding: 1px;
+  }
+  #bayKeys svg {
+    width: 16px;
+  }
+  #bayKeys {
+    gap: 4px;
+  }
+  #bayTools {
+    gap: 4px;
+  }
+  #whaleDesk #bayTools > * {
+    gap: 4px;
+    padding: 0 6px;
+  }
+  #whaleDesk[data-verse='heard'] #bayTools,
+  #whaleDesk #bayURL {
+    grid-column: 1/-1;
+    justify-self: center;
+  }
+}

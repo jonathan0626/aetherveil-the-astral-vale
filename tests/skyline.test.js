@@ -18,7 +18,8 @@ import { skylineNear, ringSignal, signalName, trailCount } from '../src/realm/si
 import { encodeJournal, readJournal } from '../src/realm/journal.js'
 const reload = (s) => readJournal({ getItem: () => encodeJournal(s) }, 'en')
 const abbey = skyline.find((s) => s.id === 'carillon')
-const circuit = skyline.filter((s) => s !== abbey)
+const bay = skyline.find((s) => s.id === 'starbay')
+const circuit = skyline.filter((s) => s !== abbey && s !== bay)
 
 test('skyline roads form a closed, gently graded loop with level arrivals', () => {
   const loop = skylineTrails[0]
@@ -67,6 +68,40 @@ test('the northern passes reconnect to the circuit at three different forks', ()
     assert.equal(surface(x, z), abbey.y)
     assert.ok(isClear(x, z))
   }
+})
+test('three routes from the old loop converge at the south entrance of Starwhale Bay', () => {
+  const [loop, ...roads] = skylineTrails
+  const pier = roads.find((line) => line.at(-1)[0] === bay.x && line.at(-1)[1] === bay.z)
+  assert.ok(Math.hypot(bay.x, bay.z) > 879)
+  assert.ok(Math.hypot(bay.x, bay.z) + 35 < radius)
+  assert.deepEqual(pier[0], [bay.x, bay.z + 35, bay.y])
+  const arcs = roads.filter((line) => line.at(-1) === pier[0])
+  assert.equal(arcs.length, 2)
+  const climb = roads.find((line) => arcs.some((arc) => arc.slice(1, -1).includes(line.at(-1))))
+  assert.ok(climb)
+  const starts = new Set(
+    [climb, ...arcs].map(([start]) =>
+      loop.findIndex((point) => point.every((v, i) => v === start[i])),
+    ),
+  )
+  assert.equal(starts.size, 3)
+  assert.ok(!starts.has(-1))
+})
+test('the bay records a separate echo without changing existing signal rewards', () => {
+  const places = skyline.map((site) => site.id)
+  const signals = places.filter((id) => id !== bay.id)
+  const s = reload({ places, signals, progress: { core: 9999, shard: 9999 } })
+  const p = { ...bay, onGround: true }
+  assert.equal(signalName({ zh: false }, bay), 'Call the starwhale')
+  assert.equal(signalName({ zh: true }, bay), '呼喚星鯨')
+  assert.equal(ringSignal(s, { ...p, landing: true }), undefined)
+  assert.deepEqual(ringSignal(s, p), { site: bay, count: 3 })
+  const after = reload(s)
+  assert.equal(trailCount(after), 3)
+  assert.equal(after.progress.shard, 9999)
+  assert.equal(after.progress.core, 9999)
+  assert.ok(after.signals.has(bay.id))
+  assert.equal(ringSignal(after, p), undefined)
 })
 test('signals require a grounded visit, survive reload and only grant one completion bonus', () => {
   let s = reload({ signals: ['skyport', 'unknown'] })

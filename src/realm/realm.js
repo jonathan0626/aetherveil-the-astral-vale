@@ -2,6 +2,7 @@ import { readHour, setHour, tickDay, sleepToDawn, dial, duskAt } from './dayligh
 import { crossesCourtDoor } from './court-doors.js'
 import { nextThread } from './chronicle.js'
 import { objective, title as taleTitle } from './bell-scenes.js'
+import { whaleDesk } from './whale-desk.js'
 import { signalName, ringSignal, skylineNear, trailCount } from './signals.js'
 import { courtUI } from './court-ui.js'
 import { crossThreshold, arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
@@ -94,6 +95,8 @@ let savedHour = settings.hour,
 const linkLanguage = new URL(location.href).searchParams.get('lang')
 if (['en', 'zh', 'zh-TW', 'zh-Hant'].includes(linkLanguage)) settings.zh = linkLanguage !== 'en'
 const quest = journey(settings)
+const bay = skyline.find((site) => site.id === 'starbay')
+let desk
 const abbey = skyline.find((site) => site.id === 'carillon')
 function threadTarget() {
   if (!settings.chronicle || !nextThread(settings)) return null
@@ -286,6 +289,11 @@ function transition(next, keepPointer = false) {
   if (mode === 'play' && next !== 'play') saveOnExit()
   if (mode === 'meeting') renderMeeting.cancel()
   if (next !== 'play') lightPath?.hide()
+  if (mode === 'song') {
+    desk.destroy()
+    desk = null
+    engine.soundCrystal(0)
+  }
   if (mode === 'portrait') studio.leave()
   if (mode === 'photo') photo.leave()
   if (mode === 'den') den.leave()
@@ -805,11 +813,26 @@ function organNote(key) {
   respond(organ, result)
   return true
 }
+function singAtBay() {
+  transition('song')
+  desk = whaleDesk({
+    zh: settings.zh,
+    audio,
+    sound: settings.sound,
+    unlocked: !!settings.signals?.has(bay.id),
+    exit: begin,
+    onCall() {
+      const signal = ringSignal(settings, p)
+      return signal?.site === bay && save()
+    },
+  })
+}
 function cast() {
   if (hunt.phase === 'reel' || hunt.phase === 'cast') return
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
   if (p.court) return chamber.interact()
+  if (!hostile() && skylineNear(p) === bay && settings.places.has(bay.id)) return singAtBay()
   const signal = !hostile() && ringSignal(settings, p)
   if (signal) {
     if (signal.full) return notice(settings.zh ? '強化素材已滿' : 'Material pouch full')
@@ -1605,8 +1628,16 @@ function compass(guidance) {
       if (notes[i].className !== state) notes[i].className = state
     }
   }
-  const beacon = outer && !hostile() && !settings.signals?.has(outer.id) && skylineNear(p)
-  const prompt = beacon ? signalName(settings, beacon) : hallAction(settings, stop, playing)
+  const beacon =
+    outer && !hostile() && (outer === bay || !settings.signals?.has(outer.id)) && skylineNear(p)
+  const prompt =
+    beacon === bay && settings.signals?.has(bay.id)
+      ? settings.zh
+        ? '編寫星鯨之歌'
+        : 'Write a whale song'
+      : beacon
+        ? signalName(settings, beacon)
+        : hallAction(settings, stop, playing)
   const ready =
     prompt || offer || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
@@ -1624,9 +1655,13 @@ function compass(guidance) {
         : 'Walk through to Starclock Hall'
       : outer && !beacon
         ? settings.signals?.has(outer.id)
-          ? outer === abbey
-            ? objective(settings)
-            : (settings.zh ? '天際巡禮' : 'Skyline trail') + ' · ' + trailCount(settings) + ' / 3'
+          ? outer === bay
+            ? settings.zh
+              ? '星鯨已回應'
+              : 'The whale answered'
+            : outer === abbey
+              ? objective(settings)
+              : (settings.zh ? '天際巡禮' : 'Skyline trail') + ' · ' + trailCount(settings) + ' / 3'
           : signalName(settings, outer) + ' · ' + distance(outer) + ' m'
         : playing
           ? ''
@@ -1683,6 +1718,14 @@ function frame(now) {
   if (document.hidden) return
   if (mode === 'photo') {
     photo.draw()
+    return
+  }
+  if (mode === 'song') {
+    if (!last || now - last >= 1000 / 30) {
+      const dt = last ? clamp((now - last) / 1000, 0, 0.14) : 0
+      player.watchBay(dt, bay, desk.update(dt))
+      last = now
+    }
     return
   }
   if (mode === 'story' && p.court && chamber.speaker) {

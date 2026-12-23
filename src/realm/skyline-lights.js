@@ -127,6 +127,14 @@ function lantern(site, low) {
         )
     }
     place(body, drop, brass, 1.966, 0, 0.069, 0.111, 0.069)
+  } else if (site.id === 'starbay') {
+    // Two swept flukes cradle the drop of sea glass.
+    for (const side of [-1, 1]) {
+      place(body, drop, brass, 1.51, side * 0.137, 0.08, 0.28, 0.076, 0, -side * 0.78)
+      place(glass, drop, site.hue, 1.733, side * 0.323, 0.08, 0.191, 0.071, 0, -side * 0.49)
+      if (!low) place(body, drop, bronze, 1.765, side * 0.401, 0.032, 0.194, 0.049, 0, -side * 0.36)
+    }
+    place(glass, drop, site.hue, 1.786, 0, 0.131, 0.223, 0.131)
   } else if (site.id === 'carillon') {
     // Paired bronze spires support a warm pane of lancet glass.
     for (const sign of [-1, 1]) {

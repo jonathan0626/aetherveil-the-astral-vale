@@ -499,6 +499,25 @@ function landmarks(g) {
           ink,
           2,
         )
+      } else if (site.id === 'starbay') {
+        // A split tail flaring above the brass centre pin.
+        for (const side of [-1, 1]) {
+          g.save()
+          g.scale(side, 1)
+          g.beginPath()
+          g.moveTo(-2, 12)
+          g.bezierCurveTo(-2, -25, 20, -15, 45, -39)
+          g.bezierCurveTo(42, -6, 22, -13, 8, 12)
+          g.closePath()
+          paint(g, color, ink, 3)
+          g.beginPath()
+          g.moveTo(6, -3)
+          g.quadraticCurveTo(11, -13, 31, -20)
+          paint(g, null, ivory, 2)
+          star(g, 23, -34, 5, gold)
+          g.restore()
+        }
+        star(g, 0, -38, 11, ivory)
       } else if (site.id === 'carillon') {
         // Split belfry and twin pinnacles flank the interactive centre pin.
         for (const side of [-1, 1]) {
@@ -1189,6 +1208,7 @@ function label(g, site, zh) {
     tidebell: [425, 636],
     moonroot: [-691, -23],
     carillon: [32, -782],
+    starbay: [-640, 566],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

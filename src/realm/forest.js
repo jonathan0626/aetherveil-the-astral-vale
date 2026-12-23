@@ -9,7 +9,7 @@ import {
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
 import { terrainFocus } from './frame-budget.js'
-import { prng as generator, surface, radius, pathDistance } from './valley.js'
+import { prng as generator, skyline, surface, radius, pathDistance } from './valley.js'
 
 const tau = 2 * Math.PI
 const up = new T.Vector3(0, 1, 0)
@@ -448,33 +448,39 @@ export function createForest(scene, { heightAt, isClear, low }) {
   // Stagger fir groups along the outer valleys without reseeding the
   // original woods. Leave the ridgeline itself open for navigation.
   const larch = [0xeecc82, 0xc1894e, 0x98b9bd, 0x6a7b99]
-  for (let i = 0; i < 380; i++) {
+  const mist = [0x68b7ac, 0x5c8192, 0xa3cada, 0xd4b38a]
+  const bay = skyline.find((site) => site.id === 'starbay')
+  for (let i = 0; i < 500; i++) {
     const outer = i >= 92
     const rim = i >= 260
     const angle = ((i + randomStand()) * tau) / (rim ? 120 : outer ? 168 : 92)
     const range = rim
-      ? radius - 86 + randomStand() * 33
+      ? (i < 380 ? 879 : radius) - 86 + randomStand() * 33
       : outer
         ? 628 + randomStand() * 134
         : 535 + randomStand() * 88
     const a = range * Math.cos(angle),
       b = range * Math.sin(angle)
     const color =
-      rim && b < -740
-        ? larch
-        : outer && a < -585
-          ? petal
-          : outer && b > 380
-            ? fern
-            : a > 340
-              ? copper
-              : b < -161
-                ? silver
-                : fern
+      rim && a < -480 && b > 330
+        ? mist
+        : rim && b < -740
+          ? larch
+          : outer && a < -585
+            ? petal
+            : outer && b > 380
+              ? fern
+              : a > 340
+                ? copper
+                : b < -161
+                  ? silver
+                  : fern
     const members = []
     for (let j = 0; j < (rim ? 5 : 7); j++) {
       const x = a + (randomStand() - 0.5) * 36,
         z = b + (randomStand() - 0.5) * 34
+      // Leave the whale's silhouette clear from the landing.
+      if (Math.abs(x - bay.x) < 23 && z < bay.z && z > bay.z - 95) continue
       if (isClear(x, z, 6) || members.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < 6 ** 2))
         continue
       const y = surface(x, z)
@@ -492,6 +498,29 @@ export function createForest(scene, { heightAt, isClear, low }) {
     }
     if (members.length) copses.push({ x: a, z: b, members, visible: false })
   }
+  // Frame the break in the clouds with silver firs. Short gold crowns
+  // follow the switchback from the overlook to the harbour.
+  const grove = []
+  for (const [dx, dz, scale, tint] of [
+    [-32, -34, 0.96, 0x519292],
+    [-28, -42, 1.15, 0x82b4b6],
+    [-45, -10, 0.74, 0x72acab],
+    [-50, -18, 1.08, 0x43848e],
+    [-54, -26, 0.81, 0xa3cada],
+    [33, -32, 0.83, 0x6aa7af],
+    [39, -26, 1.17, 0x44828a],
+    [35, -20, 0.68, 0x96c3c4],
+    [42, -14, 0.94, 0x6ea3ab],
+    [42, 21, 0.84, 0xca9154],
+    [33, 29, 0.92, 0xe6c182],
+    [28, 35, 0.67, 0xe9ae67],
+  ]) {
+    const x = bay.x + dx,
+      z = bay.z + dz
+    if (isClear(x, z, 5) || solids.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < 6 ** 2)) continue
+    plant(x, z, dz < 0, scale, tint, false, grove)
+  }
+  copses.push({ x: bay.x, z: bay.z, members: grove, visible: false })
   // Size the instance buffers once. Colliders stay active even for culled stands.
   const coreCount = trees.length
   const capacity = coreCount + copses.reduce((n, stand) => n + stand.members.length, 0)
@@ -522,6 +551,10 @@ export function createForest(scene, { heightAt, isClear, low }) {
   const beds = meadow(scene, low, heightAt, isClear, time)
   const view = visibility()
   const reach = low ? 43 : 68
+  const range = low ? 164 : 220
+  const nearby = []
+  let anchorX = Infinity,
+    anchorZ = Infinity
   function update(t, eye = { x: 0, y: 7, z: 78 }, boom = 0) {
     gap.value = boom + 0.5
     time.value = t
@@ -531,10 +564,18 @@ export function createForest(scene, { heightAt, isClear, low }) {
     const cull = view.begin(eye)
     beds(p, cull && view.eitherPass)
     let changed = false
-    // Compact only the visible stand list when crossing a distance band.
-    // The culler still checks each of those trees against both camera passes.
-    for (const stand of copses) {
-      const range = low ? 164 : 220
+    // A stand beyond the padded radius cannot enter before the next
+    // refresh. Include old visible stands once more after a teleport.
+    const padding = 32
+    if ((anchorX - p.x) ** 2 + (anchorZ - p.z) ** 2 >= padding ** 2) {
+      anchorX = p.x
+      anchorZ = p.z
+      nearby.length = 0
+      for (const stand of copses)
+        if (stand.visible || (stand.x - p.x) ** 2 + (stand.z - p.z) ** 2 <= (range + padding) ** 2)
+          nearby.push(stand)
+    }
+    for (const stand of nearby) {
       const active =
         (stand.x - p.x) ** 2 + (stand.z - p.z) ** 2 < (range + (stand.visible ? 21 : 0)) ** 2
       if (active === stand.visible) continue
@@ -543,7 +584,7 @@ export function createForest(scene, { heightAt, isClear, low }) {
     }
     if (changed) {
       trees.length = coreCount
-      for (const stand of copses) if (stand.visible) trees.push(...stand.members)
+      for (const stand of nearby) if (stand.visible) trees.push(...stand.members)
     }
     for (const tree of trees) {
       const d = (tree.x - p.x) ** 2 + (tree.z - p.z) ** 2 + (tree.y - p.y) ** 2

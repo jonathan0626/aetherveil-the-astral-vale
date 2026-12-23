@@ -8,7 +8,12 @@ process.chdir(root)
 await rm(dist, { recursive: true, force: true })
 await mkdir(dist + '/licenses', { recursive: true })
 const result = await build({
-  entryPoints: ['src/realm/realm.js', 'src/realm/realm.css'],
+  entryPoints: [
+    'src/realm/realm.js',
+    'src/realm/realm.css',
+    'src/realm/starwhale.js',
+    'src/realm/starwhale.css',
+  ],
   entryNames: '[name]-[hash]',
   outdir: dist,
   format: 'esm',
@@ -21,14 +26,17 @@ const result = await build({
   assetNames: '[name]-[hash]',
   logLevel: 'info',
 })
-let html = await readFile('src/realm/realm.html', 'utf8')
-for (const [file, info] of Object.entries(result.metafile.outputs)) {
-  if (info.entryPoint)
-    html = html.replace('./' + path.basename(info.entryPoint), './' + path.basename(file))
+for (const name of ['realm', 'starwhale']) {
+  let html = await readFile('src/realm/' + name + '.html', 'utf8')
+  for (const [file, info] of Object.entries(result.metafile.outputs)) {
+    if (info.entryPoint)
+      html = html.replace('./' + path.basename(info.entryPoint), './' + path.basename(file))
+  }
+  await writeFile(path.join(dist, name === 'realm' ? 'index.html' : 'starwhale.html'), html)
 }
-await writeFile(path.join(dist, 'index.html'), html)
 await copyFile('src/icon.svg', dist + '/icon.svg')
 await copyFile('docs/social.jpg', dist + '/social.jpg')
+await copyFile('docs/starwhale.jpg', dist + '/starwhale.jpg')
 await copyFile('LICENSE', dist + '/LICENSE.txt')
 await copyFile('THIRD_PARTY.md', dist + '/THIRD_PARTY.txt')
 // Keep the optional illustration plates out of the boot bundle.

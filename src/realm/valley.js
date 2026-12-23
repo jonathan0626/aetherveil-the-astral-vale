@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 879
+export const radius = 966
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -211,6 +211,18 @@ export const skyline = [
     hue: 0xffdb8d,
     entry: 14,
     pitch: 0.29,
+  },
+  {
+    id: 'starbay',
+    en: 'Starwhale Bay',
+    short: 'Starbay',
+    zh: '星鯨灣',
+    x: -668,
+    z: 620,
+    y: 78,
+    hue: 0x82edec,
+    entry: 14,
+    pitch: 0.25,
   },
 ]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
@@ -496,6 +508,20 @@ export function heightAt(x, z) {
     const ridge = noise(x / 24, z / 24)
     const detail = noise(x / 9, z / 9)
     h += ease(202, 311, dist) * (37 + 21 * ridge + 7 * detail)
+    // Wind-swept shelves rise towards the bay on the southwest rim.
+    // Cut the trails afterwards so every terrace has a gentle way up.
+    if (dist > 793 && x < -307 && z > 275) {
+      const coast = ease(793, 865, dist) * ease(307, 463, -x) * ease(275, 436, z)
+      const line = dist + 15 * ridge + 2 * detail
+      const shelf =
+        48 +
+        3 * ridge +
+        detail +
+        8 * ease(818, 836, line) +
+        9 * ease(858, 876, line) +
+        9 * ease(897, 913, line)
+      h = mix(h, shelf, coast)
+    }
     for (const site of uplands) {
       const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
       if (r2 >= 122 ** 2) continue
