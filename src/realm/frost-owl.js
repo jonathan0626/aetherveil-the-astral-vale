@@ -98,7 +98,7 @@ export function createOwl(low = false, evolved = false, exalted = false) {
     metal,
     8,
   )
-  const crest = evolved ? 0.419 : 0.305
+  const crest = exalted ? 0.47 : evolved ? 0.419 : 0.305
   feather(
     head,
     [0, 0.201, 0.154],
@@ -175,12 +175,14 @@ export function createOwl(low = false, evolved = false, exalted = false) {
       feather(
         tuft,
         p(0.067 + i * 0.014, y - 0.032, 0.141),
-        p(0.167 + extent - i * 0.005, y + extent - i * 0.018, 0.005),
-        0.039,
+        exalted
+          ? p(0.35 - i * 0.034, y + 0.177 - i * 0.041, -0.073 + i * 0.034)
+          : p(0.167 + extent - i * 0.005, y + extent - i * 0.018, 0.005),
+        exalted ? 0.046 : 0.039,
         [dusk, night, mist][i],
-        [snowcap, ice, snowcap][i],
+        [snowcap, exalted ? dusk : ice, snowcap][i],
         front,
-        0.022,
+        exalted ? 0.047 : 0.022,
       )
       feather(
         head,
@@ -207,7 +209,12 @@ export function createOwl(low = false, evolved = false, exalted = false) {
       tube(
         head,
         gold,
-        [p(0, 0.205, 0.19), p(0.091, 0.239, 0.157), p(0.156, 0.267, 0.116), p(0.265, 0.334, 0.018)],
+        [
+          p(0, 0.205, 0.19),
+          p(0.091, 0.239, 0.157),
+          p(0.156, 0.267, 0.116),
+          exalted ? p(0.342, 0.398, -0.061) : p(0.265, 0.334, 0.018),
+        ],
         [0.004, 0.006, 0.004, 0.001],
         metal,
       )
@@ -277,12 +284,14 @@ export function createOwl(low = false, evolved = false, exalted = false) {
       feather(
         tail,
         p(0.017 + i * 0.022, -0.104, -0.067),
-        p(
-          0.038 + i * 0.066,
-          (evolved ? -0.348 : -0.257) + 0.034 * i,
-          (evolved ? -0.45 : -0.327) + 0.042 * i,
-        ),
-        0.055,
+        exalted
+          ? p(0.034 + i * 0.093, -0.381 + i * 0.067, -0.484 + i * 0.068)
+          : p(
+              0.038 + i * 0.066,
+              (evolved ? -0.348 : -0.257) + 0.034 * i,
+              (evolved ? -0.45 : -0.327) + 0.042 * i,
+            ),
+        exalted ? 0.066 : 0.055,
         i === 1 ? night : dusk,
         i === 1 ? ice : snowcap,
         [0, 1, -1],
@@ -293,21 +302,27 @@ export function createOwl(low = false, evolved = false, exalted = false) {
     const wrist = bone('Primary fan', arm, p(0.277, 0.103, 0.01))
     const wing = (x) => blend(arm, wrist, Math.abs(x), 0.218, 0.35)
     limbs.push({ side, arm, wrist, eye, foot, tuft })
-    const reach = evolved ? 0.665 : 0.589
+    const reach = exalted ? 0.693 : evolved ? 0.665 : 0.589
     const count = evolved ? 12 : 9
     // The long primaries point out, the inner secondaries fan out aft.
     for (let i = 0; i < count; i++) {
       const t = i / (count - 1)
       const x = 0.175 + (reach - 0.175) * cos(t * PI * 0.5)
-      const y = (evolved ? 0.349 : 0.246) - (evolved ? 0.504 : 0.354) * sin(t * PI * 0.5)
-      const z = 0.019 - 0.261 * t
+      const y = exalted
+        ? 0.39 - 0.572 * sin(t * PI * 0.5)
+        : (evolved ? 0.349 : 0.246) - (evolved ? 0.504 : 0.354) * sin(t * PI * 0.5)
+      const z = 0.019 - (exalted ? 0.301 : 0.261) * t
       const base = p(0.257 - 0.151 * t, 0.095 - 0.137 * t, 0.014 - 0.054 * t)
-      feather(wing, base, p(x, y, z), 0.064, night, i % 3 === 1 ? mist : snowcap, flight, 0.009)
+      // Dark primaries frame a second, translucent fan of ice crystals.
+      const tip = exalted ? (i % 2 ? dusk : mist) : i % 3 === 1 ? mist : snowcap
+      feather(wing, base, p(x, y, z), 0.064, night, tip, flight, 0.009)
       if (evolved && i % 2 === 0) {
         feather(
           wing,
           base,
-          p(x + 0.046, y + 0.038, z - 0.058),
+          exalted
+            ? p(x + 0.056, y + 0.052 - t * 0.107, z - 0.076)
+            : p(x + 0.046, y + 0.038, z - 0.058),
           0.053,
           dusk,
           ice,
@@ -320,7 +335,9 @@ export function createOwl(low = false, evolved = false, exalted = false) {
     for (let i = 0; i < 7; i++) {
       const t = i / 6
       const x = 0.153 + (reach * 0.77 - 0.153) * cos(t * PI * 0.5)
-      const y = (evolved ? 0.283 : 0.214) - (evolved ? 0.356 : 0.284) * sin(t * PI * 0.5)
+      const y = exalted
+        ? 0.307 - 0.394 * sin(t * PI * 0.5)
+        : (evolved ? 0.283 : 0.214) - (evolved ? 0.356 : 0.284) * sin(t * PI * 0.5)
       const z = 0.069 - 0.189 * t
       feather(
         wing,
@@ -328,7 +345,7 @@ export function createOwl(low = false, evolved = false, exalted = false) {
         p(x, y, z),
         0.057,
         dusk,
-        i % 2 === 0 ? ice : mist,
+        i % 2 === 0 ? ice : exalted ? night : mist,
         flight,
         0.046,
       )

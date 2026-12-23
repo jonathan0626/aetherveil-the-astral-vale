@@ -155,16 +155,19 @@ export function createDrake(low = false, evolved = false, exalted = false) {
     if (evolved) {
       // Side crests, fluted shoulder plates and tapered tail pennants
       for (let j = 0; j < 3; j++) {
-        const x = 0.17 + 0.044 * j
+        // Keep the luminous ridge on the curved horn as its tines fan out.
+        const x = exalted ? 0.2 + 0.055 * j : 0.17 + 0.044 * j
+        const bend = exalted
+          ? p(0.195 + j * 0.014, 0.321 - 0.045 * j, 0.055)
+          : p(x * 0.85, 0.286 - 0.034 * j, 0.07)
+        const tip = exalted
+          ? p(x, 0.472 - 0.092 * j, -0.079 - j * 0.03)
+          : p(x, 0.402 - 0.06 * j, -0.04)
         tube(
           head,
           j === 1 ? gold : ocean,
-          [
-            p(0.09, 0.224, 0.14),
-            p(x * 0.85, 0.286 - 0.034 * j, 0.07),
-            p(x, 0.402 - 0.06 * j, -0.04),
-          ],
-          [0.033, 0.022, 0.001],
+          [p(0.09, 0.224, 0.14), bend, tip],
+          [0.033, exalted ? 0.029 : 0.022, 0.001],
           j === 1 ? metal : 0,
           7,
         )
@@ -173,8 +176,8 @@ export function createDrake(low = false, evolved = false, exalted = false) {
           ivory,
           [
             p(0.097, 0.225, 0.16),
-            p(x * 0.85, 0.286 - 0.034 * j, 0.092),
-            p(x, 0.402 - 0.06 * j, -0.039),
+            [bend[0], bend[1], bend[2] + (exalted ? 0.029 : 0.022)],
+            [tip[0], tip[1], tip[2] + 0.001],
           ],
           [0.006, 0.009, 0.0001],
           light,
@@ -185,14 +188,22 @@ export function createDrake(low = false, evolved = false, exalted = false) {
       tube(
         fan,
         gold,
-        [p(0.02, -0.09, -0.34), p(0.098, -0.043, -0.43), p(0.127, 0.044, -0.55)],
-        [0.009, 0.019, 0.001],
+        [
+          p(0.02, -0.09, -0.34),
+          p(0.098, -0.043, -0.43),
+          exalted ? p(0.187, 0.105, -0.58) : p(0.127, 0.044, -0.55),
+        ],
+        [0.009, exalted ? 0.029 : 0.019, 0.001],
         metal,
       )
       tube(
         fan,
         ivory,
-        [p(0.02, -0.08, -0.34), p(0.106, -0.043, -0.43), p(0.127, 0.045, -0.55)],
+        [
+          p(0.02, -0.08, -0.34),
+          p(0.106, -0.043, -0.43),
+          exalted ? p(0.187, 0.106, -0.58) : p(0.127, 0.045, -0.55),
+        ],
         [0.006, 0.013, 0.001],
         light,
       )
@@ -403,25 +414,37 @@ export function createDrake(low = false, evolved = false, exalted = false) {
     gem(wing, ivory, p(0.265, 0.156, -0.006), [0.011, 0.014, 0.009], light)
     if (evolved) {
       for (let i = 0; i < 4; i++) {
-        const base = p(0.26 + i * 0.06, 0.15 + i * 0.01, -0.035 - i * 0.021)
-        const tip = p(0.3 + i * 0.09, 0.31 - i * 0.029, -0.12 - i * 0.03)
-        tube(
-          wing,
-          gold,
-          [base, p(0.27 + i * 0.074, 0.22, -0.07 - i * 0.026), tip],
-          [0.012, 0.017, 0.001],
-          metal,
-        )
+        const base = exalted
+          ? p(0.26 + i * 0.062, 0.154 + i * 0.028, -0.028 - i * 0.008)
+          : p(0.26 + i * 0.06, 0.15 + i * 0.01, -0.035 - i * 0.021)
+        const tip = exalted
+          ? p(0.361 + i * 0.08, 0.387 - i * 0.024, -0.131)
+          : p(0.3 + i * 0.09, 0.31 - i * 0.029, -0.12 - i * 0.03)
+        const spur = exalted
+          ? p(0.299 + i * 0.072, 0.268, -0.067)
+          : p(0.27 + i * 0.074, 0.22, -0.07 - i * 0.026)
+        tube(wing, gold, [base, spur, tip], [0.012, 0.017, 0.001], metal)
         gem(wing, ivory, tip, [0.009, 0.022, 0.009], light)
       }
     }
-    const rays = [
-      [p(0.427, 0.193, -0.043), p(0.594, 0.172, -0.139)],
-      [p(0.407, 0.135, -0.118), p(0.483, 0.062, -0.249)],
-      [p(0.312, 0.096, -0.171), p(0.321, 0.023, -0.296)],
-      [p(0.22, 0.059, -0.186), p(0.159, -0.003, -0.242)],
-      [p(0.17, 0.081, -0.073), p(0.063, 0.021, -0.115)],
-    ].map(([mid, end], i) => {
+    // Shape the tips and the membrane from the same spars to keep the
+    // deeper scallops anchored when the wrist folds.
+    const spars = exalted
+      ? [
+          [p(0.449, 0.24, -0.051), p(0.638, 0.24, -0.136)],
+          [p(0.443, 0.165, -0.133), p(0.58, 0.022, -0.284)],
+          [p(0.354, 0.101, -0.187), p(0.361, -0.069, -0.374)],
+          [p(0.221, 0.064, -0.197), p(0.153, -0.047, -0.277)],
+          [p(0.17, 0.081, -0.073), p(0.063, 0.021, -0.115)],
+        ]
+      : [
+          [p(0.427, 0.193, -0.043), p(0.594, 0.172, -0.139)],
+          [p(0.407, 0.135, -0.118), p(0.483, 0.062, -0.249)],
+          [p(0.312, 0.096, -0.171), p(0.321, 0.023, -0.296)],
+          [p(0.22, 0.059, -0.186), p(0.159, -0.003, -0.242)],
+          [p(0.17, 0.081, -0.073), p(0.063, 0.021, -0.115)],
+        ]
+    const rays = spars.map(([mid, end], i) => {
       const arc = [knuckle, mid, end]
       tube(
         wing,
@@ -440,7 +463,7 @@ export function createDrake(low = false, evolved = false, exalted = false) {
         const u = uv.getX(j),
           t = uv.getY(j)
         const curve = sin(u * PI)
-        const radial = t * (1 - 0.2 * curve * t)
+        const radial = t * (1 - (exalted ? 0.264 : 0.2) * curve * t)
         const v = rays[i].getPoint(radial).lerp(rays[i + 1].getPoint(radial), u)
         v.y += 0.023 * curve * sin(t * PI)
         position.setXYZ(j, v.x, v.y, v.z)

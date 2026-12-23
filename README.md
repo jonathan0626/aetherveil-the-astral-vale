@@ -10,7 +10,20 @@
   <sub><a href="./README.zh-TW.md">繁體中文說明</a>　·　<a href="https://jonathan0626.github.io/magic-park/?lang=zh">中文版遊戲</a>　·　WebGL 2　·　No sign-in</sub>
 </p>
 
-A blue spark hangs between two banners on **Mirrorlake Bridge**. Call it with Resonance, meet the little drake guarding it, then follow the sky whale across the valley.
+**Magic Park** is an open-world fantasy RPG built with Three.js. Call a blue spark from the banners on Mirrorlake Bridge, meet a little drake and follow the sky whale beyond the valley.
+
+### Help build the Vale
+
+Have a spell in mind, a sketch for a creature or a spot where the game stutters? Share it in English or Traditional Chinese. A screenshot and a landmark are enough to start.
+
+<p align="center">
+  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=gameplay.yml"><img width="152" src="./docs/join-gameplay.svg" alt="Pitch an idea"></a>
+  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=art.yml"><img width="152" src="./docs/join-art.svg" alt="Art &amp; design"></a>
+  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=performance.yml"><img width="152" src="./docs/join-performance.svg" alt="Performance"></a>
+  <a href="./CONTRIBUTING.md"><img width="152" src="./docs/join-contribute.svg" alt="Join the devs"></a>
+</p>
+
+New to the code? Try the [map legend](https://github.com/jonathan0626/magic-park/issues/14) or [spell cooldowns](https://github.com/jonathan0626/magic-park/issues/8), or browse [all open tasks](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22).
 
 <p align="center">
   <a href="./docs/mirrorlake.jpg"><img width="49%" src="./docs/mirrorlake.jpg" alt="First-person view along the rain-darkened bridge"></a>
@@ -19,13 +32,26 @@ A blue spark hangs between two banners on **Mirrorlake Bridge**. Call it with Re
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="The stepping stones lead behind Moonveil Falls"></a>
 </p>
 
-[First steps](#first-steps) · [Companions](#companions-of-the-vale) · [Frontiers](#outer-frontiers) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
+[First steps](#first-steps) · [Field guide](#field-guide) · [Companions](#companions-of-the-vale) · [Frontiers](#outer-frontiers) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
 
 ## First steps
 
 Start a new journey for the **ten-step guide**. Open the bridge chest with **E**, cast **3** by the banners and bring the chime to Lumen. The trail leads through your first hunt to Lamplight, where 10 gold buys a healing tonic. Press **N** or tap the arrow to skip a step. Pause to restart or end the guide.
 
 Press **Tab** or tap **⇄** to switch between Exploration and Combat. Both use **1 · 2 · 3** from left to right. The bar switches automatically in combat. **G** opens the spellbook to the active page.
+
+## Field guide
+
+Press **P** or tap pause to open the guide. Switch tabs without leaving the page.
+
+<p align="center">
+  <a href="./docs/folio-en-combat.jpg"><img width="49%" src="./docs/folio-en-combat.jpg" alt="Combat spells and timing notes in the spellbook"></a>
+  <a href="./docs/folio-en-bestiary.jpg"><img width="49%" src="./docs/folio-en-bestiary.jpg" alt="A dragon in the bestiary with attack notes and a tracking button"></a>
+</p>
+
+- **G · Spells** — Select a spell to see its timing, effects and combinations. Switching wands changes the combat page.
+- **I · Bestiary** — Study 20 creatures and track a gate or patrol. Encounters and defeats are recorded separately.
+- **U · Awards** — Claim gold and forging materials for 15 milestones in exploration, combat and companion bonds. Collect every reward to earn **Keeper of the Vale**. Each save has its own record.
 
 ## Movement & cameras
 
@@ -106,7 +132,9 @@ Only your active companion earns XP. A regular foe grants **10 XP**, a boss **30
 
 All seven companions follow these milestones. Look for the **Evolve** hint on the spellbook, then open **G → Companion** to preview and confirm the next form. Earlier evolutions carry over.
 
-![Companion evolution in Magic Park](docs/evolution.jpg)
+Each final form grows **35% larger** than its second form. Look for Flora’s nine tails, Cinder’s swept flight feathers and Sylvan’s branching antlers. Drag to rotate the preview or use the arrow keys. The progression requirements and skill bonuses stay the same.
+
+![Second and third forms of all seven companions, rendered from the game models](docs/evolution.jpg)
 
 ## Treasure & equipment
 
@@ -134,7 +162,7 @@ Land in the center of **Lamplight** outside combat. Press **E** or tap **Browse 
 
 | Item | Gold | Use |
 | :--- | ---: | :--- |
-| Healing tonic | 10 | **Z** or red bottle · Restore up to 50 HP |
+| Healing tonic | 10 | **Z** or red bottle · Restore up to 50 HP · 5 s cooldown in combat |
 | Ember elixir | 22 | **X** or amber bottle · +25% damage for 25 s |
 | Star shard | 32 | Upgrade a gear slot at the Forge |
 | Astral core | 115 | Upgrade a slot to +3 or higher |
@@ -218,7 +246,7 @@ Level 2 takes 80 XP. Each level costs 20 XP more, up to **level 20**. Each level
 
 | Enemy | XP | Gold | Materials | Regional crest |
 | :--- | ---: | ---: | :--- | ---: |
-| Frontier elite | 30–38 | 30–36 | 1 shard | 4% |
+| Frontier elite | 45–57 | 30–36 | 1 shard | 4% |
 | Guardian or ordinary beast | 18–38 | 11–26 | 65% chance of 1 shard | 4% |
 | Boss | 52–122 | 64–124 | 2 shards and a 55% chance of 1 core | 24% |
 
@@ -262,6 +290,7 @@ Choose **Saves & new journey** on the title screen. Each of the **three local sl
 | Look | Mouse, drag or arrows | Swipe |
 | Talk, shop or awaken | E | Star or prompt |
 | Spells / spellbook | 1–3 / G | Spell bar / book |
+| Bestiary / awards | I / U | Pause → Bestiary / Awards |
 | Switch spells / lasso | Tab / L | ⇄ / loop |
 | Spirit atlas | J | Atlas → Spirits |
 | Companion | G → Companion | Book → Companion |
@@ -300,6 +329,6 @@ Node tests cover combat, leveling, loot, forging, movement, collision, travel, s
 
 </details>
 
-[Contribution guide](./CONTRIBUTING.md)　·　[Find a task to contribute](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
+[Contribution guide](./CONTRIBUTING.md)　·　[Report a bug](https://github.com/jonathan0626/magic-park/issues/new?template=bug.yml)
 
 <sub>Three.js　·　Fraunces &amp; Nunito　·　[Third-party notices](./THIRD_PARTY.md)</sub>

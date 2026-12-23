@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Pick a development task · 參與開發
+    url: https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22
+    about: Choose an open task and share your approach in the thread.

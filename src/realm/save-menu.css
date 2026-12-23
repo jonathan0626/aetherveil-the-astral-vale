@@ -309,14 +309,6 @@
   display: block;
   margin-top: 14px;
 }
-#manualLinks #pauseSaves {
-  color: var(--gold);
-  min-height: 40px;
-}
-#panel #manual #manualLinks {
-  gap: clamp(9px, 2.2vw, 20px);
-  font-size: clamp(12px, 3vw, 15px);
-}
 @media (max-width: 550px) {
   #panel:has(#saveMenu:not([hidden])) {
     padding: 24px 13px 18px;

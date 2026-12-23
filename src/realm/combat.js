@@ -22,6 +22,7 @@ import {
   withinWildReach,
 } from './wildlife.js'
 import { award, stats } from './progression.js'
+import { recordMonster } from './achievements.js'
 import { bonuses, restock } from './treasure.js'
 import { gates, clamp, move, surface } from './valley.js'
 
@@ -64,6 +65,11 @@ const homeOffsets = [
 ]
 const rollDuration = 0.41
 const guardTerritory = 68
+const epsilon = 1e-9
+const countdown = (seconds, dt) => (seconds > dt + epsilon ? seconds - dt : 0)
+// The renderer caps frame time at 140 ms. Catch up only during combat,
+// never run an unbounded loop on a slow or recently resumed tab.
+const combatSteps = (dt) => clamp(Math.ceil(dt * 60 - epsilon), 1, 9)
 
 // Moving hazards remain dangerous after the wind-up until first contact.
 export function strikeDelay(e) {
@@ -97,11 +103,14 @@ function trace(world, a, b) {
   }
   return null
 }
-function enemy(g, i, level) {
-  const [dx, dz, dy] = homeOffsets[i]
+export function guardianHealth(level, boss) {
   // Thirteen aimed bolts for a new mage at the bridge gate. Later regions
   // ramp faster so a forged wand still needs more than one spell rotation.
-  const maxHp = i === 2 ? 448 + level * (92 + 8 * level) : 152 + level * (35 + 3 * level)
+  return boss ? 448 + level * (92 + 8 * level) : 152 + level * (35 + 3 * level)
+}
+function enemy(g, i, level) {
+  const [dx, dz, dy] = homeOffsets[i]
+  const maxHp = guardianHealth(level, i === 2)
   const home = { x: g.x + dx, y: g.y + dy, z: g.z + dz }
   return {
     gate: g,
@@ -130,6 +139,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
   const targets = [...enemies, ...wildlife]
   const orbs = Array.from({ length: orbCapacity }, () => ({ alive: false }))
   const cooldown = { bolt: 0, frost: 0, arc: 0, ward: 0, roll: 0 }
+  const startPosition = {}
+  const intermediate = {}
+  let steered = null
+  let tickLength = 0
   const battle = {
     enemies,
     wildlife,
@@ -148,6 +161,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     active: null,
     focus: null,
     hp: 100,
+    tonicReadyAt: 0,
     power: 0,
     ward: 0,
     immune: 0,
@@ -171,6 +185,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     direction = 0,
     lastDamage = 0
   function reset(grace = 2.6) {
+    steered = null
     for (const e of enemies)
       Object.assign(e, e.home, {
         frozen: 0,
@@ -199,6 +214,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       brandTime: 0,
       strike: null,
       hp: 100,
+      tonicReadyAt: 0,
       ward: 0,
       immune: 0,
       grace,
@@ -275,34 +291,37 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
   // Feed a world-space roll through the normal collision integrator. The
   // direction remains fixed even if the player swivels to track an attacker.
   function steer(p, input, dt) {
+    steered = p
+    startPosition.x = p.x
+    startPosition.y = p.y
+    startPosition.z = p.z
     if (battle.roll <= 0) {
       input.flightBoost = p.flying ? 1 + stats(settings).flight / 100 : 1
       move(p, input, dt, world)
       return
     }
-    const step = Math.min(battle.roll, dt)
-    const old = battle.roll
-    battle.roll = Math.max(0, old - step)
+    // Sample the impulse at 120 Hz, even at low display rates.
+    // A single impulse per long frame lets walking drag rob a metre of travel.
+    const duration = Math.min(battle.roll, dt)
+    const steps = clamp(Math.ceil(duration * 120 - epsilon), 1, 18)
+    const step = duration / steps
+    const dir = { forward: Math.cos(angle - p.yaw), right: Math.sin(angle - p.yaw), fast: true }
+    for (let i = 0; i < steps; i++) {
+      const phase = 1 - (battle.roll - step * 0.5) / rollDuration
+      const vel = 10 + 13 * Math.sin(phase * Math.PI)
+      p.vx = Math.sin(angle) * vel
+      p.vz = -Math.cos(angle) * vel
+      move(p, dir, step, world)
+      battle.roll = countdown(battle.roll, step)
+    }
     const progress = 1 - battle.roll / rollDuration
-    const phase = 1 - (old - step * 0.5) / rollDuration
-    const vel = 10 + 13 * Math.sin(phase * Math.PI)
-    const ax = Math.sin(angle),
-      az = -Math.cos(angle)
-    p.vx = ax * vel
-    p.vz = az * vel
-    move(
-      p,
-      { forward: Math.cos(angle - p.yaw), right: Math.sin(angle - p.yaw), fast: true },
-      step,
-      world,
-    )
     input.dodge = direction * Math.sin(Math.PI * progress)
     input.turn = direction * (progress * progress * (3 - 2 * progress)) * Math.PI * 2
     if (!battle.roll) {
       p.vx *= 0.26
       p.vz *= 0.26
     }
-    if (dt > step) move(p, input, dt - step, world)
+    if (dt > duration) move(p, input, dt - duration, world)
   }
   const attackBonus = () => stats(settings).attack + (battle.power > 0 ? bonuses.elixir : 0)
   function damage(e, hp, technique = '', assistDamage = 0) {
@@ -339,6 +358,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     if (battle.focus === e) battle.focus = null
     if (battle.hunter === e) battle.hunter = null
     if (settings.progress) {
+      recordMonster(settings, e, true)
       const reward = award(settings, e, random)
       if (reward) {
         reward.bond = earn(settings, e.boss ? 30 : 10)
@@ -507,9 +527,12 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     emit({ type: 'burst', from: e, to: e, hue: 0xa1faff, hit: true, shatter: true, wand: 'oak' })
     damage(e, base + spellPower.shatter, 'shatter', bonus)
   }
-  function receive(source, amount, point) {
-    if (battle.ward > 0 || battle.sunshield > 0) {
-      const wand = battle.wardWand
+  function receive(source, amount, point, contact = tickLength) {
+    // These three windows tick down after collision resolution. Sample
+    // them when the projectile reaches the player, not at frame end.
+    const ward = battle.ward - contact
+    if (ward > 0 || battle.sunshield > contact) {
+      const wand = ward > 0 ? battle.wardWand : null
       emit({
         type: 'guard',
         from: point,
@@ -519,13 +542,13 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         wand,
       })
       signal('block')
-      if (battle.wardHeal && battle.hp > 0) {
+      if (ward > 0 && battle.wardHeal && battle.hp > 0) {
         battle.hp = Math.min(100, battle.hp + battle.wardHeal)
         battle.wardHeal = 0
       }
       if (
         battle.parry &&
-        battle.ward >= wardDuration - perfectWard &&
+        ward >= wardDuration - perfectWard - epsilon &&
         source?.alive &&
         !trace(world, point, source)
       ) {
@@ -543,11 +566,11 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       }
       return
     }
-    if (battle.immune || battle.grace || battle.hp <= 0) return
+    if (battle.immune > contact || battle.grace || battle.hp <= 0) return
     const defense = stats(settings).defense
     battle.hp = Math.max(0, battle.hp - Math.round((amount * (100 - defense)) / 100))
     battle.hurt = 0.45
-    battle.immune = 0.46
+    battle.immune = 0.46 + contact
     lastDamage = battle.time
     if (!battle.hp) {
       battle.power = 0
@@ -565,23 +588,48 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
   }
   function update(p, dt, aim = false, touch = false) {
     battle.aim = aim
-    battle.time += dt
-    for (const k in cooldown) cooldown[k] = Math.max(0, cooldown[k] - dt)
-    for (const k of ['sunshield', 'ward', 'immune', 'grace', 'hurt', 'marked', 'power'])
-      battle[k] = Math.max(0, battle[k] - dt)
-    if (battle.wardWand && !battle.ward) {
-      battle.wardWand = null
-      battle.wardHeal = 0
-      battle.parry = false
+    const moving = steered === p
+    steered = null
+    const steps = battle.active || battle.hunter || battle.immune ? combatSteps(dt) : 1
+    tickLength = dt / steps
+    for (let i = 1; i <= steps; i++) {
+      const last = i === steps
+      let pilot = p
+      if (moving && !last) {
+        // steer() has already integrated this frame. Sweep the player
+        // through each encounter rather than teleporting to the endpoint.
+        pilot = intermediate
+        const f = i / steps
+        pilot.x = startPosition.x + (p.x - startPosition.x) * f
+        pilot.y = startPosition.y + (p.y - startPosition.y) * f
+        pilot.z = startPosition.z + (p.z - startPosition.z) * f
+        pilot.vx = p.vx
+        pilot.vz = p.vz
+      }
+      advance(pilot, tickLength, aim, touch, last)
+      battle.immune = countdown(battle.immune, tickLength)
+      battle.sunshield = countdown(battle.sunshield, tickLength)
+      battle.ward = countdown(battle.ward, tickLength)
+      if (battle.wardWand && !battle.ward) {
+        battle.wardWand = null
+        battle.wardHeal = 0
+        battle.parry = false
+      }
+      if (!battle.hp) return
     }
+  }
+  function advance(p, dt, aim, touch, last) {
+    battle.time += dt
+    for (const k in cooldown) cooldown[k] = countdown(cooldown[k], dt)
+    for (const k of ['grace', 'hurt', 'marked', 'power']) battle[k] = countdown(battle[k], dt)
     if (battle.brand) {
-      battle.brandTime -= dt
+      battle.brandTime = countdown(battle.brandTime, dt)
       if (settings.gear?.wand !== 'moon' || battle.brandTime <= 0) clearBrand()
     }
     const eye = rig(p)
     if (battle.won > 0) {
       battle.focus = null
-      battle.won = Math.max(0, battle.won - dt)
+      battle.won = countdown(battle.won, dt)
       if (!battle.won) reset(3)
       return
     }
@@ -597,6 +645,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       }
     }
     const time = battle.time
+    for (const o of orbs) o.fresh = !o.alive
     const previous = battle.hunter
     battle.hunter = null
     let soonest = Infinity
@@ -645,7 +694,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       }
       e.hit = Math.max(0, e.hit - 5 * dt)
       if (e.frozen > 0) {
-        e.frozen = Math.max(0, e.frozen - dt)
+        e.frozen = countdown(e.frozen, dt)
         continue
       }
       if (battle.grace > 0) continue
@@ -660,10 +709,13 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         continue
       }
       e.timer -= dt
-      if (e.timer <= 0) {
+      if (e.timer <= epsilon) {
+        // A deadline can fall partway through the tick. Keep the unused
+        // fraction for both the next volley and the new projectile's age.
+        e.shotAge = clamp(-e.timer, 0, dt)
         if (trace(world, e, eye)) e.remaining = 0
         else if (fireVolley(orbs, e, eye, p)) signal('launch')
-        e.timer = nextAttack(e)
+        e.timer = nextAttack(e) - e.shotAge
       }
       e.charge = clamp(1 - e.timer / 1.15, 0, 1)
     }
@@ -675,16 +727,18 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       for (const o of orbs) o.alive = false
       signal('escape')
     }
-    const candidate = findTarget(p, aim, touch)
-    // Reticle feedback can be throttled. Casts always trace at input time.
-    if (candidate !== lastCandidate || time >= nextTrace) {
-      battle.focus = candidate && !trace(world, eye, candidate) ? candidate : null
-      nextTrace = time + 1 / 20
-      lastCandidate = candidate
+    if (last) {
+      const candidate = findTarget(p, aim, touch)
+      // Reticle feedback can be throttled. Casts always trace at input time.
+      if (candidate !== lastCandidate || time >= nextTrace) {
+        battle.focus = candidate && !trace(world, eye, candidate) ? candidate : null
+        nextTrace = time + 1 / 20
+        lastCandidate = candidate
+      }
     }
     for (const o of orbs) {
       if (!o.alive) continue
-      let flight = dt
+      let flight = o.fresh ? (o.source.shotAge ?? 0) : dt
       if (o.source?.ground) {
         const e = o.source
         if (e.returning || (o.windup > 0 && (!e.hunting || !e.alive || e.frozen > 0))) {
@@ -692,9 +746,10 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
           continue
         }
         if (o.windup > 0) {
-          flight = Math.max(0, dt - o.windup)
-          o.windup = Math.max(0, o.windup - dt)
+          const remaining = o.windup
+          o.windup = countdown(remaining, flight)
           if (o.windup > 0) continue
+          flight = Math.max(0, flight - remaining)
           signal('launch')
         }
       }
@@ -711,11 +766,12 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
           o.alive = false
           break
         }
-        const reach = battle.ward > 0 ? 2.5 : 0.97
+        const contact = dt - (steps - i - 1) * part
+        const reach = battle.ward > contact ? 2.5 : 0.97
         if (Math.hypot(eye.x - o.x, clamp(o.y, p.y + 0.4, eye.y) - o.y, eye.z - o.z) > reach)
           continue
         o.alive = false
-        receive(o.source, o.damage, o)
+        receive(o.source, o.damage, o, contact)
         if (!battle.hp || battle.won) return
       }
     }

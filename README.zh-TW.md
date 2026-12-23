@@ -10,7 +10,20 @@
   <sub><a href="./README.md">English guide</a>　·　<a href="https://jonathan0626.github.io/magic-park/?lang=en">Play in English</a>　·　WebGL 2　·　免登入</sub>
 </p>
 
-**湖光長橋**雙旗間閃著一點藍光。用星鈴共鳴喚醒它，結識守在旁邊的幼龍，再騎上掃帚，跟著星鯨越過王庭。
+**Magic Park 星穹秘境**是一款以 Three.js 打造的開放世界奇幻 RPG。在湖光長橋喚醒星鈴，結識幼龍，再騎上掃帚，跟著星鯨越過王庭。
+
+### 一起打造星穹秘境
+
+想設計新法術、畫一隻怪獸，或發現飛到某個地方特別卡？歡迎用繁中或英文分享。一張截圖和地點就能開始討論。
+
+<p align="center">
+  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=gameplay.yml"><img width="152" src="./docs/join-gameplay-zh.svg" alt="玩法提案"></a>
+  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=art.yml"><img width="152" src="./docs/join-art-zh.svg" alt="美術設計"></a>
+  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=performance.yml"><img width="152" src="./docs/join-performance-zh.svg" alt="效能改善"></a>
+  <a href="./CONTRIBUTING.md"><img width="152" src="./docs/join-contribute-zh.svg" alt="加入開發"></a>
+</p>
+
+第一次參與開發，可以從[地圖圖例](https://github.com/jonathan0626/magic-park/issues/14)或[技能倒數](https://github.com/jonathan0626/magic-park/issues/8)開始，也歡迎[挑選其他任務](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)。
 
 <p align="center">
   <a href="./docs/mirrorlake.jpg"><img width="49%" src="./docs/mirrorlake.jpg" alt="第一人稱視角下的長橋與星鐘王庭"></a>
@@ -19,13 +32,26 @@
   <a href="./docs/moonveil.jpg"><img width="49%" src="./docs/moonveil.jpg" alt="通往月瀑洞窟的踏石"></a>
 </p>
 
-[新手導引](#新手導引) · [山谷星伴](#山谷星伴) · [外域探索](#外域探索) · [暮燈市集](#暮燈市集) · [戰鬥](#六大據點與首領) · [存檔](#存檔與新旅程)
+[新手導引](#新手導引) · [探索指南](#探索指南) · [山谷星伴](#山谷星伴) · [外域探索](#外域探索) · [暮燈市集](#暮燈市集) · [戰鬥](#六大據點與首領) · [存檔](#存檔與新旅程)
 
 ## 新手導引
 
 新旅程有**十步導引**。在橋頭按 **E** 開箱，到雙旗旁按 **3** 讓星鈴現形，再把星鈴交給幼龍流光。跟著星光完成第一次狩獵後，前往暮燈市集，用 10 枚金幣買瓶生命藥水。按 **N** 或點箭頭可略過一步，暫停後可重開或結束導引。
 
 按 **Tab** 或點 **⇄** 切換探索與戰鬥。兩頁都從左到右按 **1 · 2 · 3** 施法。進入或脫離戰鬥時會自動切頁，按 **G** 可直接翻到魔法書的對應頁面。
+
+## 探索指南
+
+按 **P** 或點暫停開啟指南，從上方分頁切換魔法書、圖鑑與成就。
+
+<p align="center">
+  <a href="./docs/folio-zh-combat.jpg"><img width="49%" src="./docs/folio-zh-combat.jpg" alt="魔法書中的戰鬥法術與連招"></a>
+  <a href="./docs/folio-zh-bestiary.jpg"><img width="49%" src="./docs/folio-zh-bestiary.jpg" alt="燼牙的攻擊方式、生命值與追蹤按鈕"></a>
+</p>
+
+- **G · 魔法書**　點選法術查看施放時機、效果與連招。更換魔杖後，戰鬥頁也會跟著改變。
+- **I · 怪獸圖鑑**　查閱 20 種怪獸的招式，直接追蹤據點或巡邏區。遭遇與擊敗次數分開記錄。
+- **U · 成就**　完成探索、戰鬥、星伴共 15 項挑戰，領取金幣與強化素材。領齊獎勵可獲得「星穹典藏家」稱號，三個存檔各自累計。
 
 ## 移動與視角
 
@@ -106,7 +132,9 @@
 
 七隻星伴都按這個進度成長。魔法書出現「可進化」提示時，打開 **G → 星伴** 預覽並確認下一階型態。舊存檔已完成的進化會保留。
 
-![星伴的進化型態](docs/evolution.jpg)
+七隻星伴的**第三階體型比第二階大 35%**。拖曳預覽或按左右方向鍵旋轉模型，看看花梨的九尾、燼羽的焰翼和森曜分岔的金色鹿角。進化條件與技能加成維持不變。
+
+![七隻星伴的第二階與第三階遊戲模型對照](docs/evolution.jpg)
 
 ## 尋寶與換裝
 
@@ -134,7 +162,7 @@
 
 | 商品 | 金幣 | 用途 |
 | :--- | ---: | :--- |
-| 生命藥水 | 10 | **Z** 或紅色藥瓶，回復最多 50 點生命 |
+| 生命藥水 | 10 | **Z** 或紅色藥瓶，回復最多 50 點生命，戰鬥中冷卻 5 秒 |
 | 熾焰藥水 | 22 | **X** 或琥珀色藥瓶，25 秒內傷害提高 25% |
 | 星砂 | 32 | 在工坊強化裝備 |
 | 晶核 | 115 | 裝備升至 +3 以上時使用 |
@@ -218,7 +246,7 @@
 
 | 敵人 | XP | 金幣 | 強化素材 | 徽飾掉落率 |
 | :--- | ---: | ---: | :--- | ---: |
-| 外域精英 | 30–38 | 30–36 | 保底 1 份星砂 | 4% |
+| 外域精英 | 45–57 | 30–36 | 保底 1 份星砂 | 4% |
 | 守衛或一般野獸 | 18–38 | 11–26 | 65% 機率掉落 1 份星砂 | 4% |
 | 首領 | 52–122 | 64–124 | 固定 2 份星砂，另有 55% 機率掉落 1 顆晶核 | 24% |
 
@@ -262,6 +290,7 @@
 | 轉動視角 | 滑鼠、拖曳或方向鍵 | 滑動場景 |
 | 交談、購物或喚醒星印 | E | 星芒或互動提示 |
 | 施法／魔法書 | 1–3 / G | 法術列／書本 |
+| 怪獸圖鑑／成就 | I / U | 暫停 → 怪獸圖鑑／成就 |
 | 切換技能 / 套索 | Tab / L | ⇄ / 繩圈 |
 | 星伴地圖 | J | 地圖 → 星伴 |
 | 星伴 | G → 星伴 | 魔法書 → 星伴 |
@@ -300,6 +329,6 @@ Node 測試涵蓋戰鬥、升級、掉落、強化、移動、碰撞、傳送、
 
 </details>
 
-[貢獻指南](./CONTRIBUTING.md)　·　[看看有哪些任務可以參與](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
+[貢獻指南](./CONTRIBUTING.md)　·　[回報問題](https://github.com/jonathan0626/magic-park/issues/new?template=bug.yml)
 
 <sub>Three.js　·　Fraunces &amp; Nunito　·　[第三方授權](./THIRD_PARTY.md)</sub>

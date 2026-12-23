@@ -37,7 +37,7 @@ function patch(nx, ny, point, reverse = false) {
 
 // Cool sky at the tips, lilac on the belly, a trace of sunset towards
 // the trailing edge. Bake these into vertices, keeping one skin material.
-function iridescence(grid, face) {
+function iridescence(grid, face, exalted) {
   const base = new T.Color(face === 1 ? navy : ivory)
   const edge = new T.Color(face === 1 ? 0x5067d9 : 0xb695ea)
   const dusk = new T.Color(face === 1 ? 0x9a406e : 0xff9460)
@@ -49,6 +49,7 @@ function iridescence(grid, face) {
       v = uv.getY(i)
     shade.copy(base).lerp(edge, smooth(u, 0.15, 1) * (0.47 + 0.46 * sin(v * PI)))
     shade.lerp(dusk, 0.58 * smooth(v, 0.68, 1) * smooth(u, 0.22, 0.66))
+    if (exalted) shade.lerp(edge, 0.64 * smooth(u, 0.25, 0.85) * (1 - smooth(v, 0.16, 0.46)))
     colors.setXYZ(i, shade.r, shade.g, shade.b)
   }
   grid.setAttribute('color', colors)
@@ -134,7 +135,14 @@ export function createRay(low = false, evolved = false, exalted = false) {
 
   for (const side of [-1, 1]) {
     const p = (x, y, z) => [x * side, y, z]
-    const at = (...args) => p(...mantle(...args))
+    // Sweep the tips above the disc. Sample the same curve for the skin,
+    // gold trim and constellation so that they bend as one in flight.
+    function at(u, v, face, offset) {
+      const [x, y, z] = mantle(u, v, face, offset)
+      if (!exalted) return p(x, y, z)
+      const flare = smooth(u, 0.29, 1)
+      return p(x + 0.024 * flare, y + 0.11 * flare * u, z - 0.091 * flare * u)
+    }
     const arm = bone('Pectoral', torso, p(0.114, 0.032, 0.035))
     const elbow = bone('Pectoral bend', arm, p(0.29, 0.036, 0.009))
     const tip = bone('Fin tip', elbow, p(0.446, 0.061, -0.032))
@@ -150,7 +158,7 @@ export function createRay(low = false, evolved = false, exalted = false) {
         (u, v) => at(u, (1 - cos(PI * v)) / 2, face),
         face * side < 0,
       )
-      iridescence(grid, face)
+      iridescence(grid, face, exalted)
       skin.add(grid, navy, 0, wing)
       // A sunset rim washes into the dark leading edge.
       const hem = patch(
@@ -231,7 +239,7 @@ export function createRay(low = false, evolved = false, exalted = false) {
         i % 3 === 0 ? metal : light,
       )
     }
-    star(wing, at(1, 0), 0.018)
+    star(wing, at(1, 0), exalted ? 0.028 : 0.018)
     for (let i = 0; i < 5; i++) {
       const u = 0.35 + 0.105 * i
       const spot = at(u, 0.44 + 0.19 * sin(i * 0.91), -1, 0.004)
@@ -280,29 +288,39 @@ export function createRay(low = false, evolved = false, exalted = false) {
       tailBind,
     )
     if (evolved) {
-      fan(at(0.42, 0.69), p(0.31, 0.083, -0.174), p(0.323, 0.141, -0.392), 0.156)
-      fan(at(0.684, 0.61), p(0.431, 0.101, -0.142), p(0.439, 0.174, -0.322), 0.123)
-      fan(at(0.267, 0.632), p(0.206, 0.041, -0.188), p(0.16, 0.073, -0.361), 0.136)
+      if (exalted) {
+        // Three rising sails frame the ribbon tail, longest at the centre.
+        fan(at(0.42, 0.69), p(0.352, 0.119, -0.238), p(0.336, 0.192, -0.534), 0.175)
+        fan(at(0.684, 0.61), p(0.51, 0.159, -0.226), p(0.535, 0.264, -0.433), 0.151)
+        fan(at(0.267, 0.632), p(0.197, 0.076, -0.208), p(0.15, 0.132, -0.429), 0.149)
+      } else {
+        fan(at(0.42, 0.69), p(0.31, 0.083, -0.174), p(0.323, 0.141, -0.392), 0.156)
+        fan(at(0.684, 0.61), p(0.431, 0.101, -0.142), p(0.439, 0.174, -0.322), 0.123)
+        fan(at(0.267, 0.632), p(0.206, 0.041, -0.188), p(0.16, 0.073, -0.361), 0.136)
+      }
       // Trailing ribbons travel with the whip tail and broaden at the tips.
       const path = [
         p(0.073, 0.033, -0.12),
         p(0.147, 0.053, -0.232),
-        p(0.225, -0.017, -0.341),
-        p(0.224, -0.078, -0.521),
-        p(0.153, -0.028, -0.712),
-        p(0.212, 0.064, -0.849),
+        exalted ? p(0.247, -0.009, -0.361) : p(0.225, -0.017, -0.341),
+        exalted ? p(0.31, -0.113, -0.569) : p(0.224, -0.078, -0.521),
+        exalted ? p(0.284, -0.064, -0.797) : p(0.153, -0.028, -0.712),
+        exalted ? p(0.184, 0.095, -0.913) : p(0.212, 0.064, -0.849),
       ]
       const curve = new T.CatmullRomCurve3(path.map(vec))
       const g = patch(low ? 4 : 6, low ? 21 : 30, (u, t) => {
         const pt = curve.getPoint(t)
-        const w = (u - 0.5) * sin(PI * t) ** 0.57 * (0.048 + 0.051 * sin(t * PI * 2) ** 2)
+        const w =
+          (u - 0.5) *
+          sin(PI * t) ** 0.57 *
+          (0.048 + (exalted ? 0.09 : 0.051) * sin(t * PI * 2) ** 2)
         pt.y += w * cos(t * 5.3)
         pt.x += side * w * sin(t * 5.3)
         return pt.toArray()
       })
       web.add(g, coral, sail, tailBind)
       tube(tailBind, ivory, path, [0.006, 0.003], light)
-      star(tailEnd, path[5], 0.024)
+      star(tailEnd, path[5], exalted ? 0.036 : 0.024)
     }
     const eye = bone('Eye', torso, p(0.096, 0.05, 0.274))
     oval(eye, iris, p(0.094, 0.048, 0.264), [0.068, 0.067, 0.036], 0, side * 0.37, 12)
@@ -314,8 +332,8 @@ export function createRay(low = false, evolved = false, exalted = false) {
       p(0.149, 0.008, 0.176),
       p(0.211, 0.012, 0.221),
       p(0.241, 0.052, 0.258),
-      p(0.234, 0.111, 0.28),
-      p(0.206, 0.142, 0.27),
+      exalted ? p(0.251, 0.137, 0.264) : p(0.234, 0.111, 0.28),
+      exalted ? p(0.198, 0.204, 0.212) : p(0.206, 0.142, 0.27),
     ]
     tube(cheek, iris, ear, [0.047, 0.042, 0.031, 0.018, 0.001], 0, 8)
     tube(
@@ -325,7 +343,7 @@ export function createRay(low = false, evolved = false, exalted = false) {
         p(0.172, 0.039, 0.192),
         p(0.226, 0.044, 0.221),
         p(0.266, 0.06, 0.25),
-        p(0.247, 0.113, 0.277),
+        exalted ? p(0.264, 0.136, 0.258) : p(0.247, 0.113, 0.277),
         ear[4],
       ],
       [0.011, 0.009, 0.006, 0.005, 0.001],

@@ -1,0 +1,24 @@
+name: Gameplay idea · 玩法提案
+description: Suggest a quest, spell, encounter or reward you would love to try.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A few sentences are enough. English and Traditional Chinese are welcome.
+        [Search existing ideas](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue) and add to a matching thread if you find one.
+        This is public. Leave out private information and only share material you have permission to post.
+        歡迎用繁中描述想法，無需寫程式。請勿上傳個資或未授權素材。
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do in the valley? · 想怎麼玩？
+      description: Describe one moment, what the player does and what happens next.
+      placeholder: At night, I could follow a trail of fireflies from the bridge to a hidden duet with Lumen.
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What would make it memorable? · 最期待的體驗
+      placeholder: I want a reason to revisit a familiar landmark after dark.

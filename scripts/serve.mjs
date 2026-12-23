@@ -9,6 +9,7 @@ const types = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css',
   '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain',
 }
@@ -18,7 +19,7 @@ export function serve(port = 0) {
     if (loc.pathname === '/' || loc.pathname === '/magic-park')
       return res.writeHead(302, { location: '/magic-park/' }).end()
     const file = loc.pathname.replace(/^\/magic-park\//, '') || 'index.html'
-    if (!/^(?:licenses\/)?[\w.-]+$/.test(file) || !types[extname(file)])
+    if (!/^(?:(?:licenses|portraits)\/)?[\w.-]+$/.test(file) || !types[extname(file)])
       return res.writeHead(404).end()
     try {
       const body = await readFile(fileURLToPath(new URL(file, root)))

@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, copyFile, rm, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -17,7 +17,7 @@ const result = await build({
   minify: true,
   target: 'es2022',
   legalComments: 'eof',
-  loader: { '.woff2': 'file' },
+  loader: { '.woff2': 'file', '.webp': 'file' },
   assetNames: '[name]-[hash]',
   logLevel: 'info',
 })
@@ -28,6 +28,12 @@ for (const [file, info] of Object.entries(result.metafile.outputs)) {
 }
 await writeFile(path.join(dist, 'index.html'), html)
 await copyFile('src/icon.svg', dist + '/icon.svg')
+// Keep the optional illustration plates out of the boot bundle.
+await mkdir(dist + '/portraits')
+for (const file of await readdir('src/realm/portraits')) {
+  if (file.endsWith('.webp'))
+    await copyFile('src/realm/portraits/' + file, dist + '/portraits/' + file)
+}
 for (const dep of ['three', '@fontsource-variable/fraunces', '@fontsource-variable/nunito']) {
   await copyFile(
     'node_modules/' + dep + '/LICENSE',

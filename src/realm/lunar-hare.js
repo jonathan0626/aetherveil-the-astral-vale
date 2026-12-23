@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { creatureRig, metal, light, lens, sail, vec } from './creature-rig.js'
+import { creatureRig, metal, light, lens, sail, pinion, vec } from './creature-rig.js'
 
 const { PI, sin, cos, exp } = Math
 const ivory = 0xffe3b6,
@@ -36,6 +36,35 @@ function earShell({ skin, blend }, low, side, ear, tip) {
   skin.add(shell, ivory, pinna, (x, y) => blend(ear, tip, y, 0.25, 0.431))
 }
 
+// Three folded flight feathers climb up the outer rim of each ear.
+// The same ear weights swivel them into a swept crest during a leap.
+function lunarCrest({ skin, tube, blend }, low, p, ear, tip) {
+  const swivel = (x, y) => blend(ear, tip, y, 0.25, 0.431)
+  for (let i = 0; i < 3; i++) {
+    const start = p(0.142, 0.275 - i * 0.019, 0.066)
+    const middle = p(0.246, 0.331 - i * 0.042, 0.001 - i * 0.012)
+    const end = p([0.324, 0.375, 0.318][i], 0.475 - i * 0.106, -0.113 - i * 0.02)
+    const curve = new T.CatmullRomCurve3([start, middle, end].map(vec))
+    const vane = new T.SphereGeometry(1, low ? 6 : 8, low ? 6 : 9)
+    const { position, uv } = vane.attributes
+    const axis = new T.Vector3()
+    for (let n = 0; n < position.count; n++) {
+      const x = position.getX(n)
+      const t = 0.5 + 0.5 * position.getY(n)
+      const c = curve.getPoint(t)
+      const tangent = curve.getTangent(t)
+      axis.set(tangent.y, -tangent.x, 0).normalize()
+      c.addScaledVector(axis, x * (0.046 - i * 0.005) * (1.66 - 1.32 * t))
+      c.z += 0.016 * position.getZ(n)
+      position.setXYZ(n, c.x, c.y, c.z)
+      uv.setXY(n, 0.5 + 0.5 * x, t)
+    }
+    vane.computeVertexNormals()
+    skin.add(vane, [pearl, velvet, opal][i], pinion, swivel)
+    if (i === 1) tube(swivel, gold, [start, middle, end], [0.009, 0.018, 0.001], metal, 4)
+  }
+}
+
 // Bend a tapered solid into a smooth crescent. The thick outer rim
 // catches highlights from behind as well as from the portrait view.
 function crescent({ skin }, joint, [x, y, z], r, angle, large = false) {
@@ -55,7 +84,7 @@ function crescent({ skin }, joint, [x, y, z], r, angle, large = false) {
 
 // The stole rolls around its spine. Assigning the weights from arc length
 // keeps folds adjacent even when the trailing end doubles back.
-function streamer(rig, torso, p, side, low, outer) {
+function streamer(rig, torso, p, side, low, outer, exalted) {
   const { bone, web, blend, gem } = rig
   const path = new T.CatmullRomCurve3(
     (outer
@@ -87,8 +116,13 @@ function streamer(rig, torso, p, side, low, outer) {
   for (let i = 0; i < uv.count; i++) {
     const u = uv.getX(i),
       t = uv.getY(i)
-    const c = path.getPointAt(t)
-    const d = (2 * u - 1) * (0.032 + 0.028 * sin(PI * t)) * (1 - t ** 8)
+    // Open the silk into a swallowtail with a floating star at the cleft.
+    const notch = exalted ? 0.097 * sin(PI * u) * t ** 8 : 0
+    const c = path.getPointAt(t - notch)
+    const breadth = exalted
+      ? 0.049 + 0.031 * sin(PI * t)
+      : (0.032 + 0.028 * sin(PI * t)) * (1 - t ** 8)
+    const d = (2 * u - 1) * breadth
     const twist = 5 * t + (outer ? 1 : 0)
     position.setXYZ(
       i,
@@ -251,6 +285,7 @@ export function createHare(low = false, evolved = false, exalted = false) {
     const paw = bone('Paw', torso, p(0.078, -0.047, 0.082))
     const leg = bone('Leap', torso, p(0.068, -0.133, -0.065))
     earShell(rig, low, side, ear, tip)
+    if (exalted) lunarCrest(rig, low, p, ear, tip)
     star(tip, p(0.188, 0.456, 0.033), 0.029)
     for (let k = 0; k < 2; k++) {
       tube(
@@ -407,9 +442,9 @@ export function createHare(low = false, evolved = false, exalted = false) {
       )
     }
     if (!evolved) star(head, p(0.063, 0.121, -0.036), 0.017)
-    const ribbons = [streamer(rig, torso, p, side, low, false)]
+    const ribbons = [streamer(rig, torso, p, side, low, false, exalted)]
     if (evolved) {
-      ribbons.push(streamer(rig, torso, p, side, low, true))
+      ribbons.push(streamer(rig, torso, p, side, low, true, exalted))
       tube(
         ear,
         gold,

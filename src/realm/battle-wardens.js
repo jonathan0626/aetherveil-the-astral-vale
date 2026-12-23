@@ -7,13 +7,14 @@ const { sin } = Math
 // Only the dragon has a second jaw pivot and leathery wings.
 const isDrake = (id) => Number(id === 'ember')
 
-function enamel(boss) {
+function enamel(boss, low) {
   const material = new T.MeshStandardMaterial({
     roughness: 0.28,
     metalness: 0.49,
     side: T.DoubleSide,
     vertexColors: true,
   })
+  if (!low) material.defines.VALE_FINE = 1
   material.customProgramCacheKey = () => (boss ? 'regent' : 'warden')
   material.onBeforeCompile = (shader) => {
     const linked = `
@@ -126,6 +127,10 @@ function enamel(boss) {
         #include <roughnessmap_fragment>
         if(enamel>4.5 && enamel<7.5) roughnessFactor=.55;
         if(enamel>10.5 && enamel<11.5) roughnessFactor=.84;
+        #ifdef VALE_FINE
+        // Leave the narrow spar glossy and let the leather scatter light.
+        if(enamel>8.5 && enamel<9.5) roughnessFactor=.49+.18*vein.y;
+        #endif
       `,
         )
         .replace(
@@ -148,6 +153,12 @@ function enamel(boss) {
       float key=pow(max(dot(normal,normalize(vec3(-.6,.69,.49))),0.),7.);
       outgoingLight+=diffuseColor.rgb*(.123+.52*key)+rim*vec3(.098,.125,.215);
       float shell=1.-smoothstep(.12,.73,length(fwidth(vein)*18.));
+      #ifdef VALE_FINE
+      // A broad strip of sky catches the upward turn of polished surfaces.
+      vec3 reflected=reflect(-normalize(vViewPosition),normal);
+      float skyBand=1.-smoothstep(.035,.27,abs(reflected.y-.49));
+      vec3 sky=skyBand*vec3(.13,.175,.26);
+      #endif
       if(enamel>13.5) {
         // Inlaid silver arcs picked out by grazing light along the eclipse blades.
         float scallop=.47+.2*sin(3.14159*vein.x);
@@ -155,6 +166,9 @@ function enamel(boss) {
         float fade=smoothstep(.06,.24,vein.x)*(1.-smoothstep(.81,.98,vein.x));
         outgoingLight+=vec3(.43,.26,.74)*fade*ribbon*(.68+1.87*charge);
         outgoingLight+=.3*rim*vec3(.15,.04,.26);
+        #ifdef VALE_FINE
+        outgoingLight+=sky*(.31+rim);
+        #endif
       } else if(enamel>.5 && enamel<1.5){
         float r=length(crystal.xy);
         float a=atan(crystal.y,crystal.x+.000001);
@@ -175,6 +189,9 @@ function enamel(boss) {
         float shine=length(crystal.xy-vec2(-.202,.225));
         outgoingLight+=vec3(1.7,1.62,1.5)*(1.-smoothstep(.036,.073,shine));
         outgoingLight+=vec3(.196,.174,.34)*pow(max(0.,normal.y),4.);
+        #ifdef VALE_FINE
+        outgoingLight+=sky*(.32+.83*rim);
+        #endif
       } else if(enamel>12.5){
         // Dense sections of the broken aureole flare in sequence. These
         // markings remain behind the body, leaving the projectile path clear.
@@ -196,12 +213,21 @@ function enamel(boss) {
         vec3 crest=vec3(.038,.59,.58);
         outgoingLight+=crest*(edge*.61+pearls*.97)*smoothstep(.09,.26,u);
         outgoingLight+=rim*vec3(.023,.155,.2)+crest*(.16*smoothstep(.6,1.,v)+.074*tide*ripple);
+        #ifdef VALE_FINE
+        outgoingLight+=sky*(.22+.56*rim)*tide;
+        #endif
       } else if(enamel>10.5) {
         // Down and guard hairs follow each lock's local coordinates.
         float shaft=vein.x*22.+1.1*cos(5.4*vein.y+4.*vein.x);
         float barb=cos(6.283*shaft+.34*sin(91.*vein.y));
         outgoingLight*=.945+.103*vein.y+.048*shell*barb;
         outgoingLight+=diffuseColor.rgb*rim*(.25+.085*shell*barb);
+        #ifdef VALE_FINE
+        // Darken the root, open the tips to a soft silver nap.
+        float tips=smoothstep(.26,.93,vein.y);
+        outgoingLight*=.82+.21*tips+.033*shell*barb;
+        outgoingLight+=sqrt(diffuseColor.rgb)*tips*(.174*rim+.088*key);
+        #endif
       } else if(enamel>9.5){
         vec2 p=vein*2.-1.;
         float dist=length(p);
@@ -210,10 +236,18 @@ function enamel(boss) {
         float ring=1.-smoothstep(.025,.128,abs(dist-.58));
         float slit=abs(p.x)*1.48+abs(p.y)*.432;
         float iris=1.-smoothstep(.32-.19*charge,.452-.177*charge,slit);
-        float gleam=1.-smoothstep(.087,.217,length(p-vec2(-.264,.33)));
+        // Mirror the lens coordinates back into face space. A catchlight
+        // should reflect the same side of the sky in both eyes.
+        vec2 lens=vec2(p.x*sign(crystal.x),p.y);
+        float gleam=1.-smoothstep(.087,.217,length(lens-vec2(-.264,.33)));
         vec3 light=mix(pow(diffuseColor.rgb,vec3(1.74))*1.11,vec3(2.52,.394,.022),charge);
         outgoingLight=mix(vec3(.007,.013,.024),light*(.68-.31*p.y+.21*shell*strand+.486*ring),wet*(1.-iris));
         outgoingLight+=vec3(2.23,2.47,3.41)*gleam+.18*rim*light;
+        #ifdef VALE_FINE
+        float lid=smoothstep(.02,.78,p.y);
+        outgoingLight*=1.-.36*lid;
+        outgoingLight+=wet*(.65*sky+.18*light*ring*max(0.,-p.y));
+        #endif
       } else if (enamel>4.5) {
         // Texture the raised geometry in rest space. Fade the secondary
         // frequency before it aliases on distant or undersampled feathers.
@@ -236,13 +270,38 @@ function enamel(boss) {
           outgoingLight*=.68+.32*smoothstep(.05,.89,vein.y);
           float cut=smoothstep(.73,.978,cos(vein.y*29.-lateral*3.));
           outgoingLight*=1.-.29*cut*smoothstep(.53,.91,lateral)*shell;
+          #ifdef VALE_FINE
+          // Asymmetric vane, with a curved shaft tapering towards its tip.
+          float quill=1.-smoothstep(.015,.109,abs(vein.x-.5+.06*vein.y*(1.-vein.y)));
+          float tip=smoothstep(.38,.94,vein.y);
+          outgoingLight*=.82+.19*vein.x+.13*tip;
+          outgoingLight+=vec3(.23,.19,.13)*quill*fade*(1.-tip)*(.47+key);
+          float band=smoothstep(.57,.65,vein.y)*(1.-smoothstep(.66,.7,vein.y));
+          outgoingLight+=vec3(.13,.126,.118)*band*(1.-lateral)*(.44+key);
+          outgoingLight+=sky*tip*rim*.45;
+          #endif
         }
         if(enamel>8.5){
           float marrow=1.-smoothstep(.13,.69,abs(vein.y-.53));
           float vessel=1.-smoothstep(.0,.077,abs(vein.x-.25-.24*vein.y-.019*sin(vein.y*41.)));
           outgoingLight+=diffuseColor.rgb*marrow*(.34+.07*stripe*fade)+hot*.139*charge;
           outgoingLight*=1.-vessel*fade*.19;
-        } else if(enamel>7.5) outgoingLight+=vec3(.12,.38,.55)*rim+.17*key;
+          #ifdef VALE_FINE
+          // Thin leather transmits amber light between the ribs. A dark
+          // trailing hem and fine tension lines follow the flexing sail.
+          float clear=1.-smoothstep(.37,.94,lateral);
+          float hem=1.-smoothstep(.014,.098,1.-vein.y);
+          float tension=cos((vein.x+.12*vein.y*(1.-vein.y))*41.);
+          float crease=abs(vein.y-.965+.059*lateral*lateral);
+          float trim=1.-smoothstep(.004,.021,crease);
+          float through=clear*smoothstep(.09,.71,vein.y)*(1.-hem);
+          outgoingLight*=.84+.17*clear-.28*hem+.034*tension*shell;
+          outgoingLight+=vec3(.34,.049,.014)*through*(.53+.82*rim+.51*charge);
+          outgoingLight+=vec3(.32,.085,.024)*trim*shell*(1.-lateral);
+          #endif
+        } else if(enamel>7.5) {
+          outgoingLight+=vec3(.12,.38,.55)*rim+.17*key;
+        }
       } else if(enamel>3.5) {
         outgoingLight=mix(diffuseColor.rgb*(1.52+.2*sin(clock*3.+crystal.y*3.)),hot,status.x*.94);
       } else if(enamel>1.5) {
@@ -301,7 +360,7 @@ function orient(pose, e, rig, dt, dx, dy, dz, motion) {
 
 export function wardens(root, low, boss, motion = true) {
   const wildlife = !boss && groundArt(root, low)
-  const material = enamel(boss)
+  const material = enamel(boss, low)
   const max = boss ? 1 : 2
   const phase = new WeakMap()
   const batches = new Map()

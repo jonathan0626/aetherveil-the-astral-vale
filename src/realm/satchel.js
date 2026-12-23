@@ -11,6 +11,8 @@ import {
   locked,
   gateFor,
   drink,
+  tonicDelay,
+  tonicRecovery,
   equip,
 } from './treasure.js'
 
@@ -32,7 +34,10 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
       `傷害 +${bonuses.wand}% · 月蝕引爆月印，月幕格擋回血。`,
     ],
     phoenix: [`Flight speed +${bonuses.broom}%`, `飛行速度 +${bonuses.broom}%`],
-    tonic: [`Restore ${bonuses.tonic} HP`, `回復 ${bonuses.tonic} 生命`],
+    tonic: [
+      `Restore ${bonuses.tonic} HP · ${tonicRecovery}s in combat`,
+      `回復 ${bonuses.tonic} 生命 · 戰鬥冷卻 ${tonicRecovery} 秒`,
+    ],
     elixir: [
       `Damage +${bonuses.elixir}% · ${bonuses.duration}s`,
       `傷害 +${bonuses.elixir}% · ${bonuses.duration} 秒`,
@@ -45,27 +50,32 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
   const worn = (id) => Object.values(gear).includes(id)
   const key = (id) => (id === 'tonic' ? 'Z' : 'X')
   for (const id of potions) $(id).insertAdjacentHTML('afterbegin', itemArt(id))
+  const countdown = (id, seconds) =>
+    (id === 'tonic' ? tr('Cooldown', '冷卻中') : tr('Active', '生效中')) + ' · ' + seconds + 's'
   function sync(dt) {
     if (fade > 0 && (fade -= dt) <= 0) $('haul').hidden = true
     const timer = Math.ceil(battle.power)
+    const recovery = Math.ceil(tonicDelay(battle))
     const full = battle.hp >= 100
     if (
       previous.tonic === stock.tonic &&
       previous.elixir === stock.elixir &&
       previous.timer === timer &&
+      previous.recovery === recovery &&
       previous.full === full &&
       previous.zh === settings.zh
     )
       return
-    Object.assign(previous, { ...stock, timer, full, zh: settings.zh })
+    Object.assign(previous, { ...stock, timer, recovery, full, zh: settings.zh })
     for (const id of potions) {
       const node = $(id)
-      const live = id === 'elixir' && timer > 0
+      const seconds = id === 'elixir' ? timer : recovery
+      const live = seconds > 0
       node.hidden = !stock[id] && !live
       node.disabled = live || !stock[id] || (id === 'tonic' && battle.hp >= 100)
       node.classList.toggle('powered', live)
-      node.querySelector('b').textContent = live ? timer + 's' : stock[id]
-      node.title = label(id) + ' · ' + tr(...text[id])
+      node.querySelector('b').textContent = live ? seconds + 's' : stock[id]
+      node.title = label(id) + ' · ' + (live ? countdown(id, seconds) : tr(...text[id]))
       node.setAttribute('aria-label', node.title + ' × ' + stock[id])
     }
   }
@@ -195,10 +205,11 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
     $('vials').replaceChildren(
       ...potions.map((id) => {
         const el = document.createElement('button')
-        const live = id === 'elixir' && battle.power > 0
+        const seconds = Math.ceil(id === 'elixir' ? battle.power : tonicDelay(battle))
+        const live = seconds > 0
         const full = id === 'tonic' && battle.hp >= 100
         const info = live
-          ? tr('Active', '生效中') + ' · ' + Math.ceil(battle.power) + 's'
+          ? countdown(id, seconds)
           : full
             ? tr('Full health', '生命值已滿')
             : tr(...text[id])

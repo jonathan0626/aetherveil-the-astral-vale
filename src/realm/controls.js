@@ -67,6 +67,8 @@ export function controls(canvas, p, actions) {
     ControlRight: actions.dodge,
     KeyC: actions.dodge,
     KeyG: actions.book,
+    KeyI: actions.bestiary,
+    KeyU: actions.awards,
     KeyF: actions.fly,
     KeyV: actions.view,
     KeyM: actions.map,

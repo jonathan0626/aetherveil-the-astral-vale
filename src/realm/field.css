@@ -198,18 +198,6 @@ body:not(.touch) #hud #casting button[data-short]:before {
 #lesson #nextStep svg {
   width: 17px;
 }
-#trainingOptions {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-#trainingOptions button {
-  border-bottom: 1px solid #ffdf9980;
-  color: var(--gold);
-  min-height: 32px;
-  font-size: 14px;
-}
 #hud.trackingWild :is(#lesson, #activate, #notice, #chimeHint, #haul, #huntLoot),
 #hud.fighting #lesson {
   display: none;
@@ -305,13 +293,6 @@ body:not(.touch) #hud #casting button[data-short]:before {
 }
 #hud.roping #focus {
   background: #ffdd89;
-}
-#panel:has(#manual:not([hidden])) {
-  overflow-y: auto;
-  touch-action: pan-y;
-}
-#panel #manual {
-  overflow: visible;
 }
 #hud #activate {
   bottom: max(20%, 116px);
@@ -450,20 +431,6 @@ body:not(.touch) #hud #casting button[data-short]:before {
   }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  #panel #manual {
-    grid-template-rows: auto auto auto auto auto;
-  }
-  #manual #trainingOptions {
-    grid-area: 2/1;
-    gap: 2px;
-  }
-  #trainingOptions button {
-    font-size: 12px;
-    min-height: 27px;
-  }
-  #panel #manual #instructions > div {
-    font-size: clamp(10px, 3.4vh, 13px);
-  }
   .touch #hud #casting {
     --slot: clamp(30px, 4.9vw, 42px);
     left: 46%;
@@ -544,7 +511,6 @@ body:not(.touch) #hud #casting button[data-short]:before {
   }
 }
 
-
 @media (orientation: portrait) and (max-width: 380px) {
   #hud #goal {
     margin-inline: -6px;
@@ -559,7 +525,6 @@ body:not(.touch) #hud #casting button[data-short]:before {
     font-size: 13px;
   }
 }
-
 
 @media (max-width: 480px) {
   body:not(.touch) #hud #casting {

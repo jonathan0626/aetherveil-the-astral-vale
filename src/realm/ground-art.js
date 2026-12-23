@@ -326,7 +326,7 @@ const pose = `
   moved.y*=1.-.83*death*death;
   moved.y+=dot(gait.zw,moved.xz)*(1.-.32*smoothstep(.14,1.4,moved.y));
 `
-function fur(clock) {
+function fur(clock, low) {
   const hairs = fibres()
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -334,6 +334,7 @@ function fur(clock) {
     roughness: 0.72,
     metalness: 0.09,
   })
+  if (!low) material.defines.VALE_FINE = 1
   material.customProgramCacheKey = () => 'vale-wildlife'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.clock = clock
@@ -367,6 +368,11 @@ function fur(clock) {
       vec3 fire=vec3(2.9,.116,.014);
       vec3 glint=vec3(.26,.34,.51)*rim;
       float keyLight=pow(max(dot(normal,vec3(-.46,.66,.59)),0.),7.);
+      #ifdef VALE_FINE
+      vec3 reflected=reflect(-normalize(vViewPosition),normal);
+      float skyBand=1.-smoothstep(.04,.26,abs(reflected.y-.46));
+      vec3 sky=vec3(.13,.173,.26)*skyBand;
+      #endif
       if(finish<.5){
         vec4 tufts=texture2D(hairs,strand*vec2(.82,1.14));
         vec2 skin=vec2(coat.z-abs(coat.x)*.39,coat.y+abs(coat.x)*.23);
@@ -401,6 +407,16 @@ function fur(clock) {
         outgoingLight*=.38+1.14*hair+.108*fur.a;
         outgoingLight+=rim*(.072+.32*hair)*(.5*sqrt(tint)+vec3(.27,.32,.39));
         outgoingLight+=keyLight*hair*sqrt(tint)*.22;
+        #ifdef VALE_FINE
+        // A softer undercoat beneath the long, light-tipped guard hairs.
+        // Reuse the existing mipmapped fibres, keeping distant fur calm.
+        float tips=smoothstep(.47,.76,hair);
+        float velvet=1.-abs(normal.y);
+        float rise=smoothstep(.18,.97,coat.y);
+        float belly=flank*(1.-smoothstep(.55,.98,coat.y));
+        outgoingLight*=.76+.22*rise+.06*tufts.a-.193*belly;
+        outgoingLight+=sqrt(tint)*tips*(.074+.19*rim+.16*keyLight)*velvet;
+        #endif
       }else if(finish>5.5){
         vec2 proj=vec2(coat.z*.77+abs(coat.x),coat.y+.24*abs(coat.x)+.133*coat.z);
         vec4 chip=texture2D(hairs,proj*.66);
@@ -417,6 +433,12 @@ function fur(clock) {
           outgoingLight*=.53+facet+.131*grit.a;
           outgoingLight+=vec3(.12,.19,.25)*frost+glint*.28;
           outgoingLight+=vec3(.026,.68,1.02)*seam*(.59+.35*chip.a+effects.x*2.92);
+          #ifdef VALE_FINE
+          // Recess each fracture and pick out only its chipped upper edge.
+          float bank=smoothstep(.018,.124,chip.b)*(1.-smoothstep(.124,.24,chip.b));
+          outgoingLight*=.94-.41*bank;
+          outgoingLight+=vec3(.184,.32,.42)*bank*grit.a*frost;
+          #endif
         }else{
           bool jade=abs(details.x-6.)<.5;
           vec3 oil=jade?vec3(.025,.716,.59):vec3(.819,.115,.035);
@@ -425,6 +447,9 @@ function fur(clock) {
           outgoingLight*=.461+facet*(.77+.283*chip.a);
           outgoingLight+=oil*keyLight*(.176+.136*stria)+rim*mix(sheen,oil,chip.a)*.251;
           outgoingLight+=glint*.191+vec3(.256,.21,.15)*pow(keyLight,3.);
+          #ifdef VALE_FINE
+          outgoingLight+=sky*(.42+.39*chip.a)*(.47+rim);
+          #endif
         }
       }else if(finish>4.5){
         outgoingLight=diffuseColor.rgb*.182;
@@ -436,10 +461,16 @@ function fur(clock) {
         float feline=1.-step(.5,abs(details.x-2.));
         float pupil=length(eye*mix(vec2(1.05,1.),vec2(1.85,.68),feline));
         float iris=1.-smoothstep(.65,1.27,length(eye));
-        float shine=1.-smoothstep(.07,.243,length(eye-vec2(.19,.21)));
+        vec2 lens=vec2(eye.x*sign(coat.x),eye.y);
+        float shine=1.-smoothstep(.087,.261,length(lens-vec2(-.21,.24)));
         vec3 hue=mix(diffuseColor.rgb,fire,effects.x);
-        outgoingLight=glint*.17+iris*hue*(.03+1.86*smoothstep(.24,.44,pupil));
+        outgoingLight=glint*.17+iris*hue*(.03+1.86*smoothstep(.31,.49,pupil));
         outgoingLight+=2.4*shine*vec3(.78,.95,1.);
+        #ifdef VALE_FINE
+        float lid=smoothstep(.0,.78,eye.y);
+        outgoingLight*=1.-.48*lid;
+        outgoingLight+=iris*(.66*sky+.22*hue*max(0.,-eye.y));
+        #endif
       }else if(finish>1.5&&finish<2.5){
         outgoingLight=mix(diffuseColor.rgb*2.18,fire,effects.x);
       }else{
@@ -502,7 +533,7 @@ function contact(step, capacity) {
 
 export function groundArt(root, low) {
   const clock = { value: 0 }
-  const material = fur(clock)
+  const material = fur(clock, low)
   const capacity = territories.length
   const batches = []
   function batch(name, g, m) {

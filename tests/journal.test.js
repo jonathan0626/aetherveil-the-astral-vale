@@ -5,6 +5,8 @@ import { readJournal, saveJournal } from '../src/realm/journal.js'
 
 const key = 'magic-park:vale:1'
 const defaults = {
+  bestiary: {},
+  claimed: new Set(),
   progress: readProgress(),
   gear: { armor: 'none', wand: 'oak', broom: null },
   stock: { tonic: 0, elixir: 0 },
@@ -113,6 +115,7 @@ test('the valley journal neither reads nor overwrites legacy race and hunt progr
   assert.deepEqual(unchanged, legacy)
   assert.deepEqual(JSON.parse(journal), {
     ...defaults,
+    claimed: [],
     lessonPlan: 2,
     roster: { ...defaults.roster, evolved: [], exalted: [] },
     friends: [],
