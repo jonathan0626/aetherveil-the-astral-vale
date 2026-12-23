@@ -47,6 +47,82 @@ function decorateStone(group, vein) {
   }
 }
 
+// A short reflected streak follows the viewer across curved gold mouldings.
+// Interpolate from the existing vertices, leaving the fragment cost unchanged.
+function burnish(group) {
+  const brass = group.getObjectByName('Court · brass')
+  if (!brass) return
+  brass.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <color_vertex>',
+      `
+      #include <color_vertex>
+      vec3 shineDir=normalize(cameraPosition-position);
+      float gleam=abs(dot(reflect(-shineDir,normal),vec3(.754,.225,.616)));
+      float rim=1.-abs(dot(normal,shineDir));
+      vColor.rgb *= .87+.37*rim*rim;
+      vColor.rgb += vec3(1.1,.76,.32)*pow(min(gleam,1.),21.);
+    `,
+    )
+  }
+}
+
+// Reflect the nearest lantern directly in the marble. This shader decorates
+// the existing rose projection rather than rendering the room a second time.
+function reflectLamps(group, vein) {
+  const floor = group.getObjectByName('Court · floor')
+  if (!floor || !vein) return
+  const material = floor.material
+  const polish = material.onBeforeCompile
+  material.onBeforeCompile = (shader, renderer) => {
+    polish.call(material, shader, renderer)
+    shader.uniforms.floorStone = { value: vein }
+    shader.vertexShader =
+      'varying vec2 marblePoint;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        'marblePoint = position.xz;\n#include <project_vertex>',
+      )
+    shader.fragmentShader =
+      'varying vec2 marblePoint; uniform sampler2D floorStone;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+     vec2 delta=marblePoint-cameraPosition.xz;
+     vec2 spot=abs(marblePoint+delta*(3.42/max(.16,cameraPosition.y)));
+     vec2 gap=vec2(spot.x-5.64,abs(spot.y-8.)-4.);
+     float falloff=1./(1.+dot(gap,gap)*1.86);
+     float grain=texture2D(floorStone,mat2(.43,-.19,.19,.43)*marblePoint).r;
+     float tile=smoothstep(2.31,2.92,min(abs(marblePoint.x),abs(marblePoint.y)));
+     float glint=smoothstep(.05,.3,outgoingLight.r-outgoingLight.b);
+     outgoingLight*=1.+(grain-.854)*mix(.28,.82,tile);
+     outgoingLight+=vec3(.48,.205,.061)*(falloff*falloff+.26*falloff)*grain*(.14+.86*tile+glint);
+     #include <opaque_fragment>
+   `,
+      )
+  }
+}
+
+// The two bedside candles warm the pillow edges and curtains. Bake the
+// indirect colour in local space once, without point lights or shadow maps.
+function candleBounce(alcove) {
+  const { position, color } = alcove.getObjectByName('Velvet and walnut').geometry.attributes
+  for (let i = 0; i < position.count; i++) {
+    const x = Math.abs(position.getX(i)),
+      y = position.getY(i),
+      z = position.getZ(i)
+    const d2 = (x - 1.453) ** 2 + (y - 1.407) ** 2 + (z + 0.747) ** 2
+    const glow = 0.108 / (0.196 + d2)
+    const shade = 0.64 + 0.36 * T.MathUtils.smoothstep(y, 0, 0.83)
+    color.setXYZ(
+      i,
+      Math.min(1, color.getX(i) * shade + glow),
+      Math.min(1, color.getY(i) * shade + glow * 0.32),
+      Math.min(1, color.getZ(i) * shade + glow * 0.094),
+    )
+  }
+}
+
 // Drapery ties in at the golden braid, then fans out into a scalloped hem.
 function curtain(low) {
   const rows = low ? 9 : 16,
@@ -335,7 +411,7 @@ function nave(group, low, fabric) {
           linen,
           plane,
           0xffeacc,
-          x - Math.sign(x) * 0.56,
+          x - Math.sign(x) * 0.96,
           7.253,
           z + face * 1.021,
           0.962,
@@ -367,8 +443,13 @@ function nave(group, low, fabric) {
 export function decorateCourt(hall, tex, low) {
   const { vein, fabric } = courtFinishes(low)
   decorateStone(hall.group, vein)
+  if (!low) {
+    reflectLamps(hall.group, vein)
+    burnish(hall.group)
+  }
   nave(hall.group, low, fabric)
   const candles = bedchamber(hall.group, low, fabric, tex)
+  candleBounce(candles.parent)
   const halo = candles.parent.getObjectByName('Bedside glow')
   return (time, p, night) => {
     // Frustum culling is per batch, so an approaching player never sees the bed pop in.

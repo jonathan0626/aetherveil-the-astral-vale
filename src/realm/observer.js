@@ -1,3 +1,4 @@
+import { conversationView } from './court-camera.js'
 import { duskAt } from './daylight.js'
 import { familiar } from './familiar.js'
 import { awake, formOf } from './bond.js'
@@ -234,6 +235,12 @@ export function observer(engine, settings, p) {
   }
   return {
     draw,
+    converse(dt, spot) {
+      if (motion) clock += dt
+      rider.root.visible = false
+      const { eye, yaw, pitch, fov } = conversationView(spot, innerWidth / innerHeight)
+      engine.paint(clock, eye, yaw, pitch, settings.found, dusk, fov, 0, 0, eye)
+    },
     friend,
     rider,
     fire(color) {

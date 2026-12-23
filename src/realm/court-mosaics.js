@@ -209,79 +209,166 @@ function lancet(c, disk, path, pool, rand) {
   disk(0, 0, 15, '#4accff')
 }
 
+// Slate slabs, routed edges and the finer grain of the brass inlays. All
+// illumination in this map is baked at construction, including on mobile.
 function pavement(c, disk, path, pool, rand) {
   c.fillStyle = ink
-  c.fillRect(0, 0, 1024, 1536)
-  for (let y = 0; y < 1536; y += 64)
+  c.fillRect(0, 0, 1024, 2048)
+  for (let y = 0; y < 2048; y += 64)
     for (let x = 0; x < 1024; x += 64) {
-      const color = (x + y) % 128 ? '#5e6980' : '#45506c'
-      c.fillStyle = color
+      const pale = (x + y) % 128 === 0
+      const slab = c.createLinearGradient(x, y, x + 42, y + 69)
+      slab.addColorStop(0, pale ? '#727489' : '#4b526c')
+      slab.addColorStop(0.4, pale ? '#585d76' : '#363e59')
+      slab.addColorStop(1, pale ? '#676a83' : '#444765')
+      c.fillStyle = slab
       c.fillRect(x + 1, y + 1, 63, 63)
-      c.fillStyle = '#cfdfed28'
-      c.fillRect(x + 2, y + 2, 62, 1)
-      c.fillStyle = '#051025' + Math.floor(17 + rand() * 43).toString(16)
+      c.fillStyle = '#071121' + Math.floor(17 + rand() * 42).toString(16)
       c.fillRect(x, y, 64, 64)
+      path(
+        [
+          [x + 2, y + 63],
+          [x + 2, y + 2],
+          [x + 63, y + 2],
+        ],
+        null,
+        '#dde6ff4b',
+        1,
+      )
+      path(
+        [
+          [x + 63, y + 2],
+          [x + 63, y + 63],
+          [x + 2, y + 63],
+        ],
+        null,
+        '#0d122b9e',
+        2,
+      )
+    }
+  for (let i = 0; i < 930; i++) {
+    const x = rand() * 1024,
+      y = rand() * 2048
+    const size = rand() * 7 + 1
+    const line = []
+    for (let j = 0; j < 12; j++) {
+      line.push([x + size * j, y + size * (0.61 * j + sin(0.97 * j + i) * 0.42 + rand() * 0.56)])
+    }
+    path(line, null, i % 2 ? '#dbcab316' : '#10132e24', rand() * 1.95)
+  }
+  for (let y = 0; y < 2048; y += 64)
+    for (let x = 0; x < 1024; x += 64) {
+      if ((x + y) % 128) continue
+      path(
+        [
+          [x, y - 6],
+          [x - 6, y],
+          [x, y + 6],
+          [x + 6, y],
+        ],
+        '#a4834a',
+        ink,
+        1.3,
+      )
       path(
         [
           [x, y - 5],
           [x - 5, y],
           [x, y + 5],
-          [x + 5, y],
         ],
-        gilt,
-        ink,
-        1,
+        '#f6db9d',
       )
     }
-  for (let i = 0; i < 1450; i++) {
-    const x = rand() * 1024,
-      y = rand() * 1536,
-      r = rand() * 78
-    path(
-      [
-        [x, y],
-        [x + r * 0.54, y + r * 0.26],
-        [x + r, y + r * 0.27],
-      ],
-      null,
-      '#ece7d40b',
-      rand() * 3,
-    )
-  }
-  // Indigo runner, pinstripes, and the radial clock inset into the crossing.
-  c.translate(512, 768)
-  for (let j = 0; j < 2; j++) {
-    c.fillStyle = '#111e3b'
-    c.fillRect(-119, -768, 238, 1536)
-    for (const s of [-1, 1]) {
+
+  // Dark velvet runner with a narrow herringbone edge. The crossing is
+  // physically round even though the rectangular texture uses unequal scales.
+  function runner(length) {
+    const pile = c.createLinearGradient(-120, 0, 120, 0)
+    for (const [stop, color] of [
+      [0, '#090e29'],
+      [0.22, '#143864'],
+      [0.5, '#11254a'],
+      [0.78, '#163360'],
+      [1, '#080d23'],
+    ])
+      pile.addColorStop(stop, color)
+    c.fillStyle = pile
+    c.fillRect(-119, -length, 238, 2 * length)
+    for (let y = -length; y < length; y += 3) {
+      c.fillStyle = '#c9d0fd11'
+      c.fillRect(-119, y, 238, 1)
+    }
+    for (const side of [-1, 1]) {
+      c.save()
+      c.scale(side, 1)
+      c.fillStyle = '#191a35'
+      c.fillRect(118, -length, 23, length * 2)
+      for (let y = -length; y < length; y += 9) {
+        path(
+          [
+            [119, y],
+            [129, y - 6],
+            [140, y],
+            [140, y + 8],
+            [129, y + 2],
+            [119, y + 8],
+          ],
+          y % 2 ? '#90653e' : '#745234',
+        )
+        path(
+          [
+            [119, y],
+            [129, y - 6],
+            [140, y],
+          ],
+          null,
+          '#d6aa6d',
+          1.1,
+        )
+      }
       for (const [d, w, col] of [
+        [141, 2, '#c38e46'],
         [116, 3, gilt],
-        [108, 1, pearl],
-        [88, 2, gilt],
+        [109, 1, pearl],
+        [89, 2, gilt],
         [82, 1, pearl],
       ]) {
         c.fillStyle = col
-        c.fillRect(s * d - w / 2, -768, w, 1536)
+        c.fillRect(d - w / 2, -length, w, length * 2)
       }
-      for (let y = -768; y < 768; y += 32) {
-        const x = s * 98
+      for (let y = -length; y < length; y += 32) {
         path(
           [
-            [x, y - 14],
-            [x - 6, y],
-            [x, y + 14],
-            [x + 6, y],
+            [99, y - 14],
+            [93, y],
+            [99, y + 14],
+            [105, y],
           ],
           '#214875',
           gilt,
           1.5,
         )
-        disk(x, y, 2, pearl)
+        disk(99, y, 2, pearl)
       }
+      c.restore()
     }
-    c.rotate(PI / 2)
   }
-  disk(0, 0, 234, ink, gilt, 4)
+  c.save()
+  c.beginPath()
+  c.rect(0, 0, 1024, 1536)
+  c.clip()
+  c.translate(512, 768)
+  c.scale(1, 15 / 17)
+  runner(896)
+  c.rotate(PI / 2)
+  runner(512)
+  c.rotate(-PI / 2)
+  const enamel = c.createRadialGradient(0, 0, 10, 0, 0, 235)
+  enamel.addColorStop(0, '#204c6c')
+  enamel.addColorStop(0.6, '#0d2448')
+  enamel.addColorStop(1, '#0a1227')
+  disk(0, 0, 240, '#130f26', '#b98c5a', 2)
+  disk(0, 0, 234, enamel, gilt, 4)
   for (const r of [226, 196, 182, 110, 69]) disk(0, 0, r, null, gilt, r === 182 ? 4 : 2)
   for (let i = 0; i < 48; i++) {
     c.rotate(PI / 24)
@@ -372,28 +459,87 @@ function pavement(c, disk, path, pool, rand) {
     }
     c.rotate(PI / 2)
   }
-  // Soft scuffs break up the mirrored finish, including inside the inlay.
-  for (let j = 0; j < 4700; j++) {
-    const x = rand() * 1024 - 512,
-      y = rand() * 1536 - 768
-    c.fillStyle = j % 2 ? '#e5ebff15' : '#0a0e2480'
-    c.fillRect(x, y, 1 + 3 * rand(), 0.8 + rand())
-  }
-  // Contact darkening and pools of amber cast by paired lanterns.
-  c.scale(-1, -1)
-  for (const s of [-1, 1]) {
+  // Fan-shaped lamp reflections face the centre aisle. Reapply the
+  // contact core last so it stays black beneath each pillar.
+  for (const side of [-1, 1]) {
+    c.save()
+    c.scale(side, 1)
     for (const z of [-12, -4, 4, 12]) {
-      pool(s * 338, z * 45.18, 137, '#09081aca')
-      pool(s * 338, z * 45.18, 80, '#080419ee')
-      pool(s * 235, z * 45.18, 143, '#ff992e48')
+      const y = z * 51.2
+      pool(338, y, 173, '#0b0921ea')
+      pool(254, y, 170, '#ff822b58')
+      c.save()
+      c.translate(255, y)
+      c.scale(1.18, 0.56)
+      pool(0, 0, 107, '#ffbd5d80')
+      pool(14, 0, 46, '#ffe4a292')
+      c.restore()
+      pool(338, y, 86, '#080517f9')
+      pool(338, y, 59, '#010214ff')
     }
-    pool(s * 510, 0, 220, s > 0 ? '#24e9c14a' : '#eb6d543a')
+    for (const z of [-8.5, 8.5]) {
+      c.save()
+      c.translate(476, z * 51.2)
+      c.scale(0.39, 1)
+      pool(0, 0, 279, '#07071bf2')
+      pool(0, 0, 203, '#040719d4')
+      c.restore()
+    }
+    for (const z of [-3.72, 3.72]) pool(504, z * 51.2, 90, '#0b071bf0')
+    pool(510, 0, 186, side < 0 ? '#24e9c14a' : '#eb6d543a')
+    c.restore()
   }
-  pool(-402, -661, 154, '#100822e0')
-  pool(0, 609, 296, '#249ded71')
-  pool(0, 0, 270, '#fda65f2f')
+  pool(402, 745, 147, '#100822ef')
+  pool(0, -754, 321, '#249ded5a')
+  pool(0, 0, 265, '#fda65f30')
+  c.restore()
+  // A single brass runner continues from the crossing into each wing.
+  // The two ends are reserved for the amber and jade windows.
+  c.save()
+  c.beginPath()
+  c.rect(0, 1536, 1024, 512)
+  c.clip()
+  c.translate(512, 1792)
+  c.scale(1, 41 / 51.2)
+  c.rotate(PI / 2)
+  runner(512)
+  for (const s of [-1, 1]) {
+    c.save()
+    c.scale(1, s)
+    c.translate(0, 286)
+    disk(0, 0, 133, ink, gilt, 3)
+    disk(0, 0, 122, '#1b344c', pearl, 1.4)
+    for (let j = 0; j < 8; j++) {
+      c.rotate(PI / 4)
+      path(
+        [
+          [-13, 21],
+          [0, 108],
+          [13, 21],
+          [0, 54],
+        ],
+        gilt,
+        pearl,
+        1,
+      )
+    }
+    disk(0, 0, 29, s > 0 ? '#30a491' : '#e3864d', pearl, 2)
+    pool(0, 201, 217, s > 0 ? '#60eccb75' : '#f99f5167')
+    for (const edge of [-1, 1]) {
+      c.save()
+      c.translate(edge * 246, -22)
+      c.scale(0.31, 1)
+      pool(0, 0, 377, '#060b25ea')
+      c.restore()
+    }
+    c.restore()
+  }
+  c.restore()
+  for (let i = 0; i < 4100; i++) {
+    c.fillStyle = i % 2 ? '#e5ebff1d' : '#0a0e244f'
+    c.fillRect(rand() * 1024, rand() * 2048, 1 + 3 * rand(), 0.8 + rand())
+  }
 }
-
 function ashlar(c, disk, path, pool, rand) {
   c.fillStyle = '#403d4b'
   c.fillRect(0, 0, 256, 256)
@@ -425,14 +571,30 @@ function ashlar(c, disk, path, pool, rand) {
   }
 }
 
+// The nave and wings share one draw. Map from metres instead of repeating
+// the main compass and its column shadows in the two smaller rooms.
+export function alignPavement(geometry) {
+  const { position, uv } = geometry.attributes
+  if (!uv) return
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      z = position.getZ(i)
+    const wing = Math.abs(x) >= 9.999 && Math.abs(z) <= 6.001
+    const u = wing ? (x - Math.sign(x) * 10) / 20 + 0.5 : x / 20 + 0.5
+    const row = wing ? 1792 + z * 41 : (z / 34 + 0.5) * 1536
+    uv.setXY(i, u, 1 - row / 2048)
+  }
+}
 export function courtMaps(low) {
   const stone = paint(256, 256, false, ashlar)
+  const floor = paint(1024, 2048, low, pavement)
+  if (floor && !low) floor.anisotropy = 8
   if (stone) stone.wrapS = stone.wrapT = T.RepeatWrapping
   return {
     stone,
     rose: paint(768, 768, low, rose),
     lancet: paint(256, 512, low, lancet),
-    floor: paint(1024, 1536, low, pavement),
+    floor,
   }
 }
 
@@ -552,21 +714,32 @@ function embroidery(c, disk, path, pool, rand) {
 
 // Neutral stone veins sampled in world coordinates by the carved trim.
 function marble(c, disk, path, pool, rand) {
-  c.fillStyle = '#eeeae6'
+  c.fillStyle = '#f0ede9'
   c.fillRect(0, 0, 256, 256)
-  for (let j = 0; j < 29; j++) {
-    let x = rand() * 256
-    const line = []
-    for (let y = 0; y <= 256; y += 4) {
-      x += 4 * rand() - 2.9
-      line.push([x + 8 * sin(y * 0.063 + j), y])
+  // Tiled ribbons vary in width and split into translucent calcite veins.
+  // Repeat the path at the wrap so the fluting has no hard horizontal seam.
+  for (let j = 0; j < 17; j++) {
+    const line = [],
+      branch = []
+    for (let y = 0; y <= 256; y += 2) {
+      const t = (y * PI) / 128
+      const wobble = 8 * sin(t * 2 + j) + 7 * sin(t * 3 + j * 0.6) + 1.8 * sin(11 * t + j)
+      const x = j * 15.45 + wobble + 0.43 * sin(t * 23 + j) + (rand() - 0.5) * sin(t / 2)
+      line.push([x, y])
+      branch.push([x + 5 * sin(t * 2 + j * 0.43), y])
     }
-    path(line, null, '#69474616', 1 + rand() * 4)
-    path(line, null, '#5a51672a', 0.8)
+    for (const shift of [-256, 0, 256]) {
+      c.save()
+      c.translate(shift, 0)
+      path(line, null, '#71658910', 3 + (j % 5))
+      path(line, null, j % 3 ? '#93735e40' : '#5549664f', j % 3 ? 0.8 : 1.24)
+      path(branch, null, '#6d506134', 0.63)
+      c.restore()
+    }
   }
-  for (let j = 0; j < 1200; j++) {
-    c.fillStyle = j % 2 ? '#452f4b30' : '#ffffffa5'
-    c.fillRect(rand() * 256, rand() * 256, rand() * 2, 1 + rand() * 2)
+  for (let j = 0; j < 5800; j++) {
+    c.fillStyle = j % 2 ? '#40273a36' : '#ffffffb0'
+    c.fillRect(rand() * 256, rand() * 256, rand() * 1.6, 0.48 + rand() * 1.18)
   }
 }
 export function courtFinishes(low) {

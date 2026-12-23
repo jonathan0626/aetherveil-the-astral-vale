@@ -30,7 +30,7 @@ const wine = 0x682036,
 // Local coordinates, independent of the exterior streaming grid. The same
 // marks drive the sculptures, interaction prompts and collision on both presets.
 export const courtResidents = [
-  { id: 'guide', x: -1.34, z: 4.6, yaw: 0.29, en: 'Lyra', zh: '黎菈', radius: 0.48 },
+  { id: 'guide', x: -1.08, z: 4.6, yaw: 0.29, en: 'Lyra', zh: '黎菈', radius: 0.48 },
   { id: 'healer', x: -16, z: 0, yaw: PI / 2, en: 'Iris', zh: '伊芮絲', radius: 0.48 },
   { id: 'archivist', x: 16, z: 0, yaw: -PI / 2, en: 'Alden', zh: '奧登', radius: 0.48 },
   { id: 'orrery', x: 0, z: -13, yaw: 0, en: 'Solar orrery', zh: '日曜星儀', radius: 1.3 },
@@ -75,6 +75,7 @@ function workshop(low) {
     tip = new T.ConeGeometry(1, 1, 8)
   const orb = new T.SphereGeometry(1, low ? 10 : 16, low ? 6 : 10)
   const bead = new T.SphereGeometry(1, low ? 6 : 9, low ? 4 : 6)
+  const pin = new T.IcosahedronGeometry(1, 0)
   const loop = new T.TorusGeometry(1, 0.055, low ? 4 : 6, low ? 16 : 24)
   function put(g, color, x, y, z, w, h, d, roll = 0, pitch = 0, yaw = 0) {
     transform.position.set(x, y, z)
@@ -89,12 +90,13 @@ function workshop(low) {
     })
   }
   function oval(color, x, y, z, w, h, d, ...angles) {
-    put(Math.max(w, h, d) < 0.132 ? bead : orb, color, x, y, z, w, h, d, ...angles)
+    const r = Math.max(w, h, d)
+    put(r < 0.034 ? pin : r < 0.132 ? bead : orb, color, x, y, z, w, h, d, ...angles)
   }
   function turn(color, x, y, z, profile, depth = 1) {
     const shape = new T.LatheGeometry(
       profile.map(([height, r]) => new T.Vector2(r, height)),
-      low ? 12 : 20,
+      profile.every(([, r]) => r < 0.13) ? (low ? 8 : 12) : low ? 12 : 20,
     )
     put(shape, color, x, y, z, 1, 1, depth)
   }
@@ -108,6 +110,328 @@ function workshop(low) {
     return node
   }
   return { low, put, box, gem, tip, loop, oval, turn, join }
+}
+
+// Narrow ribbons follow the surface instead of leaving embroidered details
+// floating in front of the cloth. They use the same material as the garment.
+function ribbon(tools, color, points, project = null) {
+  const n = points.length
+  const g = new T.PlaneGeometry(1, 1, n - 1, 1)
+  for (let i = 0; i < n; i++) {
+    const [x, y, z, r] = points[i]
+    const a = points[Math.max(0, i - 1)],
+      b = points[Math.min(n - 1, i + 1)]
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      m = r / Math.hypot(dx, dy)
+    g.attributes.position.setXYZ(i, x - dy * m, y + dx * m, z)
+    g.attributes.position.setXYZ(i + n, x + dy * m, y - dx * m, z)
+  }
+  if (project) {
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) p.setZ(i, project(p.getX(i), p.getY(i)))
+  }
+  g.computeVertexNormals()
+  tools.put(g, color, 0, 0, 0, 1, 1, 1)
+}
+
+function lyraRobe(tools) {
+  const { put, box, oval, loop, gem } = tools
+  const cape = (x, y) =>
+    0.284 * Math.sqrt(Math.max(0, 1 - (x / 0.39) ** 2 - ((y - 0.985) / 0.137) ** 2)) + 0.007
+  // The compass hangs from her belt so both paws are free.
+  for (const s of sides) {
+    const out = (x, y, z, w) => [s * x, y, z, w]
+    ribbon(tools, sapphire, [
+      out(0.119, 0.21, 0.269, 0.094),
+      out(0.094, 0.39, 0.233, 0.086),
+      out(0.074, 0.657, 0.198, 0.065),
+    ])
+    ribbon(tools, gold, [
+      out(0.214, 0.21, 0.273, 0.005),
+      out(0.18, 0.393, 0.239, 0.005),
+      out(0.14, 0.655, 0.204, 0.005),
+    ])
+    ribbon(tools, brass, [
+      out(0.021, 0.22, 0.277, 0.004),
+      out(0.008, 0.436, 0.232, 0.004),
+      out(0.004, 0.582, 0.209, 0.004),
+    ])
+    // Paired sprays of laurel leaves, picking up the collar's scallop.
+    ribbon(tools, brass, [
+      out(0.04, 0.248, 0.274, 0.004),
+      out(0.118, 0.325, 0.254, 0.004),
+      out(0.124, 0.428, 0.235, 0.002),
+    ])
+    for (let k = 0; k < 4; k++) {
+      put(
+        gem,
+        k === 3 ? aqua : gold,
+        s * (0.072 + k * 0.017),
+        0.282 + k * 0.038,
+        0.27 - k * 0.007,
+        0.011,
+        0.028,
+        0.007,
+        s * 0.61,
+      )
+      put(
+        gem,
+        gold,
+        s * (0.122 + k * 0.011),
+        0.27 + k * 0.037,
+        0.265 - k * 0.007,
+        0.009,
+        0.024,
+        0.006,
+        -s * 0.71,
+      )
+    }
+    oval(navy, 0.294 * s, 0.895, 0.002, 0.12, 0.152, 0.121, 0.31 * s)
+    oval(sapphire, 0.29 * s, 0.98, 0.004, 0.13, 0.071, 0.137, 0.31 * s)
+    ribbon(
+      tools,
+      gold,
+      [
+        out(0.013, 0.893, 0, 0.009),
+        out(0.082, 0.916, 0, 0.009),
+        out(0.147, 0.937, 0, 0.008),
+        out(0.221, 0.966, 0, 0.008),
+        out(0.291, 0.988, 0, 0.008),
+        out(0.334, 1.005, 0, 0.008),
+        out(0.375, 1.017, 0, 0.005),
+      ],
+      cape,
+    )
+    ribbon(
+      tools,
+      brass,
+      [
+        out(0.018, 0.869, 0, 0.005),
+        out(0.094, 0.89, 0, 0.005),
+        out(0.151, 0.911, 0, 0.006),
+        out(0.236, 0.941, 0, 0.005),
+        out(0.287, 0.961, 0, 0.005),
+        out(0.34, 0.981, 0, 0.004),
+        out(0.37, 0.989, 0, 0.005),
+      ],
+      cape,
+    )
+    for (let k = 1; k < 5; k++) {
+      const f = k / 5
+      put(
+        gem,
+        k % 2 ? aqua : gold,
+        0.307 * f * s,
+        0.856 + 0.1 * f,
+        cape(0.307 * f, 0.87 + 0.1 * f),
+        0.009,
+        k % 2 ? 0.023 : 0.016,
+        0.008,
+        -s * 0.35,
+      )
+    }
+  }
+  oval(navy, 0, 0.636, 0.248, 0.143, 0.143, 0.043)
+  put(loop, gold, 0, 0.636, 0.28, 0.139, 0.139, 0.164)
+  put(loop, brass, 0, 0.636, 0.286, 0.111, 0.111, 0.122)
+  for (let k = 0; k < 16; k++) {
+    const a = (k * PI) / 8
+    put(
+      box,
+      k % 4 ? brass : aqua,
+      0.125 * sin(a),
+      0.636 + 0.125 * cos(a),
+      0.287,
+      0.006,
+      k % 4 ? 0.011 : 0.024,
+      0.008,
+      -a,
+    )
+  }
+  for (let k = 0; k < 4; k++)
+    put(
+      gem,
+      k % 2 ? silver : gold,
+      0,
+      0.636,
+      0.3,
+      0.018,
+      k === 0 ? 0.109 : 0.081,
+      0.01,
+      PI * k * 0.25 - 0.29,
+    )
+  put(gem, aqua, 0, 0.636, 0.318, 0.02, 0.032, 0.019)
+  // Curl the tail behind the elbow so the pads remain visible on a wave.
+  const curl = new T.CatmullRomCurve3(
+    [
+      [0.08, 0.43, -0.095],
+      [0.36, 0.26, -0.29],
+      [0.557, 0.41, -0.22],
+      [0.542, 0.638, -0.12],
+      [0.49, 0.674, -0.097],
+    ].map((p) => new T.Vector3(...p)),
+  )
+  put(
+    new T.TubeGeometry(curl, tools.low ? 10 : 16, 0.064, tools.low ? 5 : 8),
+    silver,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+  )
+  oval(pearl, 0.482, 0.666, -0.101, 0.097, 0.071, 0.074, 0.51)
+  // Staff elbow and glove, closed around the shaft.
+  oval(sapphire, -0.393, 0.808, 0.071, 0.117, 0.108, 0.159, 0.29, -0.44, -0.82)
+  oval(brass, -0.446, 0.812, 0.129, 0.104, 0.108, 0.06, 0, -0.18, -0.46)
+  oval(silver, -0.469, 0.825, 0.19, 0.091, 0.095, 0.082)
+  for (let i = -1; i <= 1; i++) oval(pearl, -0.487, 0.822 + 0.049 * i, 0.243, 0.054, 0.031, 0.045)
+  oval(silver, -0.428, 0.865, 0.249, 0.045, 0.033, 0.037, -0.68)
+}
+
+function wavingPaw(tools, body) {
+  const { oval, turn, join, gem, put } = tools
+  turn(sapphire, 0, 0, 0, [
+    [-0.044, 0.074],
+    [0.019, 0.103],
+    [0.156, 0.119],
+    [0.184, 0.102],
+  ])
+  turn(gold, 0, 0, 0, [
+    [0.145, 0.12],
+    [0.169, 0.118],
+    [0.174, 0.099],
+  ])
+  oval(silver, 0, 0.238, 0, 0.087, 0.115, 0.076)
+  for (let i = -1; i <= 1; i++) {
+    oval(pearl, i * 0.056, 0.319 - 0.016 * i * i, 0.016, 0.044, 0.053, 0.051, -i * 0.31)
+    oval(0xf79588, i * 0.057, 0.33 - 0.016 * i * i, 0.063, 0.021, 0.023, 0.011, -i * 0.31)
+    put(gem, aqua, i * 0.056, 0.122, 0.119 - 0.013 * i * i, 0.01, 0.022, 0.009)
+  }
+  oval(silver, -0.072, 0.228, 0.036, 0.043, 0.061, 0.045, 0.54)
+  oval(0xd97176, 0, 0.242, 0.071, 0.045, 0.034, 0.012)
+  const arm = join(body, 'Lyra • greeting')
+  arm.position.set(0.327, 0.808, 0.105)
+  return arm
+}
+
+function catPortrait(tools, body) {
+  const { put, oval, tip, loop, gem, join, low } = tools
+  const brow = 0x40587f
+  // The forehead markings and cheeks stay close to the silver coat.
+  const skull = new T.SphereGeometry(1, low ? 16 : 26, low ? 10 : 16)
+  put(skull, silver, 0, 0, 0, 0.372, 0.311, 0.32)
+  const coat = (x, y) =>
+    0.32 * Math.sqrt(Math.max(0, 1 - (x / 0.372) ** 2 - (y / 0.311) ** 2)) + 0.008
+  const lens = new T.SphereGeometry(1, low ? 12 : 18, low ? 7 : 10)
+  for (const s of sides) {
+    const p = (x, y, z, w) => [x * s, y, z, w]
+    put(tip, brow, 0.253 * s, 0.242, -0.043, 0.156, 0.392, 0.139, -s * 0.348)
+    put(tip, silver, 0.25 * s, 0.236, -0.001, 0.139, 0.342, 0.121, -s * 0.348)
+    put(tip, 0xe59598, 0.253 * s, 0.255, 0.058, 0.084, 0.253, 0.07, -s * 0.318)
+    put(tip, brow, 0.322 * s, 0.419, -0.042, 0.022, 0.106, 0.022, -s * 0.72)
+    for (let j = 0; j < 3; j++)
+      put(
+        tip,
+        j === 0 ? silver : pearl,
+        s * (0.294 - 0.015 * j),
+        -0.044 * j,
+        0.112,
+        0.064,
+        0.217,
+        0.092,
+        -s * (1.54 + 0.31 * j),
+      )
+    for (let j = 0; j < 2; j++) {
+      const x = 0.087 + j * 0.077
+      const stripe = []
+      for (let k = 0; k <= 6; k++) {
+        const f = k / 6
+        stripe.push(
+          p(
+            x + 0.038 * f * f,
+            0.154 - 0.011 * j + (0.119 - 0.016 * j) * f,
+            0,
+            0.002 + 0.016 * Math.sin(f * PI * 0.82),
+          ),
+        )
+      }
+      ribbon(tools, brow, stripe, coat)
+      ribbon(tools, brow, [
+        p(0.226, -0.074 - 0.029 * j, 0.247, 0.002),
+        p(0.267, -0.058 - 0.029 * j, 0.228, 0.01),
+        p(0.322, -0.031 - 0.031 * j, 0.163, 0.003),
+      ])
+    }
+    ribbon(tools, brow, [
+      p(0.075, 0.112, 0.298, 0.003),
+      p(0.105, 0.12, 0.288, 0.008),
+      p(0.134, 0.124, 0.28, 0.012),
+      p(0.154, 0.122, 0.273, 0.011),
+      p(0.18, 0.114, 0.264, 0.007),
+      p(0.208, 0.1, 0.25, 0.001),
+    ])
+    put(lens, pearl, 0.083 * s, -0.116, 0.289, 0.115, 0.078, 0.063)
+    oval(0xe79289, 0.206 * s, -0.105, 0.258, 0.045, 0.014, 0.011, s * 0.21)
+    for (let k = 0; k < 3; k++) {
+      ribbon(tools, vellum, [
+        p(0.129, -0.119 - 0.013 * k, 0.344, 0.0024),
+        p(0.271, -0.108 - 0.031 * k, 0.309, 0.0022),
+        p(0.406 - 0.025 * k, -0.086 - 0.056 * k, 0.278, 0.0006),
+      ])
+      oval(
+        brow,
+        s * (0.094 + k * 0.022),
+        -0.105 - 0.022 * (k % 2),
+        0.351 - 0.004 * k,
+        0.004,
+        0.004,
+        0.004,
+      )
+    }
+    ribbon(tools, ink, [
+      p(0, -0.123, 0.355, 0.004),
+      p(0.027, -0.14, 0.357, 0.0055),
+      p(0.051, -0.143, 0.356, 0.0045),
+      p(0.078, -0.129, 0.354, 0.0018),
+    ])
+  }
+  oval(ink, 0, -0.082, 0.353, 0.036, 0.024, 0.021)
+  put(tip, ink, 0, -0.094, 0.355, 0.028, 0.034, 0.016, PI)
+  oval(pearl, -0.009, -0.075, 0.373, 0.009, 0.004, 0.003)
+  ribbon(tools, ink, [
+    [0, -0.094, 0.357, 0.004],
+    [0, -0.126, 0.356, 0.003],
+  ])
+  put(gem, gold, 0, 0.211, 0.244, 0.036, 0.063, 0.023, 0, -0.67)
+  put(gem, aqua, 0, 0.221, 0.26, 0.019, 0.037, 0.014, 0, -0.67)
+  put(loop, gold, 0.314, 0.139, 0.104, 0.032, 0.038, 0.097)
+  put(gem, gold, 0.315, 0.083, 0.112, 0.021, 0.043, 0.019)
+  put(gem, aqua, 0.315, 0.081, 0.123, 0.012, 0.025, 0.013)
+  const head = join(body, 'guide • portrait')
+  head.position.y = 1.337
+  for (const s of sides) {
+    const x = s * 0.143
+    put(lens, ink, x, 0.004, 0.29, 0.083, 0.097, 0.038, -s * 0.06, 0, s * 0.19)
+    put(lens, aqua, x, -0.002, 0.309, 0.07, 0.082, 0.032, 0, 0, s * 0.19)
+    put(lens, ink, x - s * 0.007, 0.012, 0.328, 0.046, 0.062, 0.02, 0, 0, s * 0.19)
+    put(
+      low ? new T.SphereGeometry(1, 7, 5) : lens,
+      pearl,
+      x - 0.021,
+      0.041,
+      0.35,
+      0.016,
+      0.017,
+      0.005,
+    )
+    oval(pearl, x + 0.016, -0.018, 0.348, 0.006, 0.006, 0.005)
+    oval(0xe5ffff, x + 0.017, -0.054, 0.334, 0.019, 0.007, 0.004, s * 0.19)
+  }
+  const eyes = join(head, 'guide • gaze')
+  return { head, eyes }
 }
 
 function dress(tools, root, id) {
@@ -165,6 +489,7 @@ function dress(tools, root, id) {
     0.79,
   )
   for (const s of sides) {
+    if (guide) continue
     // Embroidered split panels and the shaped sleeve above a turned cuff.
     put(box, cloth, s * 0.092, 0.436, 0.219, 0.179, 0.422, 0.016, 0, -0.189)
     put(box, brass, s * 0.176, 0.436, 0.23, 0.009, 0.422, 0.016, 0, -0.189)
@@ -175,24 +500,29 @@ function dress(tools, root, id) {
     oval(fur, s * 0.228, 0.676, 0.292, 0.081, 0.082, 0.104)
     oval(fur, s * 0.169, 0.707, 0.329, 0.044, 0.046, 0.061)
   }
+  if (guide) lyraRobe(tools)
   put(gem, brass, 0, 0.69, 0.208, 0.084, 0.073, 0.023)
   put(gem, accent, 0, 0.695, 0.228, 0.041, 0.042, 0.018)
   oval(guide ? navy : healer ? pearl : wine, 0, 0.985, -0.008, 0.39, 0.137, 0.284)
   oval(guide ? sapphire : healer ? vellum : velvet, 0, 1.017, -0.008, 0.383, 0.102, 0.286)
-  for (let i = -4; i <= 4; i++) {
-    const a = i * 0.25
-    put(gem, gold, 0.38 * sin(a), 0.917 + 0.068 * Math.abs(a), 0.256 * cos(a), 0.016, 0.023, 0.015)
-  }
+  if (!guide)
+    for (let i = -4; i <= 4; i++) {
+      const a = i * 0.25
+      put(
+        gem,
+        gold,
+        0.38 * sin(a),
+        0.917 + 0.068 * Math.abs(a),
+        0.256 * cos(a),
+        0.016,
+        0.023,
+        0.015,
+      )
+    }
   put(gem, brass, 0, 0.918, 0.279, 0.075, 0.087, 0.023)
   put(gem, accent, 0, 0.928, 0.298, 0.044, 0.05, 0.019)
-  if (guide) {
-    // Compass held between the paws, with a four-pointed needle.
-    oval(navy, 0, 0.676, 0.36, 0.18, 0.177, 0.047)
-    put(loop, brass, 0, 0.676, 0.394, 0.173, 0.173, 0.178)
-    put(gem, gold, 0, 0.676, 0.417, 0.031, 0.147, 0.021, -0.36)
-    put(gem, gold, 0, 0.676, 0.417, 0.037, 0.106, 0.019, 1.21)
-    oval(aqua, 0, 0.676, 0.436, 0.023, 0.023, 0.01)
-  } else if (healer) {
+  if (guide) starstaff(tools)
+  else if (healer) {
     put(box, vellum, 0, 0.437, 0.246, 0.3, 0.349, 0.017, 0, -0.19)
     for (const s of sides) oval(jade, 0.043 * s, 0.473, 0.258, 0.041, 0.089, 0.011, -s * 0.61)
     flask(tools, 0, 0.572, 0.387, 0.84, mint)
@@ -208,34 +538,17 @@ function dress(tools, root, id) {
 }
 
 function face(tools, body, id) {
-  const { put, gem, tip, loop, oval, join } = tools
-  const guide = id === 'guide',
-    healer = id === 'healer'
-  const fur = guide ? silver : healer ? pearl : sienna
-  const iris = guide ? aqua : healer ? mint : coral
-  const trim = guide ? navy : healer ? ivy : sable
+  if (id === 'guide') return catPortrait(tools, body)
+  const { put, gem, loop, oval, join } = tools
+  const healer = id === 'healer'
+  const fur = healer ? pearl : sienna
+  const iris = healer ? mint : coral
+  const trim = healer ? ivy : sable
   oval(fur, 0, 0, 0, 0.37, 0.316, 0.319)
   for (const s of sides) {
     if (healer) {
       oval(pearl, 0.181 * s, 0.344, -0.038, 0.106, s > 0 ? 0.293 : 0.261, 0.074, -s * 0.29, -0.17)
       oval(0xf79987, 0.181 * s, 0.348, 0.009, 0.06, s > 0 ? 0.247 : 0.213, 0.042, -s * 0.29, -0.17)
-    } else if (guide) {
-      put(tip, navy, 0.272 * s, 0.237, -0.033, 0.133, 0.357, 0.127, -s * 0.39)
-      put(tip, silver, 0.265 * s, 0.229, 0.024, 0.107, 0.31, 0.09, -s * 0.39)
-      put(tip, 0xb85f74, 0.26 * s, 0.249, 0.067, 0.062, 0.186, 0.055, -s * 0.39)
-      put(tip, ink, 0.351 * s, 0.409, -0.042, 0.023, 0.122, 0.027, -s * 0.66)
-      for (let j = 0; j < 3; j++)
-        put(
-          tip,
-          j === 0 ? silver : pearl,
-          s * (0.31 - 0.015 * j),
-          -0.056 * j,
-          0.093,
-          0.075,
-          0.227,
-          0.087,
-          -s * (1.46 + 0.22 * j),
-        )
     } else {
       oval(vellum, s * 0.277, 0.212, -0.04, 0.125, 0.147, 0.071, -s * 0.57)
       oval(sable, s * 0.277, 0.212, 0.004, 0.082, 0.106, 0.051, -s * 0.57)
@@ -245,19 +558,7 @@ function face(tools, body, id) {
     oval(healer ? vellum : pearl, 0.073 * s, -0.11, 0.299, 0.109, 0.081, 0.058)
     oval(healer ? 0xf49981 : trim, s * 0.234, -0.083, 0.253, 0.047, 0.014, 0.013, -s * 0.26)
     oval(trim, s * 0.145, 0.103, 0.302, 0.075, 0.016, 0.019, s * 0.114)
-    if (guide)
-      for (let j = 0; j < 2; j++)
-        oval(
-          trim,
-          s * (0.085 + j * 0.081),
-          0.213 - j * 0.033,
-          0.251,
-          0.024,
-          0.052,
-          0.015,
-          -s * 0.27,
-        )
-    if (!healer && !guide) {
+    if (!healer) {
       put(loop, brass, s * 0.142, 0.004, 0.382, 0.126, 0.126, 0.127)
       oval(brass, s * 0.281, 0.018, 0.22, 0.011, 0.014, 0.167)
     }
@@ -265,12 +566,12 @@ function face(tools, body, id) {
   oval(healer ? 0xa65251 : ink, 0, -0.078, 0.358, 0.043, 0.032, 0.028)
   oval(pearl, -0.008, -0.063, 0.378, 0.009, 0.005, 0.006)
   for (const s of sides) oval(sable, 0.029 * s, -0.14, 0.355, 0.037, 0.007, 0.008, s * 0.34)
-  if (!healer && !guide) {
+  if (!healer) {
     oval(gold, 0, 0.017, 0.386, 0.026, 0.009, 0.009)
     oval(wine, 0, 0.27, -0.006, 0.295, 0.069, 0.247, 0, -0.056)
     oval(velvet, 0, 0.313, -0.05, 0.259, 0.09, 0.209, 0.12)
     put(gem, gold, 0, 0.275, 0.245, 0.039, 0.051, 0.011)
-  } else if (healer) {
+  } else {
     for (let i = 0; i < 5; i++) {
       const a = (i * tau) / 5
       oval(
@@ -285,9 +586,6 @@ function face(tools, body, id) {
       )
     }
     oval(gold, -0.189, 0.222, 0.242, 0.029, 0.029, 0.016)
-  } else {
-    put(gem, gold, 0, 0.204, 0.264, 0.04, 0.067, 0.018)
-    put(gem, aqua, 0, 0.204, 0.277, 0.019, 0.039, 0.012)
   }
   const head = join(body, id + ' • portrait')
   head.position.y = 1.337
@@ -346,6 +644,13 @@ function furniture(tools, root, id) {
   for (const s of sides) {
     put(box, walnut, x + s * 0.313, 0.748, z + 0.348, 0.59, 0.16, 0.02)
     put(gem, gold, x + s * 0.313, 0.752, z + 0.384, 0.055, 0.055, 0.034)
+    // The same engraved front edge continues around both counters.
+    for (const h of [0.873, 0.927]) put(box, gold, x + s * 0.792, h, z, 0.019, 0.009, 0.818)
+    put(box, brass, x + s * 0.75, 0.899, z + 0.414, 0.072, 0.073, 0.009)
+    put(gem, healer ? mint : coral, x + s * 0.75, 0.899, z + 0.426, 0.023, 0.024, 0.008)
+    for (const k of sides)
+      put(box, brass, x + s * 0.313 + k * 0.133, 0.744, z + 0.363, 0.131, 0.013, 0.01)
+    put(box, gold, x, 0.9 + s * 0.026, z + 0.409, 1.49, 0.008, 0.005)
   }
   if (healer) {
     // The copper still feeds a collecting flask. The rest of the bottles
@@ -364,6 +669,7 @@ function furniture(tools, root, id) {
     ])
     put(loop, brass, x - 0.43, 1.328, z, 0.097, 0.102, 0.17)
     put(box, brass, x - 0.272, 1.372, z, 0.352, 0.033, 0.033)
+    for (const d of [-0.431, -0.108]) put(gem, gold, x + d, 1.371, z, 0.049, 0.047, 0.048)
     put(box, brass, x - 0.108, 1.292, z, 0.034, 0.152, 0.034)
     flask(tools, x - 0.108, 0.953, z, 0.76, aqua)
     flask(tools, x + 0.168, 0.953, z + 0.09, 0.95, mint)
@@ -410,7 +716,35 @@ function furniture(tools, root, id) {
         0,
         j * 0.106,
       )
-      put(box, gold, x - 0.529, 1.009 + 0.114 * j, z + 0.169, 0.202, 0.021, 0.024)
+      put(
+        box,
+        gold,
+        x - 0.529 + 0.209 * sin(j * 0.106),
+        1.009 + 0.114 * j,
+        z - 0.076 + 0.209 * cos(j * 0.106),
+        0.202,
+        0.012,
+        0.008,
+        0,
+        0,
+        j * 0.106,
+      )
+    }
+    for (let j = 0; j < 3; j++) {
+      const angle = j * 0.106
+      put(
+        box,
+        gold,
+        x - 0.529 + 0.209 * sin(angle),
+        1.022 + 0.114 * j,
+        z - 0.076 + 0.209 * cos(angle),
+        0.147,
+        0.009,
+        0.007,
+        0,
+        0,
+        angle,
+      )
     }
     turn(brass, x + 0.52, 0.952, z - 0.137, [
       [0, 0.103],
@@ -454,29 +788,39 @@ function furniture(tools, root, id) {
   return spark
 }
 
-function starstaff(tools, body) {
-  const { put, loop, gem, turn, oval, join } = tools
-  const x = -0.457
-  turn(ink, x, 0.013, 0.083, [
+const pole = -0.495
+function starstaff(tools) {
+  const { put, loop, gem, turn } = tools
+  const x = pole
+  turn(ink, x, 0.013, 0.19, [
     [0, 0.036],
     [0.15, 0.028],
     [1.499, 0.028],
     [1.53, 0.051],
   ])
   for (const y of [0.03, 0.8, 1.376, 1.466])
-    turn(gold, x, y, 0.083, [
+    turn(gold, x, y, 0.19, [
       [0, 0.036],
       [0.043, 0.036],
     ])
-  put(loop, brass, x, 1.694, 0.083, 0.145, 0.184, 0.18)
-  put(loop, gold, x, 1.694, 0.083, 0.151, 0.087, 0.16, 0.56)
-  put(gem, gold, x, 1.903, 0.083, 0.032, 0.067, 0.036)
-  oval(leather, -0.386, 0.856, 0.043, 0.104, 0.051, 0.054, 0, -0.26)
-  join(body, 'Lyra • sidereal staff')
+  put(loop, brass, x, 1.694, 0.19, 0.145, 0.184, 0.18)
+  put(loop, gold, x, 1.694, 0.19, 0.151, 0.087, 0.16, 0.56)
+  put(gem, gold, x, 1.903, 0.19, 0.032, 0.067, 0.036)
+  for (const s of sides) {
+    ribbon(tools, gold, [
+      [pole + 0.019 * s, 1.425, 0.19, 0.007],
+      [pole + 0.053 * s, 1.501, 0.19, 0.015],
+      [pole + 0.11 * s, 1.57, 0.19, 0.002],
+    ])
+    put(gem, sapphire, pole + 0.087 * s, 1.547, 0.198, 0.018, 0.038, 0.016, -s * 0.59)
+  }
+}
+function northStar(tools, body) {
+  const { put, gem, join } = tools
   put(gem, aqua, 0, 0, 0, 0.057, 0.127, 0.057)
-  put(gem, pearl, 0, 0, 0, 0.083, 0.029, 0.026)
+  put(gem, pearl, 0, 0, 0, 0.11, 0.029, 0.026)
   const light = join(body, 'Lyra • north star', true)
-  light.position.set(x, 1.694, 0.083)
+  light.position.set(pole, 1.694, 0.19)
   return light
 }
 
@@ -484,7 +828,9 @@ function resident(tools, root, mark, index) {
   const { id, x, z, yaw } = mark
   const body = dress(tools, root, id)
   const { head, eyes } = face(tools, body, id)
-  const signal = id === 'guide' ? starstaff(tools, body) : furniture(tools, root, id)
+  const guide = id === 'guide'
+  const signal = guide ? northStar(tools, body) : furniture(tools, root, id)
+  const arm = guide ? wavingPaw(tools, body) : null
   return (time, p) => {
     const dx = p.x - x,
       dz = p.z - z
@@ -503,6 +849,15 @@ function resident(tools, root, mark, index) {
       'YXZ',
     )
     if (id === 'guide') {
+      const wave = notice * (0.5 + 0.5 * cos(t * 1.25)) ** 3
+      arm.rotation.set(
+        0.31 + notice * 0.25,
+        -0.17,
+        -1.91 + notice * 0.87 + wave * (0.63 + 0.34 * sin(t * 8.5)),
+        'YZX',
+      )
+      eyes.position.x = 0.009 * notice * Math.sin(turn)
+      head.rotation.z += 0.057 * wave
       signal.rotation.y = t
       signal.position.y = 1.694 + 0.019 * sin(t * 2.7)
     } else if (id === 'healer') {
@@ -520,7 +875,7 @@ function resident(tools, root, mark, index) {
 // gilded star change with the sky, leaving readable silhouettes at night.
 function solarClock(tools, root) {
   const { low, put, box, gem, turn, oval, join } = tools
-  const hoop = new T.TorusGeometry(1, 0.018, low ? 5 : 8, low ? 40 : 72)
+  const hoop = new T.TorusGeometry(1, 0.018, low ? 4 : 6, low ? 36 : 60)
   const origin = 2.02
   turn(navy, 0, 0, 0, [
     [0.018, 1.22],
@@ -659,7 +1014,13 @@ export function courtPeople(tex, low = false) {
       return solarClock(tools, root)
     }
     shade(root, 0, 0, 1.5, 1.19)
-    if (id in tables) shade(root, tables[id], setback, 2.59, 1.39)
+    for (const s of sides) shade(root, s * 0.132, 0.06, 0.426, 0.556)
+    if (id === 'guide') shade(root, pole, 0.19, 0.235, 0.235)
+    if (id in tables) {
+      shade(root, tables[id], setback, 2.59, 1.39)
+      for (const s of sides)
+        for (const n of sides) shade(root, tables[id] + s * 0.676, setback + n * 0.272, 0.396, 0.41)
+    }
     return resident(tools, root, mark, index)
   })
   const contact = new T.Mesh(assembleStatic(shadows, true), shadow)

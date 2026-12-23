@@ -26,9 +26,9 @@ Light the mooring beacons at **Zephyr Anchorage**, ring the bronze bell at **Tid
 
 ## Starclock Hall
 
-<a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="The great clock and gilded orrery inside the Astral Court"></a>
+<a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="Lyra greets you below the rose window and great clock"></a>
 
-New journeys in the [browser game](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en) begin inside the Astral Court. Check the hunting hours in Alden’s bestiary, sleep until dawn in the guest quarters or walk through the south doors to explore on foot.
+New journeys in the [browser game](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en) begin beneath the great clock. Ask Lyra for directions and follow her luminous moth to the orrery, the healing spring or Alden’s bestiary. Ready to head out? Walk south through the gates.
 
 [Meet the residents](./docs/guide.md#first-steps) · [Lamplight market](./docs/guide.md#lamplight-market) · [Wand combos](./docs/guide.md#wand-combos)
 

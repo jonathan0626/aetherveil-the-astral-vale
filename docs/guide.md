@@ -8,12 +8,18 @@
 
 New journeys start in **Starclock Hall**. Walk up to a resident or the orrery, then press **E** or tap the prompt.
 
+![Lyra offers directions or a shortcut to Mirrorlake Bridge](./lyra.jpg)
+
+Ask Lyra for **directions** and pick a destination. A luminous moth and a trail of lights lead you around the pillars. You can change course freely. The trail disappears when you arrive, or you can press **E** or tap **End guidance** to stop early.
+
 | Where | What to try |
 | --- | --- |
-| Main aisle · Lyra | Choose **Travel to Mirrorlake** for a shortcut to your first broom. |
+| Main aisle · Lyra | Ask for directions inside the hall or choose **Travel to Mirrorlake** for a shortcut to your first broom. |
 | West wing · Iris | Drink from the spring to restore health and stamina. |
 | East wing · Alden | Open the bestiary and listen for a boss’s attack cues. |
 | North end · Solar orrery | Switch between day and night beneath the clock. |
+| Southeast alcove · Moonlit bed | Sleep until dawn to restore health and stamina. |
+| South doors | Walk out to the courtyard. |
 
 The **south doors** behind you open as you approach. Walk between the two leaves to enter the courtyard. To return, leave combat, land and walk through the castle entrance beyond the Astral Court seal.
 
