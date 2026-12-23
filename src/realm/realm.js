@@ -1,3 +1,4 @@
+import { frameBudget } from './frame-budget.js'
 import { snare, returnDelay, spiritTier } from './snare.js'
 import { rarityColor, rarityName } from './rarity.js'
 import { fieldUI } from './field.js'
@@ -29,6 +30,7 @@ import {
   clamp,
   gates,
   havens,
+  sanctuaries,
   flightMode,
   travel,
   newPilot,
@@ -40,7 +42,6 @@ import {
   home,
   falls,
   surface,
-  radius,
 } from './valley.js'
 import { drawAtlas, prepareAtlas } from './atlas.js'
 import { wardrobe } from './portrait.js'
@@ -110,7 +111,6 @@ let pins = [],
   last = 0,
   noticeEnd = 0,
   lastCast = -1,
-  edge = false,
   hud = true
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const previous = { x: 0, y: 0, z: 0, flying: false }
@@ -433,14 +433,27 @@ function renderAtlas(site) {
     ' m' +
     (havens.includes(site) && accessible(site)
       ? '  ·  ' + t(settings.voices?.has(site.id) ? 'tuned' : 'nova')
-      : '')
+      : sanctuaries.includes(site) && accessible(site)
+        ? '  ·  ' + t('fieldPhotos') + ' ' + (settings.photos?.size ?? 0) + '/2'
+        : '')
   $('go').textContent = t(busy ? 'inBattle' : accessible(site) ? 'warp' : 'target')
   $('destinations').replaceChildren(
     ...(challenges ? regions : sites).map((s) => {
       const b = document.createElement('button')
       b.textContent =
-        (!accessible(s) ? '◇ ' : challenges && !settings.victories.has(s.id) ? '✧ ' : '✓ ') +
-        name(s)
+        (settings.photos?.has(s.id) && sanctuaries.includes(s)
+          ? '✦ '
+          : !accessible(s)
+            ? '◇ '
+            : challenges && !settings.victories.has(s.id)
+              ? '✧ '
+              : '✓ ') + (!settings.zh && s.short ? s.short : name(s))
+      if (sanctuaries.includes(s)) {
+        b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
+        b.className = 'lookout'
+        b.title = name(s)
+        b.setAttribute('aria-label', b.textContent.replace(s.short, name(s)))
+      }
       if (s.species) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
         b.className = 'outerSite'
@@ -784,7 +797,9 @@ function progress(dt) {
         : site
           ? havens.includes(site)
             ? t('unlocked') + '  ·  ' + t('firstCall')
-            : t('unlocked')
+            : sanctuaries.includes(site)
+              ? t(input.touch ? 'photoTouch' : 'photoDesktop')
+              : t('unlocked')
           : settings.chimes.size === 1
             ? t('teachLumen')
             : quest.done()
@@ -922,7 +937,7 @@ function advanceTransfer() {
     return
   }
   transit = null
-  slow = fast = 0
+  adapt.reset()
   transition('play')
   audio.cue('choose')
   if (defeated) {
@@ -936,11 +951,16 @@ function advanceTransfer() {
 function takePhoto() {
   if (mode !== 'play' && mode !== 'paused') return
   const paused = mode === 'paused'
-  photo ||= photoMode(engine, settings, () => {
-    if (!photoPaused) return begin()
-    transition('paused')
-    $('takePhoto').focus({ preventScroll: true })
-  })
+  photo ||= photoMode(
+    engine,
+    settings,
+    () => {
+      if (!photoPaused) return begin()
+      transition('paused')
+      $('takePhoto').focus({ preventScroll: true })
+    },
+    save,
+  )
   photoPaused = paused
   transition('photo')
   photo.open()
@@ -1294,23 +1314,8 @@ function compass(guidance) {
     )
   }
   if (clock >= noticeEnd) $('notice').classList.remove('visible')
-  const limit = Math.hypot(p.x, p.z) > radius - 1
-  if (!edge && limit) notice(t('edge'), t('backtrack'))
-  edge = limit
 }
-let slow = 0,
-  scale = 1,
-  fast = 0
-function adapt(ms) {
-  if (quality !== 'auto' || ms > 500) return
-  slow = ms > 35 ? slow + 1 : Math.max(0, slow - 1)
-  fast = ms < 20 ? fast + 1 : 0
-  if (slow >= 13 || fast >= 160) {
-    scale = clamp(scale + (slow >= 13 ? -0.12 : 0.06), 0.58, 1)
-    engine.setScale(scale)
-    slow = fast = 0
-  }
-}
+const adapt = frameBudget()
 // Watch actual targets and pursuers, never the background model batches.
 let previousFocus, previousHunter, previousGate
 function observeMonsters() {
@@ -1403,7 +1408,7 @@ function frame(now) {
     audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
     ambient ||= audio.layer(ambience)
     ambient?.(p, clock, settings.night ? 1 : 0)
-    if (elapsed) adapt(elapsed)
+    if (elapsed && quality === 'auto') adapt(elapsed, engine)
   }
   player.draw(dt, atTitle(), state || {})
   if (play) {

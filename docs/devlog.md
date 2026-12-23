@@ -1,0 +1,51 @@
+# AETHERVEIL · The Astral Vale
+
+[Play in English](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en)　·　[繁體中文遊戲](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh)　·　[Share a sketch or idea](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)
+
+## Design and development
+
+I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design lead of AETHERVEIL. I directed the world, gameplay and visual style. **OpenAI Codex wrote most of the game’s code under my direction**, including the Three.js world, combat, companion progression and interface. The game runs in the browser with WebGL 2.
+
+我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
+
+## Two trails, two portraits
+
+![The Crownfire phoenix at Cloudspire Roost](./rookery.jpg)
+
+The map radius grew from 402 to 474 metres. I wanted a reason to walk the new ridges. Look for the silhouette on each trail sign. The feathers lead to a phoenix whose wings open in layers. On the other trail, the shape of a butterfly repeats in the markings along the path.
+
+地圖半徑從 402 公尺擴到 474 公尺。我想讓玩家願意放慢腳步，看看山路上的細節。循著羽翼圖案走到雲冠棲峰，可以看見鳳凰的飛羽逐層展開。另一條小徑上的蝴蝶圖騰，則預告了花房裡的住客。
+
+![Glasswing in the conservatory](./glasshouse.jpg)
+
+Photo mode checks the animal’s position in the frame and the line of sight from the camera. The conservatory doorway was a useful test. A ray can pass through a gap too small for a player to walk through. The camera now checks the ray itself. Each save records which animals you photographed, while the PNG stays on your device.
+
+花房門框讓我們發現一個細節。玩家走不過去的縫隙，鏡頭仍然看得穿。拍照時會沿鏡頭到生物的視線檢查遮擋，並判斷牠在畫面中的位置。存檔只記錄拍過的生物，PNG 由玩家自己保留。
+
+## Keeping the foreground sharp
+
+![Wildflowers and an open sightline along the high road](./circuit.jpg)
+
+The 2.6 km ridge trail joins the two lookouts and links back to the valley through five spurs. You can follow it in either direction. A few things just off the road are deliberately missing from the map.
+
+Two papers informed the rendering choices in this build.
+
+- [Lindstrom et al., SIGGRAPH 1996](https://www.cs.princeton.edu/courses/archive/spring2001/cs598b/papers/lindstrom96.pdf) use projected error to guide terrain detail. The Vale uses a simpler approximation. A narrower field of view extends the range for detailed trees and terrain. Adjacent terrain tiles retain the same vertex spacing along their shared edges.
+- [Funkhouser and Séquin, SIGGRAPH 1993](https://www.cs.princeton.edu/courses/archive/spring01/cs598b/papers/funkhouser93.pdf) describe adapting detail to a frame budget. Auto quality samples groups of 16 frames. It reduces detail on the horizon first, then scales the drawing buffer if the load persists. Photo mode restores the device’s normal render size for the shot.
+
+環山步道全長約 2.6 公里，沿途有五條支線通往山谷。瞄準或拉近鏡頭時，系統會擴大樹木與地形的高細節範圍。自動畫質每 16 幀檢查一次負載，先簡化遠景，持續吃重才降低渲染解析度。進入拍照模式時會恢復裝置原先的渲染尺寸。
+
+## Terrain detail at a distance
+
+The terrain renderer varies mesh detail with distance. The comparison below uses the **same expanded map** for both versions, with eight camera headings at each of eight locations. Each value is the mean terrain triangle count selected for drawing across 64 views.
+
+| Terrain quality | Previous renderer | Updated renderer | Reduction |
+| --- | ---: | ---: | ---: |
+| Low | 40,290 | 24,762 | 38.5% |
+| High | 81,060 | 53,067 | 34.5% |
+
+Run [`node scripts/sample-terrain.mjs`](../scripts/sample-terrain.mjs) after `npm ci` to sample the current renderer. This counts the main camera’s terrain geometry only. Reflections, props, vegetation and frame times are outside the measurement.
+
+同一張擴建後的地圖，選取八處地點、各八個方向，比較兩版地形渲染器。表中是每個視角平均選入繪製範圍的地形三角形數量。實際幀率仍會受到裝置、解析度和其他場景物件影響。
+
+[Trail guide](../README.md#photograph-the-highland-wildlife)　·　[繁中攻略](../README.zh-TW.md#高山生態攝影)　·　[License](../LICENSE)

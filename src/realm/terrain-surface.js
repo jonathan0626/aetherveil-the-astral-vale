@@ -58,10 +58,24 @@ export function groundMaterial(tex, low) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'attribute vec3 trail; varying vec4 hill;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n hill=vec4(trail.xy,position.y,trail.z);',
-      )
+      shader.vertexShader
+        .replace(
+          '#include <uv_vertex>',
+          `
+        // Planar coordinates also drift with elevation on the cliff walls.
+        vec2 terrainUv = (position.xz + position.y * vec2(.49,.36)) * .25;
+        #ifdef USE_MAP
+          vMapUv = (mapTransform * vec3(terrainUv, 1.)).xy;
+        #endif
+        #ifdef USE_BUMPMAP
+          vBumpMapUv = (bumpMapTransform * vec3(terrainUv, 1.)).xy;
+        #endif
+        `,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\n hill=vec4(trail.xy,position.y,trail.z);',
+        )
     shader.fragmentShader =
       'varying vec4 hill;\n' +
       shader.fragmentShader
@@ -245,7 +259,10 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
   // Rise through the terrain skirt, outside every playable landing. Keep
   // the opposite rim within the far plane even from the outermost camera.
   const foot = radius + 4
-  const span = 420
+  // Compress the horizontal footprint as the playable circle expands.
+  // Keep sampling the entire 420 m profile, including the second summit.
+  // Allow 8 m for the chase camera and 180 m for a vertical offset.
+  const span = Math.min(420, Math.sqrt(1260 ** 2 - 180 ** 2) - (radius + 8) - foot)
   const geom = new T.PlaneGeometry(1, 1, columns, rows)
   const { position, uv } = geom.attributes
   const colors = new Float32Array(position.count * 3)
@@ -262,7 +279,7 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
     const wind = noise(x * 6 + 24, z * 6) * 16
     for (let j = 0; j <= rows; j++) {
       const k = i + j * (columns + 1)
-      const offset = (j / rows) * span
+      const offset = (j / rows) * 420
       const d = foot + offset
       const u = x * d,
         v = z * d
@@ -280,7 +297,8 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
       const h = Math.max(lowRidge, highRidge) * (1.04 - 0.71 * strata)
       const altitude =
         (h + noise(u * 0.17, v * 0.17) * 3) * ease(0, 68, offset) - 26 * (1 - ease(0, 27, offset))
-      position.setXYZ(k, u, altitude, v)
+      const projected = foot + (j / rows) * span
+      position.setXYZ(k, x * projected, altitude, z * projected)
       uv.setXY(k, (u * 0.89 - v * 0.39) / 420, (altitude * 0.94 + v * 0.31) / 374)
       c.copy(slate)
         .lerp(granite, 0.32 + (1 - strata) * 0.46)

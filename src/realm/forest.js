@@ -8,7 +8,8 @@ import {
   meadowPlate,
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
-import { prng as generator } from './valley.js'
+import { terrainFocus } from './frame-budget.js'
+import { prng as generator, surface, radius, pathDistance } from './valley.js'
 
 const tau = 2 * Math.PI
 const up = new T.Vector3(0, 1, 0)
@@ -218,17 +219,22 @@ function meadow(scene, low, heightAt, isClear, time) {
 
   function grow(ix, iz) {
     const rand = generator(Math.imul(ix, 456889) ^ Math.imul(iz, 1295353) ^ 4136)
-    const matrices = new Float32Array(count * 16)
+    const high = (ix + 0.5) ** 2 + (iz + 0.5) ** 2 > (250 / edge) ** 2
+    // Sample fewer tufts on bare highland rock, at the same reach. Keep
+    // each cached cell strictly local to the current observer.
+    const density = high ? Math.floor(count * 0.58) : count
+    const matrices = new Float32Array(density * 16)
     let front = 0,
       back = matrices.length,
       base = Infinity,
       top = -Infinity
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < density; i++) {
       const x = (ix + rand()) * edge,
         z = (iz + rand()) * edge
-      if (x * x + z * z > 242 * 242 || isClear(x, z, 0.17)) continue
+      if (x * x + z * z > (radius - 27) ** 2 || isClear(x, z, 0.17)) continue
       const y = heightAt(x, z)
-      if (y < 0.5) continue
+      if (y < 0.5 || (high && (y > 65 || Math.abs(heightAt(x + 0.55, z + 0.44) - y) > 0.29)))
+        continue
       const lane = Math.abs(x) < 10 && z > 48 && z < 105
       const swath = Math.sin(x * 1.22 - z * 0.37) + Math.sin(z * 0.71)
       const flowering = swath + rand() * 1.3 > (lane ? 0.85 : 1.81)
@@ -245,8 +251,8 @@ function meadow(scene, low, heightAt, isClear, time) {
     }
     if (top < base) return null
     const center = new T.Vector3((ix + 0.5) * edge, (base + top) * 0.5, (iz + 0.5) * edge)
-    const radius = Math.hypot(edge * 0.70711, (top - base) * 0.5) + 1.6
-    const bounds = new T.Sphere(center, radius)
+    const tileRadius = Math.hypot(edge * 0.70711, (top - base) * 0.5) + 1.6
+    const bounds = new T.Sphere(center, tileRadius)
     return {
       bounds,
       arrays: [matrices.subarray(0, front), matrices.subarray(back)],
@@ -385,6 +391,23 @@ export function createForest(scene, { heightAt, isClear, low }) {
     plant(x, z, pine, s, pick(pine ? evergreen : magic ? blossoms : spring), magic)
   }
 
+  // Small stands in the lee of the ridge. Both presets use the same
+  // locations and trunk colliders. Never place trees on the circuit.
+  const ridgeRandom = generator(44631)
+  for (let i = 0; i < 66; i++) {
+    const theta = (tau * (i + ridgeRandom())) / 66
+    const dist = 342 + ridgeRandom() * 97
+    for (let j = 0; j < 6; j++) {
+      const x = dist * Math.cos(theta) + ridgeRandom() * 29 - 14
+      const z = dist * Math.sin(theta) + ridgeRandom() * 29 - 14
+      if (isClear(x, z, 6) || x * x + z * z > 444 ** 2 || pathDistance(x, z) > 47) continue
+      const y = surface(x, z)
+      if (y > 65 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.6) continue
+      if (trees.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 6 ** 2)) continue
+      plant(x, z, true, 0.59 + ridgeRandom() * 0.45, evergreen[i % evergreen.length], false)
+      trees.at(-1).alpine = true
+    }
+  }
   const gap = { value: 0.5 }
   const wood = clearance(
     new T.MeshLambertMaterial({ map: barkPlate(random), vertexColors: true }),
@@ -417,14 +440,15 @@ export function createForest(scene, { heightAt, isClear, low }) {
     time.value = t
     bugs(t)
     const p = eye.position || eye
+    const detail = reach * terrainFocus(eye)
     const cull = view.begin(eye)
     beds(p, cull && view.eitherPass)
     let changed = false
     for (const tree of trees) {
       const d = (tree.x - p.x) ** 2 + (tree.z - p.z) ** 2 + (tree.y - p.y) ** 2
       // Separate entry and exit distances avoid repeated LOD swaps at rest.
-      tree.near = d < (tree.near ? reach + 6 : reach) ** 2
-      const layer = cull && !view.visible(tree) ? -1 : +tree.near
+      tree.near = d < (tree.near ? detail + 6 : detail) ** 2
+      const layer = (tree.alpine && d > 285 ** 2) || (cull && !view.visible(tree)) ? -1 : +tree.near
       if (layer !== tree.layer) {
         tree.layer = layer
         changed = true

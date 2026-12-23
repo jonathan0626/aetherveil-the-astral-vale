@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { terrainFocus } from './frame-budget.js'
 import { distantGrid } from './terrain-lod.js'
 import { Water } from 'three/addons/objects/Water.js'
 import {
@@ -6,6 +7,7 @@ import {
   radius,
   frontiers,
   havens,
+  sanctuaries,
   prng,
   heightAt,
   pathDistance,
@@ -24,6 +26,12 @@ const pigments = {
   kiln: 0x613944,
   vesper: 0x796599,
   harps: 0xcc8941,
+  glasshouse: 0x26767e,
+  rookery: 0x904048,
+}
+const accents = {
+  glasshouse: 0x64bba1,
+  rookery: 0xe48f52,
 }
 
 // One temporary height per world coordinate, including a one-cell apron.
@@ -46,19 +54,27 @@ function elevationGrid(half, step) {
 }
 
 // Only rim tiles need custom indices. Omit triangles fully below the
-// backdrop, retaining the last sloping triangle on both levels of detail.
-function trimSkirt(index, split, position) {
-  const out = []
-  let near
-  for (let i = 0; i < index.count; i += 3) {
-    if (i === split) near = out.length
-    const a = index.array[i],
-      b = index.array[i + 1],
-      c = index.array[i + 2]
-    if (position.getY(a) !== skirt || position.getY(b) !== skirt || position.getY(c) !== skirt)
-      out.push(a, b, c)
+// backdrop, retaining the last sloping triangle at each level of detail.
+function trimSkirt({ index, medium, horizon }, position) {
+  const out = new Uint16Array(index.count)
+  let end = 0
+  const keep = (from, to) => {
+    for (let i = from; i < to; i += 3) {
+      const a = index.array[i],
+        b = index.array[i + 1],
+        c = index.array[i + 2]
+      if (position.getY(a) !== skirt || position.getY(b) !== skirt || position.getY(c) !== skirt) {
+        out[end++] = a
+        out[end++] = b
+        out[end++] = c
+      }
+    }
+    return end
   }
-  return { index: new T.Uint16BufferAttribute(out, 1), near }
+  const mid = keep(0, medium)
+  const far = keep(medium, horizon)
+  keep(horizon, index.count)
+  return { index: new T.BufferAttribute(out.slice(0, end), 1), medium: mid, horizon: far }
 }
 
 export function terrain(scene, low, texture, pass) {
@@ -71,9 +87,11 @@ export function terrain(scene, low, texture, pass) {
   // Switch LOD by adjusting a draw range, with no per-frame buffer uploads.
   const step = size / n
   const fine = new T.PlaneGeometry(size, size, n, n).index.array
+  const mediumGrid = distantGrid(n)
   const shared = {
-    index: new T.Uint16BufferAttribute([...fine, ...distantGrid(n)], 1),
-    near: fine.length,
+    index: new T.Uint16BufferAttribute([...fine, ...mediumGrid, ...distantGrid(n, 4)], 1),
+    medium: fine.length,
+    horizon: fine.length + mediumGrid.length,
   }
   const tiles = []
   const frustum = new T.Frustum(),
@@ -81,20 +99,30 @@ export function terrain(scene, low, texture, pass) {
   let activeView
   const extent = Math.ceil(edge / size)
   const { heights, stride } = elevationGrid(extent * n, step)
-  const biomes = [...frontiers, ...havens].map(({ x, z, id }) => ({
+  const biomes = [...frontiers, ...havens, ...sanctuaries].map(({ x, z, id }) => ({
     x,
     z,
     tint: new T.Color(pigments[id]),
+    accent: accents[id] && new T.Color(accents[id]),
   }))
+  const pigment = new T.Color()
   for (let a = -extent; a < extent; a++)
     for (let b = -extent; b < extent; b++) {
       if (Math.hypot(Math.abs(a + 0.5) - 0.5, Math.abs(b + 0.5) - 0.5) * size >= edge) continue
+      const centerX = (a + 0.5) * size,
+        centerZ = (b + 0.5) * size
+      const local = biomes.filter(
+        (site) =>
+          Math.abs(centerX - site.x) <= 112 + size / 2 &&
+          Math.abs(centerZ - site.z) <= 112 + size / 2,
+      )
       const geom = new T.BufferGeometry()
       const count = (n + 1) ** 2
       const position = new T.BufferAttribute(new Float32Array(count * 3), 3)
-      const normal = new T.BufferAttribute(new Float32Array(count * 3), 3)
-      const uv = new T.BufferAttribute(new Float32Array(count * 2), 2)
-      const colors = new Float32Array(position.count * 3)
+      // Keep world positions in full precision and derive UVs in the vertex
+      // shader. Half colors retain highlights above 1 on snow and crystals.
+      const normal = new T.BufferAttribute(new Int16Array(count * 3), 3, true)
+      const colors = new T.Float16BufferAttribute(count * 3, 3)
       const trail = new Float32Array(position.count * 3)
       const base = ((b + extent) * n + 1) * stride + (a + extent) * n + 1
       let rim = false
@@ -109,7 +137,6 @@ export function terrain(scene, low, texture, pass) {
         const h = base + row * stride + col
         const y = heights[h]
         position.setXYZ(k, x, y, z)
-        uv.setXY(k, (x + y * 0.49) / 4, (z + y * 0.36) / 4)
         if (!col) clearTo = -Infinity
         if (y === skirt) {
           rim = true
@@ -131,26 +158,28 @@ export function terrain(scene, low, texture, pass) {
         c.copy(turf)
           .lerp(sunny, 0.44 + 0.48 * noise(x / 12, z / 12))
           .multiplyScalar(1.04 + 0.27 * noise(x * 0.41, z * 0.41) + 0.27 * noise(x / 47, z / 47))
-        for (const site of biomes) {
+        for (const site of local) {
           const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
           if (d2 > 112 * 112) continue
           const t = (1 - ease(50, 112, Math.sqrt(d2))) * (0.93 + 0.07 * noise(x / 5, z / 5))
-          c.lerp(site.tint, t).multiplyScalar(1 + t * 0.32 * noise(x / 9, z / 9))
+          // Emerald fern beds at the glasshouse, copper heather at the roost.
+          // The ground fades back to the same turf along the mountain trails.
+          const tint = site.accent
+            ? pigment.copy(site.tint).lerp(site.accent, ease(-0.44, 0.64, noise(x / 17, z / 17)))
+            : site.tint
+          c.lerp(tint, t).multiplyScalar(1 + t * 0.32 * noise(x / 9, z / 9))
         }
-        c.toArray(colors, 3 * k)
+        colors.setXYZ(k, c.r, c.g, c.b)
       }
       geom.setAttribute('position', position)
       geom.setAttribute('normal', normal)
-      geom.setAttribute('uv', uv)
       geom.setAttribute('trail', new T.BufferAttribute(trail, 3))
-      geom.setAttribute('color', new T.BufferAttribute(colors, 3))
-      const { index, near: fullCount } = rim
-        ? trimSkirt(shared.index, shared.near, position)
-        : shared
+      geom.setAttribute('color', colors)
+      const { index, medium, horizon } = rim ? trimSkirt(shared, position) : shared
       geom.setIndex(index)
-      geom.setDrawRange(0, fullCount)
+      geom.setDrawRange(0, medium)
       geom.computeBoundingBox()
-      const tile = { trail, x: (a + 0.5) * size, z: (b + 0.5) * size, near: true }
+      const tile = { trail, x: centerX, z: centerZ, near: true, far: false }
       tiles.push(tile)
       const chunk = new T.Mesh(geom, soil)
       chunk.receiveShadow = true
@@ -166,11 +195,10 @@ export function terrain(scene, low, texture, pass) {
           )
           activeView = camera
         }
-        const near = pass.mirror ? tile.shore : tile.near
-        geom.setDrawRange(
-          near ? 0 : fullCount,
-          !frustum.intersectsBox(geom.boundingBox) ? 0 : near ? fullCount : index.count - fullCount,
-        )
+        if (!frustum.intersectsBox(geom.boundingBox)) geom.setDrawRange(0, 0)
+        else if (pass.mirror ? tile.shore : tile.near) geom.setDrawRange(0, medium)
+        else if (tile.far) geom.setDrawRange(horizon, index.count - horizon)
+        else geom.setDrawRange(medium, horizon - medium)
       }
       scene.add(chunk)
     }
@@ -209,13 +237,18 @@ export function terrain(scene, low, texture, pass) {
     }
   }
   const reach = low ? 96 : 124
-  function update(eye) {
+  const skyline = low ? 248 : 304
+  function update(eye, camera, pressure = 0) {
     activeView = null
     if (!eye) return
+    const focus = terrainFocus(camera)
+    const nearCut = reach * focus
+    const farCut = skyline * (1 - pressure * 0.13) * (1 + (focus - 1) * 0.62)
     for (const tile of tiles) {
       const distance = (eye.x - tile.x) ** 2 + (eye.z - tile.z) ** 2
-      const near = distance < (tile.near ? reach + 14 : reach) ** 2
+      const near = distance < (tile.near ? nearCut + 14 : nearCut) ** 2
       tile.near = near
+      tile.far = distance > (tile.far ? farCut - 22 : farCut) ** 2
       tile.shore = distance < 74 ** 2
     }
   }
@@ -483,8 +516,8 @@ export function landscape(scene, low) {
     projection = new T.Matrix4()
   let baked = false
   return {
-    update(time, dusk, eye, force = false, camera) {
-      detail.update(eye)
+    update(time, dusk, eye, force = false, camera, pressure = 0) {
+      detail.update(eye, camera, pressure)
       ripples(time, dusk, force)
       // All rocks must participate in the initial static shadow map.
       if (baked) {

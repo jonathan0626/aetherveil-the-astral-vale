@@ -9,6 +9,9 @@ export const labels = {
   saveNow: ['Save now', '立即存檔'],
   keepSave: ['Keep save', '保留存檔'],
   deleteSave: ['Delete forever', '永久刪除'],
+  fieldPhotos: ['Photos', '生態攝影'],
+  photoTouch: ['Pause → Photo mode · Capture the wings', '暫停 → 拍照模式，拍下牠的雙翼'],
+  photoDesktop: ['K  ·  Frame the wings and save a photo', 'K  ·  對準雙翼，儲存相片'],
   cameraMode: ['Photo mode', '拍照模式'],
   joined: ['New companion', '星伴加入'],
   bookPath: ['Spellbook → Companion', '魔法書 → 星伴'],
@@ -231,8 +234,6 @@ export const labels = {
   sky: ['Sky', '切換天色'],
   onFoot: ['On foot', '步行探索'],
   unavailable: ['Progress saved for this session only', '進度僅保留到本次遊戲結束'],
-  edge: ['The edge of the Vale', '秘境邊界'],
-  backtrack: ['Turn back toward the valley', '請轉向山谷內側'],
   guideStar: ['Guiding star', '引路星光'],
   free: ['Free exploration', '自由探索'],
 }

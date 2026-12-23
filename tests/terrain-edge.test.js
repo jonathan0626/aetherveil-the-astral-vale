@@ -3,11 +3,12 @@ import test from 'node:test'
 import { PerspectiveCamera, Scene } from 'three'
 import { terrain } from '../src/realm/land.js'
 import { peaks } from '../src/realm/terrain-surface.js'
-import { havens, radius, terrainSpacing } from '../src/realm/valley.js'
+import { havens, sanctuaries, radius, terrainSpacing } from '../src/realm/valley.js'
+const clearings = [...havens, ...sanctuaries]
 
 for (const low of [true, false]) {
   const quality = low ? 'mobile' : 'high'
-  test(quality + ' ground has continuous seams and retains both haven landings at each LOD', () => {
+  test(quality + ' ground keeps seams and new landing sites at all three LODs', () => {
     const scene = new Scene()
     const pass = { mirror: false }
     const land = terrain(scene, low, null, pass)
@@ -16,9 +17,13 @@ for (const low of [true, false]) {
     const landings = new Set()
     let matched = 0
     let near = 0
+    let medium = 0,
+      horizon = 0
     for (const mesh of scene.children) {
       const { attributes, index, drawRange } = mesh.geometry
       const { position, color, normal, trail } = attributes
+      const bytes = Object.values(attributes).reduce((n, attr) => n + attr.array.byteLength, 0)
+      assert.ok(bytes / position.count <= 36)
       near += drawRange.count
       for (let k = 0; k < position.count; k++) {
         const x = position.getX(k),
@@ -31,6 +36,10 @@ for (const low of [true, false]) {
             normal.getX(k),
             normal.getY(k),
             normal.getZ(k),
+            color.getX(k),
+            color.getY(k),
+            color.getZ(k),
+            trail.getX(k),
             trail.getY(k),
           ]
           if (seams.has(key)) {
@@ -38,16 +47,21 @@ for (const low of [true, false]) {
             matched++
           } else seams.set(key, seam)
         }
-        for (const site of havens) {
+        for (const site of clearings) {
           if ((site.x - x) ** 2 + (site.z - z) ** 2 > 4 ** 2) continue
           assert.equal(position.getY(k), site.y)
           assert.equal(normal.getY(k), 1)
           if (site.id === 'vesper') assert.ok(color.getZ(k) > color.getX(k))
-          else assert.ok(color.getX(k) > color.getY(k) && color.getY(k) > color.getZ(k))
+          if (site.id === 'harps')
+            assert.ok(color.getX(k) > color.getY(k) && color.getY(k) > color.getZ(k))
+          if (site.id === 'glasshouse')
+            assert.ok(Math.min(color.getY(k), color.getZ(k)) > color.getX(k))
+          if (site.id === 'rookery')
+            assert.ok(color.getX(k) > Math.max(color.getY(k), color.getZ(k)))
           landings.add(site.id)
         }
       }
-      // A zenith view ensures the same tile is in the camera frustum at both distances.
+      // A zenith view keeps the same tile in the camera frustum at every distance.
       const camera = new PerspectiveCamera(80, 1, 0.05, 1260)
       camera.position.set(0, 800, 0)
       camera.rotation.x = -Math.PI / 2
@@ -62,11 +76,22 @@ for (const low of [true, false]) {
       land.update({ x: x + 200, z })
       mesh.onBeforeRender(null, scene, camera)
       assert.equal(drawRange.start, split)
-      assert.equal(drawRange.count + split, index.count)
       assert.ok(drawRange.count > 0 && drawRange.count < split)
+      const mid = drawRange.count
+      medium += mid
+      land.update({ x: x + 430, z })
+      mesh.onBeforeRender(null, scene, camera)
+      assert.equal(drawRange.start, split + mid)
+      assert.equal(drawRange.start + drawRange.count, index.count)
+      assert.ok(drawRange.count > 0)
+      horizon += drawRange.count
+      land.update({ x, z })
+      mesh.onBeforeRender(null, scene, camera)
+      assert.deepEqual(drawRange, { start: 0, count: split })
     }
     assert.ok(matched > 1000)
-    assert.equal(landings.size, 2)
+    assert.equal(landings.size, clearings.length)
+    assert.ok(horizon < 0.5 * medium)
     assert.ok(near < 0.9 * scene.children.length * (stride - 1) ** 2 * 6)
   })
 

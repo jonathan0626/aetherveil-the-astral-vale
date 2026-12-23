@@ -109,7 +109,8 @@ function relief(g) {
   }
   ctx.putImageData(pixels, 0, 0)
   g.drawImage(raster, -half, -half, span, span)
-  for (let i = -7; i <= 7; i++) {
+  const gridLines = Math.floor(radius / 45)
+  for (let i = -gridLines; i <= gridLines; i++) {
     shape(
       g,
       [
@@ -444,7 +445,49 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site.id === 'vesper' || site.id === 'harps') {
+    if (site.id === 'rookery' || site.id === 'glasshouse') {
+      disk(g, 0, 0, 48, light(g, 0, 0, 48, color + '64', color + '00'))
+      for (const side of [-1, 1]) {
+        if (site.id === 'rookery') {
+          for (let i = 0; i < 3; i++) {
+            const x = side * (38 - i * 3),
+              y = -31 + i * 12
+            shape(
+              g,
+              [
+                [side * 6, 1 + i * 4],
+                [x * 0.63, y * 0.55],
+                [x, y],
+                [x * 0.78, y * 0.65 + 5],
+                [side * 10, i * 5 + 5],
+              ],
+              i === 0 ? color : '#ba7b48',
+              gold,
+              1,
+            )
+          }
+        } else {
+          g.beginPath()
+          g.moveTo(side * 31, 10)
+          g.bezierCurveTo(side * 31, -18, side * 12, -26, 0, -30)
+          g.quadraticCurveTo(side * 17, -18, side * 14, 11)
+          paint(g, '#2da19385', color, 1.8)
+          shape(
+            g,
+            [
+              [0, -14],
+              [side * 29, -5],
+              [side * 29, 14],
+              [0, 19],
+            ],
+            null,
+            gold,
+            1.8,
+          )
+        }
+      }
+      star(g, 0, -30, 6, ivory)
+    } else if (site.id === 'vesper' || site.id === 'harps') {
       disk(g, 0, 0, 44, light(g, 0, 0, 44, color + '67', color + '00'))
       if (site.id === 'vesper') {
         g.beginPath()
@@ -734,7 +777,7 @@ function rim(g) {
     star(g, x, y, 5.1, ivory)
   }
   g.save()
-  g.translate(294, -294)
+  g.translate(355, -351)
   disk(g, 0, 0, 25, null, gold, 0.7)
   disk(g, 0, 0, 20, null, '#cda365b3', 0.5)
   for (let i = 0; i < 8; i++) {
@@ -770,7 +813,7 @@ function rim(g) {
   g.fillStyle = ivory
   g.font = 'bold 15px Georgia,serif'
   g.save()
-  g.translate(-88, 88)
+  g.translate(-145, 145)
   g.fillText('50 m', -210, 213)
   shape(
     g,
@@ -894,8 +937,10 @@ function label(g, site, zh) {
     kiln: [-197, 242],
     vesper: [-310, 2],
     harps: [130, 289],
+    rookery: [-190, -332],
+    glasshouse: [300, -211],
   }[site.id]
-  const text = zh ? site.zh : site.en
+  const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'
   g.lineWidth = 6
   g.strokeStyle = ink

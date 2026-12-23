@@ -1520,7 +1520,7 @@ body[data-mode='portrait'] #shade {
 #destinations .outerSite[aria-pressed=true] {
   box-shadow:inset 0 -2px var(--region);
 }
-/* Travel atlas: home spans the first row, then the twelve destinations.
+/* Travel atlas: the bridge spans two columns on the wide map.
    Keep the chart square and reserve the bottom row for the selected route. */
 #panel:has(#atlas:not([hidden]) #atlasSites[aria-pressed='true']) {
   --atlas-pad: clamp(12px, min(2.6dvh, 3.7vw), 26px);
@@ -1546,7 +1546,14 @@ body[data-mode='portrait'] #shade {
   max-width: none;
   border-radius: 6%;
 }
+#panel:has(#atlas:not([hidden]) #atlasSites[aria-pressed='true']) #close {
+  top: calc(var(--atlas-pad) - 5px);
+  right: calc(var(--atlas-pad) - 5px);
+  outline-offset: -3px;
+}
 #atlas:not(.spirits, .hunting, .challenges) #tabs {
+  min-height: 36px;
+  align-items: center;
   justify-content: space-between;
   margin: 0;
   padding-right: 54px;
@@ -1563,8 +1570,17 @@ body[data-mode='portrait'] #shade {
   line-height: 1.18;
   background-color: #a9ccff06;
 }
-#atlas:not(.spirits, .hunting, .challenges) #destinations button:first-child {
-  grid-column: 1 / -1;
+@media (min-width: 720px) and (min-height: 561px) {
+  #atlas:not(.spirits, .hunting, .challenges) #destinations button:first-child {
+    grid-column: 1 / -1;
+  }
+}
+#atlas:not(.spirits, .hunting, .challenges) #destinations button {
+  overflow-wrap: anywhere;
+}
+#atlas:not(.spirits, .hunting, .challenges) #destinations .lookout {
+  color: var(--region);
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--region) 45%, transparent);
 }
 #atlas:not(.spirits, .hunting, .challenges) #destinations button[aria-pressed='true'] {
   background: linear-gradient(90deg, #dfb75e0a, #dfb75e28, #dfb75e0a);
