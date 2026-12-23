@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { highRoad, districtRoads } from '../src/realm/high-road.js'
+import { highRoad, hallRoads, districtRoads } from '../src/realm/high-road.js'
 import {
+  halls,
   districts,
   retreats,
   frontiers,
@@ -23,15 +24,22 @@ import { starLibrary } from '../src/realm/star-library.js'
 import { silverBasin } from '../src/realm/silver-basin.js'
 import { amberMill } from '../src/realm/amber-mill.js'
 import { wagonCamp } from '../src/realm/wagon-camp.js'
+import { forecourt } from '../src/realm/forecourts.js'
+import { skyhouse } from '../src/realm/skyhouse.js'
+import { glassworks } from '../src/realm/glassworks.js'
+import { songhall } from '../src/realm/songhall.js'
 import { fairyRing } from '../src/realm/fairy-ring.js'
 
 test('the ridge circuit, district paths and camp trail are clear of scenery on both presets', () => {
   const [loop, ...spurs] = highRoad
   assert.deepEqual(loop.at(-1), loop[0])
   for (const spur of spurs) assert.ok(loop.includes(spur.at(-1)))
-  for (const route of districtRoads)
+  for (const route of [...hallRoads, ...districtRoads])
     assert.ok(loop.some((point) => point.every((v, i) => v === route[0][i])))
   const builds = {
+    skyhouse,
+    glassworks,
+    songhall,
     library: starLibrary,
     basin: silverBasin,
     mill: amberMill,
@@ -41,19 +49,20 @@ test('the ridge circuit, district paths and camp trail are clear of scenery on b
   }
   for (const low of [true, false]) {
     const scenery = [
+      ...halls.slice(0, 2).map((s) => forecourt(s, low)),
       ...frontiers.map((s) => frontierDistrict(s, low)),
       vesperArch(havens[0], low),
       windHarps(havens[1], low),
       rookery(sanctuaries[0], low),
       glasshouse(sanctuaries[1], low),
       ...sanctuaries.map((s) => highlandPaths(s, low)),
-      ...[...districts, ...retreats].map((s) => builds[s.id](s, low)),
+      ...[...districts, ...retreats, ...halls].map((s) => builds[s.id](s, low)),
     ]
     const world = obstacles(
       scenery.flatMap((s) => s.solids),
       scenery.flatMap((s) => s.lintels ?? []),
     )
-    for (const route of [...highRoad, ...districtRoads]) {
+    for (const route of [...highRoad, ...hallRoads, ...districtRoads]) {
       for (let i = 1; i < route.length; i++) {
         const [x0, z0] = route[i - 1],
           [x1, z1] = route[i],

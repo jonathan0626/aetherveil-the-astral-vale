@@ -55,7 +55,15 @@ export function duels(
   const art = battleArt(engine)
   const crest = spiritArt(engine.scene)
   const xp = experienceHud(settings)
-  const state = combat(engine.world, settings, signal, art.emit)
+  // The front camera reverses the screen but leaves player movement unchanged.
+  const listener = { x: 0, y: 0, z: 0, yaw: 0 }
+  const state = combat(engine.world, settings, signal, art.emit, Math.random, (event, enemy) => {
+    listener.x = p.x
+    listener.y = p.y
+    listener.z = p.z
+    listener.yaw = -engine.camera.rotation.y
+    audio.monster(event, enemy, listener)
+  })
   const hud = $('hud'),
     life = $('life'),
     foe = $('foe')
@@ -90,11 +98,12 @@ export function duels(
       if (val.levelUp || val.crest) audio.cue('star', (val.level % 5) + 1)
       return
     }
-    if (kind === 'enrage') {
-      audio.cue('launch')
+    if (kind === 'engage') {
+      $('notice').classList.remove('visible')
       return
     }
-    if (kind === 'engage') $('notice').classList.remove('visible')
+    // The attacker already supplied a positional voice for these signals.
+    if (kind === 'enrage' || kind === 'cleave' || kind === 'launch' || kind === 'break') return
     if (kind === 'victory') {
       const ok = save()
       const chest = chests.find((c) => c.gate === val.id)

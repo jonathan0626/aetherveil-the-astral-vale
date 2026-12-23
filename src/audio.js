@@ -1,12 +1,12 @@
+import { monsterChorus } from './realm/foe-sound.js'
+
 // A D-major pentatonic palette lets closely spaced pickups overlap in tune.
 const scale = [62, 64, 66, 69, 71, 74, 76, 78]
 const phrases = {
-  engage: [50, 57],
   block: [76, 83],
   ward: [64, 71, 78],
   arc: [63, 78],
   frost: [86, 90],
-  break: [74, 81],
   defeat: [56, 48],
   choose: [76, 81],
   go: [62, 69, 74],
@@ -48,7 +48,7 @@ function breeze(ctx, bus, wave) {
 }
 
 export function createAudio() {
-  let ctx, bus, wind, noise
+  let ctx, bus, wind, noise, chorus
   let enabled = true,
     paused = false
   const voices = new Set()
@@ -59,6 +59,7 @@ export function createAudio() {
     const now = ctx.currentTime
     bus.gain.setTargetAtTime(audible ? 0.68 : 0, now, 0.006)
     if (!audible) {
+      chorus = undefined
       wind(0, false)
       // Drop upcoming notes as well as sustaining voices. A quick resume
       // must not replay the end of an old fanfare.
@@ -89,18 +90,36 @@ export function createAudio() {
 
   // Every transient shares the master bus and the same voice limit. The
   // existing two-second wind sample doubles as the source of short swishes.
-  function play(voice, start, duration, level, filter) {
+  function play(
+    voice,
+    start,
+    duration,
+    level,
+    filter,
+    pan,
+    rise = Math.min(0.008, duration * 0.05),
+  ) {
     if (voices.size >= 32) return
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(0, start)
-    gain.gain.linearRampToValueAtTime(level, start + Math.min(0.008, duration * 0.05))
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+    gain.gain.linearRampToValueAtTime(level, start + rise)
+    // Creature calls need a sustained vowel after the initial consonant.
+    if (pan !== undefined) {
+      const body = rise + (duration - rise) * 0.48
+      gain.gain.exponentialRampToValueAtTime(level * 0.42, start + body)
+    }
+    gain.gain.exponentialRampToValueAtTime(Math.min(level, 0.0001), start + duration)
     const source = filter ? voice.connect(filter) : voice
-    source.connect(gain).connect(bus)
+    const panner = pan && ctx.createStereoPanner ? ctx.createStereoPanner() : null
+    if (panner) {
+      panner.pan.value = pan
+      source.connect(gain).connect(panner).connect(bus)
+    } else source.connect(gain).connect(bus)
     voice.onended = () => {
       voices.delete(voice)
       gain.disconnect()
       filter?.disconnect()
+      panner?.disconnect()
       voice.disconnect()
     }
     voices.add(voice)
@@ -130,15 +149,12 @@ export function createAudio() {
       swish(1560, 6200, 0.185, 0.29)
       partial(1174.66, ctx.currentTime + 0.019, 0.036, 0.24)
     } else if (name === 'impact') swish(3600, 340, 0.12, 0.38)
-    else if (name === 'cleave') swish(2600, 145, 0.34, 0.58)
     else if (name === 'frost') swish(8100, 1750, 0.52, 0.3)
     else if (name === 'arc') swish(7300, 460, 0.3, 0.44)
     else if (name === 'ward') swish(760, 3600, 0.32, 0.27)
     const sweep = {
       bolt: [475, 113, 0.16],
       impact: [184, 72, 0.105],
-      cleave: [146, 52, 0.26],
-      launch: [245, 123, 0.32],
       hurt: [145, 48, 0.25],
       roll: [204, 80, 0.18],
     }[name]
@@ -173,6 +189,11 @@ export function createAudio() {
   return {
     unlock,
     cue,
+    monster(event, enemy, listener) {
+      if (!bus || !enabled || paused || ctx.state !== 'running') return
+      chorus ??= monsterChorus(ctx, noise, play, voices)
+      chorus(event, enemy, listener)
+    },
     layer(make) {
       if (!bus || !enabled || paused || ctx.state !== 'running') return
       // Share the unlocked master bus. A failed optional sound layer must

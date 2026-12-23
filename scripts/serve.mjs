@@ -13,6 +13,7 @@ const types = {
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
+  '.mp4': 'video/mp4',
 }
 export function serve(port = 0) {
   const server = createServer(async (req, res) => {

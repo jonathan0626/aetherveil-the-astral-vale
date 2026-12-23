@@ -1620,3 +1620,48 @@ body[data-mode='portrait'] #shade {
     min-height: 35px;
   }
 }
+
+
+/* The organ stays in-world. Walking out immediately restores spell controls. */
+#reedScore {
+  position:absolute;
+  top:clamp(74px,15vh,154px);
+  left:50%;
+  transform:translateX(-50%);
+  z-index:8;
+  pointer-events:auto;
+  padding:12px 18px;
+  border:1px solid #e2b570ab;
+  background:linear-gradient(172deg,#201e34f2,#100f1ff5);
+  border-radius:18px 4px;
+  text-align:center;
+  box-shadow:0 8px 22px #09061273,inset 0 0 0 4px #17152a;
+}
+#reedTitle{font:600 15px var(--serif);color:#ffe5ab}
+#reedScore.miss #reedTitle{color:#ffae94}
+#phrase,.ivories{display:flex;gap:8px;justify-content:center}
+#phrase{margin:7px auto 10px;align-items:center}
+#phrase span{width:27px;color:#d0c8d9;font:600 19px/27px var(--serif);border-bottom:2px solid transparent}
+#phrase .heard{color:#71eaca}
+#phrase .next{color:#ffdf95;border-color:#f3cb81}
+#hud .ivories button{
+  width:51px;height:44px;background:linear-gradient(#fff3d9,#e5bf86);
+  color:#271928;border:1px solid #ffeabf;border-radius:5px 5px 10px 10px;
+  font:700 19px var(--serif);box-shadow:inset 0 -4px #926744;
+}
+#hud .ivories button:active{transform:translateY(2px)}
+#hud:has(#reedScore:not([hidden])) :is(#notice,#lesson,#casting,#chimeHint){display:none}
+@media(max-height:520px){
+ #reedScore{top:24%;padding:5px 10px}
+ #phrase{margin:0 auto 4px}
+ #hud:has(#reedScore:not([hidden])) #activate{bottom:10%}
+}
+
+
+/* Override the portrait and landscape tutorial grids only while inside a
+   hidden site. The current lesson resumes automatically back on the road. */
+#hud.atHall #lesson { display: none !important; }
+#hud.atHall #notice {
+  background:radial-gradient(ellipse closest-side,#070f25b0,transparent);
+  text-shadow:0 1px 4px #100f22,0 2px 10px #000;
+}

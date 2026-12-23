@@ -21,6 +21,16 @@ import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
 import { journey, echoes, hostNear, spellbook, canTravel } from './journey.js'
+import {
+  roomVicinity,
+  hallQuests,
+  stopAt,
+  hallAction,
+  hallHint,
+  organ,
+  blossom,
+  score,
+} from './hall-quests.js'
 import { districtAt, awaken } from './awakening.js'
 import { playHaven } from './harmonics.js'
 import { resonance } from './resonance.js'
@@ -96,6 +106,7 @@ function t(key) {
 const name = (s) => (settings.zh ? s.zh : s.en)
 const audio = createAudio()
 const p = newPilot()
+const rooms = hallQuests(settings)
 let mode = 'loading',
   engine,
   player,
@@ -250,6 +261,8 @@ function transition(next, keepPointer = false) {
   show('loading', mode === 'loading' || mode === 'failed' || mode === 'transfer')
   audio.pause(mode !== 'play' && mode !== 'title' && mode !== 'meeting')
   if (mode !== 'play') {
+    rooms.cancel()
+    show('reedScore', false)
     input?.release(keepPointer)
     hunt?.cancel()
     duel?.cancelFire()
@@ -601,10 +614,40 @@ function trialProgress(action = 'move') {
     )
   }
 }
+function respond(site, result) {
+  if (!result) return
+  if (result.playing !== undefined) {
+    field.select(false)
+    $('notice').classList.remove('visible')
+    $('reedScore').classList.remove('miss')
+  }
+  if (result.won) {
+    player.flourish()
+    spells.emit('collect', site.x, site.y + 2.1, site.z - 2, p.yaw)
+    audio.cue('finish', 3)
+  } else if (result.note) audio.cue('star', result.note * 2 + 1)
+  else audio.cue(result.error || result.miss ? 'blocked' : 'choose')
+  const detail = result.changed && !save() ? t('unavailable') : result.text
+  if (detail) notice(name(site), detail, 3.6)
+}
+function organNote(key) {
+  if (mode !== 'play') return false
+  const result = rooms.play(p, key)
+  if (!result) return false
+  $('reedScore').classList.toggle('miss', !!result.miss)
+  respond(organ, result)
+  return true
+}
 function cast() {
   if (hunt.phase === 'reel' || hunt.phase === 'cast') return
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
+  const room = stopAt(settings, p)
+  if (room && room !== blossom && !hostile()) {
+    hunt.cancel()
+    respond(room, rooms.activate(p))
+    return
+  }
   const chest = loot(settings, p)
   if (chest) {
     if (tracked === chest)
@@ -718,6 +761,7 @@ function follow(point) {
 }
 function invoke(kind) {
   if (mode !== 'play') return
+  if (rooms.cursor >= 0 && organNote({ blink: 1, bloom: 2, nova: 3 }[kind])) return
   if (hunt.equipped) hunt.cancel()
   const { x, y, z, yaw } = p
   const district = districtAt(settings, p)
@@ -769,6 +813,7 @@ function invoke(kind) {
       2,
     )
   }
+  if (kind === 'bloom') respond(blossom, rooms.bloom(p))
   const lit = awaken(settings, district, kind)
   if (lit) {
     if (!lit.full) {
@@ -992,6 +1037,7 @@ function takePhoto() {
 let photoPaused = false
 function wire() {
   function swapKit() {
+    rooms.cancel()
     duel.cancelFire()
     field.swap()
   }
@@ -1047,6 +1093,12 @@ function wire() {
   field = fieldUI(settings, hunt, input.touch, save, audio)
   actionButton('lasso', toggleRope)
   actionButton('kit', swapKit)
+  for (let i = 1; i <= 3; i++) actionButton('reed' + i, () => organNote(i))
+  for (const key of score) {
+    const glyph = document.createElement('span')
+    glyph.textContent = String(key)
+    $('phrase').append(glyph)
+  }
   click('nextStep', () => field.event('skip'))
   function training(stop) {
     field.reset(stop)
@@ -1293,8 +1345,10 @@ function compass(guidance) {
     if (!el.hidden) el.style.left = 50 + 31.83 * dx + '%'
   }
   const lessonGoal = guidance === village || guidance?.ground
-  const s = lessonGoal ? guidance : target()
-  show('needle', !!s)
+  const place = roomVicinity(p)
+  $('hud').classList.toggle('atHall', !!place)
+  const s = place || (lessonGoal ? guidance : target())
+  show('needle', !!s && !place)
   show('trailShortcut', settings.trail)
   if (s) {
     const dx = relative(Math.atan2(s.x - p.x, p.z - s.z))
@@ -1302,7 +1356,9 @@ function compass(guidance) {
     display('needle', dx > 1.51 ? '▶' : dx < -1.51 ? '◀' : '◆')
     display(
       'goal',
-      (lessonGoal && s.ground ? name(s.kind) : name(s)) + '  ·  ' + distance(s) + ' m',
+      place
+        ? name(s)
+        : (lessonGoal && s.ground ? name(s.kind) : name(s)) + '  ·  ' + distance(s) + ' m',
     )
   } else display('goal', t('free'))
   const nearby = seals[inReach(p)]
@@ -1311,7 +1367,31 @@ function compass(guidance) {
   const offer = cache && !locked(cache, settings)
   const visitor = nearbyDen(settings, p, 4.8)
   const trading = nearShop(p) && !hostile() && (!speaker || speaker.id === 'fox')
-  const ready = offer || trading || speaker || visitor || (nearby && !found.has(nearby.id))
+  const stop = hostile() ? null : stopAt(settings, p)
+  if (rooms.cursor >= 0 && (stop !== organ || field.battle || hunt.equipped)) rooms.cancel()
+  const playing = rooms.cursor >= 0
+  show('reedScore', playing)
+  if (playing) {
+    const missed = $('reedScore').classList.contains('miss')
+    display(
+      'reedTitle',
+      missed
+        ? settings.zh
+          ? '音符有誤 · 再試一次'
+          : 'Try the phrase again'
+        : settings.zh
+          ? '依序彈奏'
+          : 'Play the phrase',
+    )
+    const notes = $('phrase').children
+    for (let i = 0; i < notes.length; i++) {
+      const state = i < rooms.cursor ? 'heard' : i === rooms.cursor ? 'next' : ''
+      if (notes[i].className !== state) notes[i].className = state
+    }
+  }
+  const prompt = hallAction(settings, stop, playing)
+  const ready =
+    prompt || offer || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
     !ready &&
     (!settings.trail || settings.trail === 'lumen') &&
@@ -1320,7 +1400,9 @@ function compass(guidance) {
     !duel.state.hunter &&
     !p.flying &&
     distance(echoes[0]) <= 10
-  const tip = trackingHint()
+  const tip = playing
+    ? ''
+    : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
   show('chimeHint', (calling && !$('nova').disabled) || !!tip)
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
   $('nova').classList.toggle('calling', calling)
@@ -1335,12 +1417,14 @@ function compass(guidance) {
     display('chestTier', offer ? rarityName(tier, settings.zh) : '')
     display(
       'actionName',
-      trading && !offer
-        ? t('trade')
-        : visitor && !offer && !speaker
-          ? t({ offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)]) +
-            name(visitor)
-          : t(offer ? 'openChest' : speaker ? 'talk' : 'activate'),
+      prompt ||
+        (trading && !offer
+          ? t('trade')
+          : visitor && !offer && !speaker
+            ? t(
+                { offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)],
+              ) + name(visitor)
+            : t(offer ? 'openChest' : speaker ? 'talk' : 'activate')),
     )
   }
   if (clock >= noticeEnd) $('notice').classList.remove('visible')

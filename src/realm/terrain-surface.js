@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { ease, noise, prng, radius } from './valley.js'
+import { ease, noise, prng, radius, farPlane } from './valley.js'
 
 // Height, aggregate and fine grit in one seamless linear tile. Irregular
 // flecks have a brighter lip and a dark lower rim even on the mobile tier.
@@ -74,7 +74,7 @@ export function groundMaterial(tex, low) {
         )
         .replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\n hill=vec4(trail.xy,position.y,trail.z);',
+          '#include <begin_vertex>\n hill=vec4(trail.xy * vec2(6.,2.),position.y,trail.z);',
         )
     shader.fragmentShader =
       'varying vec4 hill;\n' +
@@ -262,7 +262,7 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
   // Compress the horizontal footprint as the playable circle expands.
   // Keep sampling the entire 420 m profile, including the second summit.
   // Allow 8 m for the chase camera and 180 m for a vertical offset.
-  const span = Math.min(420, Math.sqrt(1260 ** 2 - 180 ** 2) - (radius + 8) - foot)
+  const span = Math.min(420, Math.sqrt(farPlane ** 2 - 180 ** 2) - (radius + 8) - foot)
   const geom = new T.PlaneGeometry(1, 1, columns, rows)
   const { position, uv } = geom.attributes
   const colors = new Float32Array(position.count * 3)

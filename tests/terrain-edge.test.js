@@ -3,12 +3,19 @@ import test from 'node:test'
 import { PerspectiveCamera, Scene } from 'three'
 import { terrain } from '../src/realm/land.js'
 import { peaks } from '../src/realm/terrain-surface.js'
-import { havens, sanctuaries, radius, terrainSpacing } from '../src/realm/valley.js'
-const clearings = [...havens, ...sanctuaries]
+import {
+  havens,
+  sanctuaries,
+  farPlane,
+  halls,
+  radius,
+  terrainSpacing,
+} from '../src/realm/valley.js'
+const clearings = [...havens, ...sanctuaries, ...halls]
 
 for (const low of [true, false]) {
   const quality = low ? 'mobile' : 'high'
-  test(quality + ' ground keeps seams and new landing sites at all three LODs', () => {
+  test(quality + ' ground keeps seams and new landing sites at all four LODs', () => {
     const scene = new Scene()
     const pass = { mirror: false }
     const land = terrain(scene, low, null, pass)
@@ -23,7 +30,7 @@ for (const low of [true, false]) {
       const { attributes, index, drawRange } = mesh.geometry
       const { position, color, normal, trail } = attributes
       const bytes = Object.values(attributes).reduce((n, attr) => n + attr.array.byteLength, 0)
-      assert.ok(bytes / position.count <= 30)
+      assert.ok(bytes / position.count <= (low ? 24 : 27))
       near += drawRange.count
       for (let k = 0; k < position.count; k++) {
         const x = position.getX(k),
@@ -62,7 +69,7 @@ for (const low of [true, false]) {
         }
       }
       // A zenith view keeps the same tile in the camera frustum at every distance.
-      const camera = new PerspectiveCamera(80, 1, 0.05, 1260)
+      const camera = new PerspectiveCamera(80, 1, 0.05, farPlane)
       camera.position.set(0, 800, 0)
       camera.rotation.x = -Math.PI / 2
       camera.updateMatrixWorld()
@@ -73,15 +80,21 @@ for (const low of [true, false]) {
       const split = drawRange.count
       assert.ok(split > 0)
       assert.equal(drawRange.start, 0)
-      land.update({ x: x + 200, z })
+      land.update({ x: x + (low ? 125 : 164), z })
       mesh.onBeforeRender(null, scene, camera)
       assert.equal(drawRange.start, split)
       assert.ok(drawRange.count > 0 && drawRange.count < split)
       const mid = drawRange.count
       medium += mid
-      land.update({ x: x + 430, z })
+      land.update({ x: x + 225, z })
       mesh.onBeforeRender(null, scene, camera)
       assert.equal(drawRange.start, split + mid)
+      const ridge = drawRange.count
+      assert.ok(ridge > 0 && ridge < mid)
+      land.update({ x: x + 430, z })
+      mesh.onBeforeRender(null, scene, camera)
+      assert.equal(drawRange.start, split + mid + ridge)
+      assert.ok(drawRange.count <= ridge)
       assert.equal(drawRange.start + drawRange.count, index.count)
       assert.ok(drawRange.count > 0)
       horizon += drawRange.count
@@ -110,7 +123,7 @@ for (const low of [true, false]) {
         farthest = Math.max(farthest, Math.hypot(radius + 7 + d, 120 - p.getY(k)))
       }
       assert.ok(nearest > radius && nearest < radius + 5)
-      assert.ok(farthest < 1260)
+      assert.ok(farthest < farPlane)
     },
   )
 }

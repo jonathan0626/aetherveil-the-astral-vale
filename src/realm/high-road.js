@@ -123,12 +123,46 @@ export const districtRoads = [
   ],
 ]
 
+// Each path ends at a doorway on the south face. The ridge at the
+// organ hall bends around the building rather than through its back wall.
+export const hallRoads = [
+  [
+    [-322, -249, 51],
+    [-365, -258, 56],
+    [-389, -296, 62],
+    [-382, -343, 62],
+    [-399, -375, 66],
+    [-431, -392, 66],
+    [-431, -430, 66],
+  ],
+  [
+    [372, -119, 44],
+    [411, -96, 45],
+    [467, -113, 50],
+    [488, -78, 47],
+    [541, -54, 42],
+    [572, -73, 45],
+    [598, -84, 45],
+    [598, -119, 45],
+  ],
+  [
+    [-227, 320, 39],
+    [-239, 365, 46],
+    [-214, 404, 53],
+    [-240, 448, 56],
+    [-252, 505, 52],
+    [-273, 537, 52],
+    [-327, 541, 52],
+    [-327, 503, 52],
+  ],
+]
+
 // Local buckets include the entire feathered shoulder of each segment.
 // Sampling the rest of the world never walks the list of road segments.
 const grid = new Map()
 const span = 23
 const cell = (x) => Math.floor(x / 40)
-for (const line of [...highRoad, ...districtRoads]) {
+for (const line of [...highRoad, ...districtRoads, ...hallRoads]) {
   for (let i = 1; i < line.length; i++) {
     const [x, z, y] = line[i - 1],
       [b, d, h] = line[i]

@@ -43,4 +43,8 @@ for (const dep of ['three', '@fontsource-variable/fraunces', '@fontsource-variab
     dist + '/licenses/' + path.basename(dep) + '.txt',
   )
 }
+// The trailer is a separate page. Playing the game never requests the movie.
+for (const file of ['trailer.html', 'film.jpg', 'aetherveil.mp4']) {
+  await copyFile('docs/film/' + file, dist + '/' + file)
+}
 await writeFile(dist + '/.nojekyll', '')

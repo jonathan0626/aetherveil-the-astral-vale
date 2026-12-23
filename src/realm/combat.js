@@ -133,7 +133,14 @@ function enemy(g, i, level) {
     returning: false,
   }
 }
-export function combat(world, settings, signal = () => {}, emit = () => {}, random = Math.random) {
+export function combat(
+  world,
+  settings,
+  signal = () => {},
+  emit = () => {},
+  random = Math.random,
+  monster = () => {},
+) {
   const enemies = gates.flatMap((g) => homeOffsets.map((_, k) => enemy(g, k, g.rank - 1)))
   const wildlife = createWildlife()
   const targets = [...enemies, ...wildlife]
@@ -238,9 +245,17 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     for (const orb of orbs) if (orb.source === e) orb.alive = false
   }
 
-  function start(g) {
+  function start(g, p) {
     battle.active = g
-    for (const e of enemies) if (e.gate === g) e.timer = 1.84 + e.index * 0.89
+    // One nearby voice answers for the formation, even if three guards wake.
+    let closest
+    for (const e of enemies) {
+      if (e.gate !== g) continue
+      e.timer = 1.84 + e.index * 0.89
+      if (e.alive && !e.returning && (!closest || distance(e, p) < distance(closest, p)))
+        closest = e
+    }
+    if (closest) monster('aggro', closest)
     signal('engage', g)
   }
   function findTarget(p, aim = false, touch = false) {
@@ -350,10 +365,12 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         e.charge = 0
         emit({ type: 'burst', from: e, to: e, hue: e.gate.hue, hit: true })
         signal('enrage', e)
-      }
+        monster('enrage', e)
+      } else if (amount > 0) monster('hurt', e)
       return
     }
     e.alive = false
+    monster('death', e)
     if (battle.brand === e) clearBrand()
     if (battle.focus === e) battle.focus = null
     if (battle.hunter === e) battle.hunter = null
@@ -419,8 +436,8 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
       (skill?.damage ?? 0) + (skill?.execute && target.hp <= target.maxHp * 0.5 ? skill.execute : 0)
     if (bonus) signal('assist', target)
     const tag = bonus ? 'twinStrike' : ''
-    if (target.ground) provoke(target)
-    else if (!battle.active) start(target.gate)
+    if (target.ground) provoke(target, monster)
+    else if (!battle.active) start(target.gate, p)
     if (kind === 'bolt') {
       damage(target, aim ? spellPower.aimed : spellPower.bolt, tag, bonus)
     } else if (wand === 'moon') {
@@ -443,7 +460,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         )
           continue
         emit({ type: kind, from: last, to: e, hue, hit: true, wand })
-        if (e.ground) provoke(e)
+        if (e.ground) provoke(e, monster)
         arcHit(e, spellPower.chain)
         last = e
       }
@@ -497,7 +514,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         trace(world, target, e)
       )
         continue
-      if (e.ground) provoke(e)
+      if (e.ground) provoke(e, monster)
       emit({ type: 'arc', from: target, to: e, hue, hit: true, wand: fox ? null : 'moon' })
       if (fox) damage(e, 0, 'twinStrike', skill.splash)
       else damage(e, skill.splash)
@@ -582,9 +599,13 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
     signal('cleave')
     if (hit) receive(e, e.kind.power, eye)
   }
+  function launch(e) {
+    monster('attack', e)
+    signal('launch')
+  }
   function countershot(e, eye, volley = false) {
     if (!volley) return prepareWildShot(orbs, e, eye)
-    if (fireStings(orbs, e)) signal('launch')
+    if (fireStings(orbs, e)) launch(e)
   }
   function update(p, dt, aim = false, touch = false) {
     battle.aim = aim
@@ -639,7 +660,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
           Math.hypot(p.x - g.x, p.z - g.z + 12, p.y - g.y) < 25 &&
           enemies.some((e) => e.gate === g && e.alive && !e.returning)
         ) {
-          start(g)
+          start(g, p)
           break
         }
       }
@@ -661,6 +682,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         trace,
         slash,
         countershot,
+        monster,
       )
       if (!battle.hp) return
       if (e.returning && battle.brand === e) clearBrand()
@@ -714,10 +736,13 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
         // fraction for both the next volley and the new projectile's age.
         e.shotAge = clamp(-e.timer, 0, dt)
         if (trace(world, e, eye)) e.remaining = 0
-        else if (fireVolley(orbs, e, eye, p)) signal('launch')
+        else if (fireVolley(orbs, e, eye, p)) launch(e)
         e.timer = nextAttack(e) - e.shotAge
       }
-      e.charge = clamp(1 - e.timer / 1.15, 0, 1)
+      // The first charge warns once. Fast follow-ups stay in the same tell.
+      const charge = clamp(1 - e.timer / 1.15, 0, 1)
+      if (charge && !e.charge && !e.remaining) monster('windup', e)
+      e.charge = charge
     }
     if (
       battle.active &&
@@ -750,7 +775,7 @@ export function combat(world, settings, signal = () => {}, emit = () => {}, rand
           o.windup = countdown(remaining, flight)
           if (o.windup > 0) continue
           flight = Math.max(0, flight - remaining)
-          signal('launch')
+          launch(e)
         }
       }
       o.life -= flight

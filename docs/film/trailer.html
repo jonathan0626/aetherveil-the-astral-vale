@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#080c19">
+    <meta name="description" content="A 32-second journey through AETHERVEIL, from Mirrorlake Bridge to the hidden halls.">
+    <meta property="og:title" content="AETHERVEIL · The Astral Vale — Gameplay trailer">
+    <meta property="og:image" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/film.jpg">
+    <link rel="icon" href="./icon.svg">
+    <title>AETHERVEIL · The Astral Vale — Gameplay trailer</title>
+    <style>
+      * { box-sizing: border-box }
+      html { color-scheme: dark }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100svh;
+        color: #fbefd8;
+        background: radial-gradient(ellipse at 50% 52%, #192344, #080c19 78%);
+        display: grid;
+        place-items: center;
+        font: 1rem/1.5 system-ui, sans-serif;
+      }
+      main { width: min(100%, 90rem); padding: clamp(14px, 3vw, 44px) }
+      header, footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+      }
+      h1 { font: 500 clamp(20px, 3.2vw, 38px) Georgia, serif; letter-spacing: .13em; margin: 0 }
+      span, a { color: #e4cca2; letter-spacing: .05em; font-size: .86rem }
+      a { text-underline-offset: .3em; padding: 13px 0 }
+      a:hover { color: white }
+      a:focus-visible, video:focus-visible { outline: 2px solid #ffdc96; outline-offset: 5px }
+      .play {
+        text-decoration: none;
+        color: #19172a;
+        padding: 12px 24px;
+        border: 1px solid #ffedbd;
+        border-radius: 4px;
+        font-weight: 650;
+        background: linear-gradient(#ffedc5, #e1b773);
+      }
+      .play:hover { color: #110d09; background: #ffedbb }
+      video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 32/15;
+        max-height: 73vh;
+        background: #03050b;
+        margin: clamp(16px, 3vh, 36px) 0;
+        outline: 1px solid #b29b704f;
+        box-shadow: 0 15px 64px #0008;
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        main { padding: 0 }
+        header { display: none }
+        video { height: 100vh; height: 100svh; max-height: none; margin: 0 }
+        footer { padding: 14px }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>AETHERVEIL</h1>
+        <span id="label">Gameplay trailer　·　00:32</span>
+      </header>
+      <video controls playsinline preload="metadata" poster="./film.jpg" aria-labelledby="label" aria-describedby="description">
+        <source src="./aetherveil.mp4" type="video/mp4">
+        <a href="./aetherveil.mp4">MP4</a>
+      </video>
+      <footer>
+        <a id="download" download href="./aetherveil.mp4">Download MP4</a>
+        <a id="play" class="play" href="./?lang=en">Enter the Vale</a>
+      </footer>
+      <p id="description" hidden>
+        Orchestral music accompanies a flight over Mirrorlake, three hidden halls, a wand duel and a constellation. No dialogue.
+      </p>
+    </main>
+    <script>
+      const lang = new URLSearchParams(location.search).get('lang')
+      if (lang === 'zh' || (!lang && navigator.language.startsWith('zh'))) {
+        document.documentElement.lang = 'zh-Hant'
+        document.title = 'AETHERVEIL · 星穹秘境 — 遊玩宣傳片'
+        document.getElementById('label').textContent = '遊玩宣傳片　·　00:32'
+        document.getElementById('download').textContent = '下載 MP4'
+        document.getElementById('description').textContent = '管弦樂伴隨鏡湖飛行、三座秘殿、魔杖戰鬥與星座。全片無對白。'
+        const play = document.getElementById('play')
+        play.textContent = '進入秘境'
+        play.href = './?lang=zh'
+      }
+    </script>
+  </body>
+</html>

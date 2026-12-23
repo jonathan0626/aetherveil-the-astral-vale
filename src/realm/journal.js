@@ -1,3 +1,4 @@
+import { readHalls } from './hall-quests.js'
 import { readLesson } from './lessons.js'
 import { readTrail } from './trails.js'
 import { readTasks } from './encounters.js'
@@ -45,6 +46,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   const roster = readRoster(data?.roster, { friends, victories })
   const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
   return {
+    ...readHalls(data),
     ...readPack(data, victories),
     ...readAchievements(data, victories),
     lesson: readLesson(
