@@ -264,11 +264,13 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     camera.updateProjectionMatrix()
   }
   resize()
+  const courtMotion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   let interior,
     inside = false
   function drawHall(view, time, player) {
-    interior ??= courtScene(tex, low)
+    interior ??= courtScene(tex, low, courtMotion)
     if (player) interior.tick(time, player, !!settings?.night, frozenDusk, settings?.hour ?? 9)
+    if (!player) interior.trail.tick(time, true)
     light.render(interior.scene, view, null, frozenDusk, time)
   }
   let frozenTime = 0,
@@ -356,9 +358,12 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     get inCourt() {
       return inside
     },
+    setCourtPath(points) {
+      interior?.trail.trace(points)
+    },
     indoorBlocked: (x, y, z) => courtSolid(x, z, 0.14) || y < 0,
     placeRider(root, inCourt) {
-      if (inCourt) interior ??= courtScene(tex, low)
+      if (inCourt) interior ??= courtScene(tex, low, courtMotion)
       const parent = inCourt ? interior.scene : scene
       if (root.parent !== parent) parent.add(root)
     },

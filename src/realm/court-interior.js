@@ -1,7 +1,8 @@
 import { courtDoors } from './court-doors.js'
 import * as T from 'three'
 import { masonry, frame } from './citadel-mesh.js'
-import { courtMaps } from './court-mosaics.js'
+import { courtMaps, alignPavement } from './court-mosaics.js'
+import { clockwork, pointer } from './court-apse.js'
 import { prng } from './valley.js'
 
 const { PI, cos, sin } = Math
@@ -174,8 +175,8 @@ export function buildCourt(tex, low = false) {
   }
   // The curve is a pair of tangent quarter ellipses displaced towards
   // their springing points. Ribs have returns, visible from below.
-  function arch(p, x, y, z, span, rise, band, depth, tint) {
-    const n = low ? 7 : 12
+  function arch(p, x, y, z, span, rise, band, depth, tint, spring) {
+    const n = span < 2.4 ? (low ? 5 : 8) : low ? 7 : 12
     for (const s of signs) {
       const point = (i, k, d) => {
         const a = (i * PI) / (2 * n)
@@ -201,6 +202,14 @@ export function buildCourt(tex, low = false) {
         draw('trim', shadow, band, band, depth, -depth)
         draw('trim', tint, 0, band, -depth, -depth)
         draw('brass', gold, band * 0.2, band * 0.33, -depth - 0.012, -depth - 0.012)
+        if (spring) {
+          // The curved archivolt bears against a solid spandrel, tying the
+          // arcade to the entablature and concealing the cut ceiling edge.
+          const a = point(i, band * 0.9, 0),
+            b = point(i + 1, band * 0.9, 0)
+          panel('trim', blue, a, b, [b[0], spring, b[2]], [a[0], spring, a[2]], 1, 1, 0.58, 1)
+          draw('brass', highlight, band * 0.84, band * 0.94, depth + 0.012, depth + 0.012)
+        }
       }
     }
     wedge(p, x, y + 1.14 * rise + band / 2, z + depth + 0.024, band * 0.78, band * 1.2, highlight)
@@ -233,27 +242,7 @@ export function buildCourt(tex, low = false) {
   // North apse. The phase marks project clear of the leaded window.
   strip(north, 'rose', 0xffffff, 0, 3.65, 0.23, 10.8, 10.8, 1.65)
   glow(north, 0, 9.05, 0.31, 8, 0x61c3ff, 0.27)
-  for (let i = 0; i < 48; i++) {
-    const a = (tau * i) / 48
-    const point = (r, t, d) => north(cos(t) * r, 9.05 + sin(t) * r, d)
-    const outer = i % 4 ? 5.77 : 5.96
-    panel(
-      'trim',
-      bone,
-      point(5.41, a, 0.53),
-      point(outer, a, 0.59),
-      point(outer, a + 0.127, 0.59),
-      point(5.41, a + 0.127, 0.53),
-    )
-    panel(
-      'brass',
-      gold,
-      point(5.34, a, 0.35),
-      point(5.41, a, 0.53),
-      point(5.41, a + 0.132, 0.53),
-      point(5.34, a + 0.132, 0.35),
-    )
-  }
+  clockwork({ low, north, panel, block, lathe, strip, glow })
   for (const x of [-4.7, -3.26, 3.26, 4.7]) window(north, x, 0.27, 0.36, 1.23, 2.86, 0x99ceff)
   for (const x of [-2, -1, 0, 1, 2]) {
     strip(north, 'trim', 0x29395e, x, 0.24, 0.35, 0.99, 2.64)
@@ -265,19 +254,12 @@ export function buildCourt(tex, low = false) {
     [2.4, 1, -0.65],
     [3.54, 12, 0.86],
   ]) {
-    const g = new T.BufferGeometry()
-    g.setAttribute(
-      'position',
-      new T.Float32BufferAttribute([0, -0.6, 0, -0.143, 0.93, 0, 0, len, 0, 0.143, 0.93, 0], 3),
-    )
-    g.setIndex([0, 1, 2, 0, 2, 3])
-    const hand = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x13233f, side: T.DoubleSide }))
+    const hand = pointer(len)
     hand.position.set(0, 9.05, -16.48 + 0.003 * rate)
     hand.name = 'Astral clock hand'
     group.add(hand)
     hands.push({ hand, rate, start })
   }
-  wedge(north, 0, 9.05, 0.69, 0.26, 0.42, 0xffedb4, 'glow')
   // The south door is inset in burnished timber behind two brass leaves.
   for (const side of signs) {
     pilaster(south, side * 2.69, 4.59)
@@ -352,15 +334,17 @@ export function buildCourt(tex, low = false) {
     strip(p, 'stone', stone, 0, 7.7, 0, 7.02, 2.5)
     block(p, 'trim', 0x69708b, 0, 9.31, 1.7, 34, 0.44, 3.85)
     for (const z of signs) {
-      pilaster(p, 12.47 * z, 8.24)
-      pilaster(p, 4.65 * z, 8.24)
+      pilaster(p, 12.47 * z, 9.03)
+      pilaster(p, 4.65 * z, 9.03)
       window(p, 14.61 * z, 1.61, 0.15, 2.53, 6.62, 0xa2c6ff)
     }
     for (const x of [1.21, 2.88]) block(p, 'brass', gold, 0, 9.08, x, 34, 0.08, 0.09)
     block(col, 'trim', bone, 0, 9.06, 0, 34, 0.57, 0.92)
     block(col, 'brass', gold, 0, 8.72, 0, 34, 0.12, 1.06)
+    // Short terminal bays return the ceiling to each wall pilaster.
+    for (const s of signs) arch(col, s * 14.5, 4.68, 0, 2.08, 3.49, 0.385, 0.29, bone, 8.79)
     for (const x of [-8, 0, 8]) {
-      arch(col, x, 4.68, 0, 3.6, 3.49, 0.45, 0.31, bone)
+      arch(col, x, 4.68, 0, 3.6, 3.49, 0.45, 0.31, bone, 8.79)
       if (x) {
         for (let j = -1; j <= 1; j++) window(p, x + j * 1.87, 1.2, 0.04, 1.72, 7.61 - Math.abs(j))
       }
@@ -400,7 +384,8 @@ export function buildCourt(tex, low = false) {
           [0.024, 0.985, blue],
         ]) {
           const a = z + s * 0.94
-          const banner = frame(x - side * 0.56, 0, a, s === 1 ? 0 : PI)
+          // Hang the standard on the nave side, clear of the rising arch.
+          const banner = frame(x - side * 0.96, 0, a, s === 1 ? 0 : PI)
           strip(banner, 'trim', c, 0, 5.9 + offset, offset, w, 2.76 - offset)
           panel(
             'trim',
@@ -410,9 +395,22 @@ export function buildCourt(tex, low = false) {
             banner(w / 2, 5.91 + offset, offset),
           )
           if (offset) {
+            // The fabric has a lined reverse. Seen from a side aisle the
+            // back used to expose the entire sheet of gilded edging.
+            strip(banner, 'trim', blue, 0, 5.93, -0.023, w, 2.73)
+            panel(
+              'trim',
+              blue,
+              banner(-w / 2, 5.936, -0.023),
+              banner(0, 5.55, -0.023),
+              banner(w / 2, 5.936, -0.023),
+            )
+            wedge(banner, 0, 7.17, -0.043, 0.27, 0.72, gold)
+            wedge(banner, 0, 7.17, -0.066, 0.228, 0.644, blue)
             wedge(banner, 0, 7.17, 0.05, 0.33, 0.9, gold)
             wedge(banner, 0, 7.17, 0.06, 0.16, 0.59, blue)
-            block(banner, 'brass', gold, 0, 8.64, 0.04, 1.34, 0.08, 0.08)
+            block(banner, 'brass', gold, 0, 8.64, 0.04, 1.34, 0.12, 0.11)
+            block(banner, 'brass', highlight, 0, 8.65, 0.04, 0.15, 0.18, 0.13)
           }
         }
       }
@@ -504,7 +502,23 @@ export function buildCourt(tex, low = false) {
                 Math.floor(rand() * 5)
               ]
               const x = dx + n * 0.219
-              block(q, 'trim', color, x, y + 0.06 + h * 0.5, 0.69, 0.204, h, 0.37)
+              // Only the spine, cover edges and top are exposed. Omit the
+              // back and bottom faces pressed against the wood.
+              const lo = y + 0.06,
+                hi = lo + h
+              const a = x - 0.102,
+                b = x + 0.102
+              strip(q, 'trim', color, x, lo, 0.875, 0.204, h, 0.81, 1)
+              for (const u of [a, b])
+                panel(
+                  'trim',
+                  color,
+                  q(u, lo, 0.49),
+                  q(u, lo, 0.875),
+                  q(u, hi, 0.875),
+                  q(u, hi, 0.49),
+                )
+              panel('trim', bone, q(a, hi, 0.49), q(a, hi, 0.875), q(b, hi, 0.875), q(b, hi, 0.49))
               strip(q, 'brass', gold, x, y + h - 0.09, 0.885, 0.185, 0.027)
             }
           }
@@ -552,7 +566,16 @@ export function buildCourt(tex, low = false) {
       block(p, 'glow', 0xffe2a6, 0, 0.65, r - 0.08, 0.145, 0.54, 0.145, 0.032, 0.032)
       wedge(p, 0, -0.33, r - 0.06, 0.092, 0.33, highlight, 'glow')
       glow(p, 0, 0.65, r + 0.033, 0.78, 0xffa243, 0.95)
-      if (i % 3 === 0)
+      if (i % 3 === 0) {
+        // Crossing straps remain visible edge-on from directly below.
+        panel(
+          'brass',
+          gold,
+          p(0, 0.24, r - 0.073),
+          p(0, 0.24, r + 0.006),
+          p(0, 3.21, 0.057),
+          p(0, 3.21, -0.045),
+        )
         panel(
           'brass',
           gold,
@@ -561,10 +584,12 @@ export function buildCourt(tex, low = false) {
           p(0.025, 3.21, 0),
           p(-0.025, 3.21, 0),
         )
+      }
     }
   }
   build(group)
   for (const mesh of group.children) {
+    if (mesh.material === materials.floor) alignPavement(mesh.geometry)
     mesh.name = mesh.name.replace('Citadel ·', 'Court ·')
     if ([materials.stone, materials.trim, materials.brass].includes(mesh.material)) shade(mesh)
   }

@@ -13,6 +13,7 @@
 @import './folio.css';
 @import './voice-panel.css';
 @import './spell-pages.css';
+@import './court.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
@@ -1670,16 +1671,9 @@ body[data-mode='portrait'] #shade {
 
 /* Quiet sanctuary. Keep navigation, vitals and the single contextual action. */
 #hud.indoors :is(#casting,#spell,#down,#attack,#roll,#sight,#lesson,#tetherHud,#trailShortcut,#quick,#chestTier,#foe,#focus,#strike,#descent,#reedScore,#aura,#huntLoot,#haul){display:none!important}
-#hud.indoors #goal{color:#fff4d5;letter-spacing:.065em}
-#hud.indoors #chimeHint{color:#ffe2a2}
-#hud.indoors #activate{bottom:max(9%,calc(env(safe-area-inset-bottom) + 24px));border:1px solid #cda771;background:linear-gradient(110deg,#111829ed,#212e48f7 50%,#101626f2);color:#fff2cf;box-shadow:inset 0 0 0 3px #101a28,inset 0 0 0 4px #d5b47b48,0 6px 24px #08081266;text-shadow:0 1px 3px #050d1c}
-.touch #hud.indoors #activate{max-width:48vw;min-height:46px;bottom:max(12%,calc(env(safe-area-inset-bottom) + 34px))}
-#courtRole{color:#e6c68a;letter-spacing:.14em;text-transform:uppercase;font-size:11px;display:flex;justify-content:center;align-items:center;gap:12px}
-#courtRole:before,#courtRole:after{content:'';width:38px;height:1px;background:linear-gradient(90deg,transparent,#e7c585)}
-#courtRole:after{transform:rotate(180deg)}
-#story:has(#courtRole:not([hidden])) h2{font: 600 28px/1.25 Georgia,serif;margin:.44em auto .6em;letter-spacing:.035em}
-#story:has(#courtRole:not([hidden])) #words{text-wrap:pretty;line-height:1.85;color:#f0e9db}
-#story:has(#courtRole:not([hidden])) #accept{margin-top:12px;min-height:44px}
+#courtRole{display:flex;align-items:center;text-transform:uppercase;font-size:11px}
+#courtRole:before,#courtRole:after{content:'';height:1px;background:linear-gradient(90deg,#e7c585,transparent)}
+#story:has(#courtRole:not([hidden])) #words{text-wrap:pretty}
 
 #valeTime{color:#ffdfa6;font:600 12px/1.2 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-inline:auto;white-space:nowrap}
 #valeTime::before{content:'☀';font-size:1.12em;margin-right:.25em}

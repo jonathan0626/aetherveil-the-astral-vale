@@ -1,3 +1,5 @@
+import { courtTrail } from './court-trail.js'
+import { chapelLight } from './chapel-light.js'
 import { decorateCourt, bed, bedBlocked } from './court-decor.js'
 import { courtSpawn } from './checkpoint.js'
 import * as T from 'three'
@@ -6,7 +8,7 @@ import { courtPeople, courtFixtures, courtResidents } from './court-people.js'
 import { newPilot, surface } from './valley.js'
 
 export const threshold = { x: 0, z: -93.6, en: 'Astral Court', zh: '星鐘王庭' }
-const door = { id: 'door', x: 0, z: 16.45, zh: '南門', en: 'South doors' }
+export const door = { id: 'door', x: 0, z: 16.45, zh: '南門', en: 'South doors' }
 export function outsideDoor(p) {
   return (
     !p.court &&
@@ -110,12 +112,14 @@ export function walkInCourt(p, input, dt) {
   p.stride += Math.hypot(p.vx, p.vz) * dt * 1.8
 }
 
-export function courtScene(tex, low) {
+export function courtScene(tex, low, motion = true) {
   const scene = new T.Scene()
   scene.background = new T.Color(0x111b3f)
   scene.fog = new T.FogExp2(0x1c213b, 0.011)
   const hall = buildCourt(tex, low)
+  const trail = courtTrail(scene, motion)
   const updateDecor = decorateCourt(hall, tex, low)
+  const lighting = chapelLight(hall.group, low, motion)
   const hands = hall.group.children.filter((h) => h.name === 'Astral clock hand')
   const people = courtPeople(tex, low)
   const sun = new T.DirectionalLight(0xffdeb0, 2)
@@ -126,10 +130,12 @@ export function courtScene(tex, low) {
     hall.update(time, p, night)
     people.update(time, p, night)
     updateDecor(time, p, night)
+    lighting(time, dusk, hour)
+    trail.tick(time, p.conversation, p)
     hands[0].rotation.z = (-hour * Math.PI) / 6
     hands[1].rotation.z = -hour * 2 * Math.PI
     fill.intensity = 1.42 - 0.37 * dusk
     sun.intensity = 2.1 - 0.65 * dusk
   }
-  return { scene, tick }
+  return { scene, tick, trail }
 }

@@ -309,6 +309,8 @@ function transition(next, keepPointer = false) {
   show('meeting', mode === 'meeting')
   if (mode === 'title') wild?.hide()
   show('story', mode === 'story')
+  panel.classList.toggle('inConversation', mode === 'story' && p.court)
+  if (mode !== 'story') chamber.close()
   show('courtRole', mode === 'story' && p.court)
   show('manual', mode === 'guide' || mode === 'paused')
   show('atlas', mode === 'map')
@@ -325,6 +327,13 @@ function atTitle() {
   )
 }
 const chamber = courtUI(p, settings, {
+  trace(points) {
+    engine?.setCourtPath(points)
+  },
+  lead() {
+    begin()
+    audio.cue('star', 1)
+  },
   sleep() {
     sleepToDawn(settings, duel.state, stamina)
     begin()
@@ -368,6 +377,7 @@ const chamber = courtUI(p, settings, {
   },
 })
 function switchCourt(enter, pose, crossing = false) {
+  chamber.cancelRoute()
   if (!crossing) input.release(true)
   hunt.cancel()
   rooms.cancel()
@@ -1091,6 +1101,7 @@ const travelBlocked = () => hostile() && duel.state.grace <= 0
 function transfer(site, defeated = false) {
   if (!defeated && travelBlocked()) return
   if (mode === 'transfer' || !accessible(site)) return
+  chamber.cancelRoute()
   transition('transfer', defeated)
   const cost = defeated ? defeatCost(settings.progress) : null
   if (cost) {
@@ -1602,6 +1613,14 @@ function frame(now) {
   if (document.hidden) return
   if (mode === 'photo') {
     photo.draw()
+    return
+  }
+  if (mode === 'story' && p.court && chamber.speaker) {
+    // Keep the speaker breathing while the simulation and the clock are paused.
+    if (!last || now - last >= (engine.low ? 1000 / 20 : 1000 / 30)) {
+      player.converse(last ? clamp((now - last) * 0.001, 0, 0.1) : 0, chamber.speaker)
+      last = now
+    }
     return
   }
   if (mode === 'portrait' || mode === 'den') {

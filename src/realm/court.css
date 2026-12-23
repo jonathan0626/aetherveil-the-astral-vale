@@ -1,0 +1,174 @@
+body:has(#panel.inConversation) #shade,
+body:has(#hud.indoors)[data-mode=play] #shade{
+  opacity:0;
+  transition:none;
+}
+/* The speaker stays in the 3D scene. Keep the text on the opposite side
+   and give the action row the same alignment for each resident. */
+#panel.inConversation{
+  --gutter:clamp(22px,2.5vw,38px);
+  width:min(480px,46vw);
+  margin:auto clamp(24px,7vw,136px) auto auto;
+  padding:var(--gutter);
+  text-align:left;
+  scrollbar-gutter:auto;
+  background:
+    radial-gradient(ellipse at 18% -35%,#3f638a7a,transparent 70%),
+    linear-gradient(132deg,#101d33fa,#0b1225fa 80%);
+  border:1px solid #efce8eab;
+  border-radius:4px 20px;
+  outline:1px solid #d7b47945;
+  outline-offset:-6px;
+  box-shadow:0 15px 60px #05091866,inset 0 0 40px #060e2173;
+}
+#panel.inConversation::backdrop{
+  background:linear-gradient(95deg,#07112a08 15%,#030b1e14 36%,#050c20a8 87%);
+}
+#panel.inConversation #close{
+  top:11px;
+  right:12px;
+  background:transparent;
+  border:none;
+  color:#f7dcac;
+  box-shadow:none;
+  font:300 26px/1 system-ui;
+}
+#panel.inConversation #close:focus-visible{outline:1px solid #f5ce91;outline-offset:-5px}
+#panel.inConversation #courtRole{
+  justify-content:flex-start;
+  gap:10px;
+  color:#ffda91;
+  font-weight:700;
+  letter-spacing:.17em;
+  padding-right:28px;
+}
+#panel.inConversation #courtRole:before{
+  width:10px;height:10px;transform:rotate(45deg);
+  background:#ffdc98;
+  border:1px solid #ffc86f;
+  box-shadow:inset 0 0 0 3px #24364f;
+}
+#panel.inConversation #courtRole:after{width:63px}
+#panel.inConversation #speakerName{
+  letter-spacing:.025em;
+  font:550 clamp(26px,2.8vw,38px)/1.2 var(--serif);
+  color:#fff3d3;
+  margin:.36em auto .52em;
+}
+#panel.inConversation #words{
+  font-size:clamp(15px,1.26vw,17px);
+  font-weight:550;
+  color:#e0e8f1;
+  margin:0 0 1.15em;
+  line-height:1.7;
+}
+#panel.inConversation #accept{
+  margin:0;
+  width:100%;
+  padding:11px 15px;
+  min-height:48px;
+  background:linear-gradient(105deg,#d9a65b,#ffebab 47%,#e6b771);
+  color:#302115;
+  border-radius:4px 10px;
+  border:1px solid #ffe4a5;
+  box-shadow:inset 0 0 0 2px #c3995a,inset 0 0 0 3px #ffefd380;
+}
+#panel.inConversation #accept:focus-visible{outline:2px solid #fff3c1;outline-offset:3px}
+#panel.inConversation #accept:after{
+  content:'';
+  width:7px;
+  height:7px;
+  border:solid currentColor;
+  border-width:1.5px 1.5px 0 0;
+  transform:rotate(45deg);
+}
+#hallOptions button{
+  color:#f8e2b7;
+  font-size:15px;
+  width:100%;
+  min-height:44px;
+  padding:6px;
+  border-radius:4px 10px;
+  border:1px solid #e6cda34a;
+  background:#8bbcfa0b;
+}
+#hallOptions button:hover,#hallOptions button:focus-visible{
+  color:#fff6da;
+  background:#efc18419;
+  border-color:#ffd387ab;
+  filter:none;
+}
+#askLyra{margin-bottom:10px}
+#hallRoutes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#hallRoutes button:last-child{grid-column:1/-1}
+#hallRoutes button{justify-content:flex-start;padding-left:12px}
+#hallOptions button svg{color:#f2c686;width:20px;height:20px;flex:none}
+#panel.inConversation #askLyra[aria-expanded=true]{
+  justify-content:flex-start;
+  padding-left:0;
+  width:auto;
+  border:none;
+  background:none;
+  color:#c7d8e9;
+  font-size:14px;
+}
+#panel.inConversation #askLyra[aria-expanded=true] svg{display:none}
+#askLyra[aria-expanded=true]:before{content:'‹';font-size:22px}
+#hud.indoors #compass{
+  background:radial-gradient(ellipse 57% 100% at 50% 30%,#060e23ac,transparent);
+}
+#hud.indoors #compass :is(#goal,#chimeHint){
+  border:none;
+  background:transparent;
+  line-height:1.28;
+  text-shadow:0 1px 3px #000,0 0 9px #040817;
+}
+#hud.indoors #compass #goal{
+  font-family:var(--serif);
+  font-weight:600;
+  letter-spacing:.07em;
+  padding:4px 0 0;
+  font-size:clamp(13px,1.3vw,18px);
+}
+#hud.indoors #compass #chimeHint{
+  color:#ffe3a5;
+  font-size:clamp(12px,1.1vw,15px);
+  padding:2px 0 5px;
+}
+#hud.indoors #activate{
+  bottom:max(9%,calc(env(safe-area-inset-bottom) + 24px));
+  border:1px solid #efcca1;
+  padding:11px 23px;
+  border-radius:5px 11px;
+  background:linear-gradient(110deg,#111829f0,#212e48ff 50%,#101626f2);
+  color:#fff2cf;
+  box-shadow:inset 0 0 0 3px #101a28,inset 0 0 0 4px #d5b47b48,0 6px 24px #08081266;
+  text-shadow:0 1px 3px #050d1c;
+}
+#hud.indoors #activate kbd{color:#ffdc9c;border-color:#e7bf859c}
+.touch #hud.indoors #activate{max-width:48vw;min-height:46px;bottom:max(12%,calc(env(safe-area-inset-bottom) + 34px));padding:9px 13px}
+@media(max-aspect-ratio:11/10){
+  #panel.inConversation{
+    margin:auto auto max(env(safe-area-inset-bottom),3dvh);
+    width:min(490px,94vw);
+    max-height:58dvh;
+    --gutter:clamp(18px,5.7vw,28px)
+  }
+  #panel.inConversation::backdrop{background:linear-gradient(transparent 25%,#050b2342 50%,#050b2378)}
+  #panel.inConversation #speakerName{font-size:26px;margin:8px auto 10px}
+  #panel.inConversation #words{font-size:15px;line-height:1.58}
+}
+@media(max-height:510px){
+  #panel.inConversation{--gutter:18px;margin-right:max(3vw,env(safe-area-inset-right));width:min(46vw,430px)}
+  #panel.inConversation #words{font-size:14px;line-height:1.45;margin-bottom:10px}
+  #panel.inConversation #speakerName{font-size:23px;margin:6px auto 10px}
+  #panel.inConversation #close{top:4px;right:5px}
+  #hallOptions button,#panel.inConversation #accept{min-height:38px;padding:6px;gap:6px;font-size:14px}
+  #askLyra{margin-bottom:6px}
+  #hallRoutes{gap:5px}
+}
+@media(max-width:365px){#hallOptions button{font-size:13px;gap:5px;padding:4px}}
+@media(prefers-reduced-motion:no-preference){
+  #panel.inConversation[open]{animation:courtArrival .24s ease-out}
+  @keyframes courtArrival{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0 0}}
+}

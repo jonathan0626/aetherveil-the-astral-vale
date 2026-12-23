@@ -1,6 +1,6 @@
 import { clamp, gates, move, newPilot, radius, sites, surface } from './valley.js'
 
-export const courtSpawn = { court: true, x: 0, y: 0, z: 10.6, yaw: 0, pitch: 0.19 }
+export const courtSpawn = { court: true, x: -0.16, y: 0, z: 12.2, yaw: 0, pitch: 0.17 }
 export const courtSite = { id: 'court', en: 'Starclock Hall', zh: '星鐘大殿' }
 const destinations = [...sites, ...gates]
 
