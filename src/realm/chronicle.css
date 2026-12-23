@@ -1,0 +1,130 @@
+/* The little bell on a conversation doubles as the story bookmark. */
+#panel.inConversation #askTale,
+#threadMark {
+  display:flex;align-items:center;justify-content:flex-start;
+  gap:10px;width:100%;min-height:45px;
+  border:1px solid #8fceeb70;border-radius:4px 11px;
+  background:linear-gradient(110deg,#1e455dee,#122540 75%);
+  box-shadow:inset 0 1px #b5efff1f;
+  text-align:left;padding:9px 13px;
+  color:#fff2cd;font-size:15px;line-height:1.35
+}
+#panel.inConversation #askTale{margin:0 0 10px}
+#askTale small{font-size:13px;color:#abebf6;font-weight:650}
+#askTale span{padding-left:10px;border-left:1px solid #9dd6ee4a}
+#askTale svg{width:23px;height:23px;color:#a3efff;flex:none}
+#threadMark:after,#askTale:after{content:"";width:6px;height:6px;border-top:1px solid;border-right:1px solid;rotate:45deg;margin-left:auto;flex:none}
+#panel.inConversation #askTale:hover,#threadMark:hover{border-color:#cbedff}
+#talePanel {
+  --rim:#e3bf82;
+  --frost:#a6ecff;
+  color:#f5efe3;
+  line-height:1.4
+}
+#talePanel #taleScript:focus{outline:none}
+#talePanel button:focus-visible{filter:none;outline:1px solid var(--rim);outline-offset:1px}
+#talePanel header{display:flex;gap:16px;padding-right:26px;align-items:center}
+#talePanel #taleBack{
+  font:600 14px var(--serif);letter-spacing:.08em;background:none;
+  min-height:34px;color:#ffda93;padding:0;border:0;box-shadow:none;gap:9px
+}
+#taleBack:before{content:"";height:7px;width:7px;rotate:45deg;border:1px solid;border-top:none;border-right:none}
+#taleMarks{display:flex;align-items:center;gap:10px;position:relative}
+#taleMarks:before{content:'';position:absolute;width:100%;height:1px;background:#b89d6b70}
+#taleMarks i{height:7px;width:7px;rotate:45deg;background:#0a1927;border:1px solid #e2c994ac}
+#taleMarks i.lit{background:#ffe1a1;box-shadow:0 0 7px #ffbd5eaa}
+#panel.inConversation #taleScript h2{
+  color:#fff2d1;font:560 clamp(26px,2.7vw,36px)/1.23 var(--serif);
+  margin:10px 0 12px;display:flex;align-items:center;gap:18px
+}
+#taleScript h2:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#f5ca7e73,transparent)}
+#taleScript p{
+  font:540 clamp(15px,1.2vw,17px)/1.72 var(--sans, Nunito, sans-serif);
+  color:#e4ebfa;margin:0;text-wrap:pretty
+}
+#taleChoices{display:grid;gap:9px;margin-top:20px}
+#talePanel button[data-reply]{
+  padding:10px 15px;min-height:48px;justify-content:flex-start;
+  border-radius:4px 11px;
+  color:#fff2d9;background:linear-gradient(105deg,#2c415c82,#1a243877);
+  font-size:15px;font-weight:650;line-height:1.42;gap:12px;text-align:left;
+  box-shadow:inset 0 1px #ffffff08;
+  border:1px solid #edd6a344;position:relative
+}
+#talePanel [data-reply] svg{
+  width:21px;height:21px;flex:none;
+  color:var(--gold,#fdd493);stroke-width:1.45
+}
+#talePanel [data-reply] small{
+  margin-left:auto;color:#ffdf99;font-size:13px;line-height:1.28
+}
+#talePanel [data-reply=ward] :is(svg,small){color:var(--frost)}
+#talePanel button:is([data-reply=lead],[data-reply=study],[data-reply=puzzle]){
+  border-color:#f9cf8399;
+  background:linear-gradient(110deg,#6c4c2cbd,#84654246 88%);
+  min-height:49px
+}
+#talePanel button[data-reply]:is(:hover,:focus-visible){
+  background:linear-gradient(100deg,#c8975236,#f5bc7618);
+  color:#fff4cd;border-color:#e7c68c
+}
+#taleQuery{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:0;border-top:1px solid #b4cff333;margin-top:16px;padding-top:12px
+}
+#taleQuery input{
+  min-width:0;font-family:inherit;font-size:16px;
+  border:0;background:transparent;color:#e5fbff;padding:6px
+}
+#taleQuery input::placeholder{color:#abbfd7}
+#talePanel #taleQuery button{
+  color:#b9eafd;border:none;box-shadow:none;
+  font-size:14px;font-weight:700;padding:4px 13px;
+  background:#77caff13;min-height:39px
+}
+#taleHelp,#taleWarning,#noteResult{font:520 14px/1.45 var(--sans, Nunito, sans-serif);color:#ffe0a7;grid-column:1/-1}
+#taleHelp:not(:empty){padding:9px 3px 0}
+#noteResult:empty{display:none}
+#toneKeys,#locket{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:center}
+#locket{margin:16px 0 0;text-align:center;color:#91e5f2;font:600 16px var(--serif)}
+#talePanel #toneKeys button{
+  justify-content:center;flex-direction:column;gap:6px;
+  padding:12px 8px;border-radius:45px 45px 6px 6px;
+  background:radial-gradient(ellipse at 50% 20%,#d2ae6833,transparent 85%),#19253e
+}
+#talePanel #toneKeys svg{width:32px;height:32px}
+#talePanel #toneKeys button[data-reply=rain] svg{color:#9de9ff}
+#talePanel #toneKeys button[data-reply=stone] svg{color:#d3c1ff}
+#talePanel #toneKeys button:hover,#talePanel #toneKeys button:focus-visible{border-color:#f8e3a2;filter:brightness(1.24)}
+#talePanel #toneKeys button:active{translate:0 2px}
+#talePanel button[data-reply=hint]{justify-content:center;color:#c8e6fd;font-size:14px;border:none;background:none;min-height:38px}
+#taleScript aside{margin:16px 0 0;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 13px;padding:14px;
+ color:#ffe1a0;background:linear-gradient(105deg,#af733e38,#f3c58809);border-block:1px solid #efba7544}
+#taleScript aside[data-gift=ward]{color:#9df6ff;background:linear-gradient(105deg,#38a8bc35,#38a8bc09);border-color:#8eebff44}
+#taleScript aside svg{grid-row:span 2;width:37px;height:37px}
+#taleScript aside span{color:#e1e9f6;font-size:14px}
+@media(max-height:510px),(max-width:450px){
+ #panel.inConversation #askTale,#threadMark,#talePanel button[data-reply]{font-size:14px;min-height:40px;gap:7px;padding:7px 10px}
+ #panel.inConversation #taleScript h2{margin:5px 0 8px;font-size:24px}
+ #taleScript p{font-size:15px;line-height:1.55}
+ #taleChoices{margin-top:12px;gap:7px}
+ #talePanel #toneKeys button{padding:8px}
+ #taleQuery{margin-top:10px;padding-top:7px}
+ #talePanel #taleBack{min-height:30px;font-size:13px}
+ #taleMarks{gap:7px}
+ #taleMarks i{width:6px;height:6px}
+ #taleScript aside{padding:9px;gap:3px 10px;margin-top:10px}
+}
+@media(max-height:510px){
+ #panel.inConversation #askTale{margin-bottom:6px}
+ #taleScript p{font-size:14px;line-height:1.44}
+ #talePanel #taleQuery button{min-height:33px}
+ #taleChoices{margin-top:10px;gap:6px}
+ #talePanel button[data-reply]{min-height:38px;padding:6px 9px}
+ #talePanel #toneKeys svg{width:22px;height:22px}
+ #locket{margin-top:9px}
+}
+@media(max-width:400px),(max-height:510px) and (max-width:800px){
+ #panel.inConversation #askTale small{display:none}
+ #panel.inConversation #askTale span{padding:0;border:none}
+}

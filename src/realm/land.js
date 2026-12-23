@@ -24,6 +24,7 @@ import { mineral, groundMaterial, peaks } from './terrain-surface.js'
 const skirt = -28
 const edge = radius + 15
 const pigments = {
+  carillon: 0x62668a,
   skyport: 0x396269,
   moonroot: 0x57395e,
   tidebell: 0x30566a,
@@ -42,6 +43,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  carillon: 0xa69772,
   skyport: 0x77a492,
   moonroot: 0xa9759f,
   tidebell: 0x68a297,

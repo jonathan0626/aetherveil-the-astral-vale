@@ -1,4 +1,5 @@
-import { battleSpells } from './combat.js'
+import { battleSpells, spellPower } from './combat.js'
+import { techniqueNote } from './bell-techniques.js'
 import { attunedBlink, echoes, spellbook } from './journey.js'
 import { get, icon as folioIcon } from './folio-art.js'
 import { emblem, haze } from './spell-emblems.js'
@@ -57,6 +58,7 @@ const clock = icon(
   'M6 3h12M6 21h12M7 3v3q0 3 5 6-5 3-5 6v3M17 3v3q0 3-5 6 5 3 5 6v3M9 7h6M9 18l3-2 3 2',
 )
 const companion = folioIcon('companion')
+const bell = icon('M4 17c5-5-1-12 8-13 9 1 3 8 8 13H4Zm6 3q2 3 4 0M12 2v2M4 4 2 8m18-4 2 4')
 
 function leaf(key, index, settings, t, touch) {
   const kind = (settings.gear.wand === 'moon' && lunar[key]) || key
@@ -64,6 +66,7 @@ function leaf(key, index, settings, t, touch) {
   const cooldown = attuned ? attunedBlink : (spellbook[key] ?? battleSpells[key])
   const zh = settings.zh
   const name = t(key)
+  const note = techniqueNote(settings, key, spellPower.pulseRadius)
   const button = document.createElement('button')
   button.className = 'spell-leaf'
   button.style.setProperty('--spell-haze', haze(kind))
@@ -72,7 +75,8 @@ function leaf(key, index, settings, t, touch) {
   button.setAttribute('aria-pressed', 'false')
   const time = cooldown + (zh ? ' 秒' : ' s')
   const delay = (zh ? '冷卻 ' : 'Cooldown ') + time
-  button.setAttribute('aria-label', name + ' · ' + delay + (zh ? ' · 施法筆記' : ' · Field notes'))
+  const label = note?.name ?? (zh ? '施法筆記' : 'Field notes')
+  button.setAttribute('aria-label', [name, delay, label].join(' · '))
   button.setAttribute('aria-describedby', 'spell-copy-' + key)
   // Keep both faces in one grid cell so the row keeps its height on a flip.
   button.innerHTML = `
@@ -82,11 +86,11 @@ function leaf(key, index, settings, t, touch) {
     <strong>${name}</strong>
     <span class="spell-copy" id="spell-copy-${key}" aria-live="polite">
       <span>${t(key + 'Info')}</span>
-      <span>${notes[kind][+zh]}</span>
+      <span>${note ? `<b>${note.name}</b> ${note.text}` : notes[kind][+zh]}</span>
     </span>
-    <span class="spell-flip">${quill}<span></span></span>`
+    <span class="spell-flip">${note ? bell : quill}<span></span></span>`
   const flip = button.querySelector('.spell-flip span')
-  const label = zh ? '施法筆記' : 'Field notes'
+  if (note) button.classList.add('spell-inscribed')
   flip.textContent = label
   button.onclick = () => {
     const turn = button.getAttribute('aria-pressed') !== 'true'

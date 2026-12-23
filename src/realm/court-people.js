@@ -848,8 +848,20 @@ function resident(tools, root, mark, index) {
       0.032 * cos(2.07 * t) + 0.037 * notice,
       'YXZ',
     )
+    // A reply has one gesture, followed by a held expression. Nods stop
+    // while reading. The original idle motion resumes after the exchange.
+    const speaking = p.speaker === id
+    const age = speaking ? p.replyAge : 0
+    const listen = speaking && p.reply === 'quiet'
+    const relief = speaking && p.reply === 'joy'
+    if (speaking) {
+      const nod = Math.sin(Math.min(1, age / 0.64) * Math.PI)
+      head.rotation.x += nod * (relief ? 0.045 : 0.108) + (listen ? 0.073 : relief ? -0.036 : 0)
+      head.rotation.z += (listen ? -0.105 : relief ? 0.084 : 0) * ease(0, 0.39, age)
+      head.rotation.y += 0.045 * nod
+    }
     if (id === 'guide') {
-      const wave = notice * (0.5 + 0.5 * cos(t * 1.25)) ** 3
+      const wave = speaking ? (relief ? 0.9 : 0.075) : notice * (0.5 + 0.5 * cos(t * 1.25)) ** 3
       arm.rotation.set(
         0.31 + notice * 0.25,
         -0.17,

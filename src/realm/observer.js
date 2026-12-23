@@ -102,6 +102,8 @@ export function observer(engine, settings, p) {
     { blocked: (x, y, z) => (p.court ? engine.indoorBlocked(x, y, z) : world.blocked(x, y, z)) },
     motion,
   )
+  let lastReply,
+    replyTime = 0
   let dusk = duskAt(settings.hour),
     clock = 0,
     cast = 0,
@@ -235,10 +237,17 @@ export function observer(engine, settings, p) {
   }
   return {
     draw,
-    converse(dt, spot) {
+    converse(dt, spot, reply) {
       if (motion) clock += dt
       rider.root.visible = false
       const { eye, yaw, pitch, fov } = conversationView(spot, innerWidth / innerHeight)
+      if (motion && reply) {
+        if (reply !== lastReply) replyTime = clock
+        eye.speaker = spot.id
+        eye.reply = reply.mood
+        eye.replyAge = clock - replyTime
+      }
+      lastReply = reply
       engine.paint(clock, eye, yaw, pitch, settings.found, dusk, fov, 0, 0, eye)
     },
     friend,

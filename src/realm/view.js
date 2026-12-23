@@ -1,4 +1,5 @@
 import { skyport } from './skyport.js'
+import { carillon } from './carillon.js'
 import { moonroot } from './moonroot.js'
 import { tidebell } from './tidebell.js'
 import { skyline } from './valley.js'
@@ -115,6 +116,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const photoSubjects = []
   const special = {
     skyport,
+    carillon,
     moonroot,
     tidebell,
     skyhouse,

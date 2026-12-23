@@ -198,6 +198,8 @@ function meadow(scene, low, heightAt, isClear, time) {
   const random = generator(1019)
   const edge = 12,
     reach = low ? 3 : 4
+  // Retained tiles can be on the far side of the valley after fast travel.
+  const stride = 2 * (Math.ceil(radius / edge) + reach) + 1
   const count = low ? 54 : 90
   const cap = (2 * reach + 1) ** 2 * count
   const blade = tussock()
@@ -233,7 +235,11 @@ function meadow(scene, low, heightAt, isClear, time) {
         z = (iz + rand()) * edge
       if (x * x + z * z > (radius - 27) ** 2 || isClear(x, z, 0.17)) continue
       const y = heightAt(x, z)
-      if (y < 0.5 || (high && (y > 65 || Math.abs(heightAt(x + 0.55, z + 0.44) - y) > 0.29)))
+      const timberline = z < -740 ? 82 : 65
+      if (
+        y < 0.5 ||
+        (high && (y > timberline || Math.abs(heightAt(x + 0.55, z + 0.44) - y) > 0.29))
+      )
         continue
       const lane = Math.abs(x) < 10 && z > 48 && z < 105
       const swath = Math.sin(x * 1.22 - z * 0.37) + Math.sin(z * 0.71)
@@ -269,7 +275,7 @@ function meadow(scene, low, heightAt, isClear, time) {
       tiles.length = 0
       for (let i = cx - reach; i <= cx + reach; i++)
         for (let j = cz - reach; j <= cz + reach; j++) {
-          const key = i * 128 + j
+          const key = i * stride + j
           let tile = cache.get(key)
           if (tile === undefined) tile = grow(i, j)
           else cache.delete(key)
@@ -441,30 +447,39 @@ export function createForest(scene, { heightAt, isClear, low }) {
   }
   // Stagger fir groups along the outer valleys without reseeding the
   // original woods. Leave the ridgeline itself open for navigation.
-  for (let i = 0; i < 260; i++) {
+  const larch = [0xeecc82, 0xc1894e, 0x98b9bd, 0x6a7b99]
+  for (let i = 0; i < 380; i++) {
     const outer = i >= 92
-    const angle = ((i + randomStand()) * tau) / (outer ? 168 : 92)
-    const range = outer ? 628 + randomStand() * 134 : 535 + randomStand() * 88
+    const rim = i >= 260
+    const angle = ((i + randomStand()) * tau) / (rim ? 120 : outer ? 168 : 92)
+    const range = rim
+      ? radius - 86 + randomStand() * 33
+      : outer
+        ? 628 + randomStand() * 134
+        : 535 + randomStand() * 88
     const a = range * Math.cos(angle),
       b = range * Math.sin(angle)
     const color =
-      outer && a < -585
-        ? petal
-        : outer && b > 380
-          ? fern
-          : a > 340
-            ? copper
-            : b < -161
-              ? silver
-              : fern
+      rim && b < -740
+        ? larch
+        : outer && a < -585
+          ? petal
+          : outer && b > 380
+            ? fern
+            : a > 340
+              ? copper
+              : b < -161
+                ? silver
+                : fern
     const members = []
-    for (let j = 0; j < 7; j++) {
+    for (let j = 0; j < (rim ? 5 : 7); j++) {
       const x = a + (randomStand() - 0.5) * 36,
         z = b + (randomStand() - 0.5) * 34
       if (isClear(x, z, 6) || members.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < 6 ** 2))
         continue
       const y = surface(x, z)
-      if (y > 73 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.61) continue
+      if (y > (rim ? 82 : 73) || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.61)
+        continue
       plant(
         x,
         z,

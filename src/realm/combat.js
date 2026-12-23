@@ -1,6 +1,7 @@
 import { soar } from './ecosystem.js'
 import { assist, earn, tintOf } from './bond.js'
 import { wardDuration, perfectWard } from './timing.js'
+import { afterchime, hushveil, learned } from './bell-techniques.js'
 import {
   fireVolley,
   fireStings,
@@ -162,6 +163,8 @@ export function combat(
     charge: 0,
     sunshield: 0,
     parry: false,
+    hushReady: false,
+    echo: null,
     wardWand: null,
     wardHeal: 0,
     brand: null,
@@ -221,6 +224,8 @@ export function combat(
       charge: 0,
       sunshield: 0,
       parry: false,
+      hushReady: false,
+      echo: null,
       wardWand: null,
       wardHeal: 0,
       brand: null,
@@ -346,9 +351,9 @@ export function combat(
     if (dt > duration) move(p, input, dt - duration, world)
   }
   const attackBonus = () => stats(settings).attack + (battle.power > 0 ? bonuses.elixir : 0)
-  function damage(e, hp, technique = '', assistDamage = 0) {
+  function damage(e, hp, technique = '', assistDamage = 0, castBonus) {
     if (!e.alive) return
-    const bonus = technique === 'counter' ? counterBonus : attackBonus()
+    const bonus = castBonus ?? (technique === 'counter' ? counterBonus : attackBonus())
     // Companions scale through their own levels, not the mage's equipment.
     const hit = Math.round((hp * (100 + bonus)) / 100) + assistDamage
     const amount = Math.min(
@@ -400,6 +405,7 @@ export function combat(
       restock(settings, e.gate)
       settings.victories.add(e.gate.id)
       battle.won = 12
+      battle.echo = null
       battle.hp = 100
       for (const o of orbs) o.alive = false
       signal('victory', e.gate)
@@ -407,7 +413,7 @@ export function combat(
   }
   // A pulse is one radial hit, independent of aim. Only trace candidates
   // inside the sphere and never spend a mark, freeze or companion charge.
-  function pulse(p, eye, wand, hue) {
+  function pulse(p, eye, wand, hue, echo) {
     const radius = spellPower.pulseRadius
     let hit = false
     for (const e of targets) {
@@ -424,10 +430,15 @@ export function combat(
       }
       if (e.ground) provoke(e, monster)
       else if (!battle.active) start(e.gate, p)
-      const primed = wand === 'moon' ? battle.brand === e && battle.brandTime > 0 : e.frozen > 0
-      damage(e, spellPower.pulse + (primed ? spellPower.pulseBonus : 0))
+      if (echo) damage(e, afterchime.power, 'afterchime', 0, echo.bonus)
+      else {
+        const primed = wand === 'moon' ? battle.brand === e && battle.brandTime > 0 : e.frozen > 0
+        damage(e, spellPower.pulse + (primed ? spellPower.pulseBonus : 0))
+      }
     }
-    emit({ type: 'pulse', from: eye, to: eye, hue, wand, radius, hit })
+    const type = echo ? 'afterchime' : 'pulse'
+    emit({ type, from: eye, to: eye, hue, wand, radius, hit })
+    if (echo) signal('afterchime')
   }
   function cast(kind, p, aim = false, touch = false) {
     // Both wands share cooldowns by slot. A shield retains the wand that
@@ -439,12 +450,21 @@ export function combat(
     signal(kind, hue)
     const eye = rig(p)
     if (kind === 'pulse') {
+      if (!battle.won && learned(settings, 'strike'))
+        battle.echo = {
+          eye,
+          wand,
+          remaining: afterchime.delay,
+          radius: spellPower.pulseRadius,
+          bonus: attackBonus(),
+        }
       pulse(p, eye, wand, hue)
       return true
     }
     if (kind === 'ward') {
       battle.wardWand = wand
       battle.parry = wand === 'oak'
+      battle.hushReady = learned(settings, 'ward')
       if (battle.parry) counterBonus = attackBonus()
       battle.wardHeal = wand === 'moon' ? moonPower.heal : 0
       battle.ward = wardDuration
@@ -579,7 +599,20 @@ export function combat(
     emit({ type: 'burst', from: e, to: e, hue: 0xa1faff, hit: true, shatter: true, wand: 'oak' })
     damage(e, base + spellPower.shatter, 'shatter', bonus)
   }
-  function receive(source, amount, point, contact = tickLength) {
+  function silence(eye) {
+    battle.hushReady = false
+    cooldown.ward = countdown(cooldown.ward, hushveil.refund)
+    const { radius, tint } = hushveil
+    // Only airborne projectiles. A telegraphed attack still belongs to its
+    // caster, and a bolt behind solid cover can never be swept through it.
+    for (const shot of orbs) {
+      if (!shot.alive || shot.windup > 0 || distance(eye, shot) > radius) continue
+      if (!trace(world, eye, shot)) shot.alive = false
+    }
+    emit({ type: 'hushveil', from: eye, to: eye, hue: tint, radius, hit: true })
+    signal('hushveil')
+  }
+  function receive(source, amount, point, contact = tickLength, eye = point) {
     // These three windows tick down after collision resolution. Sample
     // them when the projectile reaches the player, not at frame end.
     const ward = battle.ward - contact
@@ -598,12 +631,9 @@ export function combat(
         battle.hp = Math.min(100, battle.hp + battle.wardHeal)
         battle.wardHeal = 0
       }
-      if (
-        battle.parry &&
-        ward >= wardDuration - perfectWard - epsilon &&
-        source?.alive &&
-        !trace(world, point, source)
-      ) {
+      const perfect = ward >= wardDuration - perfectWard - epsilon
+      if (perfect && battle.hushReady) silence(eye)
+      if (perfect && battle.parry && source?.alive && !trace(world, point, source)) {
         battle.parry = false
         emit({
           type: 'arc',
@@ -626,6 +656,7 @@ export function combat(
     lastDamage = battle.time
     if (!battle.hp) {
       battle.power = 0
+      battle.echo = null
       signal('defeat', battle.active)
     } else signal('hurt')
   }
@@ -670,6 +701,7 @@ export function combat(
         battle.wardWand = null
         battle.wardHeal = 0
         battle.parry = false
+        battle.hushReady = false
       }
       if (!battle.hp) return
     }
@@ -683,6 +715,16 @@ export function combat(
       if (settings.gear?.wand !== 'moon' || battle.brandTime <= 0) clearBrand()
     }
     const eye = rig(p)
+    // Anchor to the original position. The mage can roll away and lure
+    // pursuing enemies into the second strike, even if the first missed.
+    const echo = battle.echo
+    if (echo) {
+      echo.remaining = countdown(echo.remaining, dt)
+      if (!echo.remaining) {
+        battle.echo = null
+        pulse(p, echo.eye, echo.wand, afterchime.tint, echo)
+      }
+    }
     if (battle.won > 0) {
       battle.focus = null
       battle.won = countdown(battle.won, dt)
@@ -837,7 +879,7 @@ export function combat(
         if (Math.hypot(eye.x - o.x, clamp(o.y, p.y + 0.4, eye.y) - o.y, eye.z - o.z) > reach)
           continue
         o.alive = false
-        receive(o.source, o.damage, o, contact)
+        receive(o.source, o.damage, o, contact, eye)
         if (!battle.hp || battle.won) return
       }
     }

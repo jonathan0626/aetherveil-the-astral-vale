@@ -29,6 +29,15 @@ test('Lyra greets visitors on the central aisle without displacing the staff or 
   assert.ok(gaze.scale.y < 0.1)
   update(2.2, near)
   assert.ok(gaze.scale.y > 0.95)
+  const face = group.getObjectByName('guide • portrait')
+  const reply = { ...near, speaker: 'guide', replyAge: 0.32 }
+  update(0, { ...reply, reply: 'quiet' })
+  const pause = arm.rotation.z,
+    nod = face.rotation.x
+  update(0, { ...reply, reply: 'joy' })
+  assert.ok(arm.rotation.z > pause)
+  assert.ok(face.rotation.x < nod)
+  assert.equal(position(star).distanceTo(staff), 0)
   update(0, { x: mark.x, z: mark.z - 2 })
   assert.equal(arm.rotation.z, idle)
 })

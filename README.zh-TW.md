@@ -18,6 +18,14 @@
   <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh"><img width="100%" src="./docs/film/cover-zh.jpg" alt="觀看 32 秒遊玩宣傳片，飛越鏡湖、探索三座秘殿、迎戰潮汐魟。"></a>
 </p>
 
+## 失落的一刻
+
+<a href="./docs/hushbell.jpg"><img width="100%" src="./docs/hushbell.jpg" alt="極光下的靜鈴修院，巨鐘懸在琺瑯花窗前"></a>
+
+每晚十二點，哥哥都會為黎菈多敲一聲鐘。昨晚，她等到蠟燭都燒完了。
+
+走進星鐘大殿，問黎菈「**妳在等誰？**」。循著兩位住民的線索前往[靜鈴修院](./docs/guide.zh-TW.md#失落的一刻)，敲出懷錶的暗號，決定要如何回應山口傳來的求救聲。
+
 ## 天際環道
 
 <a href="./docs/skyline-trail.jpg"><img width="100%" src="./docs/skyline-trail.jpg" alt="山谷東北方的風帆空港"></a>
