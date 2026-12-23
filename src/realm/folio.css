@@ -1,0 +1,1154 @@
+/* The chapter strip stays put. Only the current leaf scrolls on small displays. */
+#panel.folio {
+  --rule: #adc7e32b;
+  --muted: #b5c6dc;
+  --paper: #fff2d7;
+  --padding: clamp(16px, 3.5vw, 34px);
+  width: min(910px, 96vw);
+  height: min(618px, 94dvh);
+  max-height: calc(100dvh - 20px);
+  max-width: calc(100vw - 14px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  color: var(--paper);
+  border: 1px solid #bb9a62aa;
+  outline: none;
+  background:
+    radial-gradient(ellipse at 34% 4%, #21385688, transparent 62%),
+    linear-gradient(130deg, #101e32, #0b1526 68%, #121c31);
+  box-shadow:
+    0 22px 100px #020613cc,
+    0 0 0 3px #080c15c9,
+    0 0 0 4px #dbbc7d38;
+  border-radius: 15px;
+  font-weight: 600;
+}
+#panel.folio[open] {
+  display: flex;
+  flex-direction: column;
+}
+#panel.folio::backdrop {
+  background: #040915a8;
+  backdrop-filter: blur(4px);
+}
+#panel.folio > section {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#panel.folio :is(button, select):focus-visible {
+  outline: 2px solid #ffe5aa;
+  outline-offset: -3px;
+}
+#panel.folio button:not(.primary):is(:hover, :focus-visible) {
+  background-color: #ffffff0b;
+  filter: none;
+  color: #ffe7b7;
+}
+#panel.folio button:active {
+  filter: brightness(1.15);
+}
+#panel.folio button {
+  -webkit-tap-highlight-color: transparent;
+}
+#folioNav {
+  background: linear-gradient(#19283d, #0d1729);
+  border-bottom: 1px solid #b4a58163;
+  flex: none;
+  padding: 0 72px 0 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 64px;
+  align-items: stretch;
+}
+#folioNav button {
+  gap: 10px;
+  min-width: 0;
+  font-size: 16px;
+  color: #c3d0e3;
+  font-weight: 700;
+}
+#folioNav button[aria-pressed='true'] {
+  color: #ffe3a4;
+  background: linear-gradient(transparent 20%, #ebaf4a15);
+}
+#folioNav button[aria-pressed='true']:before {
+  content: '';
+  position: absolute;
+  height: 2px;
+  bottom: 0;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, #d9ad64 25%, #fff2b5, #d9ad64 75%, transparent);
+}
+#folioNav svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5;
+}
+#panel.folio #close {
+  color: #ecd9ba;
+  top: 11px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  min-width: 0;
+  border: 1px solid #cfb98657;
+  border-radius: 50%;
+  font:
+    400 25px/1 Nunito,
+    sans-serif;
+  background: #06112470;
+}
+.awaiting::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: #ffd687;
+  box-shadow:
+    0 0 7px #ffb447a1,
+    0 0 0 2px #171d2b;
+  border-radius: 50%;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+#folioNav .awaiting::after {
+  right: 12%;
+  top: 20%;
+}
+#manual {
+  display: flex;
+  flex-direction: column;
+}
+#guideScene {
+  flex: none;
+  position: relative;
+  padding: 21px var(--padding) 20px;
+  background:
+    linear-gradient(90deg, #071225f0, #09183298 40%, transparent 70%),
+    linear-gradient(transparent 80%, #0d192db3),
+    url('./court.webp') 74% 26% / cover;
+  border-bottom: 1px solid #b897605c;
+}
+#guideScene > * {
+  position: relative;
+}
+#guideChapter,
+.habitat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  white-space: pre-wrap;
+  font-weight: 700;
+}
+#guideChapter:before {
+  content: '';
+  background: var(--gold);
+  transform: rotate(45deg);
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 0 2px;
+  box-shadow: 0 0 10px #ffd3769c;
+}
+#guideStep,
+#beastPlate h2 {
+  font: 520 clamp(25px, 3.5vw, 34px) / 1.23 var(--serif);
+  letter-spacing: 0.02em;
+  margin: 8px 0 5px;
+  color: #fff1ce;
+}
+#guideDetail {
+  margin: 0;
+  line-height: 1.45;
+  font-size: 15px;
+  color: #dae6f8;
+  max-width: 62%;
+  text-shadow: 0 1px 6px #071323;
+}
+#trainingOptions,
+#manualLinks,
+.folioSelector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#trainingOptions {
+  margin-top: 15px;
+}
+#trainingOptions button,
+#manualLinks button,
+.vellum,
+.folioSelector button {
+  font-size: 14px;
+  min-height: 37px;
+  background: #0e1c32bd;
+  border: 1px solid #b5c6d83d;
+  color: #d1e0f2;
+  border-radius: 7px;
+  padding: 4px 16px;
+}
+#trainingOptions button,
+.vellum {
+  color: #f6dcaa;
+  border-color: #eabd757a;
+  background: linear-gradient(105deg, #172237ed, #0e1a30e8);
+  box-shadow: inset 0 1px #fff4d312;
+}
+#controlPages {
+  min-height: 130px;
+  flex: 1 0 195px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px var(--padding) 5px;
+}
+#controlIndex {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--rule);
+}
+#controlIndex button {
+  min-height: 41px;
+  letter-spacing: 0.02em;
+  font-size: 15px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  padding: 0 1px;
+}
+#controlIndex button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: #f1c87e;
+}
+#instructions {
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: space-evenly;
+  gap: 3px clamp(34px, 8%, 80px);
+  flex: 1;
+  padding: 7px 0;
+  scrollbar-width: thin;
+}
+#instructions > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  color: #dce5f1;
+  font-size: 14px;
+  min-height: 32px;
+}
+#instructions span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#instructions span:first-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#instructions svg {
+  width: 20px;
+  height: 20px;
+  color: #a3bdd9;
+  stroke-width: 1.55;
+}
+#instructions kbd {
+  display: inline-grid;
+  place-items: center;
+  font:
+    700 13px/1.18 Nunito,
+    'Microsoft JhengHei',
+    sans-serif;
+  color: #fff2d4;
+  border: 1px solid #bbcee24d;
+  box-shadow:
+    inset 0 -2px #07122291,
+    0 1px 2px #080d1c;
+  background: linear-gradient(#27364b, #1c293c);
+  padding: 2px 8px 4px;
+  min-width: 29px;
+  min-height: 28px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+#manual footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+  padding: 14px var(--padding);
+  gap: 9px;
+  flex: none;
+  background: #060d1b45;
+}
+#manual label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+#manual select {
+  max-width: none;
+  color: var(--paper);
+  border: 1px solid #9daebb59;
+  padding: 8px 10px;
+  min-height: 39px;
+  border-radius: 6px;
+}
+#manual #resume {
+  min-width: 220px;
+  margin: 0;
+}
+#manualLinks {
+  order: 1;
+  padding: 0 var(--padding) 14px;
+  background: #060d1b45;
+  justify-content: flex-end;
+}
+#manualLinks:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#manualLinks button {
+  flex: 1;
+  min-height: 37px;
+}
+.folioTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: none;
+}
+.folioSelector {
+  gap: 0;
+}
+.folioSelector button {
+  font-size: 15px;
+  border-radius: 0;
+  min-height: 41px;
+  padding-inline: 20px;
+  color: #bfcfe2;
+  background: #091327a6;
+}
+.folioSelector button + button {
+  margin-left: -1px;
+}
+.folioSelector button:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.folioSelector button:last-child {
+  border-radius: 0 7px 7px 0;
+}
+.folioSelector button[aria-pressed='true'] {
+  color: var(--gold);
+  background: #dca74714;
+  border-color: #e3b97299;
+  z-index: 1;
+}
+.folioCount {
+  font-size: 14px;
+  letter-spacing: 0.035em;
+  color: #f6dca2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#bestiary,
+#awards {
+  display: flex;
+  flex-direction: column;
+  padding: 22px var(--padding) 18px;
+  gap: 14px;
+}
+#beastPlate {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 54% 1fr;
+  gap: 4%;
+  align-items: center;
+  min-height: 255px;
+}
+#beastPlate figure {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--hue) 19%, transparent),
+    transparent 100%
+  );
+  isolation: isolate;
+}
+#beastPlate figure:before,
+#beastPlate figure:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  height: 84%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--hue) 24%, transparent);
+}
+#beastPlate figure:after {
+  height: 88%;
+  border-style: dashed;
+  opacity: 0.66;
+}
+#beastPlate img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  filter: drop-shadow(0 8px 8px #030b1b66);
+}
+.habitat {
+  color: var(--hue);
+  font-size: 14px;
+}
+.habitat svg,
+.vellum svg,
+.receipt svg {
+  width: 18px;
+  height: 18px;
+}
+#beastPlate h2 {
+  margin: 9px 0 11px;
+  font-size: clamp(26px, 4vw, 39px);
+}
+.plateStats {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.plateStats span + span {
+  border-left: 1px solid var(--rule);
+  padding-left: 12px;
+}
+#beastPlate strong {
+  color: var(--hue);
+  font-size: 16px;
+}
+#beastPlate p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 4px 0 18px;
+  color: #d3dfef;
+}
+.vellum {
+  min-height: 42px;
+}
+#beastList {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 10px;
+  border-top: 1px solid var(--rule);
+  padding: 14px 0 0;
+}
+.beastChoice {
+  background:
+    radial-gradient(
+      ellipse at bottom,
+      color-mix(in srgb, var(--hue) 13%, transparent),
+      transparent
+    ),
+    #080e1d80;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  min-height: 49px;
+  height: clamp(62px, 10dvh, 85px);
+}
+.beastChoice img {
+  width: 98%;
+  height: 94%;
+  object-fit: contain;
+}
+.beastChoice[aria-pressed='true'] {
+  border-color: var(--hue);
+  box-shadow: inset 0 0 28px color-mix(in srgb, var(--hue) 17%, transparent);
+}
+.beastChoice svg {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  color: #fff1b4;
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.8;
+  background: #091526db;
+  border-radius: 50%;
+}
+#honorList {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  scrollbar-width: thin;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(80px, 1fr));
+  --medal: #80d9f6;
+}
+#honorList[data-group='battle'] {
+  --medal: #ffac78;
+}
+#honorList[data-group='bonds'] {
+  --medal: #cdacfc;
+}
+#honorList article {
+  display: grid;
+  grid-template-columns: 56px 1fr auto 110px;
+  gap: 18px;
+  align-items: center;
+  padding: 7px 10px;
+  border-top: 1px solid var(--rule);
+}
+#honorList article.earned {
+  background: linear-gradient(90deg, #ffc96510, transparent);
+  --medal: #ffda82;
+}
+.sealMark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--medal);
+  width: 51px;
+  height: 51px;
+  border-radius: 50%;
+  background: radial-gradient(color-mix(in srgb, var(--medal) 22%, #0d1729), #0a1120 74%);
+  border: 1px solid color-mix(in srgb, var(--medal) 56%, transparent);
+  box-shadow:
+    inset 0 0 0 3px #0b1424,
+    inset 0 0 0 4px color-mix(in srgb, var(--medal) 26%, transparent);
+}
+.sealMark:after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.sealMark svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.45;
+}
+.honorName h3 {
+  color: var(--paper);
+  font: 540 18px/1.35 var(--serif);
+  margin: 0;
+}
+.honorName p,
+#honorStatus {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  margin: 3px 0 0;
+}
+.honorPrize {
+  font-size: 14px;
+  color: var(--gold);
+}
+#honorList .primary {
+  padding: 0 8px;
+  min-height: 39px;
+}
+.receipt,
+.honorProgress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  color: #91ead5;
+}
+.honorProgress {
+  flex-direction: column;
+  color: var(--muted);
+}
+.honorProgress div {
+  height: 4px;
+  border-radius: 8px;
+  background: #cedcfa22;
+  width: 86%;
+}
+.honorProgress i {
+  display: block;
+  border-radius: inherit;
+  height: 100%;
+  background: var(--medal);
+}
+#honorStatus {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+  margin: 0;
+  text-align: center;
+  color: #f9db9e;
+  flex: none;
+}
+
+@media (max-height: 630px) {
+  #folioNav {
+    height: 50px;
+  }
+  #panel.folio #close {
+    width: 34px;
+    height: 34px;
+    top: 7px;
+  }
+  #guideScene {
+    padding-block: 12px;
+  }
+  #guideStep {
+    font-size: 24px;
+    margin-block: 5px;
+  }
+  #guideDetail {
+    font-size: 14px;
+  }
+  #trainingOptions {
+    margin-top: 9px;
+  }
+  #controlPages {
+    padding-block: 2px;
+    flex-basis: 140px;
+  }
+  #instructions {
+    gap: 1px 6%;
+    align-content: start;
+  }
+  #manual footer {
+    padding-block: 9px;
+  }
+  #manualLinks {
+    padding-bottom: 8px;
+  }
+  #bestiary,
+  #awards {
+    padding-block: 12px;
+    gap: 10px;
+  }
+  #beastPlate {
+    min-height: 220px;
+  }
+  #beastPlate h2 {
+    font-size: 27px;
+    margin: 4px 0;
+  }
+  .plateStats {
+    margin-bottom: 8px;
+  }
+  #beastPlate p {
+    margin: 2px 0 9px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  #beastList {
+    padding-top: 9px;
+  }
+  #honorList {
+    grid-template-rows: repeat(5, minmax(68px, 1fr));
+  }
+  #honorList article {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 750px) {
+  #folioNav {
+    padding: 0 47px 0 5px;
+  }
+  #folioNav button {
+    font-size: 14px;
+    gap: 6px;
+  }
+  #folioNav svg {
+    width: 20px;
+    height: 20px;
+  }
+  #panel.folio #close {
+    right: 7px;
+    top: 10px;
+    width: 34px;
+    height: 34px;
+  }
+  #guideDetail {
+    max-width: 67%;
+  }
+  #controlIndex {
+    gap: 18px;
+  }
+  #honorList article {
+    grid-template-columns: 48px 1fr auto 78px;
+    gap: 10px;
+    padding-inline: 0;
+  }
+  .sealMark {
+    width: 44px;
+    height: 44px;
+  }
+  .honorName p,
+  .honorPrize {
+    font-size: 13px;
+  }
+  .folioSelector button {
+    font-size: 14px;
+    padding-inline: 13px;
+  }
+  #beastPlate {
+    grid-template-columns: 48% 1fr;
+  }
+  #beastList {
+    gap: 6px;
+  }
+}
+@media (max-width: 610px) {
+  #panel.folio {
+    --padding: 14px;
+    height: min(775px, 96dvh);
+    width: min(96vw, 492px);
+  }
+  #folioNav {
+    height: 58px;
+    padding-right: 43px;
+  }
+  #folioNav button {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 3px;
+    line-height: 1.25;
+  }
+  #panel.folio #close {
+    top: 12px;
+    right: 6px;
+    width: 32px;
+    height: 32px;
+  }
+  #guideScene {
+    padding-block: 15px;
+    background-position: 61% 44%;
+  }
+  #guideStep {
+    font-size: 24px;
+  }
+  #guideDetail {
+    font-size: 14px;
+    max-width: 61%;
+  }
+  #guideChapter {
+    font-size: 12px;
+  }
+  #trainingOptions {
+    margin-top: 12px;
+    gap: 7px;
+  }
+  #trainingOptions button {
+    min-height: 36px;
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+  #controlPages {
+    padding-top: 5px;
+    flex-basis: 186px;
+  }
+  #controlIndex {
+    gap: 0;
+    justify-content: space-between;
+  }
+  #controlIndex button {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  #instructions {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    align-content: space-evenly;
+    padding-block: 8px;
+  }
+  #instructions > div {
+    min-height: 32px;
+    padding: 0 2px;
+  }
+  .touch #instructions kbd {
+    box-shadow: none;
+    background: none;
+    color: var(--gold);
+    border: 0;
+    padding: 0;
+  }
+  #manual footer {
+    padding-block: 10px;
+    gap: 6px;
+  }
+  #manual label {
+    gap: 6px;
+    font-size: 13px;
+  }
+  #manual select {
+    font-size: 13px;
+    padding: 5px;
+    max-width: 110px;
+  }
+  #manual #resume {
+    min-width: 0;
+    padding-inline: 9px;
+    flex: 1;
+    max-width: 50%;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+  }
+  #manualLinks {
+    gap: 6px;
+    padding-bottom: 10px;
+  }
+  #manualLinks button {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+  #awards,
+  #bestiary {
+    gap: 12px;
+    padding-block: 14px;
+  }
+  .folioSelector button {
+    font-size: 13px;
+    min-height: 37px;
+    padding-inline: 10px;
+  }
+  .folioCount {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  #beastPlate {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    min-height: 325px;
+  }
+  #beastPlate figure {
+    flex: 1;
+    min-height: 117px;
+    max-height: 68vw;
+  }
+  #beastPlate article {
+    flex: none;
+    position: relative;
+  }
+  #beastPlate h2 {
+    font-size: 25px;
+    margin: 4px 0 8px;
+  }
+  .plateStats {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  #beastPlate strong {
+    font-size: 15px;
+  }
+  #beastPlate p {
+    font-size: 14px;
+    line-height: 1.52;
+    margin: 2px 0 0;
+    min-height: 3.12em;
+  }
+  #followBeast {
+    font-size: 13px;
+    padding-inline: 10px;
+    gap: 5px;
+    position: absolute;
+    right: 0;
+    top: 0;
+    min-height: 38px;
+  }
+  .habitat {
+    font-size: 12px;
+  }
+  #beastList {
+    gap: 6px;
+    padding-top: 10px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #beastList:has(:nth-child(8)) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .beastChoice {
+    height: clamp(45px, 7.8dvh, 70px);
+    min-height: 0;
+  }
+  #honorList {
+    grid-template-rows: repeat(5, minmax(min-content, 1fr));
+  }
+  #honorList article {
+    grid-template-columns: 44px minmax(0, 1fr) 72px;
+    gap: 5px 10px;
+    padding: 13px 0;
+  }
+  .honorName h3 {
+    font-size: 16px;
+  }
+  .honorName p {
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .honorPrize {
+    grid-column: 2;
+    line-height: 1.25;
+  }
+  .sealMark {
+    grid-area: 1/1/3/2;
+  }
+  #honorList article > :last-child {
+    grid-area: 1/3/3/4;
+    font-size: 13px;
+    white-space: nowrap;
+    gap: 3px;
+  }
+  .receipt svg {
+    width: 16px;
+  }
+  #honorStatus {
+    padding-top: 9px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 420px) {
+  #folioNav button:last-child:lang(en) {
+    font-size: 12px;
+  }
+  #folioNav .awaiting::after {
+    right: 8%;
+  }
+}
+@media (max-width: 365px) {
+  .folioSelector button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  #folioNav button {
+    font-size: 11px;
+  }
+  #manual label > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  #controlIndex button {
+    font-size: 13px;
+  }
+  #guideStep {
+    font-size: 21px;
+  }
+  #honorList article {
+    grid-template-columns: 36px 1fr 66px;
+    column-gap: 7px;
+  }
+  .sealMark {
+    width: 36px;
+    height: 36px;
+  }
+  .sealMark svg {
+    width: 20px;
+    height: 20px;
+  }
+  #followBeast {
+    padding-inline: 7px;
+  }
+  #followBeast svg {
+    display: none;
+  }
+  #beastPlate h2 {
+    font-size: 22px;
+  }
+  #folioNav button:last-child:lang(en) {
+    font-size: 11px;
+  }
+  #beastPlate {
+    min-height: 284px;
+  }
+  #beastPlate figure {
+    min-height: 105px;
+  }
+  #beastPlate h2 {
+    max-width: 66%;
+  }
+}
+@media (max-height: 475px) and (orientation: landscape) {
+  #panel.folio {
+    --padding: 13px;
+    width: 96vw;
+    height: 96dvh;
+  }
+  #folioNav {
+    height: 43px;
+  }
+  #folioNav button {
+    font-size: 14px;
+    flex-direction: row;
+  }
+  #panel.folio #close {
+    top: 5px;
+  }
+  #manual {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    grid-template-rows: minmax(108px, 1fr) auto auto;
+  }
+  #guideScene {
+    padding-block: 8px;
+    grid-area: 1/1;
+    background-position: 66% 44%;
+    overflow: auto;
+  }
+  #guideChapter {
+    font-size: 11px;
+  }
+  #guideDetail {
+    font-size: 12px;
+    max-width: 88%;
+    line-height: 1.3;
+  }
+  #guideStep {
+    font-size: 19px;
+    margin: 3px 0;
+  }
+  #trainingOptions button {
+    font-size: 12px;
+    min-height: 32px;
+    padding-inline: 7px;
+  }
+  #trainingOptions {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  #controlPages {
+    grid-area: 1/2/3/3;
+    padding-top: 0;
+    min-height: 0;
+    min-width: 0;
+  }
+  #controlIndex {
+    gap: 12px;
+    justify-content: space-between;
+  }
+  #controlIndex button {
+    font-size: 13px;
+    min-height: 33px;
+  }
+  #instructions {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    align-content: space-evenly;
+  }
+  #instructions svg {
+    width: 17px;
+    height: 17px;
+  }
+  #instructions kbd {
+    padding-block: 1px;
+    min-height: 22px;
+    font-size: 12px;
+  }
+  #instructions > div {
+    font-size: 13px;
+    min-height: 26px;
+  }
+  #manual footer {
+    grid-area: 2/1;
+    padding: 6px 11px;
+  }
+  #manual label > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  #manual select {
+    font-size: 12px;
+    padding: 4px;
+    min-height: 32px;
+  }
+  #manual #resume {
+    font-size: 13px;
+    min-height: 35px;
+    min-width: 0;
+    flex: 1;
+    padding: 0 5px;
+  }
+  #manualLinks {
+    grid-area: 3/1/4/3;
+    gap: 7px;
+    padding: 5px 10px;
+  }
+  #manualLinks button {
+    min-height: 32px;
+    font-size: 13px;
+  }
+  #bestiary,
+  #awards {
+    padding-block: 7px;
+    gap: 6px;
+  }
+  .folioSelector button {
+    min-height: 30px;
+    font-size: 13px;
+  }
+  #beastPlate {
+    display: grid;
+    min-height: 139px;
+    grid-template-columns: 41% 1fr;
+    gap: 3%;
+  }
+  #beastPlate article {
+    position: relative;
+  }
+  #beastPlate h2 {
+    font-size: 22px;
+  }
+  .plateStats,
+  .habitat {
+    margin-bottom: 2px;
+    font-size: 12px;
+  }
+  #beastPlate p {
+    font-size: 12px;
+    margin: 0;
+    min-height: 0;
+  }
+  #beastPlate strong {
+    font-size: 13px;
+  }
+  #followBeast {
+    font-size: 12px;
+    padding-inline: 9px;
+    position: absolute;
+    right: 0;
+    top: 1px;
+    min-height: 33px;
+  }
+  #beastList {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr)) !important;
+    padding-top: 5px;
+  }
+  .beastChoice {
+    min-height: 38px;
+    height: 12dvh;
+  }
+  #honorStatus {
+    font-size: 12px;
+    padding-top: 5px;
+  }
+}

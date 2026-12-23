@@ -3,6 +3,7 @@ import { readTrail } from './trails.js'
 import { readTasks } from './encounters.js'
 import { spirits, readBond, readRoster, unlocked } from './bond.js'
 import { readProgress } from './progression.js'
+import { readAchievements } from './achievements.js'
 import { readPack } from './treasure.js'
 import { seals, landmarks, gates } from './valley.js'
 import { echoes } from './journey.js'
@@ -39,6 +40,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
   return {
     ...readPack(data, victories),
+    ...readAchievements(data, victories),
     lesson: readLesson(
       data?.lesson,
       !!(found.size || friends.size || data?.opened?.length),

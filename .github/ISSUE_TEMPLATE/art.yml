@@ -1,0 +1,29 @@
+name: Art and design · 美術與介面
+description: Share a sketch or suggest a change to a creature, landscape, effect or screen.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A written suggestion is welcome even without a drawing. [Look for a similar thread](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue) first.
+        This is public. Crop private details and only upload art you have permission to share.
+        歡迎用繁中描述，沒有草圖也可以。請勿上傳個資或未授權素材。
+  - type: input
+    id: subject
+    attributes:
+      label: Which moment or screen? · 場景或畫面
+      placeholder: Cindermaw winding up a fire attack at sunset
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would you change? · 想調整的細節
+      description: Tell us what caught your eye and how the scene should look or feel.
+      placeholder: The red warning blends into the sunset. A thin pale rim might make the attack easier to read.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Sketch, screenshot or reference · 草圖、截圖或參考連結
+      description: For proposed game assets, include the creator, source and permitted uses. Link to the original if sharing rights are unclear.

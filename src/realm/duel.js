@@ -1,6 +1,7 @@
 import { spiritArt } from './spirit-art.js'
 import { awake, tintOf, activeId, formOf } from './bond.js'
 import { combat, delays, strikeDelay } from './combat.js'
+import { castInput, spellLead } from './cast-input.js'
 import { battleArt } from './battle-art.js'
 import { beastName, experienceHud } from './hunts.js'
 import { stats } from './progression.js'
@@ -66,7 +67,7 @@ export function duels(
   const armor = $('armor').querySelector('b'),
     strike = $('strike'),
     descent = $('descent')
-  let pending = 0
+  const casting = castInput(state, p)
   const controls = ['frost', 'arc', 'ward', 'roll'].map((id) => [id, $(id)])
   const meter = $('bondMeter')
   function signal(kind, val) {
@@ -106,11 +107,6 @@ export function duels(
     if (kind === 'defeat') defeat()
     audio.cue(kind === 'victory' ? 'finish' : kind)
   }
-  function attack(kind, input) {
-    if (state.cast(kind, p, input.aiming(), input.touch)) {
-      if (kind === 'bolt') pending = 0
-    } else if (kind === 'bolt' && state.cooldown.bolt < 0.12 && state.roll <= 0) pending = 0.13
-  }
   function vitals() {
     meter.hidden = !awake(settings)
     if (!meter.hidden && meter.dataset.charge !== String(state.charge)) {
@@ -142,22 +138,12 @@ export function duels(
   }
   function update(dt, input, blockShots = false) {
     xp.tick(dt)
-    const aim = input.aiming()
-    if (blockShots) pending = 0
-    const held = !blockShots && input.fireHeld()
-    const before = state.cooldown.bolt
-    state.update(p, dt, aim, input.touch)
-    if ((held || pending > 0) && state.hp && state.cast('bolt', p, aim, input.touch)) {
-      // Keep a held attack close to its intended cadence at low frame rates.
-      if (held && before > 0) state.cooldown.bolt -= Math.max(0, dt - before)
-      pending = 0
-    }
-    pending = Math.max(0, pending - dt)
+    casting.update(dt, input, blockShots)
     art.update(dt, state, p)
     crest.tick(dt, engine.camera)
     const active = !state.won && state.active
     const engaged = !!active || !!state.hunter
-    hud.classList.toggle('aiming', aim)
+    hud.classList.toggle('aiming', state.aim)
     hud.classList.toggle('targeting', !!state.focus)
     hud.classList.toggle('hit', state.marked > 0)
     hud.classList.toggle('protected', !!state.ward || !!state.sunshield)
@@ -209,10 +195,10 @@ export function duels(
     }
     for (const [id, el] of controls) {
       const remaining = state.cooldown[id]
-      if (remaining > 0 || el.disabled) {
-        el.disabled = !!remaining
-        el.style.setProperty('--cool', (360 * remaining) / delays[id] + 'deg')
-      }
+      // Give touch buttons the same early-press window as the keyboard.
+      const disabled = remaining > (id === 'roll' ? 0 : spellLead)
+      if (el.disabled !== disabled) el.disabled = disabled
+      if (disabled) el.style.setProperty('--cool', (360 * remaining) / delays[id] + 'deg')
     }
   }
   function clear() {
@@ -223,7 +209,7 @@ export function duels(
     text(count, String(state.hp))
     fill.style.transform = 'scaleX(1)'
     player.reset()
-    pending = 0
+    casting.cancel()
     strike.hidden = descent.hidden = foe.hidden = true
     life.classList.remove('critical')
     hud.classList.remove(
@@ -241,9 +227,9 @@ export function duels(
     state,
     clear,
     update,
-    attack,
+    attack: casting.attack,
     cancelFire() {
-      pending = 0
+      casting.cancel()
     },
   }
 }

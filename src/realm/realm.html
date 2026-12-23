@@ -306,6 +306,14 @@
     </section>
     <dialog id="panel">
       <button id="close" data-tip="back">×</button>
+      <div id="folioNav" hidden>
+        <button id="guideTab"></button>
+        <button id="spellsTab"></button>
+        <button id="bestiaryTab"></button>
+        <button id="awardsTab"></button>
+      </div>
+      <section id="bestiary" hidden></section>
+      <section id="awards" hidden></section>
       <section id="saveMenu" hidden aria-labelledby="saveHeading">
         <div id="slotPicker">
           <header>
@@ -389,9 +397,10 @@
           ><button id="friendTab" data-i="companion"></button>
         </div>
         <div id="spells"></div>
-        <div id="lost"></div>
-        <p id="clue"></p>
-        <button id="trackChime" class="primary" data-i="hint"></button>
+        <footer id="spellTrail">
+          <div><div id="lost"></div><p id="clue"></p></div>
+          <button id="trackChime" class="primary" data-i="hint"></button>
+        </footer>
       </section>
       <section id="meeting" hidden></section>
       <section id="story" hidden>
@@ -399,20 +408,31 @@
         <p id="words"></p>
         <button class="primary" id="accept"></button>
       </section>
-      <section id="manual">
-        <h2 data-i="guide"></h2>
-        <div id="trainingOptions">
-          <button id="training" data-i="lessons"></button><button id="resetRun"></button>
+      <section id="manual" hidden>
+        <div id="guideScene">
+          <div id="guideChapter"></div>
+          <h2 id="guideStep"></h2>
+          <p id="guideDetail"></p>
+          <div id="trainingOptions">
+            <button id="training" data-i="lessons"></button>
+            <button id="resetRun"></button>
+          </div>
         </div>
-        <div id="instructions"></div>
-        <label
-          ><span data-i="quality"></span
-          ><select id="quality">
-            <option value="auto" data-i="auto"></option>
-            <option value="low" data-i="low"></option>
-            <option value="high" data-i="high"></option></select
-        ></label>
-        <button id="resume" class="primary"></button>
+        <div id="controlPages">
+          <div id="controlIndex"></div>
+          <div id="instructions"></div>
+        </div>
+        <footer>
+          <label>
+            <span data-i="quality"></span>
+            <select id="quality">
+              <option value="auto" data-i="auto"></option>
+              <option value="low" data-i="low"></option>
+              <option value="high" data-i="high"></option>
+            </select>
+          </label>
+          <button id="resume" class="primary"></button>
+        </footer>
         <div id="manualLinks">
           <button id="pauseSaves" data-i="saves"></button
           ><button id="takePhoto" data-i="cameraMode"></button

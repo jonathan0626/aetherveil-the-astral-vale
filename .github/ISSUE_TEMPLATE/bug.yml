@@ -1,0 +1,29 @@
+name: Bug report · 遊戲問題
+description: Report something that went wrong with controls, saves, quests or combat.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Search existing reports](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue) and add your experience if the problem matches.
+        This is public. Leave out private details, saves and raw logs. Only share material you have permission to post.
+        歡迎用繁中回報。請勿上傳個資、存檔、原始紀錄或未授權素材。
+  - type: textarea
+    id: steps
+    attributes:
+      label: How did you get there? · 重現步驟
+      description: Include the nearest landmark or menu and what you pressed or tapped.
+      placeholder: I opened the spellbook on the bridge, switched to the companion page and pressed Escape.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect? · 實際與預期結果
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Device, browser and controls · 裝置、瀏覽器與操作方式
+      placeholder: Windows 11, Firefox, keyboard and mouse, English

@@ -168,10 +168,20 @@ export function restock(settings, gate) {
   for (const id of ['tonic', 'elixir']) settings.stock[id] = Math.min(99, settings.stock[id] + 1)
   return true
 }
+// Battle time stops in menus. A pause must not shorten the recovery window.
+export const tonicRecovery = 5
+const fighting = (battle) => !battle.won && (battle.active || battle.hunter)
+export function tonicDelay(battle) {
+  if (!fighting(battle)) return 0
+  const left = (battle.tonicReadyAt ?? 0) - (battle.time ?? 0)
+  return left > 1e-6 ? left : 0
+}
 export function drink(settings, battle, id) {
   if (!battle.hp || !settings.stock[id]) return false
-  if (id === 'tonic' && battle.hp < 100) battle.hp = Math.min(100, battle.hp + bonuses.tonic)
-  else if (id === 'elixir' && !battle.power) battle.power = bonuses.duration
+  if (id === 'tonic' && battle.hp < 100 && !tonicDelay(battle)) {
+    battle.hp = Math.min(100, battle.hp + bonuses.tonic)
+    if (fighting(battle)) battle.tonicReadyAt = (battle.time ?? 0) + tonicRecovery
+  } else if (id === 'elixir' && !battle.power) battle.power = bonuses.duration
   else return false
   settings.stock[id]--
   return true

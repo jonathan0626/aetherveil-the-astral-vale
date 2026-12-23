@@ -1,0 +1,39 @@
+name: Performance · 效能回報
+description: Help reproduce stutters, slow loading or a drop in frame rate.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describing what you felt is enough. [Check for similar reports](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue) before filing.
+        This is public. Omit private details, raw traces and saves. Only share files you have permission to post.
+        可用繁中描述，不必測 FPS。請勿上傳個資、原始追蹤檔、存檔或未授權素材。
+  - type: textarea
+    id: route
+    attributes:
+      label: Where and when does it slow down? · 地點與重現方式
+      description: Start at the nearest landmark. Tell us what you did and how often it happens.
+      placeholder: Flying from Mirrorlake Bridge toward Lamplight, I see a brief freeze the first time the houses appear.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Device and browser · 裝置與瀏覽器
+      placeholder: iPhone 14, Safari, landscape
+    validations:
+      required: true
+  - type: dropdown
+    id: preset
+    attributes:
+      label: Graphics setting · 畫質
+      options:
+        - Adaptive · 自動
+        - Performance · 流暢
+        - High · 精緻
+        - Unsure · 不確定
+  - type: textarea
+    id: comparison
+    attributes:
+      label: What helped? · 有改善的情況
+      description: If you tried the same route twice or switched graphics settings, describe the difference. Include timings or frame rates if available.

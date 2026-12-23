@@ -25,6 +25,7 @@ function arrive(settings, p) {
 }
 
 export const spellbook = { blink: 2.4, bloom: 6, nova: 3.8 }
+export const attunedBlink = 0.42
 export const hosts = [
   { id: 'owl', x: 79.6, y: village.y, z: 164, zh: '旅店主人・梟爺', en: 'Rowan the innkeeper' },
   { id: 'fox', x: 58.5, y: village.y, z: 160.7, zh: '藥草師・茴香', en: 'Fennel the herbalist' },
@@ -87,7 +88,8 @@ export function journey(settings) {
     if (kind === 'bloom') {
       boost = clock + 5
     }
-    span[kind] = kind === 'blink' && collected.size === echoes.length ? 0.42 : spellbook[kind]
+    span[kind] =
+      kind === 'blink' && collected.size === echoes.length ? attunedBlink : spellbook[kind]
     ready[kind] = clock + span[kind]
     return { revealed: kind === 'nova' ? nearby : revealed.size }
   }

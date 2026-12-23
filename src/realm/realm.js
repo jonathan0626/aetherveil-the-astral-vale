@@ -46,7 +46,11 @@ import { market, nearShop, defeatCost } from './market.js'
 import { syncEvolutionHint } from './evolution-hint.js'
 import { staminaMeter } from './stamina.js'
 import { observer, cycleView } from './observer.js'
-import { labels, instructions } from './copy.js'
+import { labels } from './copy.js'
+import { spellPages } from './spell-pages.js'
+import { fieldbook, folioModes } from './fieldbook.js'
+import { patrolPoint } from './bestiary.js'
+import { recordMonster } from './achievements.js'
 import { journeys } from './journeys.js'
 import { saveMenu } from './save-menu.js'
 import { saveView } from './save-view.js'
@@ -127,6 +131,7 @@ function save() {
   const saved = slots.save(settings, position ?? undefined, started ? views.image : undefined)
   nextSave = clock + 5
   if (saved && mode === 'title') slotLabel()
+  if (saved) pages.sync()
   return saved
 }
 function moved() {
@@ -202,6 +207,7 @@ function localize() {
     el.setAttribute('aria-label', el.title)
   })
   slotLabel()
+  pages.localize()
   $('language').textContent = settings.zh ? 'EN' : '繁中'
   press('sound', settings.sound)
   press('time', settings.night)
@@ -214,7 +220,16 @@ function localize() {
   stamina.localize()
   syncEvolutionHint(settings)
 }
-const panels = ['meeting', 'paused', 'guide', 'map', 'book', 'story', 'pack', 'saves', 'shop']
+const panels = ['meeting', ...folioModes, 'map', 'story', 'pack', 'saves', 'shop']
+const pages = fieldbook(settings, {
+  save,
+  track: (target) => follow(typeof target === 'string' ? patrolPoint(target, p) : target),
+  sound: () => audio.cue('star', 4),
+  guide: openManual,
+  book: () => book(field.battle),
+  bestiary: () => openRecords('bestiary'),
+  awards: () => openRecords('awards'),
+})
 function transition(next, keepPointer = false) {
   if (mode === 'play' && next !== 'play') saveOnExit()
   if (mode === 'meeting') renderMeeting.cancel()
@@ -242,6 +257,7 @@ function transition(next, keepPointer = false) {
   show('saveMenu', mode === 'saves')
   show('shop', mode === 'shop')
   show('pack', mode === 'pack')
+  pages.show(mode)
   show('grimoire', mode === 'book')
   show('meeting', mode === 'meeting')
   if (mode === 'title') wild?.hide()
@@ -256,7 +272,7 @@ function atTitle() {
   return (
     mode === 'title' ||
     mode === 'guide' ||
-    (mode === 'book' && fromTitle) ||
+    (folioModes.includes(mode) && fromTitle) ||
     (mode === 'saves' && !fromPause)
   )
 }
@@ -282,30 +298,28 @@ function begin() {
     )
   }
 }
+// Preserve the point of entry across chapter changes and companion previews.
+function enterFolio() {
+  if (!folioModes.includes(mode) && mode !== 'den') {
+    fromTitle = mode === 'title'
+    $('quality').value = quality
+    pages.reset()
+  }
+}
 function openManual() {
-  const title = mode === 'title'
+  enterFolio()
   field.manual()
-  show('takePhoto', !title)
-  $('takePhoto').textContent = t('cameraMode') + (input.touch ? '' : '   ·   K')
-  show('atlas', false)
-  show('manual', true)
-  show('returnHome', !title)
-  show('pauseSaves', !title)
-  $('quality').value = quality
-  $('resume').textContent = t(title ? 'enter' : 'resume')
-  $('instructions').replaceChildren(
-    ...instructions(input.touch, settings.zh).map((pair) => {
-      const row = document.createElement('div')
-      for (const v of pair) {
-        const el = document.createElement('span')
-        el.textContent = v
-        row.append(el)
-      }
-      return row
-    }),
+  for (const id of ['takePhoto', 'returnHome', 'pauseSaves']) show(id, !fromTitle)
+  $('takePhoto').textContent = t('cameraMode')
+  $('resume').textContent = t(
+    $('quality').value === quality ? (fromTitle ? 'enter' : 'resume') : 'apply',
   )
-  transition(title ? 'guide' : 'paused')
-  panel.scrollTop = 0
+  pages.manual(input.touch)
+  transition(fromTitle ? 'guide' : 'paused')
+}
+function openRecords(next) {
+  enterFolio()
+  transition(next)
 }
 function openSaves() {
   if (mode !== 'title' && mode !== 'paused') return
@@ -321,7 +335,7 @@ function closeModal() {
     $(fromPause ? 'pauseSaves' : 'journeySlot').focus()
     return
   }
-  if (mode === 'guide' || (mode === 'book' && fromTitle)) transition('title')
+  if (mode === 'guide' || (folioModes.includes(mode) && fromTitle)) transition('title')
   else begin()
 }
 function toggleBag() {
@@ -622,24 +636,11 @@ function cast() {
   }
 }
 function book(battle = false) {
-  if (mode !== 'book' && mode !== 'den') fromTitle = mode === 'title'
+  enterFolio()
   press('fieldPage', !battle)
   press('battlePage', battle)
   const spells = Object.keys(battle ? battleSpells : spellbook)
-  $('spells').replaceChildren(
-    ...spells.map((k, i) => {
-      const row = document.createElement('div')
-      const heading = document.createElement('strong')
-      heading.append(
-        $(k).firstElementChild.cloneNode(true),
-        (input.touch ? '' : i + 1 + '  ·  ') + t(k),
-      )
-      const info = document.createElement('p')
-      info.textContent = t(k + 'Info')
-      row.append(heading, info)
-      return row
-    }),
-  )
+  spellPages(spells, settings, t, input.touch)
   $('lost').textContent = t('spellIntro') + '  ·  ' + settings.chimes.size + ' / ' + echoes.length
   $('clue').textContent = quest.done()
     ? t('noHint')
@@ -924,6 +925,10 @@ function takePhoto() {
 }
 let photoPaused = false
 function wire() {
+  function swapKit() {
+    duel.cancelFire()
+    field.swap()
+  }
   input = controls(canvas, p, {
     playing: () => mode === 'play',
     bag: toggleBag,
@@ -934,12 +939,25 @@ function wire() {
     photo: takePhoto,
     cast,
     book: () => book(field.battle),
+    bestiary: () => openRecords('bestiary'),
+    awards: () => openRecords('awards'),
     combat: attack,
     rope: toggleRope,
-    swap: () => field.swap(),
+    swap: swapKit,
     skip: () => field.event('skip'),
     closeKey: (key) => {
-      if ((key === 'KeyG' && mode === 'book') || (key === 'KeyP' && mode === 'paused')) closeModal()
+      if (!folioModes.includes(mode) || document.activeElement === $('quality')) return
+      const destination = {
+        KeyG: 'book',
+        KeyU: 'awards',
+        KeyI: 'bestiary',
+        KeyP: fromTitle ? 'guide' : 'paused',
+      }[key]
+      if (!destination) return
+      if (mode === destination) closeModal()
+      else if (key === 'KeyP') openManual()
+      else if (key === 'KeyG') book(field.battle)
+      else openRecords(destination)
     },
     dodge,
     locking: () => mode === 'transfer',
@@ -962,9 +980,13 @@ function wire() {
   })
   field = fieldUI(settings, hunt, input.touch, save, audio)
   actionButton('lasso', toggleRope)
-  actionButton('kit', () => field.swap())
+  actionButton('kit', swapKit)
   click('nextStep', () => field.event('skip'))
-  click('training', () => field.reset(!$('lesson').hidden))
+  function training(stop) {
+    field.reset(stop)
+    pages.manual(input.touch)
+  }
+  click('training', () => training(!$('lesson').hidden))
   panel.addEventListener('keydown', (event) => {
     if (event.code === 'Escape' && !event.repeat && event.target.tagName !== 'SELECT') {
       event.preventDefault()
@@ -972,7 +994,7 @@ function wire() {
       closeModal()
     }
   })
-  click('resetRun', () => field.reset())
+  click('resetRun', () => training(false))
   click('takePhoto', takePhoto)
   let priorMap
   function openCompanion(site) {
@@ -1267,6 +1289,26 @@ function adapt(ms) {
     slow = fast = 0
   }
 }
+// Watch actual targets and pursuers, never the background model batches.
+let previousFocus, previousHunter, previousGate
+function observeMonsters() {
+  const { focus, hunter, active, enemies } = duel.state
+  let discovered = false
+  if (focus && focus !== previousFocus) discovered = recordMonster(settings, focus)
+  if (hunter && hunter !== previousHunter)
+    discovered = recordMonster(settings, hunter) || discovered
+  if (active && active !== previousGate) {
+    for (const foe of enemies) {
+      if (foe.alive && foe.gate === active && !foe.returning) {
+        discovered = recordMonster(settings, foe) || discovered
+      }
+    }
+  }
+  previousFocus = focus
+  previousHunter = hunter
+  previousGate = active
+  if (discovered) save()
+}
 function frame(now) {
   frameId = requestAnimationFrame(frame)
   if (document.hidden) return
@@ -1315,6 +1357,7 @@ function frame(now) {
       ignoreBolt || hunt.equipped || (!hostile() && hunt.locked && input.aiming()),
     )
     if (mode === 'transfer') return
+    observeMonsters()
     treasure.update(dt, p, settings.victories)
     bag.sync(dt)
     progress(dt)

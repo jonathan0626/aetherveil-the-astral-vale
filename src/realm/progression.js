@@ -100,9 +100,10 @@ export function award({ progress: s }, enemy, random = Math.random) {
     gate: { id, rank },
   } = enemy
   const level = levelOf(s.xp)
-  const xp = Math.min(cap - s.xp, boss ? 52 + (rank - 1) * 14 : 18 + (rank - 1) * 4)
-  s.xp += xp
   const elite = enemy.kind?.elite
+  const base = 18 + (rank - 1) * 4
+  const xp = Math.min(cap - s.xp, boss ? 52 + (rank - 1) * 14 : elite ? base * 1.5 : base)
+  s.xp += xp
   const coins = Math.min(999999 - s.coins, boss ? 52 + rank * 12 : 8 + rank * 3 + (elite ? 10 : 0))
   s.coins += coins
   const won = levelOf(s.xp)

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 48" width="164" height="48" role="img" aria-label="Pitch an idea">
+  <defs>
+    <linearGradient id="enamel" x2="0" y2="1"><stop stop-color="#20334c"/><stop offset="1" stop-color="#0c1425"/></linearGradient>
+  </defs>
+  <rect x="3" y="2" width="158" height="44" rx="9" fill="#101a2b" stroke="#ffda8d" stroke-opacity=".74"/>
+  <rect x="6" y="5" width="152" height="38" rx="6" fill="url(#enamel)" stroke="#ffda8d" stroke-opacity=".16"/>
+  <g transform="translate(16 13) scale(.92)" stroke="#ffda8d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M11 2C10 10 9 11 2 12c7 1 8 2 9 10 1-8 2-9 9-10-7-1-8-2-9-10Zm8-1v5m-2.5-2.5h5M4 18v4m-2-2h4"/></g>
+  <text x="95" y="29" text-anchor="middle" fill="#f2f5ff" font-family="Segoe UI,Microsoft JhengHei,sans-serif" font-weight="600" font-size="14" letter-spacing="0">Pitch an idea</text>
+</svg>
