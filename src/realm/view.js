@@ -5,6 +5,12 @@ import { secretOrrery } from './secret-orrery.js'
 import { secretPool } from './secret-pool.js'
 import { rimWind } from './rim-wind.js'
 import { rookery } from './rookery.js'
+import { wagonCamp } from './wagon-camp.js'
+import { fairyRing } from './fairy-ring.js'
+import { districts as reaches, retreats } from './valley.js'
+import { starLibrary } from './star-library.js'
+import { amberMill } from './amber-mill.js'
+import { silverBasin } from './silver-basin.js'
 import { highlandPaths } from './highland-paths.js'
 import { glasshouse } from './glasshouse.js'
 import { windHarps } from './wind-harps.js'
@@ -97,12 +103,25 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   yield 0.78
   const outposts = []
   const photoSubjects = []
-  const special = { vesper: vesperArch, harps: windHarps, rookery, glasshouse }
-  for (const site of [...frontiers, ...havens, ...lookouts]) {
+  const special = {
+    vesper: vesperArch,
+    harps: windHarps,
+    rookery,
+    glasshouse,
+    library: starLibrary,
+    mill: amberMill,
+    basin: silverBasin,
+    camp: wagonCamp,
+    bluebell: fairyRing,
+    foxglove: fairyRing,
+  }
+  for (const site of [...frontiers, ...havens, ...lookouts, ...reaches, ...retreats]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
     land.shade(region.solids)
     scene.add(region.group)
+    if (site.spell) region.district = site.id
+    if (site.id === 'camp') region.camp = true
     outposts.push(region)
     if (region.subject) {
       photoSubjects.push({ site, object: region.subject })
@@ -111,7 +130,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       land.shade(trail.solids)
       outposts.push(trail)
     }
-    yield 0.78 + outposts.length * 0.011
+    yield 0.78 + outposts.length * 0.007
   }
   const districts = [
     { group: market, site: village },
@@ -150,7 +169,12 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const whale = skyWhale(scene, tex, low)
   const world = obstacles(
     [land, bridge, city, trees, magic, town, grotto, locals, ...outposts].flatMap((b) => b.solids),
-    [...city.lintels, ...town.lintels, ...grotto.lintels],
+    [
+      ...city.lintels,
+      ...town.lintels,
+      ...grotto.lintels,
+      ...outposts.flatMap((r) => r.lintels ?? []),
+    ],
   )
   const dawn = new T.Color(0xffdeb0),
     moon = new T.Color(0x9eaeff)
@@ -178,10 +202,18 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   resize()
   let frozenTime = 0,
     frozenDusk = 0
+  function updateOutposts(time, eye) {
+    for (const region of outposts) {
+      if (region.district)
+        region.update(time, eye, settings?.awakened?.has(region.district) ?? false)
+      else if (region.camp) region.update(time, eye, frozenDusk)
+      else region.update(time, eye)
+    }
+  }
   function snapshot(view, boom = 0) {
     renderer.info.reset()
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
-    for (const region of outposts) region.update(frozenTime, view.position)
+    updateOutposts(frozenTime, view.position)
     wind.update(frozenTime, view.position)
     trees.update(frozenTime, view, boom)
     land.update(frozenTime, frozenDusk, view.position, true, view)
@@ -228,7 +260,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     }
     if (districts[0].active) town.update(time, dusk)
     if (districts[1].active) grotto.update(time, dusk)
-    for (const region of outposts) region.update(time, camera.position)
+    updateOutposts(time, camera.position)
     pads(time, camera.position)
     wind.update(time, camera.position)
     if (pilot) {

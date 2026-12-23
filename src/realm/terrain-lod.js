@@ -3,11 +3,11 @@
 export function distantGrid(n, step = 2) {
   if (!Number.isInteger(n) || n < 2 || n % 2 !== 0)
     throw new RangeError('Expected an even grid size')
-  if (step !== 2 && step !== 4) throw new RangeError('Expected a two- or four-cell step')
+  if (![2, 4, 8].includes(step)) throw new RangeError('Expected a two-, four- or eight-cell step')
   const stride = n + 1
   const out = []
-  // The mobile grid has 34 cells. Its last horizon row/column is half
-  // width, so split each boundary by its own length rather than by step.
+  // The 34-cell mobile grid ends with a two-cell strip. Subdivide
+  // boundary edges by their actual length so every LOD stays watertight.
   for (let z = 0; z < n; z += step) {
     const height = Math.min(step, n - z)
     for (let x = 0; x < n; x += step) {

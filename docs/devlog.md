@@ -8,6 +8,25 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## Beyond the high road
+
+The path through the mill frames the moving sails between two timber roofs. In the library, the brightest point is the rose window. At Silverveil, the stones draw the eye toward the water. A different exploration spell wakes each place. Seven new paths add about 1.35 km of walking, including a detour that ends somewhere the atlas doesn’t name.
+
+地圖半徑從 474 增至 570 公尺。走進磨坊時，木屋之間會先露出轉動的風帆。往北走，書殿的玫瑰窗在書架上方亮起。到了西邊，水面上的踏石把視線帶向瀑布。七條新徑合計約 1.35 公里，有一條通往地圖上沒寫出名字的地方。
+
+### Terrain on the 570 m map
+
+The camera keeps the fine mesh close to the player. The outer tiles use fewer interior vertices and retain their shared boundary samples. The three components of the trail attribute now use half precision. Distant buildings use simplified silhouettes, while nearby ones animate in detail. The scene loader yields between sites.
+
+| Quality | Before tuning | After tuning | Change | Terrain buffer bytes after tuning |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 31,491 | 24,894 | −20.9% | 9,696,498 |
+| High | 65,760 | 54,609 | −17.0% | 18,969,612 |
+
+Both columns use the same 570 m world and 64 camera views. Run [`node scripts/sample-terrain.mjs`](../scripts/sample-terrain.mjs) after `npm ci` to sample the current build. The counts cover mean visible terrain triangles in the main pass. They exclude vegetation, buildings, reflections and frame times.
+
+近景保留精細網格，遠方地塊減少內部頂點，接縫維持相同的取樣密度。上表使用同一張擴建地圖和 64 個視角，只統計主鏡頭平均選入繪製的地形三角形。樹木、建物、倒影與每幀耗時另計，不能直接推算 FPS。
+
 ## Two trails, two portraits
 
 ![The Crownfire phoenix at Cloudspire Roost](./rookery.jpg)
@@ -35,7 +54,7 @@ Two papers informed the rendering choices in this build.
 
 環山步道全長約 2.6 公里，沿途有五條支線通往山谷。瞄準或拉近鏡頭時，系統會擴大樹木與地形的高細節範圍。自動畫質每 16 幀檢查一次負載，先簡化遠景，持續吃重才降低渲染解析度。進入拍照模式時會恢復裝置原先的渲染尺寸。
 
-## Terrain detail at a distance
+## Terrain detail at a distance · v1.2.0
 
 The terrain renderer varies mesh detail with distance. The comparison below uses the **same expanded map** for both versions, with eight camera headings at each of eight locations. Each value is the mean terrain triangle count selected for drawing across 64 views.
 
@@ -44,8 +63,8 @@ The terrain renderer varies mesh detail with distance. The comparison below uses
 | Low | 40,290 | 24,762 | 38.5% |
 | High | 81,060 | 53,067 | 34.5% |
 
-Run [`node scripts/sample-terrain.mjs`](../scripts/sample-terrain.mjs) after `npm ci` to sample the current renderer. This counts the main camera’s terrain geometry only. Reflections, props, vegetation and frame times are outside the measurement.
+The [v1.2.0 sampler](https://github.com/jonathan0626/aetherveil-the-astral-vale/blob/v1.2.0/scripts/sample-terrain.mjs) uses the 474 m map at that tag. This counts the main camera’s terrain geometry only. Reflections, props, vegetation and frame times are outside the measurement.
 
 同一張擴建後的地圖，選取八處地點、各八個方向，比較兩版地形渲染器。表中是每個視角平均選入繪製範圍的地形三角形數量。實際幀率仍會受到裝置、解析度和其他場景物件影響。
 
-[Trail guide](../README.md#photograph-the-highland-wildlife)　·　[繁中攻略](../README.zh-TW.md#高山生態攝影)　·　[License](../LICENSE)
+[Trail guide](./guide.md#photograph-the-highland-wildlife)　·　[繁中攻略](./guide.zh-TW.md#高山生態攝影)　·　[License](../LICENSE)

@@ -5,7 +5,7 @@ import { spirits, readBond, readRoster, unlocked } from './bond.js'
 import { readProgress } from './progression.js'
 import { readAchievements } from './achievements.js'
 import { readPack } from './treasure.js'
-import { seals, landmarks, gates, havens, sanctuaries } from './valley.js'
+import { seals, landmarks, gates, havens, sanctuaries, districts } from './valley.js'
 import { echoes } from './journey.js'
 
 const storageKey = 'magic-park:vale:1'
@@ -38,6 +38,8 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   if (data?.visitVersion == null) for (const id of victories) places.add(id)
   const photos = known(sanctuaries, 'photos')
   for (const id of photos) if (!places.has(id)) photos.delete(id)
+  const awakened = known(districts, 'awakened')
+  for (const id of awakened) if (!places.has(id)) awakened.delete(id)
   const voices = known(havens, 'voices')
   for (const id of voices) if (!places.has(id)) voices.delete(id)
   const roster = readRoster(data?.roster, { friends, victories })
@@ -61,6 +63,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     places,
     ...(photos.size ? { photos } : {}),
     ...(voices.size ? { voices } : {}),
+    ...(awakened.size ? { awakened } : {}),
     victories,
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),
     sound: data?.sound !== false,
