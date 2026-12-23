@@ -1,3 +1,4 @@
+import { courtDoors } from './court-doors.js'
 import * as T from 'three'
 import { masonry, frame } from './citadel-mesh.js'
 import { courtMaps } from './court-mosaics.js'
@@ -207,7 +208,11 @@ export function buildCourt(tex, low = false) {
 
   panel('floor', 0xffffff, [-10, 0, 17], [10, 0, 17], [10, 0, -17], [-10, 0, -17])
   for (const wall of [north, south]) {
-    strip(wall, 'stone', stone, 0, 0, 0, 20, 18)
+    if (wall === north) strip(wall, 'stone', stone, 0, 0, 0, 20, 18)
+    else {
+      for (const s of signs) strip(wall, 'stone', stone, s * 6.165, 0, 0, 7.67, 4.53)
+      strip(wall, 'stone', stone, 0, 4.53, 0, 20, 13.47)
+    }
     for (const [y, h, depth, c] of [
       [0.44, 0.85, 0.52, shadow],
       [0.97, 0.08, 0.56, gold],
@@ -215,7 +220,9 @@ export function buildCourt(tex, low = false) {
       [2.54, 0.06, 0.58, gold],
       [14.7, 0.35, 0.52, bone],
     ])
-      block(wall, 'trim', c, 0, y, 0, 20, h, depth)
+      if (wall === south && y < 4.53) {
+        for (const s of signs) block(wall, 'trim', c, s * 6.165, y, 0, 7.67, h, depth)
+      } else block(wall, 'trim', c, 0, y, 0, 20, h, depth)
     for (const s of signs) {
       window(wall, 8.34 * s, 1.52, 0.31, 2.28, 6.45)
       pilaster(wall, 6.38 * s, 8.63)
@@ -273,20 +280,7 @@ export function buildCourt(tex, low = false) {
   wedge(north, 0, 9.05, 0.69, 0.26, 0.42, 0xffedb4, 'glow')
   // The south door is inset in burnished timber behind two brass leaves.
   for (const side of signs) {
-    const x = side * 1.2
-    block(south, 'trim', wood, x, 3, 0.32, 2.38, 6, 0.27)
-    for (const u of [-1.05, 1.05]) strip(south, 'brass', gold, x + u, 0.03, 0.47, 0.08, 5.95)
-    for (const y of [1.56, 4.38]) {
-      block(south, 'trim', 0x2c1a27, x, y, 0.49, 1.84, 2.32, 0.08)
-      wedge(south, x, y, 0.54, 0.8, 1.07, gold)
-      wedge(south, x, y, 0.55, 0.7, 0.94, wood, 'trim')
-      wedge(south, x, y, 0.56, 0.18, 0.37, highlight)
-    }
-    for (const y of [0.15, 2.98, 5.85]) strip(south, 'brass', gold, x, y, 0.54, 2.36, 0.1)
     pilaster(south, side * 2.69, 4.59)
-    const knocker = frame(side * 0.42, 2.04, 16.36, PI)
-    wedge(knocker, 0, 0, 0, 0.18, 0.34, highlight)
-    block(knocker, 'brass', gold, 0, 0, 0.082, 0.13, 0.27, 0.16)
     window(south, side * 4.45, 0.68, 0.45, 1.9, 6.8)
   }
   arch(south, 0, 4.53, 0.47, 2.44, 3, 0.44, 0.35, bone)
@@ -575,7 +569,10 @@ export function buildCourt(tex, low = false) {
     if ([materials.stone, materials.trim, materials.brass].includes(mesh.material)) shade(mesh)
   }
   const motes = !low && stardust(group, rand)
+  const doors = courtDoors(true)
+  group.add(doors.group)
   function update(time, player, night) {
+    doors.update(player, night)
     if (motes) {
       motes.visible = Math.abs(player?.x ?? 0) < 16
       motes.position.y = 0.14 * sin(time * 0.44)

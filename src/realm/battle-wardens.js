@@ -343,8 +343,13 @@ function orient(pose, e, rig, dt, dx, dy, dz, motion) {
   const lean = sin(rig.t * 1.65)
   const turn = glide * (rig.bank * 0.43 + (rest + 0.079 * lean) * stagger)
   const roll = glide * ((fourFeet ? -0.083 : -0.28) * rig.bank + 0.046 * lean)
-  const aim = e.returning && e.home ? Math.atan2(e.home.x - e.x, e.home.z - e.z) : yaw + turn
-  if (motion && (e.returning || rig.returning) && dt > 0) {
+  const idle = Number.isFinite(e.idleYaw)
+  const aim = idle
+    ? e.idleYaw
+    : e.returning && e.home
+      ? Math.atan2(e.home.x - e.x, e.home.z - e.z)
+      : yaw + turn
+  if (motion && (idle || e.returning || rig.returning) && dt > 0) {
     const gap = aim - rig.heading
     rig.heading += Math.atan2(Math.sin(gap), Math.cos(gap)) * (1 - Math.exp(-dt * 8))
     rig.returning = e.returning || Math.abs(Math.sin(gap / 2)) > 0.012
@@ -353,7 +358,7 @@ function orient(pose, e, rig, dt, dx, dy, dz, motion) {
     rig.returning = false
   }
   pose.position.set(e.x, e.y, e.z)
-  pose.rotation.set(e.returning ? 0 : -pitch, rig.heading, roll, 'YXZ')
+  pose.rotation.set(idle || e.returning ? 0 : -pitch, rig.heading, roll, 'YXZ')
   pose.scale.setScalar((e.boss ? 1.59 : 1) * (1 - 0.08 * e.hit))
   pose.updateMatrix()
 }
@@ -413,7 +418,7 @@ export function wardens(root, low, boss, motion = true) {
         }
         phase.set(e, rig)
       }
-      if (motion) rig.t += elapsed * (e.frozen > 0 ? 0.077 : 1)
+      if (motion) rig.t += elapsed * (e.frozen > 0 ? 0.077 : e.roost ? 0.4 : 1)
       orient(pose, e, rig, elapsed, dx, dy, dz, motion)
       mesh.setMatrixAt(mesh.count, pose.matrix)
       const rage = mesh.geometry.attributes.rage

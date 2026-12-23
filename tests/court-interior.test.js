@@ -76,9 +76,12 @@ test('court geometry stays batched, both hands advance and low mode omits glints
     assert.equal(Boolean(dust?.visible), !low)
     update(3, { x: 18 }, false)
     assert.ok(!dust?.visible)
-    assert.ok(group.children.length <= (low ? 10 : 11))
+    const doors = group.getObjectByName('Starclock • passage')
+    assert.ok(doors)
+    assert.ok(group.children.length <= (low ? 11 : 12))
     let triangles = 0
     for (const mesh of group.children) {
+      if (mesh === doors) continue // the animated leaves have a separate mesh budget
       const geometry = mesh.geometry
       assert.ok(geometry.attributes.position.array.every(Number.isFinite))
       if (mesh.isMesh) triangles += geometry.index.count / 3

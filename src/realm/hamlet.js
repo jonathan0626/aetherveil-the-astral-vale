@@ -1,3 +1,4 @@
+import { festival } from './market-festival.js'
 import * as T from 'three'
 import { frame, masonry } from './citadel-mesh.js'
 import { hamletFinishes } from './hamlet-finishes.js'
@@ -406,6 +407,7 @@ export function hamlet(scene, texture, site, low) {
         )
     }
   }
+  festival({ panel, block, beam, lathe, ground, solid, box, lamp, low })
   build(root)
   for (const m of root.children) m.name = m.name.replace('Citadel', 'Market')
   // Only the lanterns and pennants in the open street swing. At the height
@@ -420,7 +422,7 @@ export function hamlet(scene, texture, site, low) {
           '#include <begin_vertex>',
           `
           #include <begin_vertex>
-          if (abs(position.x)<4.7 && position.y>3.4){
+          if (abs(position.x)<4.7 && position.y>3.4 && abs(position.z)>8. && abs(position.z)<20.){
             float drop=clamp(4.73+.051*position.x*position.x-position.y,0.,.85);
             transformed.z+=drop*.21*sin(marketTime*1.7+position.x*.53+position.z*.08);
           }`,

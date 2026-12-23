@@ -103,6 +103,7 @@ const vertex = `
   attribute vec4 motion;
   attribute vec4 feet;
   attribute vec3 anatomy;
+  attribute vec2 habit;
   varying vec3 details;
   varying vec3 coat;
   varying vec2 strand;
@@ -125,6 +126,8 @@ const pose = `
   if(position.z>1.02)strand=vec2(position.x,position.y+.71*position.z);
   effects=state;
   finish=rig.y;
+  float rest=habit.x*(1.-state.z);
+  float watch=habit.y*(1.-state.z);
   float breath=sin(clock*2.6+instanceMatrix[3].x)*(1.-state.z);
   float rush=gait.y;
   float trot=motion.y;
@@ -144,9 +147,9 @@ const pose = `
       float wind=smoothstep(.05,.75,crouch)*(1.-smoothstep(.79,1.,crouch));
       float lift=wind;
       float impact=smoothstep(.8,1.,crouch)+smoothstep(.18,.93,pounce);
-      float bodyY=.023*breath-.062*trot*motion.z-.146*wind-.28*impact;
+      float bodyY=.023*breath-.19*rest-.062*trot*motion.z-.146*wind-.28*impact;
       float gaitRoll=.046*trot*motion.x;
-      float twist=.066*gait.x+.153*wind-.082*impact;
+      float twist=.066*gait.x+.18*watch+.153*wind-.082*impact;
       float bodyZ=.185*impact-.064*wind-.083*flinch;
       if(rig.x>=6.){
         float pair=rig.x>6.5?-1.:1.;
@@ -168,7 +171,7 @@ const pose = `
         }else if(rig.x>2.5){
           moved.xy=(moved.xy-vec2(0.,2.014))*(1.+.051*flex+.16*wind)+vec2(0.,2.014);
         }else if(rig.x>.5){
-          mat2 look=bend(flex*.074-wind*.138+impact*.234);
+          mat2 look=bend(rest*.28+flex*.074-wind*.138+impact*.234);
           moved.yz=look*(moved.yz-vec2(2.402,.052))+vec2(2.402,.052);
           objectNormal.yz=look*objectNormal.yz;
         }
@@ -179,7 +182,7 @@ const pose = `
       }
     }else{
       bool beetle=anatomy.x==6.;
-      float dip=.019*breath-.027*trot*motion.z-crouch*.107;
+      float dip=.019*breath-.12*rest-.027*trot*motion.z-crouch*.107;
       float fly=sin(pounce*3.14159265);
       float surge=beetle?.127*fly:.15*pounce;
       float bodyZ=surge-crouch*.088-.043*flinch;
@@ -222,7 +225,7 @@ const pose = `
           // while the end of the tail snaps forward in a tighter arc.
           float along=smoothstep(.65,1.72,position.y);
           float strike=smoothstep(.79,.98,crouch)+smoothstep(.05,.73,pounce);
-          mat2 sting=bend(along*(.055*breath-.19*crouch+.089*pounce));
+          mat2 sting=bend(along*(.055*breath+.06*watch-.19*crouch+.089*pounce));
           // Point the telson into the fan at release. Its aim was recorded
           // at the start of the cast, never after the rider sidesteps.
           float tip=smoothstep(-.624,.022,position.z)*smoothstep(1.016,1.311,position.y);
@@ -233,7 +236,7 @@ const pose = `
           objectNormal.yz=sting*objectNormal.yz;
           moved.x+=along*(.127*flex+.064*motion.x*trot);
         }else if(rig.x>.5&&rig.x<2.5){
-          mat2 nod=bend(.018*breath+.162*crouch-.27*pounce);
+          mat2 nod=bend(.16*rest+.018*breath+.162*crouch-.27*pounce);
           moved.yz=nod*(moved.yz-vec2(.642,.524))+vec2(.642,.524);
           objectNormal.yz=nod*objectNormal.yz;
           if(rig.x>1.5)moved.x+=side*(.068*crouch-.045*pounce+.046*flex);
@@ -262,7 +265,7 @@ const pose = `
   }
   if(stag)rise+=.068*brace-.102*swipe;
   if(ram)rise+=.154*front*brace-.087*swipe;
-  float drop=rise-crouch*(.077+.186*front)+pounce*(.07+.138*front);
+  float drop=rise-.18*rest*front-crouch*(.077+.186*front)+pounce*(.07+.138*front);
   if(ram)drop-=front*pounce*.35;
   if(lynx)drop-=crouch*.09;
   float thrust=pounce*(.082+.17*front)-crouch*.095;
@@ -299,7 +302,7 @@ const pose = `
       objectNormal.xz=bend(.21*tail*flex)*objectNormal.xz;
     }else if(rig.x>.5){
       if(rig.x>1.5){
-        mat2 jaw=bend(.034+.515*crouch+.37*pounce+.037*breath);
+        mat2 jaw=bend(.034+rest*.05*(1.+flex)+.515*crouch+.37*pounce+.037*breath);
         vec2 hinge=vec2(anatomy.y-.149,1.14);
         moved.yz=jaw*(moved.yz-hinge)+hinge;
         objectNormal.yz=jaw*objectNormal.yz;
@@ -310,10 +313,10 @@ const pose = `
         moved.z-=ear*(.119*crouch+.038*flex);
         moved.y-=ear*.134*crouch;
       }
-      mat2 nod=bend(.052*trot*motion.w+.033*breath+(stag?.29:.38)*crouch+(ram?.58:stag?.52:-.18)*pounce-.29*max(0.,state.y));
+      mat2 nod=bend((stag||ram?.79:.59)*rest+.052*trot*motion.w+.033*breath+(stag?.29:.38)*crouch+(ram?.58:stag?.52:-.18)*pounce-.29*max(0.,state.y));
       moved.yz=nod*(moved.yz-vec2(1.205,.568))+vec2(1.205,.568);
       objectNormal.yz=nod*objectNormal.yz;
-      mat2 sweep=bend((!ram&&!lynx ? .19*crouch-.32*pounce : 0.)+.059*flex*(1.-rush)-roll*.55);
+      mat2 sweep=bend(.38*watch+(!ram&&!lynx ? .19*crouch-.32*pounce : 0.)+.059*flex*(1.-rush)-roll*.55);
       moved.xz=sweep*(moved.xz-vec2(0.,.72))+vec2(0.,.72);
       objectNormal.xz=sweep*objectNormal.xz;
     }
@@ -549,6 +552,13 @@ export function groundArt(root, low) {
         ),
       )
     }
+    if (m === material)
+      g.setAttribute(
+        'habit',
+        new T.InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(
+          T.DynamicDrawUsage,
+        ),
+      )
     batches.push(mesh)
     root.add(mesh)
     return mesh
@@ -614,6 +624,7 @@ export function groundArt(root, low) {
         group.setMatrixAt(group.count, pose.matrix)
         const a = group.geometry.attributes
         const frozen = Math.min(1, (e.frozen || 0) * 5)
+        a.habit.setXY(group.count, e.lower || 0, e.look || 0)
         a.state.setXYZW(group.count, e.charge || 0, fade ? -fade : e.hit || 0, frozen, e.lunge || 0)
         // Share stride values between the pose shader and the four terrain
         // probes. Keep a swinging paw's lift relative to its local surface.
@@ -672,6 +683,7 @@ export function groundArt(root, low) {
       mesh.instanceMatrix.needsUpdate = true
       mesh.geometry.attributes.gait.needsUpdate = true
       if (mesh !== shadows) {
+        mesh.geometry.attributes.habit.needsUpdate = true
         mesh.geometry.attributes.state.needsUpdate = true
         mesh.geometry.attributes.motion.needsUpdate = true
         mesh.geometry.attributes.feet.needsUpdate = true

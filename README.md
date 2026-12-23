@@ -18,11 +18,17 @@
   <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Watch the 32-second gameplay trailer. Fly across Mirrorlake, explore the hidden halls and duel a manta."></a>
 </p>
 
+## The skyline trail
+
+<a href="./docs/skyline-trail.jpg"><img width="100%" src="./docs/skyline-trail.jpg" alt="Zephyr Anchorage on the northeastern rim of the Vale"></a>
+
+Light the mooring beacons at **Zephyr Anchorage**, ring the bronze bell at **Tidebell Sanctuary** and wake the lantern tree in **Moonroot Garden**. The [outer loop](./docs/guide.md#the-skyline-trail) runs for 4.8 km. Stop east of the garden after dawn to watch the stags take turns grazing and keeping watch.
+
 ## Starclock Hall
 
 <a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="The great clock and gilded orrery inside the Astral Court"></a>
 
-New journeys in the [browser game](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en) begin inside the Astral Court. Turn the orrery to call the stars, listen for a boss’s warning cry in Alden’s bestiary or ask Lyra for a shortcut to Mirrorlake Bridge.
+New journeys in the [browser game](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en) begin inside the Astral Court. Check the hunting hours in Alden’s bestiary, sleep until dawn in the guest quarters or walk through the south doors to explore on foot.
 
 [Meet the residents](./docs/guide.md#first-steps) · [Lamplight market](./docs/guide.md#lamplight-market) · [Wand combos](./docs/guide.md#wand-combos)
 
@@ -49,7 +55,7 @@ Follow the northern ridge to an open-air library. Cast **Resonance** beneath the
 
 ## Beyond the bridge
 
-Open the chest at Mirrorlake Bridge for your first broom. Follow the tutorial to befriend a spirit, or fly up to the ridge and look for seven trails. Some of the lights below have no pin on the map.
+Open the chest at Mirrorlake Bridge for your first broom. Follow the tutorial to befriend a spirit, or fly up to the ridge and choose a trail. Some of the lights below have no pin on the map.
 
 <a href="./docs/plates/lanterns.jpg"><img width="100%" src="./docs/plates/lanterns.jpg" alt="A sky whale crosses the court as Lumen waits by the bridge banners."></a>
 
@@ -57,7 +63,7 @@ Open the chest at Mirrorlake Bridge for your first broom. Follow the tutorial to
 | --- | --- |
 | [Companions](./docs/guide.md#companions-of-the-vale) | Throw a spirit lasso or solve a field trial. Seven companions each have three forms. |
 | [Combat](./docs/guide.md#six-battle-gates) | Switch wands to shatter frozen foes or detonate Moonbrand. Six gates guard six bosses. |
-| [Exploration](./docs/guide.md#outer-frontiers) | Ride the ridge or follow a footpath. Discover 18 travel destinations across the valley. |
+| [Exploration](./docs/guide.md#outer-frontiers) | Ride the ridge or follow a footpath. Visit 21 sites and six battle gates. |
 
 ## Two portraits in the highlands
 

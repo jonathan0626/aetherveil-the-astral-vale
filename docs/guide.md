@@ -2,7 +2,7 @@
 
 [Overview](../README.md)　·　[Enter the Vale](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en)　·　[繁體中文](./guide.zh-TW.md)
 
-[First steps](#first-steps) · [Field guide](#field-guide) · [Companions](#companions-of-the-vale) · [Frontiers](#outer-frontiers) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
+[First steps](#first-steps) · [Field guide](#field-guide) · [Companions](#companions-of-the-vale) · [Skyline trail](#the-skyline-trail) · [Frontiers](#outer-frontiers) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
 
 ## First steps
 
@@ -15,7 +15,13 @@ New journeys start in **Starclock Hall**. Walk up to a resident or the orrery, t
 | East wing · Alden | Open the bestiary and listen for a boss’s attack cues. |
 | North end · Solar orrery | Switch between day and night beneath the clock. |
 
-To explore on foot, turn around from the starting position and use the **south doors**. To return, leave combat, walk past the Astral Court seal to the castle doors and press **E**.
+The **south doors** behind you open as you approach. Walk between the two leaves to enter the courtyard. To return, leave combat, land and walk through the castle entrance beyond the Astral Court seal.
+
+### Time in the Vale
+
+Read the clock below your health and stamina. Each second of play advances the clock by one minute. Press **T** or tap the moon to jump to **21:00** by day or **07:00** at night.
+
+To recover, find the **Moonlit bed** in the southeast corner of the hall. Press **E** or tap the prompt and choose **Sleep until dawn**. You wake at **06:00** with full health and stamina.
 
 ### Your first flight
 
@@ -146,7 +152,7 @@ Field chests offer a tonic, two tonics or a tonic and an elixir, depending on ti
 
 <a href="./lamplight-market.jpg"><img width="100%" src="./lamplight-market.jpg" alt="The potion and crystal stalls at Lamplight market"></a>
 
-Look for bottles under the red canopy and crystals under the teal one. Land in the square outside combat and press **E** or tap the prompt. The nearest stall opens first. Switch between **Potions** and **Crystals** without leaving the shop.
+Follow the swaying lanterns and pennants to the west side of the square. Look for potion bottles beneath the red canopy and cut crystals beneath the teal one. Land in the square outside combat and press **E** or tap the prompt. The nearest stall opens first. Switch between **Potions** and **Crystals** without leaving the shop.
 
 | Stall | Item | Gold | Use |
 | :--- | :--- | ---: | :--- |
@@ -158,6 +164,18 @@ Look for bottles under the red canopy and crystals under the teal one. Land in t
 Clear a gate again after looting its vault for one of each potion. Unused potions carry over between sessions. Temporary effects end on defeat or reload.
 
 ## Outer frontiers
+
+### The skyline trail
+
+The valley now extends **812 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+
+| Stop | What to do |
+| --- | --- |
+| Northeast · Zephyr Anchorage | Light the mooring beacons. |
+| Southeast · Tidebell Sanctuary | Ring the bronze bell over the pool. |
+| West · Moonroot Garden | Wake the lantern tree. |
+
+Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
 
 ### Three hidden halls
 
@@ -185,7 +203,7 @@ Your save retains each quest stage. An unfinished musical phrase starts over. If
 
 ### Three awakenings
 
-The atlas has 18 destinations. Follow the branches off the high road. Land within **14 m** of a landmark’s center to unlock travel, then use **Tab** or **⇄** to switch to Exploration.
+Follow the branches off the high road. Land within **14 m** of a landmark’s center to unlock travel, then use **Tab** or **⇄** to switch to Exploration.
 
 | Bearing | Landmark | Spell |
 | --- | --- | --- |
@@ -242,6 +260,8 @@ On **M → Sites**, select a colored landmark and follow the compass on foot or 
 | Southwest · Cinder Vale | Cinder scorpion · 285 HP | Move across the fan of three stingers, shield or take cover behind basalt. |
 
 ## On the trail
+
+Check **I → Bestiary** for active hours. Between **05:00 and 18:00**, watch the stags east of Moonroot Garden trade sentry duty as they graze. After **18:00**, a wolf on the eastern edge of Zephyr Anchorage can scatter a ram. At the gates, flying guards circle in formation and settle lower when resting. Even resting creatures defend themselves.
 
 ![Five roaming beasts and their health, from the Thorn stag to the Eclipse lynx](./patrols.jpg)
 

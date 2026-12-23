@@ -24,6 +24,9 @@ function sample(low) {
       views++
       for (const tile of scene.children) {
         tile.onBeforeRender(null, scene, camera)
+        // Adjacent distant tiles can now select a different shared edge
+        // mask after camera movement. Count each backing store once.
+        buffers.add(tile.geometry.index.array)
         total += tile.geometry.drawRange.count / 3
       }
     }

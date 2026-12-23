@@ -411,6 +411,7 @@ export function createForest(scene, { heightAt, isClear, low }) {
   // Distinct belts give the long approaches a readable colour rhythm. Each
   // stand uses the existing forest batches and can disappear as one unit.
   const copses = []
+  const petal = [0xb572a3, 0xd898ac, 0x705a89, 0xaa7cbb]
   const copper = [0xd79746, 0xb55837, 0xe9be53, 0xb87733]
   const silver = [0x88abc4, 0x88b5ac, 0xb5c8bf, 0x559eac]
   const fern = [0x267971, 0x509355, 0x497e4b, 0x779073]
@@ -440,12 +441,22 @@ export function createForest(scene, { heightAt, isClear, low }) {
   }
   // Stagger fir groups along the outer valleys without reseeding the
   // original woods. Leave the ridgeline itself open for navigation.
-  for (let i = 0; i < 92; i++) {
-    const angle = ((i + randomStand()) * tau) / 92
-    const range = 535 + randomStand() * 88
+  for (let i = 0; i < 260; i++) {
+    const outer = i >= 92
+    const angle = ((i + randomStand()) * tau) / (outer ? 168 : 92)
+    const range = outer ? 628 + randomStand() * 134 : 535 + randomStand() * 88
     const a = range * Math.cos(angle),
       b = range * Math.sin(angle)
-    const color = a > 340 ? copper : b < -161 ? silver : fern
+    const color =
+      outer && a < -585
+        ? petal
+        : outer && b > 380
+          ? fern
+          : a > 340
+            ? copper
+            : b < -161
+              ? silver
+              : fern
     const members = []
     for (let j = 0; j < 7; j++) {
       const x = a + (randomStand() - 0.5) * 36,
@@ -457,7 +468,7 @@ export function createForest(scene, { heightAt, isClear, low }) {
       plant(
         x,
         z,
-        color !== copper || j % 3 === 0,
+        (color !== copper && color !== petal) || j % 3 === 0,
         0.7 + randomStand() * 0.61,
         color[(i + j) % 4],
         false,

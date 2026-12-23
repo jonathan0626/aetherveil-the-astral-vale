@@ -2,16 +2,69 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PerspectiveCamera, Scene } from 'three'
 import { terrain } from '../src/realm/land.js'
+import { distantGrid } from '../src/realm/terrain-lod.js'
 import { peaks } from '../src/realm/terrain-surface.js'
 import {
   havens,
   sanctuaries,
   farPlane,
   halls,
+  skyline,
   radius,
   terrainSpacing,
 } from '../src/realm/valley.js'
-const clearings = [...havens, ...sanctuaries, ...halls]
+const clearings = [...havens, ...sanctuaries, ...halls, ...skyline]
+
+// Cancel opposite half-edges, including the neighbour expected on each
+// side. A T-junction or a missing triangle leaves unmatched half-edges.
+for (const n of [34, 48]) {
+  test(n + '×' + n + ' horizon tiles pair exactly for all 16 neighbour masks', () => {
+    const stride = n + 1,
+      vertices = stride ** 2
+    for (let mask = 0; mask < 16; mask++) {
+      const indices = distantGrid(n, 8, mask)
+      const pending = new Set()
+      function edge(v, w) {
+        if (pending.delete(w * vertices + v)) return
+        const key = v * vertices + w
+        assert.ok(!pending.has(key))
+        pending.add(key)
+      }
+      // Each neighbouring edge runs against this tile's winding. The
+      // final paired span on a 34-cell grid is 2 cells, not 8.
+      function neighbour(bit, vertex, reverse) {
+        const step = mask & bit ? 8 : 1
+        for (let i = 0; i < n; i += step) {
+          const a = vertex(i),
+            b = vertex(Math.min(i + step, n))
+          if (reverse) edge(b, a)
+          else edge(a, b)
+        }
+      }
+      neighbour(1, (i) => i * stride, true)
+      neighbour(2, (i) => n * stride + i, true)
+      neighbour(4, (i) => i * stride + n, false)
+      neighbour(8, (i) => i, false)
+      const x = (v) => v % stride,
+        z = (v) => Math.floor(v / stride)
+      let twiceArea = 0
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i],
+          b = indices[i + 1],
+          c = indices[i + 2]
+        for (const v of [a, b, c]) assert.ok(Number.isInteger(v) && v >= 0 && v < vertices)
+        const area = (z(b) - z(a)) * (x(c) - x(a)) - (z(c) - z(a)) * (x(b) - x(a))
+        assert.ok(area > 0)
+        twiceArea += area
+        edge(a, b)
+        edge(b, c)
+        edge(c, a)
+      }
+      assert.equal(twiceArea, 2 * n * n)
+      assert.equal(pending.size, 0, 'mask ' + mask)
+    }
+  })
+}
 
 for (const low of [true, false]) {
   const quality = low ? 'mobile' : 'high'
@@ -26,8 +79,14 @@ for (const low of [true, false]) {
     let near = 0
     let medium = 0,
       horizon = 0
-    for (const mesh of scene.children) {
-      const { attributes, index, drawRange } = mesh.geometry
+    // Moving the player updates every neighbour's index, including tiles
+    // which we have not yet drawn. Capture the near buffers before moving.
+    const original = scene.children.map((mesh) => mesh.geometry.index)
+    const camera = new PerspectiveCamera(80, 1, 0.05, farPlane)
+    camera.rotation.x = -Math.PI / 2
+    for (const [i, mesh] of scene.children.entries()) {
+      const { attributes, drawRange } = mesh.geometry
+      const index = original[i]
       const { position, color, normal, trail } = attributes
       const bytes = Object.values(attributes).reduce((n, attr) => n + attr.array.byteLength, 0)
       assert.ok(bytes / position.count <= (low ? 24 : 27))
@@ -69,14 +128,13 @@ for (const low of [true, false]) {
         }
       }
       // A zenith view keeps the same tile in the camera frustum at every distance.
-      const camera = new PerspectiveCamera(80, 1, 0.05, farPlane)
-      camera.position.set(0, 800, 0)
-      camera.rotation.x = -Math.PI / 2
-      camera.updateMatrixWorld()
       const x = position.getX(0) + 36,
         z = position.getZ(0) + 36
+      camera.position.set(x, 800, z)
+      camera.updateMatrixWorld()
       land.update({ x, z })
       mesh.onBeforeRender(null, scene, camera)
+      assert.equal(mesh.geometry.index, index)
       const split = drawRange.count
       assert.ok(split > 0)
       assert.equal(drawRange.start, 0)
@@ -93,19 +151,40 @@ for (const low of [true, false]) {
       assert.ok(ridge > 0 && ridge < mid)
       land.update({ x: x + 430, z })
       mesh.onBeforeRender(null, scene, camera)
-      assert.equal(drawRange.start, split + mid + ridge)
+      const farIndex = mesh.geometry.index
+      assert.equal(drawRange.start, farIndex === index ? split + mid + ridge : 0)
       assert.ok(drawRange.count <= ridge)
-      assert.equal(drawRange.start + drawRange.count, index.count)
+      assert.equal(drawRange.start + drawRange.count, farIndex.count)
       assert.ok(drawRange.count > 0)
       horizon += drawRange.count
       land.update({ x, z })
       mesh.onBeforeRender(null, scene, camera)
+      assert.equal(mesh.geometry.index, index)
       assert.deepEqual(drawRange, { start: 0, count: split })
     }
     assert.ok(matched > 1000)
     assert.equal(landings.size, clearings.length)
     assert.ok(horizon < 0.5 * medium)
     assert.ok(near < 0.9 * scene.children.length * (stride - 1) ** 2 * 6)
+
+    // Move one neighbour inside the horizon cut on each compass bearing.
+    // Only that side of the centre tile must retain its full edge fan.
+    const center = scene.children.find(({ geometry }) => {
+      const p = geometry.attributes.position
+      return p.getX(0) === 0 && p.getZ(0) === 0
+    })
+    const distance = (low ? 248 : 304) + 15
+    for (const [dx, dz, bit] of [
+      [-1, 0, 1],
+      [0, 1, 2],
+      [1, 0, 4],
+      [0, -1, 8],
+    ]) {
+      land.update({ x: 36, z: 36 })
+      land.update({ x: 36 + dx * distance, z: 36 + dz * distance })
+      const expected = distantGrid(stride - 1, 8, 15 ^ bit)
+      assert.deepEqual([...center.geometry.index.array], expected)
+    }
   })
 
   test(

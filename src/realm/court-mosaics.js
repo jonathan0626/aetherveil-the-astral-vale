@@ -318,6 +318,67 @@ function pavement(c, disk, path, pool, rand) {
     )
   }
   disk(0, 0, 30, '#305d83', gilt, 6)
+  // Inlaid stars in the midnight border and a chain of minute marks.
+  for (let i = 0; i < 24; i++) {
+    c.rotate(PI / 12)
+    disk(0, 165, 5, '#466991', gilt, 1)
+    if (i % 2 === 1) {
+      path(
+        [
+          [0, 128],
+          [-9, 143],
+          [0, 159],
+          [9, 143],
+        ],
+        '#378ea8',
+        pearl,
+        1,
+      )
+    }
+    path(
+      [
+        [0, 188],
+        [-4, 191],
+        [0, 194],
+        [4, 191],
+      ],
+      pearl,
+    )
+  }
+  for (let j = 0; j < 4; j++) {
+    for (let y = 270; y < 768; y += 76) {
+      path(
+        [
+          [0, y - 33],
+          [-49, y],
+          [0, y + 33],
+          [49, y],
+          [0, y - 33],
+        ],
+        '#132849',
+        '#a888535d',
+        1.3,
+      )
+      path(
+        [
+          [0, y - 21],
+          [-7, y],
+          [0, y + 21],
+          [7, y],
+        ],
+        '#bf9e6588',
+      )
+      for (const s of [-1, 1]) disk(35 * s, y, 3, '#dbc285ab')
+    }
+    c.rotate(PI / 2)
+  }
+  // Soft scuffs break up the mirrored finish, including inside the inlay.
+  for (let j = 0; j < 4700; j++) {
+    const x = rand() * 1024 - 512,
+      y = rand() * 1536 - 768
+    c.fillStyle = j % 2 ? '#e5ebff15' : '#0a0e2480'
+    c.fillRect(x, y, 1 + 3 * rand(), 0.8 + rand())
+  }
   // Contact darkening and pools of amber cast by paired lanterns.
   c.scale(-1, -1)
   for (const s of [-1, 1]) {
@@ -328,6 +389,7 @@ function pavement(c, disk, path, pool, rand) {
     }
     pool(s * 510, 0, 220, s > 0 ? '#24e9c14a' : '#eb6d543a')
   }
+  pool(-402, -661, 154, '#100822e0')
   pool(0, 609, 296, '#249ded71')
   pool(0, 0, 270, '#fda65f2f')
 }
@@ -339,12 +401,23 @@ function ashlar(c, disk, path, pool, rand) {
     for (let i = -1; i < 4; i++) {
       const x = i * 64 + (y % 2 ? 32 : 0)
       const tint = 204 + Math.round(rand() * 49)
-      c.fillStyle = 'rgb(' + tint + ',' + tint + ',' + tint + ')'
+      const block = c.createLinearGradient(x, y * 32, x + 33, y * 32 + 72)
+      block.addColorStop(0, '#f9f5e6')
+      block.addColorStop(0.36, 'rgb(' + tint + ',' + tint + ',' + tint + ')')
+      block.addColorStop(0.66, '#ccc7ca')
+      c.fillStyle = block
       c.fillRect(x, y * 32, 63, 31)
       c.fillStyle = '#1416246a'
       c.fillRect(x + 61, y * 32, 2, 31)
       c.fillStyle = '#ffffff5a'
       c.fillRect(x, y * 32, 61, 2)
+      for (let j = 0; j < 4; j++)
+        pool(
+          x + 60 * rand(),
+          y * 32 + 29 * rand(),
+          rand() * 11 + 1,
+          j % 2 ? '#65587732' : '#fff5b632',
+        )
     }
   for (let i = 0; i < 1800; i++) {
     c.fillStyle = i % 2 ? '#fff4cb44' : '#15173833'
@@ -361,4 +434,143 @@ export function courtMaps(low) {
     lancet: paint(256, 512, low, lancet),
     floor: paint(1024, 1536, low, pavement),
   }
+}
+
+// The same embroiderer's pattern is visible on the nave pennants, bed rug
+// and coverlet. Highlights follow the warp so a flat card reads as fabric.
+function embroidery(c, disk, path, pool, rand) {
+  c.translate(128, 256)
+  const field = c.createLinearGradient(0, -256, 0, 256)
+  field.addColorStop(0, '#11203f')
+  field.addColorStop(0.6, '#194477')
+  field.addColorStop(1, '#090e23')
+  c.fillStyle = field
+  c.fillRect(-128, -256, 256, 512)
+  for (const x of [122, 115, 98, 94])
+    for (const s of [-1, 1]) {
+      c.fillStyle = x === 115 ? pearl : gilt
+      c.fillRect(s * x - 1, -256, 2, 512)
+    }
+  for (const y of [-244, -237, -220, -216])
+    for (const s of [-1, 1]) {
+      c.fillStyle = gilt
+      c.fillRect(-115, s * y - 1, 230, 2)
+    }
+  for (let i = 0; i < 20; i++)
+    for (const s of [-1, 1]) {
+      const x = s * 106,
+        y = i * 22 - 209
+      path(
+        [
+          [x, y - 8],
+          [x + 5, y],
+          [x, y + 8],
+          [x - 5, y],
+        ],
+        i % 2 ? gilt : pearl,
+      )
+    }
+  for (let i = 0; i < 180; i++)
+    disk(rand() * 180 - 90, rand() * 426 - 213, rand() * 1.15 + 0.44, '#fff8dba5')
+  for (const s of [-1, 1]) {
+    path(
+      [
+        [-68, s * 83],
+        [0, s * 194],
+        [68, s * 83],
+        [0, s * 151],
+        [-68, s * 83],
+      ],
+      '#234671',
+      gilt,
+      3,
+    )
+    path(
+      [
+        [0, s * 90],
+        [-13, s * 132],
+        [0, s * 169],
+        [13, s * 132],
+      ],
+      gilt,
+    )
+    disk(0, s * 197, 6, pearl)
+    for (const side of [-1, 1]) {
+      const x = side * 86
+      path(
+        [
+          [x, s * 208],
+          [x, s * 132],
+          [side * 49, s * 184],
+          [side * 27, s * 208],
+          [x, s * 208],
+        ],
+        '#857042',
+        gilt,
+        1,
+      )
+      disk(side * 70, s * 189, 6, ink, gilt, 2)
+    }
+  }
+  disk(0, 0, 83, '#081736', gilt, 3)
+  disk(0, 0, 73, '#245793', pearl, 1)
+  for (let i = 0; i < 16; i++) {
+    c.rotate(PI / 8)
+    path(
+      [
+        [0, 0],
+        [-13, 22],
+        [0, i % 2 ? 52 : 72],
+        [13, 22],
+      ],
+      i % 2 ? '#cd884f' : gilt,
+      ink,
+      2,
+    )
+    if (i % 2 === 0)
+      path(
+        [
+          [0, 18],
+          [0, 69],
+          [9, 26],
+        ],
+        pearl,
+      )
+  }
+  disk(0, 0, 24, '#97edff', gilt, 4)
+  disk(0, 0, 14, ink)
+  for (let i = -256; i < 256; i += 2) {
+    c.fillStyle = '#fff5dc13'
+    c.fillRect(-128, i, 256, 1)
+  }
+  for (let x = -128; x < 128; x++) {
+    const a = 0.5 + 0.5 * sin(0.114 * x + sin(0.06 * x))
+    c.fillStyle = 'rgba(0,3,15,' + 0.29 * a + ')'
+    c.fillRect(x, -256, 1, 512)
+  }
+}
+
+// Neutral stone veins sampled in world coordinates by the carved trim.
+function marble(c, disk, path, pool, rand) {
+  c.fillStyle = '#eeeae6'
+  c.fillRect(0, 0, 256, 256)
+  for (let j = 0; j < 29; j++) {
+    let x = rand() * 256
+    const line = []
+    for (let y = 0; y <= 256; y += 4) {
+      x += 4 * rand() - 2.9
+      line.push([x + 8 * sin(y * 0.063 + j), y])
+    }
+    path(line, null, '#69474616', 1 + rand() * 4)
+    path(line, null, '#5a51672a', 0.8)
+  }
+  for (let j = 0; j < 1200; j++) {
+    c.fillStyle = j % 2 ? '#452f4b30' : '#ffffffa5'
+    c.fillRect(rand() * 256, rand() * 256, rand() * 2, 1 + rand() * 2)
+  }
+}
+export function courtFinishes(low) {
+  const vein = paint(256, 256, low, marble)
+  if (vein) vein.wrapS = vein.wrapT = T.RepeatWrapping
+  return { vein, fabric: paint(256, 512, low, embroidery) }
 }

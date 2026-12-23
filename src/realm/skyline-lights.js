@@ -1,0 +1,245 @@
+import * as T from 'three'
+import { skylineTrails } from './high-road.js'
+import { halls, landmarks, pathDistance, retreats, skyline, surface } from './valley.js'
+import { assembleStatic } from './static-batch.js'
+
+const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
+
+// Space by arc length, not the number of vertices in each bend. Sample the
+// entire network once so two converging paths don't double up at a fork.
+export function ridgeMarkers() {
+  const clearings = [...landmarks, ...retreats, ...halls]
+  const marks = []
+  const spacing = 31
+  for (const line of skylineTrails) {
+    let ahead = spacing / 2,
+      shoulder = 2.94
+    for (let n = 1; n < line.length; n++) {
+      const [x, z] = line[n - 1]
+      const dx = line[n][0] - x,
+        dz = line[n][1] - z
+      const length = Math.hypot(dx, dz)
+      for (; ahead < length; ahead += spacing) {
+        const mark = {
+          x: x + (dx * ahead + dz * shoulder) / length,
+          z: z + (dz * ahead - dx * shoulder) / length,
+        }
+        if (
+          clearings.some((s) => dist2(s, mark) < 42 ** 2) ||
+          marks.some((p) => dist2(p, mark) < 18 ** 2) ||
+          pathDistance(mark.x, mark.z) < 2.67
+        )
+          continue
+        shoulder *= -1
+        const site = skyline.reduce((a, b) => (dist2(a, mark) < dist2(b, mark) ? a : b))
+        marks.push({ ...mark, y: surface(mark.x, mark.z), yaw: Math.atan2(dx, dz), id: site.id })
+      }
+      ahead -= length
+    }
+  }
+  return marks
+}
+
+function lantern(site, low) {
+  const body = [],
+    glass = []
+  const brass = 0xf2b154,
+    slate = 0x50485c,
+    bronze = 0x9e6239
+  const drop = new T.OctahedronGeometry()
+  const prop = new T.Object3D()
+  function place(list, geometry, color, y, x = 0, w = 1, h = 1, d = 1, turn = 0, tilt = 0) {
+    prop.position.set(x * Math.cos(turn), y, -x * Math.sin(turn))
+    prop.scale.set(w, h, d)
+    prop.rotation.set(0, turn, tilt, 'YXZ')
+    prop.updateMatrix()
+    list.push({ g: geometry, color: new T.Color(color), matrix: prop.matrix.clone() })
+  }
+  function turn(list, profile, color) {
+    const points = profile.map(([r, y]) => new T.Vector2(r, y))
+    place(list, new T.LatheGeometry(points, low ? 6 : 10), color, 0)
+  }
+  // Anchor the low slate plinth below the coarse terrain triangles.
+  turn(
+    body,
+    [
+      [0.239, -0.53],
+      [0.222, 0.24],
+      [0.14, 0.31],
+      [0.09, 1.1],
+      [0.255, 1.25],
+      [0.21, 1.32],
+      [0, 1.32],
+    ],
+    slate,
+  )
+  turn(
+    body,
+    [
+      [0.177, 0.273],
+      [0.177, 0.331],
+      [0.143, 0.369],
+      [0.118, 0.377],
+    ],
+    bronze,
+  )
+  turn(
+    body,
+    [
+      [0.23, 1.224],
+      [0.272, 1.26],
+      [0.259, 1.288],
+    ],
+    brass,
+  )
+  for (const a of [-Math.PI / 2, Math.PI / 2]) {
+    place(body, drop, brass, 0.753, 0.116, 0.032, 0.282, 0.047, a)
+    if (!low) place(glass, drop, site.hue, 0.753, 0.142, 0.014, 0.088, 0.028, a)
+  }
+  if (!low)
+    turn(
+      glass,
+      [
+        [0.112, 1.047],
+        [0.112, 1.08],
+      ],
+      site.hue,
+    )
+
+  if (site.id === 'skyport') {
+    // Airship compass, with swept wings and a glowing needle.
+    const ring = new T.TorusGeometry(0.31, 0.028, 5, low ? 14 : 24)
+    place(body, ring, brass, 1.588)
+    place(glass, drop, site.hue, 1.59, 0, 0.142, 0.284, 0.142)
+    for (const sign of [-1, 1]) {
+      for (let j = 0; j < (low ? 2 : 3); j++)
+        place(
+          body,
+          drop,
+          j === 0 ? brass : bronze,
+          1.656 - 0.096 * j,
+          sign * (0.354 - 0.022 * j),
+          0.063,
+          0.287 - 0.024 * j,
+          0.065,
+          0,
+          -sign * 0.79,
+        )
+    }
+    place(body, drop, brass, 1.966, 0, 0.069, 0.111, 0.069)
+  } else if (site.id === 'tidebell') {
+    // A little bronze bell. The clapper is visible below the flared lip.
+    turn(
+      body,
+      [
+        [0.33, 1.654],
+        [0.22, 1.735],
+        [0.162, 1.937],
+        [0.063, 1.987],
+        [0, 1.987],
+      ],
+      bronze,
+    )
+    turn(
+      body,
+      [
+        [0.319, 1.626],
+        [0.354, 1.651],
+        [0.329, 1.679],
+      ],
+      brass,
+    )
+    turn(
+      glass,
+      [
+        [0.27, 1.625],
+        [0.199, 1.682],
+        [0, 1.716],
+      ],
+      site.hue,
+    )
+    turn(
+      glass,
+      [
+        [0, 1.303],
+        [0.11, 1.343],
+        [0.164, 1.465],
+        [0.084, 1.571],
+        [0.082, 1.739],
+      ],
+      site.hue,
+    )
+    place(body, drop, brass, 1.989, 0, 0.093, 0.117, 0.093)
+  } else {
+    // A lotus cup opens under the luminous bud.
+    turn(
+      glass,
+      [
+        [0, 1.27],
+        [0.192, 1.517],
+        [0.156, 1.714],
+        [0, 1.994],
+      ],
+      site.hue,
+    )
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3
+      place(body, drop, i % 2 ? brass : bronze, 1.478, 0.185, 0.076, 0.331, 0.099, a, -0.536)
+    }
+  }
+  // Keep the lower facets saturated when the evening bloom picks up.
+  const shade = assembleStatic(glass)
+  const { position, color } = shade.attributes
+  const tint = new T.Color()
+  for (let i = 0; i < position.count; i++) {
+    const t = T.MathUtils.smoothstep(position.getY(i), 1.311, 1.841)
+    tint.fromBufferAttribute(color, i)
+    tint.setRGB(tint.r ** 1.67, tint.g ** 1.67, tint.b ** 1.67).multiplyScalar(0.4 + 0.58 * t)
+    color.setXYZ(i, tint.r, tint.g, tint.b)
+  }
+  return [assembleStatic(body), shade]
+}
+
+// Three pairs of small, shared prototypes. Repack only on a change of
+// viewpoint, including a teleport. Daylight never touches the instance data.
+export function skylineLights(scene, low) {
+  const marks = ridgeMarkers()
+  const metal = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.47, roughness: 0.49 })
+  const lens = new T.MeshBasicMaterial({ vertexColors: true })
+  const lamps = skyline.map((site) => {
+    const positions = marks.filter((m) => m.id === site.id)
+    const [body, glass] = lantern(site, low)
+    function batch(g, m) {
+      const mesh = new T.InstancedMesh(g, m, positions.length)
+      mesh.name = site.id + (m === lens ? ' • trail glass' : ' • trail metal')
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      mesh.frustumCulled = false
+      mesh.visible = false
+      scene.add(mesh)
+      return mesh
+    }
+    return { positions, frame: batch(body, metal), bulb: batch(glass, lens) }
+  })
+  const previous = { x: Infinity, z: Infinity }
+  const transform = new T.Matrix4()
+  const range = low ? 136 : 196
+  return (eye, dusk) => {
+    lens.color.setScalar(1.18 + 2.29 * dusk)
+    if (dist2(eye, previous) < 9 ** 2) return
+    previous.x = eye.x
+    previous.z = eye.z
+    for (const { positions, frame, bulb } of lamps) {
+      let count = 0
+      for (const mark of positions) {
+        if (dist2(mark, eye) > range ** 2) continue
+        transform.makeRotationY(mark.yaw).setPosition(mark.x, mark.y, mark.z)
+        frame.setMatrixAt(count, transform)
+        bulb.setMatrixAt(count, transform)
+        count++
+      }
+      frame.visible = bulb.visible = count > 0
+      frame.count = bulb.count = count
+      if (count) frame.instanceMatrix.needsUpdate = bulb.instanceMatrix.needsUpdate = true
+    }
+  }
+}

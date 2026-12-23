@@ -1,6 +1,6 @@
-// Coarsen the interior of a terrain tile without removing ANY vertex on its
-// boundary. Adjacent tiles can therefore use different detail without seams.
-export function distantGrid(n, step = 2) {
+// Keep every vertex on a mixed-detail boundary. Two horizon tiles can
+// explicitly agree to share a coarser edge via opposite bits in "paired".
+export function distantGrid(n, step = 2, paired = 0) {
   if (!Number.isInteger(n) || n < 2 || n % 2 !== 0)
     throw new RangeError('Expected an even grid size')
   if (![2, 4, 8].includes(step)) throw new RangeError('Expected a two-, four- or eight-cell step')
@@ -16,7 +16,13 @@ export function distantGrid(n, step = 2) {
         b = a + stride * height,
         c = b + width,
         d = a + width
-      if (x && z && x + width < n && z + height < n) {
+      // Two horizon neighbours can decimate their common edge together.
+      // Bits W S E N always refer to world directions, not the camera.
+      const west = !x && !(paired & 1),
+        south = z + height === n && !(paired & 2)
+      const east = x + width === n && !(paired & 4),
+        north = !z && !(paired & 8)
+      if (!west && !east && !south && !north) {
         out.push(a, b, d, b, c, d)
         continue
       }
@@ -25,10 +31,10 @@ export function distantGrid(n, step = 2) {
         const delta = (w - v) / parts
         for (let i = 0; i < parts; i++) out.push(center, v + i * delta, v + (i + 1) * delta)
       }
-      edge(a, b, x === 0 ? height : 1)
-      edge(b, c, z + height === n ? width : 1)
-      edge(c, d, x + width === n ? height : 1)
-      edge(d, a, z === 0 ? width : 1)
+      edge(a, b, west ? height : 1)
+      edge(b, c, south ? width : 1)
+      edge(c, d, east ? height : 1)
+      edge(d, a, north ? width : 1)
     }
   }
   return out

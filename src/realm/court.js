@@ -1,3 +1,4 @@
+import { decorateCourt, bed, bedBlocked } from './court-decor.js'
 import { courtSpawn } from './checkpoint.js'
 import * as T from 'three'
 import { courtBlocked, buildCourt } from './court-interior.js'
@@ -20,7 +21,7 @@ export function outsideDoor(p) {
 }
 
 export function courtSolid(x, z, r = 0.35) {
-  if (courtBlocked(x, z, r)) return true
+  if (courtBlocked(x, z, r) || bedBlocked(x, z, r)) return true
   for (const f of courtFixtures)
     if ((x - f.x) ** 2 + (z - f.z) ** 2 < (f.radius + r) ** 2) return true
   return false
@@ -56,7 +57,23 @@ export function leaveCourt(p) {
   })
 }
 
+// Match the width of the two doorways and carry movement through the seam.
+export function crossThreshold(p) {
+  const { x, yaw, pitch, vx, vz, stride, court } = p
+  if (court) leaveCourt(p)
+  else arriveInCourt(p)
+  Object.assign(p, {
+    yaw,
+    pitch,
+    vx,
+    vz,
+    stride,
+    x: court ? x / 0.7 : x * 0.7,
+    z: court ? -95.55 : 14.45,
+  })
+}
 export function courtNear(p) {
+  if (p.z > 12.65 && (p.x - bed.x) ** 2 + (p.z - bed.z) ** 2 < 3.35 ** 2) return bed
   if (p.z >= 13 && Math.abs(p.x) < 3.05) return door
   for (const spot of courtResidents) {
     const range = spot.id === 'orrery' ? 4.25 : spot.id === 'guide' ? 4.5 : 3.65
@@ -98,16 +115,21 @@ export function courtScene(tex, low) {
   scene.background = new T.Color(0x111b3f)
   scene.fog = new T.FogExp2(0x1c213b, 0.011)
   const hall = buildCourt(tex, low)
+  const updateDecor = decorateCourt(hall, tex, low)
+  const hands = hall.group.children.filter((h) => h.name === 'Astral clock hand')
   const people = courtPeople(tex, low)
   const sun = new T.DirectionalLight(0xffdeb0, 2)
   sun.position.set(-6, 10, 5)
   const fill = new T.HemisphereLight(0xffede1, 0xaca5d0, 1.4)
   scene.add(hall.group, people.group, sun, fill)
-  function tick(time, p, night) {
+  function tick(time, p, night, dusk = night ? 1 : 0, hour = night ? 21 : 9) {
     hall.update(time, p, night)
     people.update(time, p, night)
-    fill.intensity = night ? 1.05 : 1.4
-    sun.intensity = night ? 1.45 : 2
+    updateDecor(time, p, night)
+    hands[0].rotation.z = (-hour * Math.PI) / 6
+    hands[1].rotation.z = -hour * 2 * Math.PI
+    fill.intensity = 1.42 - 0.37 * dusk
+    sun.intensity = 2.1 - 0.65 * dusk
   }
   return { scene, tick }
 }
