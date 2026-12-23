@@ -115,7 +115,7 @@ function workshop(site, low, texture, glow) {
       moving.add(halo)
     }
     const snow = site.id === 'spirefall'
-    const count = low ? 100 : 290
+    const count = low ? 72 : 176
     const random = prng(9121)
     const positions = new Float32Array(3 * count)
     for (let i = 0; i < count; i++) {
@@ -147,7 +147,8 @@ function workshop(site, low, texture, glow) {
       moving.visible = d < 175 ** 2
       flakes.visible = d < 68 ** 2
       if (moving.visible) {
-        moving.rotation.z = time * (snow ? 0.14 : site.id === 'kiln' ? -0.23 : 0.09)
+        moving.rotation.z =
+          site.id === 'canopy' ? 0.062 * Math.sin(time * 0.72) : time * (snow ? 0.14 : -0.17)
         moving.position.y = (site.id === 'canopy' ? 7.5 : 8) + Math.sin(time * 1.19) * 0.17
       }
       if (!flakes.visible || last === time) return
@@ -204,33 +205,54 @@ function ice(w) {
   } = w
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
-      const x = s * (6.3 + i * 2.7),
+      const x = s * (7.1 + i * 3.6),
         z = -13 - i * 2.6,
-        h = [12, 19, 16, 29, 22][i],
+        h = (s < 0 ? [13, 22, 14, 26, 19] : [14, 19, 15, 25, 14])[i],
         r = 1.44 + i * 0.2
-      form(stone, column, 0x405778, x, h * 0.31 - 1, z, r, h * 0.62 + 2, r, 0, 0.34)
+      form(stone, column, 0x4e719e, x, h * 0.31 - 1, z, r, h * 0.62 + 2, r, 0, 0.34)
       form(stone, spike, 0x9edffb, x, h * 0.8, z, r, h * 0.4, r, 0, 0.34)
-      form(light, spike, 0x58dfff, x, h * 0.67, z + r * 0.89, 0.13, h * 0.57, 0.13)
-      for (const f of [0.2, 0.57, 0.6])
+      // End each inlaid shaft at the brass cornice. Running a straight
+      // bar up a tapered crystal would leave it floating in profile.
+      for (const side of [-1, 1]) {
+        const angle = 0.34 + (side * Math.PI) / 4
+        const dx = Math.sin(angle) * r,
+          dz = Math.cos(angle) * r
+        const start = [x + dx, h * 0.591, z + dz],
+          end = [x + dx, h * 0.285, z + dz]
+        branch(light, 0x83ddf5, start, end, 0.061, column)
+        form(filigree, gem, brass, end[0], end[1], end[2], 0.14, 0.32, 0.14)
+      }
+      form(stone, column, 0x334763, x, h * 0.055, z, r + 0.185, h * 0.153, r + 0.185, 0, 0.34)
+      for (const f of [0.16, 0.596])
         form(filigree, column, brass, x, h * f, z, r + 0.12, 0.19, r + 0.12, 0, 0.34)
       solid(x, z, r, h)
     }
-    for (let j = 0; j < 7; j++) {
-      const x = s * (4.8 + j * 0.18),
-        z = -2 + j * 3.3
-      const h = 1.3 + (j % 3) * 0.55
+    for (let j = 0; j < 4; j++) {
+      const x = s * (5.4 + j * 0.35),
+        z = -4 + j * 6.5
+      const h = 1.52 - j * 0.17
       form(stone, column, slate, x, h * 0.45, z, 0.59, h, 0.59)
       form(stone, column, brass, x, h - 0.08, z, 0.68, 0.14, 0.68)
-      form(light, gem, 0xa2faff, x, h + 0.52, z, 0.3, 0.64, 0.3)
+      form(light, gem, 0xa2faff, x, h + 0.41, z, 0.174, 0.398, 0.174)
       solid(x, z, 0.52, h + 1)
     }
-    branch(stone, brass, [s * 10, 16, -15], [s * 2, 11, -13], 0.38, column)
-    branch(stone, 0xb3ddea, [s * 8, 13, -15], [s * 4, 7, -13], 0.36, column)
+    // Arc from the tower to the clock hub, leaving the sky clear above it.
+    tendril(
+      w,
+      stone,
+      brass,
+      [
+        [s * 7.1, 6.91, -13.2],
+        [s * 6.38, 7.1, -13],
+        [s * 5.06, 8, -13],
+      ],
+      0.164,
+    )
   }
   for (const [r, c] of [
     [5.35, brass],
-    [4.42, 0x8ba9d3],
-    [3.3, brass],
+    [4.61, 0x8ba9d3],
+    [3.15, brass],
   ])
     form(stone, ring, c, 0, 8, -13, r)
   for (let i = 0; i < 36; i++) {
@@ -238,24 +260,31 @@ function ice(w) {
       c = Math.cos(a),
       s = Math.sin(a),
       r = 4.85
-    form(filigree, block, brass, r * c, 8 + r * s, -13, i % 3 ? 0.4 : 1.12, 0.13, 0.42, 0, 0, a)
-    if (i % 3 === 0) form(rotor, gem, 0x91eaff, c * 3.83, s * 3.83, 0.1, 0.59, 0.22, 0.22, 0, 0, a)
+    form(filigree, block, brass, r * c, 8 + r * s, -13, i % 3 ? 0.25 : 0.62, 0.13, 0.42, 0, 0, a)
+    if (i % 3 === 0)
+      form(rotor, gem, 0x91eaff, c * 3.83, s * 3.83, 0.1, 0.59, 0.22, 0.22, 0, 0, a)
   }
   for (let i = 0; i < 6; i++) {
     const a = (i * tau) / 6
     branch(rotor, 0x8deaff, [0, 0, 0], [2.85 * Math.cos(a), 2.85 * Math.sin(a), 0], 0.17)
   }
-  form(rotor, gem, 0xfff9cb, 0, 0, 0, 0.92, 1.53, 0.92)
+  form(rotor, gem, 0xfff9cb, 0, 0, 0, 0.65, 1.28, 0.65)
   if (!low) form(rotor, ring, 0x579dde, 0, 0, 0, 2.6)
 }
 
+// Resample bows and climbing roots into the same static batches as the trunks.
+function tendril(w, batch, color, points, width) {
+  const path = new T.CatmullRomCurve3(points.map((p) => v(...p)))
+  const curve = new T.TubeGeometry(path, w.low ? 10 : 18, width, w.low ? 5 : 7, false)
+  w.form(batch, curve, color, 0, 0, 0, 1)
+}
+
 function canopy(w) {
-  const { form, branch, solid, stone, light, filigree, rotor, gem, rock, column, bush, ring, low } =
-    w
+  const { form, branch, solid, stone, light, filigree, rotor, gem, rock, column, bush, low } = w
   const random = prng(192)
-  const leaves = [0x115448, 0x279f78, 0x4bba80, 0x8dcf6e]
+  const leaves = [0x12473f, 0x19705d, 0x499865, 0xa8c977]
   for (const s of [-1, 1]) {
-    const x = s * 9.5,
+    const x = s * 10.25,
       z = -13
     solid(x, z, 2.35, 15)
     for (let i = 0; i < 9; i++) {
@@ -265,8 +294,7 @@ function canopy(w) {
       const trunk = [x + s * 2 + Math.cos(a + 1.45) * 1.6, 7, near]
       const fork = [x + Math.cos(a + 2) * 2, 13 + 2 * random(), z + Math.sin(a) * 2]
       const tip = [x + Math.cos(a) * 12, 17 + random() * 5, z + Math.sin(a) * 10]
-      branch(stone, i % 2 ? 0x484333 : 0x685347, [edge, -1, near], trunk, 1.14, column)
-      branch(stone, 0x594537, trunk, fork, 0.88, column)
+      tendril(w, stone, i % 2 ? 0x4d392a : 0x735039, [[edge, -1, near], trunk, fork], 1.02)
       branch(stone, 0x685347, fork, tip, 1.02)
       branch(
         stone,
@@ -293,7 +321,8 @@ function canopy(w) {
           random(),
           random() * 0.35,
         )
-        const drop = 2 + random() * 7
+        const drop = 2 + random() * 6
+        if (Math.abs(tx) < 5.9 || j % 2) continue
         branch(filigree, 0x25543d, [tx, y, tz], [tx, y - drop, tz], 0.07, column)
         form(light, gem, i % 2 ? 0xf2ec87 : 0x6bffbb, tx, y - drop, tz, 0.12, 0.29, 0.12)
         for (let k = 0; k < 5; k++)
@@ -313,9 +342,9 @@ function canopy(w) {
           )
       }
     }
-    for (let j = 0; j < 9; j++) {
+    for (let j = 0; j < 4; j++) {
       const x = s * (4.6 + random() * 3),
-        z = 9 - j * 2.8,
+        z = 9 - j * 6.5,
         h = 0.48 + random() * 1.4
       form(stone, rock, 0x498265, x, 0.17, z, 1.23, h * 0.48, 1.36)
       for (let i = 0; i < 6; i++) {
@@ -324,31 +353,66 @@ function canopy(w) {
       }
       form(light, gem, 0xdfff85, x, h + 0.21, z, 0.12, 0.26, 0.12)
     }
-    branch(stone, brass, [x, 12, z], [0, 14, z], 0.11, column)
-  }
-  form(stone, ring, brass, 0, 8, -13, 5.25)
-  for (let i = 0; i < 12; i++) {
-    const a = (tau * i) / 12
-    const c = Math.cos(a),
-      s = Math.sin(a)
-    form(
-      rotor,
-      gem,
-      i % 2 ? 0xf4ce64 : 0x66fbbd,
-      c * 2.7,
-      s * 2.7,
-      0.04,
-      0.86,
-      0.24,
-      0.19,
-      0,
-      0,
-      a + 0.36,
+    // A suspended seed. Two boughs meet above it, leaving an open
+    // pointed arch that reads against the sky from both directions.
+    tendril(
+      w,
+      stone,
+      0x664b35,
+      [
+        [x, 7, z],
+        [s * 8, 11.85, z],
+        [s * 4.36, 13, z],
+        [0, 14.72, z],
+      ],
+      0.419,
     )
-    form(stone, gem, 0x458566, c * 5.25, 8 + s * 5.25, -13, 1.08, 0.41, 0.31, 0, 0, a + 0.4)
+    tendril(
+      w,
+      stone,
+      brass,
+      [
+        [0, 14.61, z],
+        [s * 2.82, 11.39, z],
+        [s * 3.14, 7.56, z],
+        [s * 1.82, 5.41, z],
+        [0, 4.1, z],
+      ],
+      0.115,
+    )
+    tendril(
+      w,
+      light,
+      0x70d99e,
+      [
+        [s * 2.61, 11.47, z],
+        [s * 2.93, 7.53, z],
+        [s * 1.76, 5.53, z],
+        [0, 4.24, z],
+      ],
+      0.039,
+    )
+    for (const [x1, y1, r] of [
+      [2.61, 6, 0.78],
+      [3.24, 7.4, 1.17],
+      [3.45, 8.78, 0.56],
+    ]) {
+      form(stone, bush, 0x308465, s * x1, y1, -13, 0.32, r, 0.218, 0, 0, -s * 0.73)
+    }
+    tendril(
+      w,
+      rotor,
+      0x6affbf,
+      [
+        [s * 1.4, 0.26, 0],
+        [s * 1.2, -0.86, 0.34],
+        [0, -1.57, 0.45],
+      ],
+      0.047,
+    )
   }
-  form(rotor, gem, 0xffe597, 0, 0, 0.5, 0.65, 1.7, 0.65)
-  form(rotor, ring, 0x55ffac, 0, 0, 0, 1.98)
+  branch(stone, brass, [0, 14.55, -13], [0, 9.68, -13], 0.043, column)
+  form(rotor, gem, 0xffe8a4, 0, 0.4, 0, 0.72, 2.02, 0.72)
 }
 
 function kiln(w) {
@@ -356,19 +420,20 @@ function kiln(w) {
   const basalt = 0x292536
   for (const s of [-1, 1]) {
     for (let j = 0; j < 8; j++) {
-      const x = s * (8 + j * 1.65),
+      const x = s * (8 + j * 2.47),
         z = -13 - j * 1.1
-      const h = [15, 11, 9, 13, 19, 14, 11, 18][j]
+      const h = [15, 9, 7, 12, 18, 11, 7, 13][j] + (j === 0 ? 0 : s * 1.5)
       form(stone, column, basalt, x, h * 0.48 - 1, z, 1.49, h + 3, 1.49, 0, 0.37)
-      form(light, column, 0xff4d17, x, h - 0.22, z, 1.54, 0.27, 1.54, 0, 0.37)
-      form(filigree, column, brass, x, h * 0.64, z, 1.62, 0.43, 1.62)
+      if (j % 2 === 0) form(light, column, 0xff4d17, x, h - 0.22, z, 1.54, 0.14, 1.54, 0, 0.37)
+      if (j === 0) form(filigree, column, brass, x, h * 0.64, z, 1.62, 0.43, 1.62)
       branch(light, 0xfe6932, [x, 0.17, z + 1.37], [x + 0.32, h * 0.71, z + 1.4], 0.091)
       solid(x, z, 1.5, h * 0.98 + 0.5)
     }
-    for (let i = 0; i < 4; i++) {
-      const z = -8.5 + 5 * i,
-        x = s * (4.5 + i)
-      form(stone, block, basalt, x, 1.2, z, 1.12, 2.58, 1.1)
+    for (let i = 0; i < 2; i++) {
+      const z = -8.5 + 11 * i,
+        x = s * (5.6 + i)
+      form(stone, column, basalt, x, 1.08, z, 0.804, 2.3, 0.804)
+      form(stone, column, bronze, x, 0.17, z, 0.87, 0.34, 0.87)
       form(stone, column, bronze, x, 2.46, z, 0.96, 0.52, 0.96)
       form(light, gem, 0xff8128, x, 3.14, z, 0.31, 0.94, 0.31)
       form(filigree, column, brass, x, 1.83, z, 0.83, 0.13, 0.83)
@@ -412,22 +477,48 @@ function kiln(w) {
     )
     form(light, block, 0xff5417, x * 4.64, 8 + y * 4.64, -13, 0.18, 1, 1.73, 0, 0, a)
     form(filigree, gem, brass, x * 5.14, 8 + y * 5.14, -12.13, 0.21)
-    if (j % 2 === 0)
-      form(rotor, gem, 0xff6919, x * 3.25, y * 3.25, 0, 1.23, 0.36, 0.43, 0, 0, a - 0.51)
+    if (j % 4 === 0) form(rotor, gem, 0xff6919, x * 3.79, y * 3.79, 0, 0.77, 0.15, 0.14, 0, 0, a)
   }
   form(stone, ring, brass, 0, 8, -12, 5.89)
-  form(rotor, ring, 0xffce55, 0, 0, 0, 1.45)
-  form(rotor, gem, 0xff7811, 0, 0, 0.34, 0.66, 1.2, 0.73)
+  // A dark sun with two incandescent rims, suspended by the forge chains.
+  form(
+    stone,
+    new T.CylinderGeometry(1, 1, 1, 32),
+    basalt,
+    0,
+    8,
+    -13,
+    2.41,
+    0.84,
+    2.41,
+    Math.PI / 2,
+  )
+  form(light, ring, 0xff6919, 0, 8, -13, 2.64)
+  form(rotor, ring, 0xffcb61, 0, 0, 0.48, 2.07)
+  form(rotor, gem, 0xff942e, 0, 0, 0.538, 0.5, 1.11, 0.46)
 }
 
 // A second silhouette band frames the arena without blocking a path,
 // a landing, a chest or a patrol endpoint. Collision data never depends on LOD.
 function outskirts(w, index) {
-  const { site, stone, light, filigree, form, spike, rock, bush, column, gem, solid, ground, low } =
-    w
+  const {
+    site,
+    stone,
+    light,
+    filigree,
+    form,
+    spike,
+    rock,
+    bush,
+    column,
+    gem,
+    solid,
+    ground,
+    low,
+  } = w
   const rand = prng(718 + index)
   const occupied = []
-  for (let i = 0; i < 235; i++) {
+  for (let i = 0; i < 186; i++) {
     const a = rand() * tau,
       d = 19 + rand() * 78
     const x = Math.cos(a) * d,
@@ -437,6 +528,7 @@ function outskirts(w, index) {
     const h = 2.6 + rand() ** 2 * (d > 42 ? 21 : 9)
     const r = 0.44 + h * 0.098
     if (
+      (Math.abs(x) < (index === 1 ? 10.4 : 6.7) && z < -14 && z > -55) ||
       Math.hypot(wx, wz) > radius - r - 1 ||
       pathDistance(wx, wz) < r + 3.4 ||
       territories.some((p) => (p.x - wx) ** 2 + (p.z - wz) ** 2 < (r + 10) ** 2) ||
@@ -463,9 +555,34 @@ function outskirts(w, index) {
       if (d < 72) form(filigree, rock, 0xd8e7ec, x, y - 0.33, z, r * 1.8, r * 0.84, r * 1.6)
       if (i % 3 === 0) form(light, gem, 0x65caff, x, y + h, z, 0.18, 0.56, 0.18)
     } else if (index === 1) {
-      form(stone, column, 0x58432c, x, y + h * 0.42 - 2, z, r * 0.49, h * 0.86 + 4, r * 0.49, 0, a)
+      form(
+        stone,
+        column,
+        0x58432c,
+        x,
+        y + h * 0.42 - 2,
+        z,
+        r * 0.49,
+        h * 0.86 + 4,
+        r * 0.49,
+        0,
+        a,
+      )
       const palette = [0x1d6c55, 0x278254, 0x599352, 0x52ab7a]
-      form(stone, bush, palette[i % 4], x, y + h * 0.96, z, r * 2.9, h * 0.25, r * 2.55, 0, a, 0.13)
+      form(
+        stone,
+        bush,
+        palette[i % 4],
+        x,
+        y + h * 0.96,
+        z,
+        r * 2.9,
+        h * 0.25,
+        r * 2.55,
+        0,
+        a,
+        0.13,
+      )
       if (d < 74) form(filigree, bush, 0x164a45, x + r, y + h * 0.73, z, r * 1.78, r, r * 2)
       if (i % 3 === 1) form(light, gem, 0x99ff81, x, y + 1.6, z + r * 0.6, 0.11, 0.42, 0.11)
     } else {
@@ -476,12 +593,12 @@ function outskirts(w, index) {
     }
     solid(x, z, index === 1 ? r * 0.49 : r, y + h * (index === 1 ? 0.85 : 1))
   }
-  for (let i = 0; i < (low ? 180 : 410); i++) {
+  for (let i = 0; i < (low ? 134 : 296); i++) {
     const a = rand() * tau,
       d = 6 + rand() * 55
     const x = Math.sin(a) * d,
       z = Math.cos(a) * d
-    if (pathDistance(site.x + x, site.z + z) < 2.3) continue
+    if (d < 11 || pathDistance(site.x + x, site.z + z) < 3.15) continue
     const y = ground(x, z)
     const size = 0.06 + rand() ** 2 * 0.54
     if (index === 1) {

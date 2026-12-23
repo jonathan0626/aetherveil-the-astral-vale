@@ -36,7 +36,7 @@ export function combatHint(state, enemy, threat) {
   if (enemy === state.brand) return 'brand'
   if (enemy.frozen) return 'chill'
   if (enemy.kind?.attack === 'charge' && !enemy.lunge && enemy.timer > 0) return 'chargeSpent'
-  return enemy.ground ? 'stalk' : 'alert'
+  return null
 }
 
 export function duels(
@@ -202,7 +202,8 @@ export function duels(
         bar.style.transform = 'scaleX(' + enemy.hp / enemy.maxHp + ')'
         const hint = combatHint(state, enemy, threat)
         const timer = hint === 'brand' ? ' · ' + Math.ceil(state.brandTime) + 's' : ''
-        text(warning, t(hint) + timer)
+        if (warning.hidden !== !hint) warning.hidden = !hint
+        text(warning, hint ? t(hint) + timer : '')
         warning.classList.toggle('warning', warnings.has(hint))
       }
     }
