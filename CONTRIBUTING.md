@@ -1,56 +1,36 @@
-# Contributing to Magic Park
+# AETHERVEIL · The Astral Vale
 
-Players, artists and developers are welcome. [Play in your browser](https://jonathan0626.github.io/magic-park/) and pick one moment you would like to improve. English and Traditional Chinese are both welcome.
+## Player feedback and art collaboration · 玩家回饋與美術合作
 
-歡迎玩家、美術與開發者加入。從一個遊戲片段、一張草圖或一段讓手機變慢的路線開始就好。可以用繁中填寫下方表單，也可以直接參與[開發任務](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)。
+[Play](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en) · [繁體中文遊玩](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh) · [Browse feedback · 瀏覽回饋](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues)
 
-## Start with a moment from the game
+What would you like to find beyond the bridge? Send a few lines in English or Traditional Chinese. If someone has already posted a similar idea, add your experience to that thread.
 
-| Bring | A useful first contribution |
+過了長橋，你希望遇見什麼？歡迎用繁中或英文分享想法。已有類似討論時，可以直接在原串補充你的體驗。
+
+| Pick a form · 選擇表單 | What to share · 分享內容 |
 | --- | --- |
-| [Gameplay idea · 玩法](https://github.com/jonathan0626/magic-park/issues/new?template=gameplay.yml) | What choice should a player get? Try describing one encounter, a spell and its trade-off. |
-| [Art or UI · 美術](https://github.com/jonathan0626/magic-park/issues/new?template=art.yml) | Mark the silhouette, effect or control that is hard to read. A written note, sketch or annotated screenshot works. |
-| [Performance · 效能](https://github.com/jonathan0626/magic-park/issues/new?template=performance.yml) | Name a landmark, camera and quality setting. Describe the route and when it slows down. FPS is optional. |
-| [Bug · 問題](https://github.com/jonathan0626/magic-park/issues/new?template=bug.yml) | Include the smallest set of steps that triggers the problem and what you expected instead. |
+| [Gameplay · 玩法提案](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=gameplay.yml) | A spell, quest or choice you wish you had. 想試試的法術、任務或新選擇。 |
+| [Art and design · 美術合作](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=art.yml) | A visual suggestion or a collaboration proposal. 角色、場景、特效或介面建議，也歡迎提出合作構想。 |
+| [Performance · 效能回報](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=performance.yml) | Your device and where the slowdown begins. 裝置與發生卡頓的地點。 |
+| [Report a bug · 問題回報](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=bug.yml) | What you tried and what happened. 操作步驟與實際結果。 |
 
-[Search existing issues](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue) first and add evidence to a matching thread. Leave out private data. For art, credit the creator and explain what permissions cover use in the game.
+## Art collaboration · 美術合作
 
-## Pick a development task
+Start with a description. A small preview or public portfolio link is enough. Name the artist and source. Share only original work or material you have permission to post publicly under [GitHub’s terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#d-user-generated-content). Keep editable originals private.
 
-- **First change** — try the [map legend](https://github.com/jonathan0626/magic-park/issues/14) or [cooldown labels](https://github.com/jonathan0626/magic-park/issues/8). Check both English and Traditional Chinese in a narrow viewport.
-- **Controls and interaction** — try [gamepad movement](https://github.com/jonathan0626/magic-park/issues/9) or [hold to compare photo filters](https://github.com/jonathan0626/magic-park/issues/15). Test the release action as well as the press.
+作品方向可以先用文字說明。想附圖時，一張小尺寸預覽或公開作品集連結就足夠了。請註明作者與來源，只上傳原創或已獲准依 [GitHub 條款](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#d-user-generated-content)公開分享的素材，並自行保留可編輯的原始檔。
 
-Check that the task is still open. For a large change, share a short plan in the thread so others can build on it.
+You can annotate a gameplay screenshot or sketch an unofficial mockup for this project's feedback forms. Keep it noncommercial, mark it as a concept and include the [game credit](./LICENSE). Leave out extracted game assets.
 
-## Run the valley
+歡迎在自己的遊戲截圖上註記，或為本專案的回饋表單繪製非商用示意稿。請標明「非官方提案」並附上[遊戲出處](./LICENSE)，勿附上從遊戲擷取的獨立素材。
 
-Use Node.js 22 or newer. From the project root, run `npm ci` and `npm start`. Open [the local game](http://localhost:4173/magic-park/). Rebuild after edits. The site runs under `/magic-park/` on Pages, so keep asset paths relative.
+**Sharing a preview leaves ownership with the rights holder.** Before including any submitted art in the game or its publicity, we will agree separately in writing with the rights holder on permitted uses, edits, credit and other terms, including compensation if applicable.
 
-| Area | Where to start in `src/realm/` |
-| --- | --- |
-| Controls and screens | `controls.js`, `realm.js`, `realm.html`, `copy.js` |
-| Terrain and map | `valley.js`, `land.js`, `atlas.js` |
-| Combat and loot | `combat.js`, `cast-input.js`, `duel.js`, `treasure.js` |
-| Creatures and materials | `battle-wardens.js`, `ground-art.js`, `wildlife.js` |
-| Field guide and progression | `fieldbook.js`, `spell-pages.js`, `bestiary.js`, `achievements.js` |
-| Lumen | `bond.js`, `familiar.js`, `sanctum.js` |
-| Photography | `photo.js`, `photo.css`, `view.js` |
+**分享預覽後，權利仍歸原權利人。** 作品用於遊戲或宣傳前，我們會先與權利人另行以書面確認用途、修改範圍、署名及其他條件，如有報酬也會一併確認。
 
-## Check your change
+## Before posting · 送出前
 
-- Put game rules in testable functions and add a regression case in `tests/`. Keep old saves readable.
-- For controls, try a keyboard and a touch viewport. Check both languages with `?lang=en` and `?lang=zh`. Screenshots at 390 × 844 and 740 × 360 are useful for interface changes.
-- For rendering, include the browser, quality preset and landmark. Compare the same view on both branches. Keep the low preset usable without remote assets.
+Issues are public. Remove personal details, saves and raw logs. We welcome feedback and art proposals through the forms above. We are not accepting unsolicited code or pull requests. See the [personal, noncommercial use terms](./LICENSE).
 
-```sh
-npm test
-npm run build
-npx playwright install --only-shell chromium
-npm run smoke
-```
-
-When a creature's appearance changes, run `node scripts/portraits.mjs` after installing Chromium. Inspect the affected portraits in `src/realm/portraits/` and rebuild before opening the bestiary with **I**. Keep unrelated render differences out of the PR.
-
-For performance work, compare the same route, quality and camera after a warm-up. Note the device and viewport. If possible, include a frame-time trace alongside your before and after observations.
-
-Open a focused pull request against `main`. Link the issue if there is one, explain what a player can do differently and list the checks you ran. For an incomplete check, mention what stopped you so someone else can reproduce it.
+留言會公開，請移除個資、存檔與原始紀錄。歡迎透過上方表單分享點子、遊玩回饋或美術合作提案。目前不收外部程式碼或未經邀請的 PR。遊戲使用範圍請參閱[個人非商用授權](./LICENSE)。

@@ -20,6 +20,7 @@ import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
 import { journey, echoes, hostNear, spellbook, canTravel } from './journey.js'
+import { playHaven } from './harmonics.js'
 import { resonance } from './resonance.js'
 import { controls } from './controls.js'
 import { createAudio } from '../audio.js'
@@ -27,6 +28,7 @@ import { ambience } from './ambience.js'
 import {
   clamp,
   gates,
+  havens,
   flightMode,
   travel,
   newPilot,
@@ -200,7 +202,7 @@ function slotLabel() {
 }
 function localize() {
   document.documentElement.lang = settings.zh ? 'zh-Hant' : 'en'
-  document.title = 'Magic Park · ' + t('vale')
+  document.title = 'AETHERVEIL · ' + t('vale')
   document.querySelectorAll('[data-i]').forEach((el) => (el.textContent = t(el.dataset.i)))
   document.querySelectorAll('[data-tip]').forEach((el) => {
     el.title = t(el.dataset.tip)
@@ -428,7 +430,10 @@ function renderAtlas(site) {
         : name(site)) +
     '  ·  ' +
     distance(site) +
-    ' m'
+    ' m' +
+    (havens.includes(site) && accessible(site)
+      ? '  ·  ' + t(settings.voices?.has(site.id) ? 'tuned' : 'nova')
+      : '')
   $('go').textContent = t(busy ? 'inBattle' : accessible(site) ? 'warp' : 'target')
   $('destinations').replaceChildren(
     ...(challenges ? regions : sites).map((s) => {
@@ -702,7 +707,22 @@ function invoke(kind) {
     return
   }
   player.flourish()
-  if (kind === 'blink') {
+  const voice = kind === 'nova' && playHaven(settings, p)
+  if (voice) {
+    const { site, next, full } = voice
+    spells.emit(kind, x, y, z, yaw)
+    if (!full)
+      spells.emit('collect', site.x, site.y + 5, site.z - (site.id === 'harps' ? 15.5 : 13), yaw)
+    audio.cue(full ? 'blocked' : next ? 'star' : 'finish', 2)
+    const message = full
+      ? t('duetFull')
+      : !save()
+        ? t('unavailable')
+        : next
+          ? t('duetNext') + '  ·  ' + name(next)
+          : t('duet')
+    notice(name(site), message, 3.6)
+  } else if (kind === 'blink') {
     spells.emit(kind, x, y, z, yaw)
     spells.emit(kind, p.x, p.y, p.z, yaw)
     audio.cue('trick')
@@ -762,7 +782,9 @@ function progress(dt) {
       !ok
         ? t('unavailable')
         : site
-          ? t('unlocked')
+          ? havens.includes(site)
+            ? t('unlocked') + '  ·  ' + t('firstCall')
+            : t('unlocked')
           : settings.chimes.size === 1
             ? t('teachLumen')
             : quest.done()

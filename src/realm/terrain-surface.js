@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { ease, noise, prng } from './valley.js'
+import { ease, noise, prng, radius } from './valley.js'
 
 // Height, aggregate and fine grit in one seamless linear tile. Irregular
 // flecks have a brighter lip and a dark lower rim even on the mobile tier.
@@ -242,6 +242,10 @@ function sectorCulling(mesh, columns, rows, pass) {
 export function peaks(scene, low, texture, pass = { mirror: false }) {
   const columns = low ? 446 : 856,
     rows = low ? 46 : 96
+  // Rise through the terrain skirt, outside every playable landing. Keep
+  // the opposite rim within the far plane even from the outermost camera.
+  const foot = radius + 4
+  const span = 420
   const geom = new T.PlaneGeometry(1, 1, columns, rows)
   const { position, uv } = geom.attributes
   const colors = new Float32Array(position.count * 3)
@@ -253,12 +257,13 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
     const x = Math.sin(angle),
       z = Math.cos(angle)
     const rise = noise(x * 3.5, z * 3.5)
-    const shoulder = 478 + 32 * noise(x * 4, z * 4)
-    const distant = 660 + 56 * noise(x * 4 + 43, z * 4)
+    const shoulder = foot + 103 + 32 * noise(x * 4, z * 4)
+    const distant = foot + 253 + 56 * noise(x * 4 + 43, z * 4)
     const wind = noise(x * 6 + 24, z * 6) * 16
     for (let j = 0; j <= rows; j++) {
       const k = i + j * (columns + 1)
-      const d = 348 + (j / rows) * 523
+      const offset = (j / rows) * span
+      const d = foot + offset
       const u = x * d,
         v = z * d
       const wobble = noise(u / 79, v / 79) * 8
@@ -274,7 +279,7 @@ export function peaks(scene, low, texture, pass = { mirror: false }) {
       const highRidge = 184 + rise * 37 - 0.53 * Math.abs(distant - d)
       const h = Math.max(lowRidge, highRidge) * (1.04 - 0.71 * strata)
       const altitude =
-        (h + noise(u * 0.17, v * 0.17) * 3) * ease(348, 416, d) - 26 * (1 - ease(348, 375, d))
+        (h + noise(u * 0.17, v * 0.17) * 3) * ease(0, 68, offset) - 26 * (1 - ease(0, 27, offset))
       position.setXYZ(k, u, altitude, v)
       uv.setXY(k, (u * 0.89 - v * 0.39) / 420, (altitude * 0.94 + v * 0.31) / 374)
       c.copy(slate)

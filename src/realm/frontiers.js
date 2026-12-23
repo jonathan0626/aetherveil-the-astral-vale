@@ -12,7 +12,7 @@ const v = (x, y, z) => new T.Vector3(x, y, z)
 
 // Local coordinates keep the landmarks, scatter and collision volumes together.
 // Every part ends up in one of four buffers per district, never an individual draw.
-function workshop(site, low, texture, glow) {
+export function workshop(site, low, texture, glow) {
   const group = new T.Group()
   group.name = site.en
   group.position.set(site.x, site.y, site.z)
@@ -98,7 +98,8 @@ function workshop(site, low, texture, glow) {
     batch(light, true)
     const close = batch(filigree, false)
     const moving = batch(rotor, true)
-    moving.position.set(0, site.id === 'canopy' ? 7.5 : 8, -13)
+    const lift = site.id === 'vesper' ? 5.6 : site.id === 'canopy' ? 7.5 : 8
+    moving.position.set(0, lift, -13)
     if (glow) {
       const halo = new T.Sprite(
         new T.SpriteMaterial({
@@ -126,7 +127,14 @@ function workshop(site, low, texture, glow) {
     const flakes = new T.Points(
       geo,
       new T.PointsMaterial({
-        color: snow ? 0xf4ffff : site.id === 'canopy' ? 0xc7ff82 : 0xff7a3f,
+        color:
+          site.id === 'vesper'
+            ? site.hue
+            : snow
+              ? 0xf4ffff
+              : site.id === 'canopy'
+                ? 0xc7ff82
+                : 0xff7a3f,
         map: glow ?? null,
         size: snow ? 0.23 : 0.36,
         transparent: true,
@@ -148,8 +156,12 @@ function workshop(site, low, texture, glow) {
       flakes.visible = d < 68 ** 2
       if (moving.visible) {
         moving.rotation.z =
-          site.id === 'canopy' ? 0.062 * Math.sin(time * 0.72) : time * (snow ? 0.14 : -0.17)
-        moving.position.y = (site.id === 'canopy' ? 7.5 : 8) + Math.sin(time * 1.19) * 0.17
+          site.id === 'vesper'
+            ? 0.15 * Math.sin(time * 0.43)
+            : site.id === 'canopy'
+              ? 0.062 * Math.sin(time * 0.72)
+              : time * (snow ? 0.14 : -0.17)
+        moving.position.y = lift + Math.sin(time * 1.19) * 0.17
       }
       if (!flakes.visible || last === time) return
       const dt = last < 0 ? 0 : Math.min(0.15, Math.max(0, time - last))
@@ -261,8 +273,7 @@ function ice(w) {
       s = Math.sin(a),
       r = 4.85
     form(filigree, block, brass, r * c, 8 + r * s, -13, i % 3 ? 0.25 : 0.62, 0.13, 0.42, 0, 0, a)
-    if (i % 3 === 0)
-      form(rotor, gem, 0x91eaff, c * 3.83, s * 3.83, 0.1, 0.59, 0.22, 0.22, 0, 0, a)
+    if (i % 3 === 0) form(rotor, gem, 0x91eaff, c * 3.83, s * 3.83, 0.1, 0.59, 0.22, 0.22, 0, 0, a)
   }
   for (let i = 0; i < 6; i++) {
     const a = (i * tau) / 6
@@ -481,18 +492,7 @@ function kiln(w) {
   }
   form(stone, ring, brass, 0, 8, -12, 5.89)
   // A dark sun with two incandescent rims, suspended by the forge chains.
-  form(
-    stone,
-    new T.CylinderGeometry(1, 1, 1, 32),
-    basalt,
-    0,
-    8,
-    -13,
-    2.41,
-    0.84,
-    2.41,
-    Math.PI / 2,
-  )
+  form(stone, new T.CylinderGeometry(1, 1, 1, 32), basalt, 0, 8, -13, 2.41, 0.84, 2.41, Math.PI / 2)
   form(light, ring, 0xff6919, 0, 8, -13, 2.64)
   form(rotor, ring, 0xffcb61, 0, 0, 0.48, 2.07)
   form(rotor, gem, 0xff942e, 0, 0, 0.538, 0.5, 1.11, 0.46)
@@ -501,21 +501,8 @@ function kiln(w) {
 // A second silhouette band frames the arena without blocking a path,
 // a landing, a chest or a patrol endpoint. Collision data never depends on LOD.
 function outskirts(w, index) {
-  const {
-    site,
-    stone,
-    light,
-    filigree,
-    form,
-    spike,
-    rock,
-    bush,
-    column,
-    gem,
-    solid,
-    ground,
-    low,
-  } = w
+  const { site, stone, light, filigree, form, spike, rock, bush, column, gem, solid, ground, low } =
+    w
   const rand = prng(718 + index)
   const occupied = []
   for (let i = 0; i < 186; i++) {
@@ -555,34 +542,9 @@ function outskirts(w, index) {
       if (d < 72) form(filigree, rock, 0xd8e7ec, x, y - 0.33, z, r * 1.8, r * 0.84, r * 1.6)
       if (i % 3 === 0) form(light, gem, 0x65caff, x, y + h, z, 0.18, 0.56, 0.18)
     } else if (index === 1) {
-      form(
-        stone,
-        column,
-        0x58432c,
-        x,
-        y + h * 0.42 - 2,
-        z,
-        r * 0.49,
-        h * 0.86 + 4,
-        r * 0.49,
-        0,
-        a,
-      )
+      form(stone, column, 0x58432c, x, y + h * 0.42 - 2, z, r * 0.49, h * 0.86 + 4, r * 0.49, 0, a)
       const palette = [0x1d6c55, 0x278254, 0x599352, 0x52ab7a]
-      form(
-        stone,
-        bush,
-        palette[i % 4],
-        x,
-        y + h * 0.96,
-        z,
-        r * 2.9,
-        h * 0.25,
-        r * 2.55,
-        0,
-        a,
-        0.13,
-      )
+      form(stone, bush, palette[i % 4], x, y + h * 0.96, z, r * 2.9, h * 0.25, r * 2.55, 0, a, 0.13)
       if (d < 74) form(filigree, bush, 0x164a45, x + r, y + h * 0.73, z, r * 1.78, r, r * 2)
       if (i % 3 === 1) form(light, gem, 0x99ff81, x, y + 1.6, z + r * 0.6, 0.11, 0.42, 0.11)
     } else {

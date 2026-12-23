@@ -6,9 +6,21 @@
     <meta name="theme-color" content="#131626" />
     <meta
       name="description"
-      content="Explore the Astral Vale, awaken five ancient seals and fly among sky islands in Magic Park."
+      content="Befriend spirits, battle guardians and fly between islands in AETHERVEIL · The Astral Vale, a fantasy action RPG for desktop and mobile browsers."
     />
-    <title>Magic Park · The Astral Vale</title>
+    <title>AETHERVEIL · The Astral Vale</title>
+    <link rel="license" href="./LICENSE.txt" />
+    <link rel="canonical" href="https://jonathan0626.github.io/aetherveil-the-astral-vale/" />
+    <meta name="author" content="Jonathan Peng" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="AETHERVEIL · The Astral Vale" />
+    <meta property="og:url" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/" />
+    <meta property="og:description" content="Ride the winds, befriend a drake and play a duet across the highlands. Explore in English or 繁體中文." />
+    <meta property="og:image" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/social.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="AETHERVEIL by Jonathan Peng. A moonlit citadel lights up Mirrorlake beneath an aurora." />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./icon.svg" />
     <link rel="stylesheet" href="./realm.css" />
     <script type="module" src="./realm.js"></script>
@@ -48,10 +60,10 @@
         <path d="m12 1 7 8-7 14L5 9zM5 9h14m-7-8-3 8 3 14 3-14z" />
       </symbol>
     </svg>
-    <canvas id="world" aria-label="Magic Park"></canvas>
+    <canvas id="world" aria-labelledby="gameTitle subtitle"></canvas>
     <div id="shade"></div>
     <section id="loading" role="status">
-      <svg><use href="#star" /></svg><span id="place">Magic Park</span>
+      <svg><use href="#star" /></svg><span id="place" data-i="vale">The Astral Vale</span>
       <div id="loadProgress"><i></i></div>
       <small id="loadLabel"></small>
       <p id="failure" hidden>WebGL 2 · <a href="./index.html" data-i="reload"></a></p>
@@ -79,8 +91,8 @@
           d="m140 13 4 24 18 4-18 4-4 24-4-24-18-4 18-4zM68 39l2 8 8 2-8 2-2 8-2-8-8-2 8-2zm144 0 2 8 8 2-8 2-2 8-2-8-8-2 8-2z"
         />
       </svg>
-      <h1>Magic Park</h1>
-      <div id="subtitle" data-i="vale"></div>
+      <h1 id="gameTitle" lang="en">AETHERVEIL</h1>
+      <div id="subtitle" data-i="vale">The Astral Vale</div>
       <button class="primary" id="enter" data-i="enter"></button>
       <b id="journeyName" hidden dir="auto"></b>
       <div class="links">
@@ -469,6 +481,6 @@
         <div id="route"><span id="destination"></span><button id="go"></button></div>
       </section>
     </dialog>
-    <noscript>請啟用 JavaScript 和 WebGL 2。Magic Park requires JavaScript and WebGL 2.</noscript>
+    <noscript>AETHERVEIL · 星穹秘境需要啟用 JavaScript 和 WebGL 2。AETHERVEIL requires JavaScript and WebGL 2.</noscript>
   </body>
 </html>

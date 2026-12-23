@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { frontierDistrict } from './frontiers.js'
-import { frontiers } from './valley.js'
+import { frontiers, havens } from './valley.js'
+import { windHarps } from './wind-harps.js'
+import { vesperArch } from './vesper-arch.js'
 import { waystones } from './waystones.js'
 import { lens } from './light.js'
 import { createFauna } from './fauna.js'
@@ -88,12 +90,14 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const grotto = spring(springbank, tex, falls, low)
   yield 0.78
   const outposts = []
-  for (const site of frontiers) {
-    const region = frontierDistrict(site, low, land.texture, tex)
+  for (const site of [...frontiers, ...havens]) {
+    const build =
+      site.id === 'vesper' ? vesperArch : site.id === 'harps' ? windHarps : frontierDistrict
+    const region = build(site, low, land.texture, tex)
     land.shade(region.solids)
     scene.add(region.group)
     outposts.push(region)
-    yield 0.78 + outposts.length * 0.033
+    yield 0.78 + outposts.length * 0.02
   }
   const districts = [
     { group: market, site: village },

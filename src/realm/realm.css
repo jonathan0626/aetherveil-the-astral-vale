@@ -184,8 +184,8 @@ body[data-mode='paused'] #shade {
   }
 }
 #crest {
-  width: 62%;
-  margin: auto;
+  width: 54%;
+  margin: 0 auto calc(0.9 * var(--unit));
   height: auto;
   color: #ffe6ab;
   stroke-width: 0.88;
@@ -197,17 +197,18 @@ h2 {
   font: 440 28px var(--serif);
 }
 h1 {
-  font-size: calc(5.65 * var(--unit));
+  font-size: calc(5.18 * var(--unit));
   white-space: nowrap;
-  font-variant: small-caps;
-  letter-spacing: 0.018em;
-  line-height: 1.2;
+  font-weight: 470;
+  letter-spacing: 0.055em;
+  padding-left: 0.055em;
+  line-height: 1.23;
   color: #fff2ca;
-  background: linear-gradient(#fff 27%, #fff2cc 50%, #dbab62 85%);
+  background: linear-gradient(#fff9eb 19%, #fff3d6 50%, #dda85d 84%, #ffda8a);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 3px 8px #060a1a99);
+  filter: drop-shadow(0 2px 1px #58381a) drop-shadow(0 4px 10px #060a1add);
   text-shadow: none;
 }
 #subtitle {
@@ -218,10 +219,11 @@ h1 {
   padding-left: 0.36em;
   margin: calc(0.78 * var(--unit)) 0 calc(4.25 * var(--unit));
 }
-:lang(zh) #subtitle {
-  letter-spacing: 0.76em;
-  padding-left: 0.76em;
-  font-size: clamp(15px, 1.46 * var(--unit), 30px);
+#subtitle:lang(zh) {
+  font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  font-size: clamp(16px, 1.65 * var(--unit), 28px);
+  letter-spacing: 0.62em;
+  padding-left: 0.62em;
 }
 .primary {
   font-size: clamp(16px, 1.35vw, 23px);
@@ -598,7 +600,7 @@ body[data-mode='map'] dialog {
     width: calc(22 * var(--unit));
   }
   h1 {
-    font-size: calc(6.2 * var(--unit));
+    font-size: calc(5.6 * var(--unit));
   }
   #enter {
     width: clamp(230px, 62vw, 350px);
@@ -635,10 +637,9 @@ body[data-mode='map'] dialog {
     width: 42%;
   }
   h1 {
-    font-size: 6.3vw;
+    font-size: min(5.8vw, 12vh);
   }
-  #subtitle,
-  :lang(zh) #subtitle {
+  #subtitle {
     font-size: 12px;
     margin: 4px auto 5.4vh;
   }
@@ -1519,8 +1520,91 @@ body[data-mode='portrait'] #shade {
 #destinations .outerSite[aria-pressed=true] {
   box-shadow:inset 0 -2px var(--region);
 }
-@media (orientation: landscape) and (max-height: 550px) {
-  #atlas:not(.spirits,.hunting,.challenges) #destinations{
-    grid-template-columns: repeat(3,minmax(0,1fr));
+/* Travel atlas: home spans the first row, then the twelve destinations.
+   Keep the chart square and reserve the bottom row for the selected route. */
+#panel:has(#atlas:not([hidden]) #atlasSites[aria-pressed='true']) {
+  --atlas-pad: clamp(12px, min(2.6dvh, 3.7vw), 26px);
+  width: min(96vw, 1020px, calc(86dvh + 468px));
+  max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  padding: var(--atlas-pad);
+  background: linear-gradient(118deg, #112540fc, #0a1023fc);
+}
+#atlas:not(.spirits, .hunting, .challenges) {
+  display: grid;
+  grid-template-columns: min(53%, 82dvh) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  --atlas-gap: clamp(6px, 1.4dvh, 14px);
+  gap: var(--atlas-gap) clamp(12px, 2vw, 28px);
+  --site-columns: 2;
+  --site-height: clamp(38px, 6dvh, 48px);
+}
+#atlas:not(.spirits, .hunting, .challenges) #chart {
+  grid-area: 1 / 1 / 4 / 2;
+  place-self: center;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  border-radius: 6%;
+}
+#atlas:not(.spirits, .hunting, .challenges) #tabs {
+  justify-content: space-between;
+  margin: 0;
+  padding-right: 54px;
+}
+#atlas:not(.spirits, .hunting, .challenges) #destinations {
+  grid-template-columns: repeat(var(--site-columns), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 2px 6px;
+  align-self: stretch;
+}
+#atlas:not(.spirits, .hunting, .challenges) #destinations button {
+  min-height: var(--site-height);
+  padding: 2px;
+  line-height: 1.18;
+  background-color: #a9ccff06;
+}
+#atlas:not(.spirits, .hunting, .challenges) #destinations button:first-child {
+  grid-column: 1 / -1;
+}
+#atlas:not(.spirits, .hunting, .challenges) #destinations button[aria-pressed='true'] {
+  background: linear-gradient(90deg, #dfb75e0a, #dfb75e28, #dfb75e0a);
+}
+#atlas:not(.spirits, .hunting, .challenges) #route {
+  flex-direction: row;
+  align-self: end;
+  padding: 0;
+  text-align: left;
+  font-size: clamp(12px, 1.25vw, 14px);
+}
+#atlas:not(.spirits, .hunting, .challenges) #go {
+  flex: none;
+  min-height: 42px;
+  min-width: 26%;
+  background: linear-gradient(115deg, #dfb573, #ffe3a7 55%, #e9c58a);
+  box-shadow: inset 0 0 0 1px #fff2cb80, inset 0 0 0 3px #865e3447;
+  font-weight: 790;
+}
+@media (max-height: 560px), (max-width: 719px) {
+  #atlas:not(.spirits, .hunting, .challenges) {
+    grid-template-columns: min(47%, 81dvh, max(36%, 100% - 292px)) minmax(0, 1fr);
+    --site-columns: 3;
+    --site-height: clamp(31px, 9.4dvh, 42px);
+  }
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  #atlas:not(.spirits, .hunting, .challenges) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    --site-height: clamp(34px, 5.6dvh, 46px);
+  }
+  #atlas:not(.spirits, .hunting, .challenges) #chart {
+    grid-area: auto;
+    /* Leave room for tabs, the action, four row separators and focus rings. */
+    max-width: calc(94dvh - 99px - 2 * var(--atlas-pad) - 3 * var(--atlas-gap) - 5 * var(--site-height));
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  #atlas:not(.spirits, .hunting, .challenges) #go {
+    min-height: 35px;
   }
 }

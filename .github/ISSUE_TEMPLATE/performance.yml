@@ -1,11 +1,11 @@
 name: Performance · 效能回報
-description: Help reproduce stutters, slow loading or a drop in frame rate.
+description: Tell us where the game stutters or takes a long time to load.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Describing what you felt is enough. [Check for similar reports](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue) before filing.
+        Describing what you felt is enough. [Check for similar reports](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues?q=is%3Aissue) before filing.
         This is public. Omit private details, raw traces and saves. Only share files you have permission to post.
         可用繁中描述，不必測 FPS。請勿上傳個資、原始追蹤檔、存檔或未授權素材。
   - type: textarea

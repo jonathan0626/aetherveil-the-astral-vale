@@ -1,4 +1,6 @@
+import { radius } from '../src/realm/valley.js'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { serve } from './serve.mjs'
 
@@ -81,6 +83,11 @@ async function open(touch) {
   await page.goto(url)
   await load(page)
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
+  const subtitle =
+    (await page.getAttribute('html', 'lang')) === 'zh-Hant' ? '星穹秘境' : 'The Astral Vale'
+  assert.equal(await page.textContent('#title h1'), 'AETHERVEIL')
+  assert.equal(await page.textContent('#subtitle'), subtitle)
+  assert.equal(await page.title(), 'AETHERVEIL · ' + subtitle)
   assert.equal(await page.locator('#classic').count(), 0)
   assert.equal(await page.locator('#casting button').count(), 10)
   return page
@@ -115,8 +122,37 @@ async function visible(page, id) {
     id + ' is outside the viewport: ' + JSON.stringify(box),
   )
 }
+async function checkNotices(page) {
+  const canonical = await page.getAttribute('link[rel="canonical"]', 'href')
+  const preview = await page.getAttribute('meta[property="og:image"]', 'content')
+  assert.equal(preview, new URL('social.jpg', canonical).href)
+  const cover = await page.request.get(new URL('social.jpg', page.url()).href)
+  assert.equal(cover.status(), 200)
+  assert.ok(
+    (await cover.body()).equals(await readFile(new URL('../docs/social.jpg', import.meta.url))),
+  )
+  assert.equal(await page.locator('head link[rel="license"][href="./LICENSE.txt"]').count(), 1)
+  for (const [file, source] of [
+    ['LICENSE.txt', 'LICENSE'],
+    ['THIRD_PARTY.txt', 'THIRD_PARTY.md'],
+    ['licenses/three.txt', 'node_modules/three/LICENSE'],
+    ['licenses/fraunces.txt', 'node_modules/@fontsource-variable/fraunces/LICENSE'],
+    ['licenses/nunito.txt', 'node_modules/@fontsource-variable/nunito/LICENSE'],
+  ]) {
+    const response = await page.request.get(new URL(file, page.url()).href)
+    assert.equal(response.status(), 200, file)
+    const expected = await readFile(new URL('../' + source, import.meta.url), 'utf8')
+    // Deployment and the local checkout can have different line endings.
+    assert.equal(
+      (await response.text()).replaceAll('\r\n', '\n'),
+      expected.replaceAll('\r\n', '\n'),
+      file,
+    )
+  }
+}
 try {
   const page = await open(false)
+  await checkNotices(page)
   await click(page, 'help')
   await visible(page, 'resume')
   await click(page, 'close')
@@ -379,7 +415,7 @@ try {
   const download = page.waitForEvent('download', { timeout: 15000 })
   await click(page, 'photoSave')
   const png = await download
-  assert.match(png.suggestedFilename(), /^Magic-Park-\d+\.png$/)
+  assert.match(png.suggestedFilename(), /^AETHERVEIL-\d+\.png$/)
   assert.equal(await png.failure(), null)
   await png.delete()
   await page.keyboard.press('k')
@@ -859,8 +895,8 @@ try {
   assert.equal(await phone.innerText('#go'), '追蹤')
   const box = await phone.locator('#chart').boundingBox()
   await phone.touchscreen.tap(
-    box.x + box.width * (0.5 - 60 / 716),
-    box.y + box.height * (0.5 - 285 / 716),
+    box.x + box.width * (0.5 - 60 / (2 * (radius + 14))),
+    box.y + box.height * (0.5 - 285 / (2 * (radius + 14))),
   )
   assert.match(await phone.innerText('#destination'), /霜岩巨像/)
   assert.equal(await phone.innerText('#go'), '傳送')

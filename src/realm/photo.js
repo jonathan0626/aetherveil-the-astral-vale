@@ -163,7 +163,7 @@ export function photoMode(engine, settings, close) {
         const anchor = document.createElement('a')
         const url = URL.createObjectURL(blob)
         anchor.href = url
-        anchor.download = 'Magic-Park-' + Date.now() + '.png'
+        anchor.download = 'AETHERVEIL-' + Date.now() + '.png'
         anchor.click()
         setTimeout(() => URL.revokeObjectURL(url), 30000)
       }

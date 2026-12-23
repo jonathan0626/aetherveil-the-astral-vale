@@ -1,29 +1,29 @@
 <p align="center">
-  <a href="https://jonathan0626.github.io/magic-park/?lang=zh"><picture>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh"><picture>
     <source media="(max-width: 600px)" srcset="./docs/vale-mobile.jpg">
-    <img width="100%" src="./docs/vale.jpg" alt="Magic Park 星穹秘境，星鯨游過王庭上空，湖面倒映著長橋燈火">
+    <img width="100%" src="./docs/vale.jpg" alt="AETHERVEIL 星穹秘境，星鯨游過王庭上空，湖面倒映著長橋燈火">
   </picture></a>
 </p>
 
 <p align="center">
-  <a href="https://jonathan0626.github.io/magic-park/?lang=zh"><img width="235" src="./docs/play-zh.svg" alt="用繁體中文遊玩"></a><br>
-  <sub><a href="./README.md">English guide</a>　·　<a href="https://jonathan0626.github.io/magic-park/?lang=en">Play in English</a>　·　WebGL 2　·　免登入</sub>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh"><img width="235" src="./docs/play-zh.svg" alt="用繁體中文遊玩"></a><br>
+  <sub><a href="./README.md">English guide</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en">Play in English</a>　·　WebGL 2　·　免登入</sub>
 </p>
 
-**Magic Park 星穹秘境**是一款以 Three.js 打造的開放世界奇幻 RPG。在湖光長橋喚醒星鈴，結識幼龍，再騎上掃帚，跟著星鯨越過王庭。
+**AETHERVEIL · 星穹秘境** 是 Jonathan Peng 以 Three.js 打造的開放世界奇幻 RPG。從湖光長橋喚醒第一顆星鈴，結識幼龍，再騎著掃帚跟隨星鯨，越過王庭。
 
-### 一起打造星穹秘境
+### 想在山谷裡看見什麼？
 
-想設計新法術、畫一隻怪獸，或發現飛到某個地方特別卡？歡迎用繁中或英文分享。一張截圖和地點就能開始討論。
+想像一隻新星伴，或為山谷畫一座地標。歡迎用繁中或英文留下玩法點子、美術構想或遊玩回饋。
 
 <p align="center">
-  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=gameplay.yml"><img width="152" src="./docs/join-gameplay-zh.svg" alt="玩法提案"></a>
-  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=art.yml"><img width="152" src="./docs/join-art-zh.svg" alt="美術設計"></a>
-  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=performance.yml"><img width="152" src="./docs/join-performance-zh.svg" alt="效能改善"></a>
-  <a href="./CONTRIBUTING.md"><img width="152" src="./docs/join-contribute-zh.svg" alt="加入開發"></a>
+  <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=gameplay.yml"><img width="152" src="./docs/join-gameplay-zh.svg" alt="玩法提案"></a>
+  <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=art.yml"><img width="152" src="./docs/join-art-zh.svg" alt="美術設計"></a>
+  <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=performance.yml"><img width="152" src="./docs/join-performance-zh.svg" alt="回報效能問題"></a>
+  <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=bug.yml"><img width="152" src="./docs/join-bug-zh.svg" alt="回報問題"></a>
 </p>
 
-第一次參與開發，可以從[地圖圖例](https://github.com/jonathan0626/magic-park/issues/14)或[技能倒數](https://github.com/jonathan0626/magic-park/issues/8)開始，也歡迎[挑選其他任務](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)。
+[玩法與美術合作說明](./CONTRIBUTING.md)　·　目前不徵求程式碼。美術作品的用途、修改與署名方式會在採用前另以書面約定。
 
 <p align="center">
   <a href="./docs/mirrorlake.jpg"><img width="49%" src="./docs/mirrorlake.jpg" alt="第一人稱視角下的長橋與星鐘王庭"></a>
@@ -171,6 +171,19 @@
 
 ## 外域探索
 
+### 山谷和鳴
+
+沿月瀑往西走，紫晶石柱間的**暮星月門**會隨星光起伏。從暮燈市集往南越過山脊，就能看見**風琴岬**的琴弦與風鈴。
+
+<p align="center">
+  <a href="./docs/vesper.jpg"><img width="49%" src="./docs/vesper.jpg" alt="極光下的暮星月門"></a>
+  <a href="./docs/harps.jpg"><img width="49%" src="./docs/harps.jpg" alt="風琴岬的巨型弦琴"></a>
+</p>
+
+抵達兩地中心 **14 公尺內**並落地，就能分別解鎖傳送。切到探索技能，在兩地各施放一次**星鈴共鳴**（鍵盤按 **3**），順序不限。每趟旅程可獲得 **2 個星砂**，中途存檔也會保留進度。
+
+### 精英巡邏區
+
 <p align="center">
   <a href="./docs/ice.jpg"><img width="32%" src="./docs/ice.jpg" alt="霜星冰原的星盤與冰塔"></a>
   <a href="./docs/jade.jpg"><img width="32%" src="./docs/jade.jpg" alt="翡翠樹庭的雙樹拱門與發光種子"></a>
@@ -316,7 +329,7 @@ npm ci
 npm start
 ```
 
-開啟 [localhost:4173/magic-park/](http://localhost:4173/magic-park/)。修改原始碼後請重新建置。
+開啟 [localhost:4173/aetherveil-the-astral-vale/](http://localhost:4173/aetherveil-the-astral-vale/)。修改原始碼後請重新建置。
 
 ```sh
 npm test
@@ -329,6 +342,6 @@ Node 測試涵蓋戰鬥、升級、掉落、強化、移動、碰撞、傳送、
 
 </details>
 
-[貢獻指南](./CONTRIBUTING.md)　·　[回報問題](https://github.com/jonathan0626/magic-park/issues/new?template=bug.yml)
+**個人非商用授權**　·　可供個人遊玩及私人評估。商業使用、再散布或另行使用遊戲素材須事先取得書面許可。詳見 [授權條款](./LICENSE)。
 
 <sub>Three.js　·　Fraunces &amp; Nunito　·　[第三方授權](./THIRD_PARTY.md)</sub>

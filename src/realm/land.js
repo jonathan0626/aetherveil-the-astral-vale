@@ -5,6 +5,7 @@ import {
   terrainSpacing,
   radius,
   frontiers,
+  havens,
   prng,
   heightAt,
   pathDistance,
@@ -15,65 +16,138 @@ import {
 } from './valley.js'
 import { mineral, groundMaterial, peaks } from './terrain-surface.js'
 
-function terrain(scene, low, texture, pass) {
+const skirt = -28
+const edge = radius + 15
+const pigments = {
+  spirefall: 0xc8e6f8,
+  canopy: 0x37866c,
+  kiln: 0x613944,
+  vesper: 0x796599,
+  harps: 0xcc8941,
+}
+
+// One temporary height per world coordinate, including a one-cell apron.
+// Shared edges see the same neighbours even where adjacent LODs differ.
+function elevationGrid(half, step) {
+  const stride = 2 * half + 3
+  const heights = new Float32Array(stride * stride).fill(skirt)
+  for (let row = 0; row < stride; row++) {
+    const z = (row - half - 1) * step
+    for (let col = 0; col < stride; col++) {
+      const x = (col - half - 1) * step
+      const d2 = x * x + z * z
+      if (d2 >= edge * edge) continue
+      const h = heightAt(x, z)
+      heights[row * stride + col] =
+        d2 <= (radius + 5) ** 2 ? h : mix(h, skirt, ease(radius + 5, edge, Math.sqrt(d2)))
+    }
+  }
+  return { heights, stride }
+}
+
+// Only rim tiles need custom indices. Omit triangles fully below the
+// backdrop, retaining the last sloping triangle on both levels of detail.
+function trimSkirt(index, split, position) {
+  const out = []
+  let near
+  for (let i = 0; i < index.count; i += 3) {
+    if (i === split) near = out.length
+    const a = index.array[i],
+      b = index.array[i + 1],
+      c = index.array[i + 2]
+    if (position.getY(a) !== skirt || position.getY(b) !== skirt || position.getY(c) !== skirt)
+      out.push(a, b, c)
+  }
+  return { index: new T.Uint16BufferAttribute(out, 1), near }
+}
+
+export function terrain(scene, low, texture, pass) {
   const soil = groundMaterial(texture, low)
   const turf = new T.Color(0x31594b),
     sunny = new T.Color(0x94a550)
   const c = new T.Color()
   const size = 72,
     n = Math.round(size / terrainSpacing(low))
-  // Both detail levels share one immutable element buffer across all
-  // tiles. A switch only changes the draw range, never the terrain data.
-  const far = distantGrid(n),
-    tiles = []
-  const fullCount = n * n * 6
+  // Switch LOD by adjusting a draw range, with no per-frame buffer uploads.
+  const step = size / n
+  const fine = new T.PlaneGeometry(size, size, n, n).index.array
+  const shared = {
+    index: new T.Uint16BufferAttribute([...fine, ...distantGrid(n)], 1),
+    near: fine.length,
+  }
+  const tiles = []
   const frustum = new T.Frustum(),
     clip = new T.Matrix4()
-  let shared, activeView
-  const extent = Math.ceil(radius / size)
-  const biomeColors = [0xc8e6f8, 0x37866c, 0x613944].map((c) => new T.Color(c))
+  let activeView
+  const extent = Math.ceil(edge / size)
+  const { heights, stride } = elevationGrid(extent * n, step)
+  const biomes = [...frontiers, ...havens].map(({ x, z, id }) => ({
+    x,
+    z,
+    tint: new T.Color(pigments[id]),
+  }))
   for (let a = -extent; a < extent; a++)
     for (let b = -extent; b < extent; b++) {
-      if (Math.hypot(Math.abs(a + 0.5) - 0.5, Math.abs(b + 0.5) - 0.5) * size > radius + 14)
-        continue
-      const geom = new T.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2)
-      const { position, uv } = geom.attributes
+      if (Math.hypot(Math.abs(a + 0.5) - 0.5, Math.abs(b + 0.5) - 0.5) * size >= edge) continue
+      const geom = new T.BufferGeometry()
+      const count = (n + 1) ** 2
+      const position = new T.BufferAttribute(new Float32Array(count * 3), 3)
+      const normal = new T.BufferAttribute(new Float32Array(count * 3), 3)
+      const uv = new T.BufferAttribute(new Float32Array(count * 2), 2)
       const colors = new Float32Array(position.count * 3)
       const trail = new Float32Array(position.count * 3)
-      geom.translate((a + 0.5) * size, 0, (b + 0.5) * size)
+      const base = ((b + extent) * n + 1) * stride + (a + extent) * n + 1
+      let rim = false
       // Plane rows run west to east. The nearest trail can get at most one metre
       // closer per metre travelled, so skip exact searches outside its 6 m blend.
       let clearTo = -Infinity
       for (let k = 0; k < position.count; k++) {
-        const x = position.getX(k),
-          z = position.getZ(k)
-        const y = heightAt(x, z)
-        // Beyond the last playable vertex, taper the square tile corners into the foothills.
-        position.setY(k, mix(y, -28, ease(radius + 5, radius + 15, Math.hypot(x, z))))
+        const col = k % (n + 1),
+          row = Math.floor(k / (n + 1))
+        const x = (a * n + col) * step,
+          z = (b * n + row) * step
+        const h = base + row * stride + col
+        const y = heights[h]
+        position.setXYZ(k, x, y, z)
         uv.setXY(k, (x + y * 0.49) / 4, (z + y * 0.36) / 4)
-        if (k % (n + 1) === 0 || x >= clearTo) {
+        if (!col) clearTo = -Infinity
+        if (y === skirt) {
+          rim = true
+          normal.setXYZ(k, 0, 1, 0)
+          trail[k * 3] = 6
+          continue
+        }
+        if (x >= clearTo) {
           const distance = pathDistance(x, z)
           trail[k * 3] = Math.min(6, distance)
           clearTo = x + distance - 6
         } else trail[k * 3] = 6
-        trail[k * 3 + 1] = Math.hypot(heightAt(x + 0.9, z) - y, heightAt(x, z + 0.9) - y)
+        const dx = (heights[h - 1] - heights[h + 1]) / (2 * step)
+        const dz = (heights[h - stride] - heights[h + stride]) / (2 * step)
+        const grade = dx * dx + dz * dz
+        const inv = 1 / Math.sqrt(1 + grade)
+        normal.setXYZ(k, dx * inv, inv, dz * inv)
+        trail[k * 3 + 1] = 0.9 * Math.sqrt(grade)
         c.copy(turf)
           .lerp(sunny, 0.44 + 0.48 * noise(x / 12, z / 12))
           .multiplyScalar(1.04 + 0.27 * noise(x * 0.41, z * 0.41) + 0.27 * noise(x / 47, z / 47))
-        for (let j = 0; j < frontiers.length; j++) {
-          const site = frontiers[j]
+        for (const site of biomes) {
           const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
           if (d2 > 112 * 112) continue
           const t = (1 - ease(50, 112, Math.sqrt(d2))) * (0.93 + 0.07 * noise(x / 5, z / 5))
-          c.lerp(biomeColors[j], t).multiplyScalar(1 + t * 0.32 * noise(x / 9, z / 9))
+          c.lerp(site.tint, t).multiplyScalar(1 + t * 0.32 * noise(x / 9, z / 9))
         }
         c.toArray(colors, 3 * k)
       }
+      geom.setAttribute('position', position)
+      geom.setAttribute('normal', normal)
+      geom.setAttribute('uv', uv)
       geom.setAttribute('trail', new T.BufferAttribute(trail, 3))
       geom.setAttribute('color', new T.BufferAttribute(colors, 3))
-      geom.computeVertexNormals()
-      if (!shared) shared = new T.Uint16BufferAttribute([...geom.index.array, ...far], 1)
-      geom.setIndex(shared)
+      const { index, near: fullCount } = rim
+        ? trimSkirt(shared.index, shared.near, position)
+        : shared
+      geom.setIndex(index)
       geom.setDrawRange(0, fullCount)
       geom.computeBoundingBox()
       const tile = { trail, x: (a + 0.5) * size, z: (b + 0.5) * size, near: true }
@@ -95,7 +169,7 @@ function terrain(scene, low, texture, pass) {
         const near = pass.mirror ? tile.shore : tile.near
         geom.setDrawRange(
           near ? 0 : fullCount,
-          !frustum.intersectsBox(geom.boundingBox) ? 0 : near ? fullCount : far.length,
+          !frustum.intersectsBox(geom.boundingBox) ? 0 : near ? fullCount : index.count - fullCount,
         )
       }
       scene.add(chunk)
@@ -104,7 +178,6 @@ function terrain(scene, low, texture, pass) {
   // contact and directional shade into the same world grid on both sides of
   // each tile seam, without another shadow map or per-frame draw.
   function shade(solids) {
-    const step = size / n
     for (const solid of solids) {
       if (solid.bottom !== undefined) continue
       const { x, z, r, top } = solid
