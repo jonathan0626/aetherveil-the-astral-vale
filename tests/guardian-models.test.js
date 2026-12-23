@@ -25,7 +25,7 @@ for (const boss of [true, false]) {
         assert.equal(panel.count, position.count)
         assert.equal(panel.itemSize, 4)
         assert.equal(panel.array.BYTES_PER_ELEMENT, 1)
-        const ceiling = gate.id === 'crown' ? (low ? 6700 : 11800) : low ? 3700 : 6400
+        const ceiling = low ? 3700 : 6400
         assert.ok(g.index.count / 3 <= ceiling, gate.id)
         const joints = new Set()
         const finishes = new Set()
@@ -40,7 +40,9 @@ for (const boss of [true, false]) {
         assert.ok(g.index.array.every((i) => i < position.count))
         assert.ok(position.array.every(Number.isFinite))
         for (let i = 0; i < normal.count; i++) {
-          assert.ok(Math.abs(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) - 1) < 1e-4)
+          assert.ok(
+            Math.abs(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) - 1) < 1e-4,
+          )
         }
         draw(2, { enemies: opponents, wildlife: [] }, { ...p, z: 160 })
         assert.equal(batch.visible, false)
@@ -90,4 +92,83 @@ test('fury and charge update in place while a freeze slows the rig clock', () =>
   foe.alive = false
   render(5)
   assert.equal(batch.visible, false)
+})
+
+test('both presets keep wing spans, paws and tails readable outside the head, without the spell halo', () => {
+  const extents = new Map()
+  for (const low of [false, true]) {
+    for (const boss of [true, false]) {
+      const root = new Group()
+      wardens(root, low, boss)
+      for (const gate of gates) {
+        const id = gate.id
+        const name = id + (boss ? ' boss' : ' wardens')
+        const geometry = root.getObjectByName(name).geometry
+        const { position, panel, drake } = geometry.attributes
+        assert.equal(drake.getX(0), Number(id === 'ember'))
+        let minX = Infinity,
+          maxX = -Infinity,
+          minZ = Infinity,
+          maxZ = -Infinity
+        for (let i = 0; i < position.count; i++) {
+          if (panel.getX(i) === 9) continue
+          minX = Math.min(minX, position.getX(i))
+          maxX = Math.max(maxX, position.getX(i))
+          minZ = Math.min(minZ, position.getZ(i))
+          maxZ = Math.max(maxZ, position.getZ(i))
+        }
+        const span = maxX - minX,
+          depth = maxZ - minZ
+        if (id === 'frost' || id === 'briar') assert.ok(depth > 3.7, name)
+        else assert.ok(span > (id === 'crown' ? 5.5 : 6.4), name)
+        if (low) {
+          const high = extents.get(name)
+          assert.ok(
+            Math.abs(span - high.span) < 0.08 && Math.abs(depth - high.depth) < 0.08,
+            name,
+          )
+          assert.ok(geometry.index.count < high.indices * 0.72, name)
+        } else extents.set(name, { span, depth, indices: geometry.index.count })
+      }
+    }
+  }
+})
+
+test('flight leans into pursuit and faces the player for a volley without moving the hit centre', () => {
+  for (const motion of [false, true]) {
+    const group = new Group()
+    const draw = wardens(group, false, true, motion)
+    const gate = gates.find((g) => g.id === 'ember')
+    const e = {
+      gate,
+      boss: true,
+      alive: true,
+      x: -1,
+      y: 1.6,
+      z: -11,
+      charge: 0,
+      frozen: 0,
+      hit: 0,
+    }
+    const frame = (time) => draw(time, { enemies: [e] }, { x: 0, y: 0, z: 0 })
+    const m = group.getObjectByName('ember boss')
+    frame(1)
+    e.x = 0
+    frame(1.2)
+    const pose = m.instanceMatrix.array
+    assert.equal(Math.abs(pose[8]) > 0.12, motion)
+    assert.ok(Math.abs(pose[13] - 1.6) < 1e-6)
+    assert.equal(pose[12], 0)
+    assert.equal(pose[14], -11)
+    const { state } = m.geometry.attributes
+    const beat = state.getW(0)
+    e.charge = 1
+    frame(1.3)
+    assert.equal(state.getX(0), 1)
+    assert.equal(state.getW(0) > beat, motion)
+    assert.ok(Math.abs(pose[8]) < 1e-6 && pose[10] > 1.5)
+    e.charge = 0
+    frame(1.31)
+    assert.ok(Math.abs(pose[8]) < 0.07, 'no instant snap back after firing')
+  }
 })

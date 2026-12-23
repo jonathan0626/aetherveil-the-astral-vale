@@ -2,14 +2,11 @@ import * as T from 'three'
 import { castArt } from './cast-art.js'
 import { wardens } from './battle-wardens.js'
 import { orbCapacity } from './attacks.js'
-import { gates } from './valley.js'
 
-const tau = 2 * Math.PI
 const { sin, cos } = Math
 const life = { cleave: 0.31, bolt: 0.36, frost: 0.86, arc: 0.47, guard: 0.63, burst: 1.1 }
 const flame = new T.Color(0xff310e),
   ice = new T.Color(0x61edff)
-const accents = new Map(gates.map((g) => [g.id, new T.Color(g.hue)]))
 const tailTint = new T.Color()
 
 // Compact dynamic buffers for all rays, impact shards and soft particles.
@@ -114,8 +111,8 @@ export function battleArt(engine) {
   root.name = 'Dark crystal sentinels'
   root.visible = false
   scene.add(root)
-  const sentinels = wardens(root, low, false),
-    regent = wardens(root, low, true)
+  const sentinels = wardens(root, low, false, motion),
+    regent = wardens(root, low, true, motion)
   const orbs = shots(root)
   const sparks = stream(root, low ? 1300 : 2400, tex)
   const rays = stream(root, low ? 9000 : 17280)
@@ -151,7 +148,19 @@ export function battleArt(engine) {
   }))
   let cursor = 0,
     time = 0
-  function emit({ type, from, to, hue, hit, primary, shatter, reflected, wand, eclipse, radius }) {
+  function emit({
+    type,
+    from,
+    to,
+    hue,
+    hit,
+    primary,
+    shatter,
+    reflected,
+    wand,
+    eclipse,
+    radius,
+  }) {
     if (!Object.hasOwn(life, type)) return
     const event = events[cursor++ % events.length]
     event.age = 0
@@ -277,45 +286,28 @@ export function battleArt(engine) {
       const d = eye.distanceTo(start)
       if (d > (low ? 65 : 95)) continue
       tangent.subVectors(eye, start).normalize()
-      start.addScaledVector(tangent, Math.min(d * 0.74, 0.95 * s))
-      const color = e.frozen > 0 ? ice : e.charge > 0.14 ? flame : accents.get(e.gate.id)
-      glow(start, color, e.frozen > 0 ? 0.27 : 0.73 + e.charge * 2 + e.hit, 2.36 * s)
-      if (e.enraged && e.frozen <= 0) {
-        const r = 1.9 * s
-        for (let j = 0; j < 9; j++) {
-          const a = (j * tau) / 9 + time * 1.9
-          end.set(e.x + r * sin(a), e.y + 0.42 * sin(3 * a - time), e.z + r * cos(a))
-          glow(end, flame, 1.85, 0.54)
-        }
-      }
-      if (e.charge > 0 || e.frozen > 0) {
-        basis(tangent)
-        // Four fangs close around the source of the next volley. Distance
-        // to the center tracks the same windup as the gameplay timer.
-        if (!e.frozen) {
-          const r = s * (1.35 - 0.97 * e.charge)
-          for (let j = 0; j < 4; j++) {
-            const a = (j * tau) / 4 + (motion ? e.charge : 0)
-            end
-              .copy(start)
-              .addScaledVector(u, r * cos(a))
-              .addScaledVector(v, r * sin(a))
-            branch.copy(end).lerp(start, 0.8)
-            line(end, branch, flame, 1.63 * e.charge, s * 0.094, 0)
-          }
-        }
-        for (let j = 0; j < 14; j++) {
-          const a = (j * tau) / 14 + (motion ? time : 0)
-          const r = s * (e.frozen > 0 ? 1.09 : 1.32 - e.charge)
+      // Keep the face and mouth clear, even in first-person aim.
+      // The jaw, eyes and membrane carry the warning at short range.
+      const frozen = e.frozen > 0
+      if (!frozen && !e.charge) continue
+      const color = frozen ? ice : flame
+      basis(tangent)
+      const progress = frozen ? 1 : e.charge
+      const power = 0.33 + progress * 0.94
+      const reach = (frozen ? 1.18 : 1.71 - 0.76 * progress) * s
+      const n = low ? 6 : 10
+      for (const hand of [-1, 1]) {
+        for (let i = 0; i <= n; i++) {
+          const f = i / n
+          const angle = (f - 0.5) * (frozen ? 2.2 : 1.15 + 0.76 * progress)
           end
             .copy(start)
-            .addScaledVector(u, r * sin(a))
-            .addScaledVector(v, r * cos(a))
-          glow(end, color, 1.34, 0.32)
-          if (e.frozen > 0) {
-            branch.copy(end).addScaledVector(v, 0.47 * s)
-            line(end, branch, ice, 1.6, 0.062 * s, 0)
-          }
+            .addScaledVector(u, hand * reach * cos(angle))
+            .addScaledVector(v, reach * sin(angle))
+          const width = 0.047 * s * sin(f * Math.PI)
+          if (i) line(branch, end, color, power, 0.047 * s * sin(((i - 1) / n) * Math.PI), width)
+          branch.copy(end)
+          if (i === n / 2) glow(end, color, power, 0.59 * s)
         }
       }
     }

@@ -23,7 +23,12 @@ export function sculpt(low) {
       Math.round(255 * shade * color.g),
       Math.round(255 * shade * color.b),
     )
-    panel.push(motion, light === true ? 4 : light, Math.round(255 * u), Math.round(255 * v))
+    panel.push(
+      motion,
+      light === true ? 4 : light,
+      Math.round(255 * Math.min(1, Math.max(0, u))),
+      Math.round(255 * Math.min(1, Math.max(0, v))),
+    )
     return count() - 1
   }
   function tri(a, b, c) {
@@ -105,43 +110,6 @@ export function sculpt(low) {
       }
     }
   }
-  // Overlapping convex scales, with a central ridge and swept tip. No
-  // separate draw or texture lookup for the pale edging on each scale.
-  function scale(tint, x, y, z, w, h, angle, motion = 0, finish = 5) {
-    const point = (dx, dy, dz, shade) =>
-      vertex(
-        x + dx * w * cos(angle) - dy * h * sin(angle),
-        y + dx * w * sin(angle) + dy * h * cos(angle),
-        z + w * dz,
-        tint,
-        motion,
-        finish,
-        shade,
-        dx * 0.5 + 0.5,
-        (1 - dy) * 0.5,
-      )
-    const root = point(0, 0.54, 0, 0.42)
-    const l = point(-1, 0.02, 0.02, 0.64)
-    const r = point(1, 0.02, 0.02, 0.78)
-    const v = point(0, -0.12, 0.69, 1)
-    const tip = point(0, -1, 0.16, 0.84)
-    tri(root, l, v)
-    tri(root, v, r)
-    if (low) {
-      tri(l, tip, v)
-      tri(v, tip, r)
-    } else {
-      const u = point(-0.64, -0.58, 0.08, 0.59)
-      const t = point(0.64, -0.58, 0.08, 0.78)
-      const edge = point(0, -0.64, 0.47, 0.95)
-      tri(l, u, v)
-      tri(v, t, r)
-      tri(u, edge, v)
-      tri(v, edge, t)
-      tri(u, tip, edge)
-      tri(edge, tip, t)
-    }
-  }
   function jewel(tint, x, y, z, w, h, d, angle = 0, lit = false, motion = 0) {
     if (!low && h > 0.28 && w > 0.118 && !lit) {
       const front = vertex(x, y, z + d, tint, motion, 8)
@@ -190,88 +158,6 @@ export function sculpt(low) {
       tri(back, c, b)
     }
   }
-  // A bevelled inset with artist-defined contours and a raised centre.
-  function plate(tint, centre, rim, motion = 0, lit = false) {
-    const [x, y, z] = centre
-    const top = vertex(x, y, z, tint, motion, lit)
-    const back = vertex(x, y, z - 0.29, tint, motion, lit, 0.5)
-    for (let j = 0; j < rim.length; j++) {
-      const [a, b, c] = rim[j]
-      const i = vertex(a, b, c, tint, motion, lit, j % 2 ? 0.53 : 0.85)
-      const next = top + 2 + ((j + 1) % rim.length)
-      tri(top, i, next)
-      tri(back, next, i)
-    }
-  }
-  // Taper a ridged cross-section along a quadratic curve. Wing vanes are
-  // broadest at the bend, whereas antlers taper from the root.
-  function plume(tint, start, bend, end, w, motion = 0, lit = false, horn = false) {
-    const [ax, ay, az] = start,
-      [bx, by, bz] = bend,
-      [cx, cy, cz] = end
-    const finish = lit || (horn ? 6 : 5)
-    // Thin quills and vein filaments are sub-pixel away from a creature.
-    const steps = (low ? 4 : 6) - (w < 0.063 ? 2 : w < 0.134 ? 1 : 0)
-    for (let i = 0; i <= steps; i++) {
-      const s = i / steps,
-        t = 1 - s
-      const x = t * t * ax + 2 * s * t * bx + s * s * cx,
-        y = t * t * ay + 2 * s * t * by + s * s * cy,
-        z = t * t * az + 2 * s * t * bz + s * s * cz
-      const u = t * (bx - ax) + s * (cx - bx),
-        v = t * (by - ay) + s * (cy - by)
-      const size = w * (i === steps ? 0.009 : horn ? 1 - s * 0.89 : 0.28 * t + sin(PI * s) * 0.8)
-      const d = size / Math.max(0.0001, hypot(u, v))
-      const k = vertex(x - v * d, y + u * d, z, tint, motion, finish, 0.57, 0, s)
-      vertex(x, y, z + size * (horn ? 0.9 : 0.49), tint, motion, finish, 1, 0.5, s)
-      vertex(x + v * d, y - u * d, z, tint, motion, finish, 0.46, 1, s)
-      vertex(x, y, z - size * 0.6, tint, motion, finish, 0.5, 0.5, s)
-      if (i) for (let j = 0; j < 4; j++) seam(k, j, 4)
-      else {
-        tri(k, k + 1, k + 2)
-        tri(k, k + 2, k + 3)
-      }
-    }
-  }
-  // A curved span of a bat wing. The two outer curves share the wing
-  // fingers' endpoints. A recessed seam leaves a scallop in the trailing edge.
-  function membrane(tint, start, a, b) {
-    const steps = low ? 3 : 6,
-      strips = low ? 2 : 4
-    const [x, y, z] = start
-    const stem = vertex(x, y, z, tint, 1, 9, 0.49, 0.5, 0)
-    for (let k = 1; k <= steps; k++) {
-      const t = k / steps,
-        u = 1 - t
-      const base = count()
-      for (let i = 0; i <= strips; i++) {
-        const s = i / strips
-        const span = sin(PI * s)
-        const dx = a[0] + (b[0] - a[0]) * s
-        const dy = a[1] + (b[1] - a[1]) * s
-        const dz = a[2] + (b[2] - a[2]) * s
-        vertex(
-          u * u * x + 2 * u * t * (dx - 0.11) + t * t * dx,
-          u * u * y + 2 * u * t * (0.61 + (dy - 0.02) * 0.55) + t * t * (dy + span * 0.22),
-          u * u * z + 2 * u * t * (-0.27 + span * 0.19) + t * t * dz,
-          tint,
-          1,
-          9,
-          0.35 + span * 0.37 + t * 0.14,
-          s,
-          t,
-        )
-        if (k && i) {
-          const v = base + i
-          if (k === 1) tri(stem, v - 1, v)
-          else {
-            tri(v - strips - 2, v - 1, v)
-            tri(v - strips - 2, v, v - strips - 1)
-          }
-        }
-      }
-    }
-  }
   // Parallel sections with a shifting centreline. These are vertical
   // anatomical volumes from shoulder to paw, or throat to hooked beak.
   function limb(tint, rows, motion = 0, finish = 11, sides = low ? 6 : 9) {
@@ -302,31 +188,57 @@ export function sculpt(low) {
       }
     }
   }
-  // A cambered foil. Each cross-section has a leading edge, raised
-  // knuckle and flexible, scalloped trailing edge shared with the quills.
-  function foil(tint, sections, motion, finish) {
-    const strips = low ? 4 : 8
-    for (let i = 0; i < sections.length; i++) {
-      const [x, y, z, h, curve] = sections[i]
-      for (let j = 0; j <= strips; j++) {
-        const t = j / strips
-        const spread = i / (sections.length - 1)
-        const p = vertex(
-          x - t * 0.09 * h,
-          y - h * t,
-          z + curve * sin(PI * t) - t * 0.27 * h,
-          tint,
-          motion,
-          finish,
-          0.86 - 0.48 * t + 0.12 * sin(spread * PI),
-          spread,
-          t,
-        )
-        if (i && j) {
-          tri(p - strips - 2, p - 1, p)
-          tri(p - strips - 2, p, p - strips - 1)
+  // Transport a cross-section along the spine. Each station holds the
+  // centre, two radii and an optional pigment. The frame is shared by
+  // adjacent rings so tapered tips can turn back without twisting.
+  function sweep(tint, rows, motion = 0, finish = 6, sides = low ? 6 : 10) {
+    const path = rows.map(([x, y, z]) => new T.Vector3(x, y, z))
+    const tangent = new T.Vector3()
+    const axis = new T.Vector3()
+    const depth = new T.Vector3()
+    const point = new T.Vector3()
+    let previous = -1
+    for (let i = 0; i < rows.length; i++) {
+      const t = i / (rows.length - 1)
+      const [, , , width, height = width, paint = tint] = rows[i]
+      const c = path[i]
+      tangent
+        .subVectors(path[Math.min(i + 1, rows.length - 1)], path[Math.max(0, i - 1)])
+        .normalize()
+      if (!i || Math.abs(axis.dot(tangent)) > 0.985) {
+        if (Math.abs(tangent.z) > 0.94) axis.set(1, 0, 0)
+        else axis.set(-tangent.y, tangent.x, 0)
+      }
+      axis.addScaledVector(tangent, -axis.dot(tangent)).normalize()
+      depth.crossVectors(tangent, axis)
+      const base = count()
+      if (!width) {
+        vertex(c.x, c.y, c.z, paint, motion, finish, 0.9, 0.5, t)
+        if (i)
+          for (let j = 0; j < sides; j++) tri(base, previous + j, previous + ((j + 1) % sides))
+      } else {
+        for (let j = 0; j < sides; j++) {
+          const a = (j * 2 * PI) / sides
+          point
+            .copy(c)
+            .addScaledVector(axis, width * cos(a))
+            .addScaledVector(depth, height * sin(a))
+          vertex(
+            point.x,
+            point.y,
+            point.z,
+            paint,
+            motion,
+            finish,
+            0.8 + 0.18 * sin(a),
+            0.5 + 0.5 * cos(a),
+            t,
+          )
+          if (i && !rows[i - 1][3]) tri(previous, base + ((j + 1) % sides), base + j)
+          else if (i) seam(base, j, sides)
         }
       }
+      previous = base
     }
   }
 
@@ -341,5 +253,5 @@ export function sculpt(low) {
     g.computeBoundingSphere()
     return g
   }
-  return { low, pair, limb, foil, loft, lens, scale, jewel, plate, plume, membrane, geometry }
+  return { low, pair, sweep, vertex, tri, seam, count, limb, loft, lens, jewel, geometry }
 }

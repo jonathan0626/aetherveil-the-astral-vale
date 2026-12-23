@@ -198,3 +198,29 @@ test('elite hazards trace the active wave and fan even with reduced motion', () 
   assert.equal(needles.count, 3)
   assert.ok(needles.instanceMatrix.array.every(Number.isFinite))
 })
+
+test('idle flyers leave the face clear, side arcs tighten before a volley and disappear after it', () => {
+  for (const low of [true, false]) {
+    const { battle, foe, update, rays, sparks, sample } = fixture(low)
+    Object.assign(foe, { gate: { id: 'mirror' }, charge: 0, hit: 0, frozen: 0, boss: true })
+    battle.enemies = [foe]
+    update(0.1)
+    assert.ok(!rays.visible && !sparks.visible)
+    function gap(progress) {
+      foe.charge = progress
+      update(0.1)
+      const coords = sample()
+      let inner = Infinity
+      for (let i = 0; i < coords.length; i += 3) {
+        inner = Math.min(inner, Math.hypot(coords[i], coords[i + 1] - foe.y))
+      }
+      return inner
+    }
+    const start = gap(0.15),
+      end = gap(0.98)
+    assert.ok(start > end && end > 1.3)
+    foe.charge = 0
+    update(0.1)
+    assert.ok(!rays.visible && !sparks.visible)
+  }
+})

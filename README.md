@@ -145,7 +145,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 <p align="center">
   <a href="./docs/ice.jpg"><img width="32%" src="./docs/ice.jpg" alt="The ice spires of Starfrost"></a>
-  <a href="./docs/jade.jpg"><img width="32%" src="./docs/jade.jpg" alt="Twin trees in Jade Canopy"></a>
+  <a href="./docs/jade.jpg"><img width="32%" src="./docs/jade.jpg" alt="A luminous seed beneath the twin trees of Jade Canopy"></a>
   <a href="./docs/kiln.jpg"><img width="32%" src="./docs/kiln.jpg" alt="The basalt pillars of Cinder Vale"></a>
 </p>
 
@@ -173,9 +173,11 @@ Hovering invites a countershot. Watch for a **0.75 s** wind-up and move sideways
 
 ## Six battle gates
 
-![The six bosses of the Vale, from Tideweaver to Voltwing](docs/guardians.jpg)
+![The six flying bosses, from Tideweaver at Glasswater to the Eclipse Regent at Northwatch](docs/guardians.jpg)
 
-Find **Glasswater** on **M → Gates** for the easiest first fight. Stand within **3.4 m** of the travel pad to unlock return trips, even before you win. Arrival protection lasts up to 2.6 s and ends on your first hit against an enemy. Fast travel is locked while enemies pursue you after protection ends. Watch for a red glow before each volley. At half health the boss enrages and fires faster.
+Find **Glasswater** on **M → Gates** for the easiest first fight. Stand within **3.4 m** of the travel pad to unlock return trips, even before you win. Arrival protection lasts up to 2.6 s and ends on your first hit against an enemy. Fast travel is locked while enemies pursue you after protection ends.
+
+**Time your dodge.** Flying enemies bank in pursuit and turn toward you as two red arcs close in. A halo appears behind a boss as it winds up. At half health the boss enrages and fires faster.
 
 | Gate · guardian | Boss | Tactic |
 | :--- | :--- | :--- |
