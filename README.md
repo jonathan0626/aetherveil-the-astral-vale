@@ -12,11 +12,13 @@
 
 **AETHERVEIL · The Astral Vale** is an open-world fantasy RPG by Jonathan Peng, built with Three.js. Meet a drake on Mirrorlake Bridge, take a broom over the court and follow the lanterns beyond the ridge.
 
-[Guide](./docs/guide.md) · [Halls](./docs/guide.md#three-hidden-halls) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+[Watch the gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Halls](./docs/guide.md#three-hidden-halls) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+
+<p align="center">
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Watch the 32-second gameplay trailer. Fly across Mirrorlake, explore the hidden halls and duel a manta."></a>
+</p>
 
 ## Behind the south doors
-
-<a href="./docs/plates/whalewatch.jpg"><img width="100%" src="./docs/plates/whalewatch.jpg" alt="The open doors of Whalewatch Dome and two bronze star dials under the northern lights"></a>
 
 A blue lantern at a fork in the high road marks the path to **Whalewatch Dome**. Walk through the south door, stand beneath the oculus and press **E** or tap the prompt. Two other paths lead to a glassblower’s furnace and a playable pipe organ.
 
@@ -24,7 +26,7 @@ A blue lantern at a fork in the high road marks the path to **Whalewatch Dome**.
   <a href="./docs/plates/fireglass.jpg"><img width="49%" src="./docs/plates/fireglass.jpg" alt="A blown-glass lamp over the amber glow of the Fireglass Workshop kiln"></a>&#8201;<a href="./docs/plates/reeds.jpg"><img width="49%" src="./docs/plates/reeds.jpg" alt="Sheet music, candles and rows of brass pipes in the Hall of Reeds"></a>
 </p>
 
-[Find the three halls](./docs/guide.md#three-hidden-halls) · [Look inside the dome](./docs/plates/star-lens.jpg)
+[Find the three halls](./docs/guide.md#three-hidden-halls) · [Whalewatch Dome](./docs/plates/whalewatch.jpg) · [Look inside the dome](./docs/plates/star-lens.jpg)
 
 ## Starfall Library
 

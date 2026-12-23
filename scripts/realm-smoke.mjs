@@ -933,6 +933,7 @@ try {
   await phone.tap('#enter')
   await step(phone, 3, true)
   assert.equal(await phone.innerText('#actionName'), '演奏管風琴')
+  assert.ok(await phone.isHidden('#lesson'), 'The bridge tutorial must not cover the organ')
   await phone.tap('#activate')
   await step(phone)
   await visible(phone, 'reed1')

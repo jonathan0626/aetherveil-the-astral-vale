@@ -14,6 +14,16 @@ A blue light leads into an observatory in the northwest. A line of orange lamps 
 
 從環山道出發，冰藍燈火通往西北的觀星台，橙紅色指向玻璃工坊，西南方的淡金燈火則引向管風琴。三座建築與室外共用地形和碰撞判定。走過門檻時，室外日光會逐漸轉為室內的彩窗反光。
 
+### A voice for each creature
+
+All 20 bestiary entries have a distinct call. Listen for a rising breath before a strike, then a separate release. Interrupt the attack and the second sound never comes. The mix follows the camera, fades with distance and reserves voices for incoming attacks.
+
+圖鑑中的 20 種敵人各有叫聲。蓄力時能聽見上揚的吸氣聲，成功打斷攻擊就不會有接下來的出招聲。轉動鏡頭，左右聲道也會跟著改變。遠處的叫聲會逐漸淡出。
+
+The [32-second trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) combines camera passes through the live Three.js scenes with gameplay recorded at fixed time steps. The score, celestial title sequence and sound effects were created for this film. Playback frame rate is independent of device performance.
+
+[遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) 以遊戲內場景運鏡，搭配固定時間步長錄製的飛行、戰鬥和施法畫面。全片採用原創配樂、星軌片名動畫與遊戲音效，影片幀率不代表裝置上的實際效能。
+
 ### Rendering a 674 m radius
 
 A fourth terrain band reduces detail between the middle distance and the horizon. All four meshes retain identical edges. Three normalized bytes per vertex encode the trail, slope and baked shade. The new rooms reuse the existing lights and change their tint and intensity near the doorway. Glass, candles and constellations use local effects. Each hall falls back to two draws in the distance before disappearing beyond 330 m.

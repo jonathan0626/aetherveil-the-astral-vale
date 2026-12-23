@@ -277,12 +277,13 @@ function patrol(e, world, dt) {
   walk(e, world, Math.atan2(ax, az), dt, e.returning ? 3.6 : 1.34)
 }
 
-export function provoke(e) {
+export function provoke(e, monster) {
   if (e.hunting) return
   e.hunting = true
   e.lost = 0
   e.returning = false
   e.stuck = 0
+  monster?.('aggro', e)
 }
 
 export function freezeBeast(e) {
@@ -305,7 +306,19 @@ export function outsideTerritory(e, radius) {
   return (e.x - e.home.x) ** 2 + (e.z - e.home.z) ** 2 > radius ** 2
 }
 
-export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, slash, countershot) {
+export function advanceBeast(
+  e,
+  world,
+  p,
+  eye,
+  time,
+  dt,
+  protectedArea,
+  trace,
+  slash,
+  countershot,
+  monster,
+) {
   const dx = p.x - e.x,
     dz = p.z - e.z
   const range2 = dx * dx + dz * dz
@@ -354,7 +367,7 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
         homeRange < 19 ** 2 &&
         !trace(world, e, eye)
       )
-        provoke(e)
+        provoke(e, monster)
     }
     if (!e.hunting) {
       if (dt > 0) patrol(e, world, dt)
@@ -389,6 +402,8 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
       countershot(e, eye, true)
       return
     }
+    // A leap or shockwave is audible at release, before contact or a miss.
+    monster?.('attack', e)
     if (attack === 'quake') {
       e.waveGap = Math.sqrt(range2)
       e.struck = false
@@ -418,6 +433,7 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     e.timer = recovery + wildWindup
     e.speed = 0
     e.yaw = yaw
+    monster?.('windup', e)
   } else if (
     range2 < (e.kind.reach ?? 3.15) ** 2 &&
     (attack === 'sting' ? reachable : high < 1.55) &&
@@ -429,6 +445,7 @@ export function advanceBeast(e, world, p, eye, time, dt, protectedArea, trace, s
     e.yaw = yaw
     if (attack === 'sting')
       e.shotPitch = Math.atan2(eye.y - e.floor - e.kind.tip, Math.sqrt(range2))
+    monster?.('windup', e)
   } else if (attack === 'sting' && e.timer > 0 && range2 < 6 ** 2) {
     // The scorpion backs away after releasing a volley to reopen the fan.
     walk(e, world, yaw + Math.PI, dt, 2.8)

@@ -1658,7 +1658,9 @@ body[data-mode='portrait'] #shade {
 }
 
 
-#hud.atHall #lesson { display:none }
+/* Override the portrait and landscape tutorial grids only while inside a
+   hidden site. The current lesson resumes automatically back on the road. */
+#hud.atHall #lesson { display: none !important; }
 #hud.atHall #notice {
   background:radial-gradient(ellipse closest-side,#070f25b0,transparent);
   text-shadow:0 1px 4px #100f22,0 2px 10px #000;
