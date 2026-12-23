@@ -6,13 +6,21 @@
 </p>
 
 <p align="center">
-  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en"><img width="235" src="./docs/play.svg" alt="Play in English"></a><br>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en"><img width="202" src="./docs/play.svg" alt="Play in English"></a><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="202" src="./docs/call-en.svg" alt="Play a melody"></a><br>
   <sub><a href="./README.zh-TW.md">繁體中文</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh">中文版遊戲</a>　·　WebGL 2　·　No sign-in</sub>
 </p>
 
 **AETHERVEIL · The Astral Vale** is an open-world fantasy RPG by Jonathan Peng, built with Three.js. Befriend a drake, learn the calls of the valley’s guardians and fly beyond the ridge by broom.
 
-[Watch the gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Halls](./docs/guide.md#three-hidden-halls) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+[Watch the gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Ideas & artwork](#ideas-and-artwork) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+
+## Starwhale Bay · Send a song to a friend
+
+<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="100%" src="./docs/starwhale.jpg" alt="A starwhale swims beneath the aurora towards three crystal chimes. Open the playable scene."></a>
+
+[Play the three crystals](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en) and watch a starwhale swim closer. Choose **New melody**, play five notes and send the link to a friend. They can call the whale with your tune.
+
+Prefer the long way? In the full game, open **Map → Sites → Starbay** and follow the whale-tail lamps southwest. [Trail and controls](./docs/guide.md#starwhale-bay)
 
 <p align="center">
   <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Watch the 32-second gameplay trailer. Fly across Mirrorlake, explore the hidden halls and duel a manta."></a>
@@ -25,6 +33,9 @@
 At midnight Lyra counts twelve strokes. Her brother always rings a thirteenth just for her. Last night he didn’t.
 
 Ask Lyra **“Who are you waiting for?”** in Starclock Hall. Follow two witnesses to [Hushbell Abbey](./docs/guide.md#the-missing-hour), play the notes on her locket and decide how to answer the call.
+
+<details>
+<summary><strong>Explore the gallery · Skyline trail, Starclock Hall and hidden chambers</strong></summary>
 
 ## The skyline trail
 
@@ -61,6 +72,8 @@ Follow the northern ridge to an open-air library. Cast **Resonance** beneath the
 </p>
 <p align="center"><sub>Silverveil Basin · Starstep　／　Honeywind Mill · Wildbloom</sub></p>
 
+</details>
+
 ## Beyond the bridge
 
 Open the chest at Mirrorlake Bridge for your first broom. Follow the tutorial to befriend a spirit, or fly up to the ridge and choose a trail. Some of the lights below have no pin on the map.
@@ -71,7 +84,10 @@ Open the chest at Mirrorlake Bridge for your first broom. Follow the tutorial to
 | --- | --- |
 | [Companions](./docs/guide.md#companions-of-the-vale) | Throw a spirit lasso or solve a field trial. Seven companions each have three forms. |
 | [Combat](./docs/guide.md#six-battle-gates) | Switch wands to shatter frozen foes or detonate Moonbrand. Six gates guard six bosses. |
-| [Exploration](./docs/guide.md#outer-frontiers) | Ride the ridge or follow a footpath. Visit 21 sites and six battle gates. |
+| [Exploration](./docs/guide.md#outer-frontiers) | Ride the ridge or follow a footpath. Visit 23 sites and six battle gates. |
+
+<details>
+<summary><strong>Wildlife photography · Crownfire and Glasswing</strong></summary>
 
 ## Two portraits in the highlands
 
@@ -80,6 +96,8 @@ Open the chest at Mirrorlake Bridge for your first broom. Follow the tutorial to
 </p>
 
 Follow the feather and butterfly signs to find the Crownfire phoenix and Glasswing. Press **K** or open Photo mode from the pause menu. Frame the animal and save a PNG. Your journal remembers the encounter and the photo stays on your device.
+
+</details>
 
 <p align="center"><sub>Captured in the game. Open any gallery photo at full resolution.</sub></p>
 

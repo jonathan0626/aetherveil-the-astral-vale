@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="302" height="66" viewBox="0 0 302 66" role="img" aria-label="Play a melody">
+  <defs><linearGradient id="deep" x2="0" y2="1"><stop stop-color="#1e3659"/><stop offset="1" stop-color="#07132c"/></linearGradient></defs>
+  <rect x="8" y="2" width="286" height="62" rx="8" fill="#0a1022" stroke="#dcb776" stroke-width="1.5"/>
+  <rect x="13" y="7" width="276" height="52" rx="4" fill="url(#deep)" stroke="#af925c"/>
+  <path fill="#ffe4a3" d="m8 25 8 8-8 8-8-8zm286 0 8 8-8 8-8-8z"/>
+  <g fill="#a8edff"><path d="M40 36V22l15-4v19a5.5 4 0 1 1-2-3v-10l-11 3v12a5.5 4 0 1 1-2-3zM255 23l2.5 7.5L265 33l-7.5 2.5L255 43l-2.5-7.5L245 33l7.5-2.5Z"/></g>
+  <text x="151" y="40.5" fill="#fff1ca" font-family="Georgia, 'Noto Serif TC', serif" font-weight="bold" font-size="20" text-anchor="middle" letter-spacing=".6">Play a melody</text>
+</svg>

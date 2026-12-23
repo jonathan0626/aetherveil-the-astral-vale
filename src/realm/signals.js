@@ -4,8 +4,9 @@ const actions = {
   tidebell: ['Ring the tide bell', '敲響潮音鐘'],
   moonroot: ['Wake the lantern tree', '喚醒月華古樹'],
   carillon: ['Sound the abbey bell', '敲響修院之鐘'],
+  starbay: ['Call the starwhale', '呼喚星鯨'],
 }
-// The northern abbey is a story stop. Original saves keep the three
+// The abbey and bay are story stops. Original saves keep the three
 // signal circuit, including its single core, in any order of discovery.
 const circuit = ['skyport', 'tidebell', 'moonroot']
 export function trailCount(s) {
@@ -21,8 +22,8 @@ export function skylineNear(p, reach = 4.2) {
       Math.abs(p.y - site.y) < 1.1 && (p.x - site.x) ** 2 + (p.z - site.z) ** 2 <= reach * reach,
   )
 }
-// Circuit stops award a shard each and a final core. The abbey only records
-// the echo, so a full pack must never prevent the story from moving on.
+// Circuit stops award a shard each and a final core. Story stops only
+// record the echo, so they also work with a full pack.
 export function ringSignal(s, p) {
   const site = skylineNear(p)
   if (!site || !s.places.has(site.id) || s.signals?.has(site.id)) return

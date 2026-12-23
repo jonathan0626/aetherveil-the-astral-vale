@@ -8,6 +8,18 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## Starwhale Bay · The southwest highlands
+
+[Play a song](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en) · [繁體中文演奏](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh) · [Full-size capture](./starwhale.jpg)
+
+Three new paths meet at a compass stage between two sails. The longest sightline runs from the southern approach through the crystal rings to the whale. Its body and the bridge whale share mesh data, while their swimming poses, light patterns and rendering distances remain independent.
+
+- The valley radius grew from 879 m to 966 m. Three approaches add about 1.22 km of trails and 59 whale-tail lights.
+- The harbor whale draws in two batches. The close mesh uses 11,836 triangles on mobile and 25,018 on high. The terrain now checks nearby tiles and their seam neighbors as the camera moves. These counts describe geometry, not frame rates.
+- The playable link uses the same score, stage, camera and audio as the in-world instrument. The URL carries five notes and a language. Only a journey records the whale’s answer.
+
+西南方三條岔路在雙帆下的羅盤舞台交會。星鯨與長橋上空的鯨共用模型資料，各自游動。沿著 59 盞鯨尾燈走到海灣，即可演奏、作曲。獨立演奏頁只傳遞語言與五個音，旅程進度留在原本的瀏覽器。
+
 ## Starclock Hall · GitHub Pages
 
 New journeys begin behind the great clock of the Astral Court. The game builds the hall on first entry and records whether you saved indoors or out in the valley. The three residents use the same materials as the villagers. At Lamplight, the renderer draws the bottles and crystals with each stall, avoiding separate draw calls for individual items.

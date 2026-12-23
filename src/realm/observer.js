@@ -1,3 +1,4 @@
+import { lookout } from './bay-score.js'
 import { conversationView } from './court-camera.js'
 import { duskAt } from './daylight.js'
 import { familiar } from './familiar.js'
@@ -237,6 +238,15 @@ export function observer(engine, settings, p) {
   }
   return {
     draw,
+    watchBay(dt, spot, note) {
+      clock += dt
+      const v = lookout(innerWidth / innerHeight, clock, motion)
+      const eye = { x: spot.x + v.x, y: spot.y + v.y, z: spot.z + v.z }
+      rider.root.visible = false
+      friend.update(p, dt, clock, true)
+      engine.soundCrystal(note)
+      engine.paint(clock, eye, v.yaw, v.pitch, settings.found, dusk, v.fov)
+    },
     converse(dt, spot, reply) {
       if (motion) clock += dt
       rider.root.visible = false

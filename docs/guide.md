@@ -189,7 +189,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley now extends **879 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley now extends **966 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -198,6 +198,16 @@ The valley now extends **879 m** from its center. Follow the **4.8 km outer loop
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Starwhale Bay
+
+Open **M → Sites → Starbay → Track**. Three approaches totaling 1.22 km follow whale-tail lamps southwest. Land within 14 m of the stage center to unlock return travel. Stand by the compass and press **E** or tap **Call the starwhale**.
+
+1. Follow the score from left to right with **1, 2, 3** or tap Moon, Tide and Star. **Listen** lights the crystals in sequence. A miss only resets the current phrase.
+2. Finish both phrases to bring the whale closer. The journey remembers its reply. You can compose immediately on your next visit. This does not consume materials or affect the three skyline rewards.
+3. Choose **New melody**. Play five notes, using **Undo** before the fifth if needed. **Copy tune link** shares only the language and five notes. Press **Esc** or tap **×** to leave.
+
+The [standalone instrument](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en) lets you switch between day and night. It never reads or writes a journey.
 
 ### Three hidden halls
 

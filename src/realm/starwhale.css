@@ -1,0 +1,26 @@
+@import './whale-desk.css';
+@font-face {
+  font-family: Fraunces;
+  src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Nunito;
+  src: url(../../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2);
+  font-weight: 200 1000;
+  font-display: swap;
+}
+body {
+  margin: 0;
+  background: #080f25;
+  color: #ffefc6;
+  color-scheme: dark;
+}
+#bayCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

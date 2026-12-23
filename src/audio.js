@@ -174,6 +174,38 @@ export function createAudio() {
       stopPreview()
     }
   }
+  // Three soft harmonics trace the same rising breath, followed by its
+  // descending reply. Reuse the paused-world bus and cancellation rules.
+  function whale() {
+    if (!enabled || !paused || !bus || ctx.state !== 'running') return
+    stopPreview()
+    try {
+      const channel = { voices: new Set(), output: ctx.createGain() }
+      preview = channel
+      channel.output.gain.value = 0.42
+      channel.output.connect(ctx.destination)
+      for (const [offset, pitch] of [
+        [0, 110],
+        [1.19, 82.41],
+      ]) {
+        const at = ctx.currentTime + offset
+        for (const [ratio, gain] of [
+          [1, 0.28],
+          [2.005, 0.11],
+          [3, 0.047],
+        ]) {
+          const osc = ctx.createOscillator()
+          osc.frequency.setValueAtTime(pitch * ratio * 0.76, at)
+          osc.frequency.exponentialRampToValueAtTime(pitch * ratio * 1.42, at + 0.51)
+          osc.frequency.exponentialRampToValueAtTime(pitch * ratio, at + 1.21)
+          osc.frequency.exponentialRampToValueAtTime(pitch * ratio * 0.81, at + 2)
+          schedule(channel, osc, at, 2.16, gain, null, offset ? 0.16 : -0.16, 0.38)
+        }
+      }
+    } catch {
+      stopPreview()
+    }
+  }
   async function previewMonster(event, enemy) {
     stopPreview()
     if (!enabled || !paused || !enemy) return false
@@ -276,6 +308,7 @@ export function createAudio() {
     cue,
     previewMonster,
     locket,
+    whale,
     stopPreview,
     monster(event, enemy, listener) {
       if (!bus || !enabled || paused || ctx.state !== 'running') return

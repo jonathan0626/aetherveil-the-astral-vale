@@ -72,6 +72,8 @@ for (const low of [true, false]) {
     const scene = new Scene()
     const pass = { mirror: false }
     const land = terrain(scene, low, null, pass)
+    // A small shadow crosses four tile boundaries near the bay.
+    land.shade([{ x: -648, z: 648, r: 2, top: 95 }])
     const seams = new Map()
     const stride = Math.round(72 / terrainSpacing(low)) + 1
     const landings = new Set()
@@ -107,6 +109,7 @@ for (const low of [true, false]) {
             color.getZ(k),
             trail.getX(k),
             trail.getY(k),
+            trail.getZ(k),
           ]
           if (seams.has(key)) {
             assert.deepEqual(seam, seams.get(key))
@@ -121,6 +124,8 @@ for (const low of [true, false]) {
           if (site.id === 'harps')
             assert.ok(color.getX(k) > color.getY(k) && color.getY(k) > color.getZ(k))
           if (site.id === 'glasshouse')
+            assert.ok(Math.min(color.getY(k), color.getZ(k)) > color.getX(k))
+          if (site.id === 'starbay')
             assert.ok(Math.min(color.getY(k), color.getZ(k)) > color.getX(k))
           if (site.id === 'rookery')
             assert.ok(color.getX(k) > Math.max(color.getY(k), color.getZ(k)))
@@ -174,6 +179,36 @@ for (const low of [true, false]) {
       return p.getX(0) === 0 && p.getZ(0) === 0
     })
     const distance = (low ? 248 : 304) + 15
+    assert.ok(seams.get('-648,648').at(-1) > 0.5)
+    // Zoom and sustained pressure can change detail while the player
+    // stands still. Jumping to the bay must retire the old foreground.
+    camera.position.set(36, 800, 36)
+    camera.updateMatrixWorld()
+    function range(x, pressure = 0) {
+      land.update({ x, z: 36 }, camera, pressure)
+      center.onBeforeRender(null, scene, camera)
+      return center.geometry.drawRange.count
+    }
+    const detail = range(36)
+    const next = 36 + (low ? 125 : 164)
+    assert.ok(range(next) < detail)
+    camera.fov = 39
+    camera.updateProjectionMatrix()
+    assert.equal(range(next), detail)
+    camera.fov = 80
+    camera.updateProjectionMatrix()
+    const outer = 36 + distance - 45
+    const ridge = range(outer)
+    assert.ok(range(outer, 2) < ridge)
+    assert.equal(range(outer), ridge)
+    assert.equal(range(36), detail)
+    land.update(
+      skyline.find((site) => site.id === 'starbay'),
+      camera,
+    )
+    center.onBeforeRender(null, scene, camera)
+    assert.ok(center.geometry.drawRange.count < ridge)
+    assert.equal(range(36), detail)
     for (const [dx, dz, bit] of [
       [-1, 0, 1],
       [0, 1, 2],

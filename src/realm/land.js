@@ -22,8 +22,10 @@ import {
 import { mineral, groundMaterial, peaks } from './terrain-surface.js'
 
 const skirt = -28
-const edge = radius + 15
+const tileSize = 72
+const edge = radius + 24
 const pigments = {
+  starbay: 0x2c6477,
   carillon: 0x62668a,
   skyport: 0x396269,
   moonroot: 0x57395e,
@@ -43,6 +45,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  starbay: 0x8bc2b8,
   carillon: 0xa69772,
   skyport: 0x77a492,
   moonroot: 0xa9759f,
@@ -68,9 +71,21 @@ function elevationGrid(half, step) {
       const x = (col - half - 1) * step
       const d2 = x * x + z * z
       if (d2 >= edge * edge) continue
-      const h = heightAt(x, z)
-      heights[row * stride + col] =
-        d2 <= (radius + 5) ** 2 ? h : mix(h, skirt, ease(radius + 5, edge, Math.sqrt(d2)))
+      if (d2 <= (radius + 5) ** 2) {
+        heights[row * stride + col] = heightAt(x, z)
+        continue
+      }
+      // The backdrop conceals the skirt. Keep a long apron only where
+      // four tiles meet and a coarse corner fan spans up to eight cells.
+      const dx = x - Math.round(x / tileSize) * tileSize
+      const dz = z - Math.round(z / tileSize) * tileSize
+      const limit = edge - 15 * ease(10, 24, Math.hypot(dx, dz))
+      if (d2 < limit * limit)
+        heights[row * stride + col] = mix(
+          heightAt(x, z),
+          skirt,
+          ease(radius + 5, limit, Math.sqrt(d2)),
+        )
     }
   }
   return { heights, stride }
@@ -111,7 +126,7 @@ export function terrain(scene, low, texture, pass) {
   const turf = new T.Color(0x31594b),
     sunny = new T.Color(0x94a550)
   const c = new T.Color()
-  const size = 72,
+  const size = tileSize,
     n = Math.round(size / terrainSpacing(low))
   // Switch LOD using draw ranges and shared, immutable index buffers.
   const step = size / n
@@ -132,8 +147,6 @@ export function terrain(scene, low, texture, pass) {
   const coarse = Array.from({ length: 16 }, (_, i) =>
     i ? new T.Uint16BufferAttribute(distantGrid(n, 8, i), 1) : null,
   )
-  const grid = new Map()
-  const tiles = []
   const frustum = new T.Frustum(),
     clip = new T.Matrix4()
   let activeView
@@ -141,6 +154,9 @@ export function terrain(scene, low, texture, pass) {
   // Include an empty column in every row so the outermost tiles cannot
   // accidentally acquire neighbours on the opposite side of the world.
   const tileStride = 2 * extent + 1
+  const origin = extent * (tileStride + 1)
+  const grid = new Array(tileStride * tileStride)
+  const cell = (value) => Math.min(extent - 1, Math.max(-extent, Math.floor(value / size)))
   const { heights, stride } = elevationGrid(extent * n, step)
   const biomes = [...frontiers, ...havens, ...sanctuaries, ...districts, ...halls, ...skyline].map(
     ({ x, z, id }) => ({
@@ -231,11 +247,8 @@ export function terrain(scene, low, texture, pass) {
       geom.setDrawRange(0, medium)
       geom.computeBoundingBox()
       const tile = { trail, x: centerX, z: centerZ, near: true, ridge: false, far: false }
-      if (!rim) {
-        tile.geom = geom
-        grid.set(a * tileStride + b, tile)
-      }
-      tiles.push(tile)
+      if (!rim) tile.geom = geom
+      grid[origin + a * tileStride + b] = tile
       const chunk = new T.Mesh(geom, soil)
       chunk.receiveShadow = true
       // Let the foreground populate depth before evaluating the layered soil
@@ -268,75 +281,118 @@ export function terrain(scene, low, texture, pass) {
       const { x, z, r, top } = solid
       const length = Math.min(24, Math.max(0, top - heightAt(x, z)) * 1.52)
       const spread = r * 1.36 + 1.8
-      for (const tile of tiles) {
-        if (
-          Math.abs(tile.x - x) > size / 2 + spread + length ||
-          Math.abs(tile.z - z) > size / 2 + spread + length
-        )
-          continue
-        const left = tile.x - size / 2,
-          north = tile.z - size / 2
-        const startX = Math.max(0, Math.floor((x - spread - left) / step))
-        const startZ = Math.max(0, Math.floor((z - spread - length * 0.4 - north) / step))
-        const endX = Math.min(n, Math.ceil((x + spread + length - left) / step))
-        const endZ = Math.min(n, Math.ceil((z + spread - north) / step))
-        for (let j = startZ; j <= endZ; j++)
-          for (let i = startX; i <= endX; i++) {
-            const dx = left + step * i - x,
-              dz = north + step * j - z
-            const t = Math.max(0, Math.min(length, 0.919 * dx - 0.395 * dz))
-            const off = (dx - t * 0.919) ** 2 + (dz + t * 0.395) ** 2
-            const amount = (1 - ease(0, spread ** 2, off)) * (0.68 - (0.43 * t) / (length + 0.01))
-            const k = j * (n + 1) + i
-            if (amount > tile.trail.getZ(k)) tile.trail.setZ(k, amount)
-          }
-      }
+      // Include both copies of a border vertex in the shade pass.
+      const east = cell(x + spread + length + step)
+      const northCell = cell(z - spread - length * 0.4 - step)
+      const south = cell(z + spread + step)
+      for (let a = cell(x - spread - step); a <= east; a++)
+        for (let b = northCell; b <= south; b++) {
+          const tile = grid[origin + a * tileStride + b]
+          if (!tile) continue
+          const left = tile.x - size / 2,
+            north = tile.z - size / 2
+          const startX = Math.max(0, Math.floor((x - spread - left) / step))
+          const startZ = Math.max(0, Math.floor((z - spread - length * 0.4 - north) / step))
+          const endX = Math.min(n, Math.ceil((x + spread + length - left) / step))
+          const endZ = Math.min(n, Math.ceil((z + spread - north) / step))
+          for (let j = startZ; j <= endZ; j++)
+            for (let i = startX; i <= endX; i++) {
+              const dx = left + step * i - x,
+                dz = north + step * j - z
+              const t = Math.max(0, Math.min(length, 0.919 * dx - 0.395 * dz))
+              const off = (dx - t * 0.919) ** 2 + (dz + t * 0.395) ** 2
+              const amount = (1 - ease(0, spread ** 2, off)) * (0.68 - (0.43 * t) / (length + 0.01))
+              const k = j * (n + 1) + i
+              if (amount > tile.trail.getZ(k)) tile.trail.setZ(k, amount)
+            }
+        }
     }
   }
-  for (const [key, tile] of grid) {
-    tile.west = grid.get(key - tileStride)
-    tile.east = grid.get(key + tileStride)
-    tile.north = grid.get(key - 1)
-    tile.south = grid.get(key + 1)
+  // Trimmed rim tiles always retain all their edges. Only interior
+  // neighbours may agree to draw a shared, lower-resolution fan.
+  const interior = (key) => (grid[key]?.geom ? grid[key] : undefined)
+  for (let key = 0; key < grid.length; key++) {
+    const tile = interior(key)
+    if (!tile) continue
+    tile.west = interior(key - tileStride)
+    tile.east = interior(key + tileStride)
+    tile.north = interior(key - 1)
+    tile.south = interior(key + 1)
     tile.mask = 0
+  }
+  function stitch(tile) {
+    if (!tile) return
+    const mask = tile.far
+      ? (tile.west?.far ? 1 : 0) |
+        (tile.south?.far ? 2 : 0) |
+        (tile.east?.far ? 4 : 0) |
+        (tile.north?.far ? 8 : 0)
+      : 0
+    if (mask !== tile.mask) {
+      tile.mask = mask
+      tile.geom.setIndex(coarse[mask] ?? shared.index)
+    }
   }
   const reach = low ? 96 : 124
   const horizonCut = low ? 248 : 304
+  const changed = []
+  let west = -extent,
+    north = -extent,
+    east = extent - 1,
+    south = extent - 1
+  let lastX, lastZ, lastFocus, lastPressure
   function update(eye, camera, pressure = 0) {
     activeView = null
     if (!eye) return
     const focus = terrainFocus(camera)
+    if (eye.x === lastX && eye.z === lastZ && lastFocus === focus && lastPressure === pressure)
+      return
+    lastX = eye.x
+    lastZ = eye.z
+    lastFocus = focus
+    lastPressure = pressure
     const nearCut = reach * focus
     const ridgeCut = (low ? 150 : 192) * (1 - pressure * 0.07) * (1 + (focus - 1) * 0.78)
     const farCut = horizonCut * (1 - pressure * 0.13) * (1 + (focus - 1) * 0.62)
-    let horizonChanged = false
-    for (const tile of tiles) {
-      const distance = (eye.x - tile.x) ** 2 + (eye.z - tile.z) ** 2
-      const near = distance < (tile.near ? nearCut + 14 : nearCut) ** 2
-      tile.near = near
-      tile.ridge = distance > (tile.ridge ? ridgeCut - 14 : ridgeCut) ** 2
-      const far = distance > (tile.far ? farCut - 22 : farCut) ** 2
-      if (tile.far !== far) {
-        tile.far = far
-        horizonChanged = true
+    // Beyond both windows every tile was and remains at horizon LOD.
+    // Include the previous window so teleports and FOV changes immediately
+    // retire all old detail, without a per-frame sweep of the whole map.
+    const left = cell(eye.x - farCut),
+      right = cell(eye.x + farCut)
+    const top = cell(eye.z - farCut),
+      bottom = cell(eye.z + farCut)
+    const start = Math.min(top, north),
+      end = Math.max(bottom, south)
+    const stop = Math.max(right, east)
+    for (let a = Math.min(left, west); a <= stop; a++)
+      for (let b = start; b <= end; b++) {
+        const tile = grid[origin + a * tileStride + b]
+        if (!tile) continue
+        const distance = (eye.x - tile.x) ** 2 + (eye.z - tile.z) ** 2
+        const near = distance < (tile.near ? nearCut + 14 : nearCut) ** 2
+        tile.near = near
+        tile.ridge = distance > (tile.ridge ? ridgeCut - 14 : ridgeCut) ** 2
+        const far = distance > (tile.far ? farCut - 22 : farCut) ** 2
+        if (tile.far !== far) {
+          tile.far = far
+          if (tile.geom) changed.push(tile)
+        }
+        tile.shore = distance < 74 ** 2
       }
-      tile.shore = distance < 74 ** 2
+    west = left
+    east = right
+    north = top
+    south = bottom
+    // Pick edges only after the transition. Each horizon crossing can
+    // invalidate at most this tile and its four immediate neighbours.
+    for (const tile of changed) {
+      stitch(tile)
+      stitch(tile.west)
+      stitch(tile.south)
+      stitch(tile.east)
+      stitch(tile.north)
     }
-    // Decide after all tiles have picked an LOD. Neither the order of the
-    // frustum tests nor a water reflection can leave a half-updated seam.
-    if (!horizonChanged) return
-    for (const tile of grid.values()) {
-      const mask = tile.far
-        ? (tile.west?.far ? 1 : 0) |
-          (tile.south?.far ? 2 : 0) |
-          (tile.east?.far ? 4 : 0) |
-          (tile.north?.far ? 8 : 0)
-        : 0
-      if (mask !== tile.mask) {
-        tile.mask = mask
-        tile.geom.setIndex(coarse[mask] ?? shared.index)
-      }
-    }
+    changed.length = 0
   }
   return { update, shade }
 }

@@ -18,38 +18,58 @@ function path(t, out) {
   )
 }
 
-// All the skin, markings and inset jewels share the same travelling wave.
-// Horizontal flukes beat dorsoventrally, the long pectorals roll outwards.
+// The lights and skin use precisely the same moving surface. The spine
+// bends up and down, the two flippers roll around the shoulder separately.
 const swim = `
   uniform float tide;
-  // Rotate the normal with the local slope of the tail stroke so the
-  // broad face of a fluke catches sunlight as it changes direction.
+  float wingMask(vec3 p){
+    return smoothstep(3.45,12.,abs(p.z))*smoothstep(-12.,-4.,p.x);
+  }
+  float wingBeat(vec3 p){
+    return 1.52*sin(tide*.91+abs(p.z)*.095)+.52*cos(tide*1.37+p.x*.196)+.38*sin(tide*.43)*sign(p.z);
+  }
   vec3 flukeNormal(vec3 p, vec3 n){
     float t=clamp(-p.x/19.,0.,1.);
     float phase=tide*1.37+p.x*.196;
-    float slope=.196*cos(phase)*(.22+3.55*smoothstep(0.,1.,t))
+    float slope=.196*cos(phase)*(.16+3.55*smoothstep(0.,1.,t))
                 -3.55*sin(phase)*6.*t*(1.-t)/19.;
-    return normalize(vec3(n.x-slope*n.y,n.y,n.z));
+    float fin=smoothstep(-12.,-4.,p.x);
+    float spread=clamp((abs(p.z)-3.45)/8.55,0.,1.);
+    float tilt=fin*6.*spread*(1.-spread)*wingBeat(p)/8.55;
+    tilt+=wingMask(p)*.1444*cos(tide*.91+abs(p.z)*.095);
+    return normalize(vec3(n.x-slope*n.y,n.y,n.z-sign(p.z)*tilt*n.y));
   }
   vec3 stroke(vec3 p){
     float phase=tide*1.37+p.x*.196;
     float power=smoothstep(0.,19.,-p.x);
-    float wing=smoothstep(3.4,12.,abs(p.z))*smoothstep(-12.,-4.,p.x);
-    float height=sin(phase)*(.22+power*3.55);
-    float fin=wing*(1.46*sin(tide*.91+abs(p.z)*.095)+.48*cos(phase)+.32*sin(tide*.43)*sign(p.z));
-    p.y+=height+fin;
+    float wing=wingMask(p);
+    p.y+=sin(phase)*(.16+power*3.55)+wing*wingBeat(p);
     p.z+=.38*power*cos(phase*.72);
     p.x+=.28*power*cos(phase)-.21*wing*sin(phase);
     return p;
   }
 `
 
-export function skyWhale(scene, texture, low) {
-  const root = new T.Group()
-  root.name = 'The star carrier'
-  scene.add(root)
+// Pleats narrow toward both ends of the jaw. Filter the relief as each
+// groove falls below pixel size rather than drawing a forest of tubes.
+const nacre = `
+  float u = mantle.x;
+  float a = mantle.y;
+  float ridge = 11.*a/(1.+.11*sin((u-.43)*5.2));
+  float width = max(.01, fwidth(ridge));
+  float rib = smoothstep(.35,.49,u)*(1.-smoothstep(.89,.988,u))
+              *(1.-smoothstep(.68,.85,a))*(1.-smoothstep(.24,.76,width));
+  float groove = abs(fract(ridge)-.5);
+  outgoingLight *= 1.+rib*(.115*sin(6.283*ridge)-.44*(1.-smoothstep(.018,.091+width*.3,groove)));
+  float rim = 1.-max(0.,dot(normal,normalize(vViewPosition)));
+  outgoingLight += vec3(.052,.132,.21)*rim*rim*(.45+diffuseColor.b);
+`
+
+// The bay and the high crossing share immutable buffers. Their poses,
+// fitted LOD ranges and materials remain independent.
+const models = []
+function sculpt(low) {
   const random = prng(1816)
-  const tide = { value: 0 }
   const main = { xyz: [], colors: [], index: [], details: [] },
     gold = { xyz: [], colors: [], index: [], details: [] }
   // Keep a single draw per finish. Small relief and linework go at the
@@ -157,79 +177,131 @@ export function skyWhale(scene, texture, low) {
     )
   }
   const gradient = new T.Color()
-  loft(main, low ? 32 : 56, low ? 46 : 84, body, (u, a) => {
+  const around = low ? 32 : 56
+  const sections = low ? 46 : 84
+  loft(main, around, sections, body, (u, a) => {
     const y = Math.sin(a)
-    const shade = T.MathUtils.smoothstep(y + 0.047 * Math.sin(u * 34 + a * 4), -0.43, 0.14)
+    const tip = T.MathUtils.smoothstep(u, 0.6, 0.985)
+    const edge = y + 0.043 * Math.sin(u * 34 + Math.abs(Math.cos(a)) * 4) - 0.43 * tip
+    const shade = T.MathUtils.smoothstep(edge, -0.44, -0.03)
     gradient.set(pearl).lerp(tint.set(azure), shade)
-    gradient.lerp(tint.set(deep), 0.63 * Math.max(0, y))
-    return [gradient, 0.94 + 0.058 * random() + 0.13 * Math.sin(u * 9 + y * 3)]
+    gradient.lerp(tint.set(deep), 0.91 * T.MathUtils.smoothstep(edge, -0.09, 0.46))
+    gradient.lerp(tint.set(0x60cada), 0.46 * Math.exp(-((edge + 0.1) ** 2) * 67))
+    const mottling = 0.7 * Math.sin(u * 42 + 8 * y) * Math.sin(9 * y - 28 * u) + 0.3 * random()
+    return [gradient, 0.97 + 0.115 * mottling + 0.098 * Math.sin(u * 9 + y * 3)]
   })
   for (const s of [-1, 1]) {
     const skin = (u, a, r = 0.043) => body(u, s > 0 ? a : Math.PI - a, r)
-    // Pleats follow the belly into the tip of the mandible.
-    const pleats = main.index.length
-    const rows = low ? 7 : 12
-    for (let j = 0; j < rows; j++) {
-      const points = Array.from({ length: 13 }, (_, i) => {
-        const v = i / 12
-        return skin(0.385 + v * 0.556, -0.47 - (j / rows) * 1.09 + 0.18 * v * v)
-      })
-      wire(main, points, 0.033, 0x669ab6)
-    }
-    detail(main, pleats)
-    const lip = Array.from({ length: 14 }, (_, i) =>
-      skin(0.609 + 0.0297 * i, -0.196 + 0.48 * (i / 13) ** 2),
-    )
-    wire(main, lip, 0.103, 0x13253d)
+    const lip = Array.from({ length: 18 }, (_, i) => {
+      const u = i / 17
+      return skin(0.596 + 0.404 * u, -0.172 - 0.23 * Math.sin(u * Math.PI) + 0.08 * u * u, 0.046)
+    })
+    wire(main, lip, 0.075, 0x0b1938)
     wire(
       gold,
-      lip.map((p) => p.clone().add(vec(0, -0.13, 0.045 * s))),
-      0.029,
+      lip.slice(2, 17).map((p) => p.clone().add(vec(0, -0.09, 0.027 * s))),
+      0.019,
       0xffca7b,
+      0.93,
     )
     const face = main.index.length,
       highlights = gold.index.length
-    const eye = skin(0.573, -0.06, 0.045)
-    bead(main, eye, 0.342, deep, 1, true)
-    bead(gold, eye.clone().add(vec(0.062, 0.012, s * 0.219)), 0.205, 0xe98318, 1, true)
-    bead(main, eye.clone().add(vec(0.072, 0.011, s * 0.371)), 0.119, 0x061024, 1, true)
-    // Follow the skull instead of placing a flat ring on its flank.
-    // A swept brow, amber limbus and a cool catchlight frame each iris.
-    const brow = Array.from({ length: 11 }, (_, i) => {
-      const u = i / 10
-      return skin(0.526 + 0.066 * u, -0.102 + 0.126 * Math.sin(u * 2.5), 0.096)
+    const eye = skin(0.571, -0.102, 0.025)
+    // A dark lid, radial amber iris and corneal reflections share the
+    // convex lens. Each ring follows the cheek, rather than facing the camera.
+    const lens = [
+      [0.51, -0.045, deep],
+      [0.46, 0.062, 0x233859],
+      [0.404, 0.095, 0x040d23],
+      [0.34, 0.15, 0x020818],
+      [0.264, 0.192, 0x0096ad],
+      [0.23, 0.213, 0x028098],
+      [0.199, 0.226, 0xeca035],
+      [0.168, 0.242, 0xffc65b],
+      [0.135, 0.255, 0x040719],
+      [0.001, 0.282, 0x010515],
+    ]
+    const spokes = low ? 16 : 30
+    const start = main.xyz.length / 3
+    for (const [i, [r, depth, c]] of lens.entries()) {
+      for (let k = 0; k < spokes; k++) {
+        const a = (tau * k) / spokes
+        const x = r * 1.18 * Math.cos(a)
+        const y = r * Math.sin(a)
+        vertex(
+          main,
+          eye.clone().add(vec(x, y + x * 0.12, s * (depth - y * 0.13))),
+          c,
+          i >= 4 && i < 8 ? 1.4 + 0.33 * Math.cos(a * 13) - 0.56 * Math.sin(a) : 1,
+        )
+        if (!i) continue
+        const j = start + (i - 1) * spokes + k,
+          m = start + (i - 1) * spokes + ((k + 1) % spokes)
+        if (s > 0) main.index.push(j, m, j + spokes, m, m + spokes, j + spokes)
+        else main.index.push(j, j + spokes, m, m, j + spokes, m + spokes)
+      }
+    }
+    const brow = Array.from({ length: 13 }, (_, i) => {
+      const u = i / 12
+      return skin(0.539 + 0.05 * u, -0.089 + 0.107 * Math.sin(u * 2.47), 0.036)
     })
-    wire(main, brow, 0.073, deep)
+    wire(main, brow, 0.047, 0x102648)
     wire(
       gold,
-      brow.slice(2, 9).map((p) => p.clone().add(vec(0, 0.064, s * 0.046))),
-      0.024,
-      0x9adeff,
-      1.36,
+      brow.slice(3, 11).map((p) => p.clone().add(vec(0, 0.056, s * 0.046))),
+      0.022,
+      0x98deff,
+      1.24,
     )
-    const iris = Array.from({ length: 17 }, (_, i) => {
-      const a = (tau * i) / 16
-      return eye
-        .clone()
-        .add(vec(0.063 + 0.177 * Math.cos(a), 0.012 + 0.166 * Math.sin(a), s * 0.332))
+    const lower = Array.from({ length: 10 }, (_, j) => {
+      const a = 3.66 + j * 0.229
+      return eye.clone().add(vec(0.208 * Math.cos(a), 0.173 * Math.sin(a), s * 0.276))
     })
-    wire(gold, iris, 0.021, 0xffce61, 1.53)
-    bead(gold, eye.clone().add(vec(0.128, 0.075, s * 0.464)), 0.038, 0xe4ffff, 2.3)
-    for (let j = 0; j < 13; j++) {
-      const t = j / 13
-      bead(main, skin(0.718 + t * 0.21, 0.55 + t * 0.36), 0.108 + random() * 0.09, azure)
+    wire(gold, lower, 0.024, 0xffac3c, 1.32)
+    bead(gold, eye.clone().add(vec(0.081, 0.067, s * 0.26)), 0.058, 0xe6ffff, 2.72)
+    bead(gold, eye.clone().add(vec(-0.115, -0.028, s * 0.269)), 0.026, 0x9de8fe, 1.16)
+    // Humpback tubercles break the highlight along the edge of the rostrum.
+    for (let j = 0; j < 10; j++) {
+      const t = j / 10
+      bead(
+        main,
+        skin(0.714 + t * 0.232, 0.514 + t * 0.11, 0.005),
+        0.113 + random() * 0.074,
+        0x2d658b,
+      )
     }
-
+    // Fine silver ridges cradle a row of warm lights on the snout.
+    const crest = Array.from({ length: 18 }, (_, j) => {
+      const t = j / 17
+      return skin(0.748 + 0.208 * t, 0.5 + 0.63 * Math.sin(1.52 * t), 0.04)
+    })
+    wire(main, crest, 0.058, 0x15365a)
+    wire(
+      gold,
+      crest.map((p) => p.clone().add(vec(0, 0.046, 0.031 * s))),
+      0.021,
+      0x8ceefe,
+      1.2,
+    )
+    for (let j = 2; j < 17; j += 4) bead(gold, crest[j], 0.115 - j * 0.003, 0xffda87, 1.7)
+    for (let j = 0; j < 6; j++)
+      bead(
+        gold,
+        skin(0.463 + 0.0162 * j, -0.046 - 0.087 * Math.sin(j * 0.57), 0.031),
+        0.049 + 0.021 * Math.cos(j * 2),
+        0x70edff,
+        1.2,
+      )
     detail(main, face)
     detail(gold, highlights)
     // Paired tapered fins have a scalloped leading edge and pale undersides.
     const wing = (u, a) => {
-      const chord = (0.19 * (1 - u) + 1.41 * Math.sin(Math.PI * u ** 0.63) ** 0.55) * (1 - u * 0.47)
+      const chord = (1.02 * (1 - u) + 1.43 * Math.sin(Math.PI * u ** 0.63) ** 0.55) * (1 - u * 0.47)
       const edge = Math.cos(a)
-      const bumps = 0.113 * Math.sin(15 * Math.PI * u) * Math.max(0, edge)
+      const bumps = 0.116 * Math.sin(17 * Math.PI * u) * Math.sin(Math.PI * u) * Math.max(0, edge)
       return vec(
         5.58 - 6.72 * u ** 1.46 + edge * chord + bumps,
-        -1.45 - 4.32 * Math.sin(u * 1.5) + 0.92 * u ** 5 + Math.sin(a) * (0.32 * chord + 0.031),
+        -1.39 - 3.68 * Math.sin(u * 1.66) + 1.18 * u ** 5 + Math.sin(a) * (0.32 * chord + 0.031),
         s * (2.32 + 9.63 * u),
       )
     }
@@ -238,7 +310,15 @@ export function skyWhale(scene, texture, low) {
       16,
       low ? 24 : 40,
       wing,
-      (u, a) => [Math.sin(a) < -0.05 || Math.cos(a) > 0.64 || u > 0.86 ? pearl : azure],
+      (u, a) => [
+        Math.cos(a) > 0.76 || u > 0.94
+          ? pearl
+          : Math.sin(a) < -0.15
+            ? 0x9ed9e3
+            : u > 0.67
+              ? 0x357ba2
+              : deep,
+      ],
       s > 0,
     )
     const pectorals = gold.index.length
@@ -247,12 +327,25 @@ export function skyWhale(scene, texture, low) {
     )
     wire(gold, glint, 0.024, 0xffd187, 1.28)
     for (let i = 1; i < glint.length; i += 3) bead(gold, glint[i], 0.104, 0xffdb8a, 1.76)
+    // Sweep up and under the pectoral. The second vein stops before
+    // the tip to leave its ivory cap unobstructed.
+    for (const a of [4.3, 5.28]) {
+      const vein = Array.from({ length: 14 }, (_, i) =>
+        wing(0.136 + 0.061 * i, a - (0.55 * i) / 13),
+      )
+      wire(gold, vein, 0.031, 0x58cddd, 0.82)
+      for (let i = 2; i < 13; i += 4) bead(gold, vein[i], 0.081, 0xa9faff, 1.36)
+    }
     detail(gold, pectorals)
     // Swept crescent flukes meet in a notch, broadside to the vertical beat.
     const fluke = (u, a) => {
-      const chord = (2.02 + 0.75 * Math.sin(u * 4.1)) * Math.sqrt(1 - u ** 1.5)
+      const chord = (1.78 + 1.02 * Math.sin(u * 3.82)) * Math.sqrt(1 - u ** 1.5)
       return vec(
-        -15.01 - 3.04 * u ** 1.55 + chord * Math.cos(a) + 0.24 * Math.exp(-u * 17),
+        -15.01 -
+          3.39 * u ** 1.74 +
+          chord * Math.cos(a) +
+          0.28 * Math.exp(-u * 17) -
+          0.064 * Math.sin(8 * Math.PI * u) * Math.max(0, -Math.cos(a)),
         0.32 + 0.76 * u * u + Math.sin(a) * (0.079 + 0.175 * chord),
         s * (u * 7.66),
       )
@@ -262,7 +355,7 @@ export function skyWhale(scene, texture, low) {
       16,
       low ? 19 : 32,
       fluke,
-      (u, a) => [u > 0.91 || Math.cos(a) < -0.83 ? pearl : azure],
+      (u, a) => [u > 0.94 || Math.cos(a) < -0.78 ? pearl : Math.sin(a) < 0 ? 0x518eae : deep],
       s > 0,
     )
     const trailMarks = gold.index.length
@@ -271,13 +364,47 @@ export function skyWhale(scene, texture, low) {
       for (const angle of [1.3, 5.1]) bead(gold, fluke(u, angle), 0.13 - 0.084 * u, 0x9df4ff, 1.48)
     }
 
+    for (const a of [2.23, 4.13])
+      wire(
+        gold,
+        Array.from({ length: 12 }, (_, i) => fluke(0.059 + 0.078 * i, a)),
+        0.038,
+        0x77dce9,
+        1.2,
+      )
     detail(gold, trailMarks)
     // Broken lines of short arcs hug the surface rather than cutting through
     // the body, keeping the constellation visible from oblique angles.
-    const knots = [0.28, 0.046, 0.54, 0.36, 0.83, 0.29, 0.46, 0.061, 0.43, 0.86, 0.53, 0.66]
+    const knots = [0.28, 0.04, 0.48, 0.31, 0.78, 0.21, 0.39, 0.25, 0.395, 0.76, 0.42, 0.65]
     const stars = knots.map((a, i) => skin(0.16 + i * 0.057, a, 0.072))
     for (const [i, p] of stars.entries()) {
-      bead(gold, p, i % 3 ? 0.094 : 0.169, 0xffdb82, 2.15)
+      if (i === 4 || i === 8) {
+        const axis = i === 4 ? 0.24 : 0.33
+        const start = gold.xyz.length / 3
+        vertex(gold, p.clone().add(vec(0, 0.048, 0.085 * s)), 0xfff4cc, 2.68)
+        for (let k = 0; k < 8; k++) {
+          const r = k % 2 ? axis * 0.29 : axis
+          const a = k * Math.PI * 0.25
+          vertex(
+            gold,
+            p
+              .clone()
+              .add(
+                vec(
+                  0.84 * r * Math.cos(a),
+                  r * Math.sin(a) * Math.cos(knots[i]),
+                  -r * Math.sin(a) * Math.sin(knots[i]) * s,
+                ),
+              ),
+            0xffcb6e,
+            1.71,
+          )
+          const j = start + 1 + k,
+            m = start + 1 + ((k + 1) % 8)
+          if (s > 0) gold.index.push(start, j, m)
+          else gold.index.push(start, m, j)
+        }
+      } else bead(gold, p, i % 3 ? 0.094 : 0.133, 0xffdb82, 2.15)
       if (i === 0 || i === 7) continue
       const arc = Array.from({ length: 7 }, (_, j) =>
         skin(
@@ -289,6 +416,26 @@ export function skyWhale(scene, texture, low) {
       wire(gold, arc, 0.038, 0xffc679, 1.53)
     }
     const flecks = gold.index.length
+    // The navigator's compass is flush with the crown. Its two half arcs
+    // mirror across the centre seam, sharing the same rolling surface.
+    const circle = Array.from({ length: 19 }, (_, j) => {
+      const a = Math.PI * (j / 18)
+      return skin(0.682 + 0.038 * Math.cos(a), Math.PI / 2 - 0.317 * Math.sin(a), 0.041)
+    })
+    wire(gold, circle, 0.041, 0x83e8ec, 1.1)
+    const arc = Array.from({ length: 11 }, (_, j) => {
+      const a = Math.PI * (j / 14 + 0.12)
+      return skin(0.682 + 0.047 * Math.cos(a), Math.PI / 2 - 0.397 * Math.sin(a), 0.041)
+    })
+    wire(gold, arc, 0.021, 0xffd26f, 1.6)
+    const north = [
+      [0.716, 0],
+      [0.689, 0.057],
+      [0.682, 0.262],
+      [0.676, 0.055],
+      [0.65, 0],
+    ].map(([u, a]) => skin(u, Math.PI / 2 - a, 0.058))
+    wire(gold, north, 0.042, 0xffd473, 1.9)
     for (let i = 0; i < (low ? 38 : 72); i++) {
       const p = skin(0.16 + 0.76 * random(), random() * 1.56, 0.03)
       bead(gold, p, random() * 0.062 + 0.027, 0xa0eaff, 1.56)
@@ -301,14 +448,14 @@ export function skyWhale(scene, texture, low) {
     14,
     (u, a) =>
       vec(
-        -4.79 - u * 2.13 + Math.cos(a) * 2.26 * (1 - u),
-        1.58 + 2.12 * u,
+        -4.78 - 2.35 * u ** 2 + Math.cos(a) * 2.22 * (1 - u) ** 1.27,
+        1.39 + 2.32 * u,
         Math.sin(a) * (0.4 - 0.36 * u),
       ),
-    () => [azure],
+    (u) => [u > 0.93 ? 0x90c4d7 : deep],
   )
 
-  function finish(batch, material) {
+  function finish(batch) {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(batch.xyz, 3))
     g.setAttribute('color', new T.Float32BufferAttribute(batch.colors, 3))
@@ -317,26 +464,126 @@ export function skyWhale(scene, texture, low) {
     g.computeVertexNormals()
     g.computeBoundingSphere()
     g.boundingSphere.radius += 4
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.tide = tide
-      shader.vertexShader =
-        swim +
-        shader.vertexShader
-          .replace(
-            '#include <beginnormal_vertex>',
-            '#include <beginnormal_vertex>\nobjectNormal = flukeNormal(position,objectNormal);',
-          )
-          .replace('#include <begin_vertex>', 'vec3 transformed = stroke(position);')
+    if (batch === main) {
+      // Only the body has mantle coordinates. A zero U leaves the other
+      // surface patches (fins, jaw, eyes and inlays) untouched.
+      const uv = new T.BufferAttribute(new Float32Array((batch.xyz.length / 3) * 2), 2)
+      for (let i = 0; i <= sections; i++)
+        for (let j = 0; j < around; j++) {
+          const v = Math.abs(((j / around + 0.25) % 1) - 0.5)
+          uv.setXY(i * around + j, i / sections, 2 - 4 * v)
+        }
+      g.setAttribute('mantleUv', uv)
     }
-    root.add(new T.Mesh(g, material))
     return g
   }
-  const skinGeometry = finish(
-    main,
-    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: 0x192c48 }),
-  )
-  const markings = finish(gold, new T.MeshBasicMaterial({ vertexColors: true }))
+  return [finish(main), finish(gold)]
+}
+function oceanSkin(source, material, tide) {
+  const geometry = new T.BufferGeometry()
+  for (const [key, attr] of Object.entries(source.attributes)) geometry.setAttribute(key, attr)
+  geometry.setIndex(source.index)
+  geometry.boundingSphere = source.boundingSphere.clone()
+  geometry.userData.outline = source.userData.outline
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.tide = tide
+    shader.vertexShader =
+      swim +
+      shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = stroke(position);')
+    if (!material.isMeshLambertMaterial) return
+    const varying = 'varying vec2 mantle;\n'
+    shader.vertexShader =
+      varying +
+      'attribute vec2 mantleUv;\n' +
+      shader.vertexShader.replace(
+        '#include <beginnormal_vertex>',
+        '#include <beginnormal_vertex>\nobjectNormal = flukeNormal(position,objectNormal);mantle=mantleUv;',
+      )
+    shader.fragmentShader =
+      varying +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        nacre + '\n#include <opaque_fragment>',
+      )
+  }
+  return new T.Mesh(geometry, material)
+}
 
+function leviathan(low, bay = false) {
+  const root = new T.Group()
+  root.name = bay ? 'The bay singer' : 'The star carrier'
+  const [hide, stars] = (models[low ? 1 : 0] ??= sculpt(low))
+  const tide = { value: 0 }
+  const skin = oceanSkin(
+    hide,
+    new T.MeshLambertMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
+      emissive: 0x122339,
+      color: bay ? 0xbff4ff : 0xffffff,
+    }),
+    tide,
+  )
+  const line = oceanSkin(stars, new T.MeshBasicMaterial({ vertexColors: true }), tide)
+  skin.name = 'Mantle and flukes'
+  line.name = 'Celestial inlays'
+  root.add(skin, line)
+  let close = true
+  function swimAt(t, d2) {
+    tide.value = t
+    const near = d2 < ((low ? 98 : 138) + (close ? 14 : 0)) ** 2
+    if (close !== near) {
+      close = near
+      for (const mesh of root.children) {
+        const g = mesh.geometry
+        if (g.index) g.setDrawRange(0, near ? g.index.count : g.userData.outline)
+      }
+    }
+    return near
+  }
+  return { root, skin, line, swimAt }
+}
+
+// The bay singer banks over the mooring, then lowers its head into view
+// when called. Returning to a saved encounter starts in the settled pose.
+export function starwhale(low) {
+  const { root: group, skin, line, swimAt } = leviathan(low, true)
+  const quiet = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  group.scale.setScalar(0.72)
+  let called,
+    start = -20
+  function update(time, dusk = 0, active = false, distance2 = 0) {
+    if (active && called === false) start = time
+    called = active
+    const t = quiet ? 0 : time
+    const arrival = active ? (quiet ? 1 : T.MathUtils.smoothstep(time - start, 0, 6.2)) : 0
+    const salute = Math.sin(arrival * Math.PI)
+    swimAt(t, distance2)
+    group.position.set(
+      -6.75 + 1.08 * Math.sin(t * 0.34) + 4.98 * arrival,
+      15.4 + 0.62 * Math.sin(0.76 * t) - 4.19 * arrival + salute * 1.05,
+      -45 + 23.5 * arrival + Math.sin(0.42 * t),
+    )
+    group.rotation.set(
+      0.163 + 0.087 * Math.cos(t * 0.74) + 0.14 * arrival - 0.165 * salute,
+      -0.31 - 0.295 * arrival - 0.074 * Math.sin(t * 0.51),
+      -0.065 + 0.077 * Math.sin(t * 0.62) - 0.071 * arrival - 0.117 * salute,
+      'YZX',
+    )
+    line.material.color
+      .setRGB(0.89 + arrival * 0.43, 0.96 + arrival * 0.3, 1 + arrival * 0.15)
+      .multiplyScalar(0.91 + dusk * 0.18 + salute * 0.9)
+    skin.material.emissive
+      .setRGB(0.012, 0.024, 0.064)
+      .multiplyScalar(0.65 + 0.68 * dusk + salute * 0.72)
+  }
+  return { group, update }
+}
+
+export function skyWhale(scene, texture, low) {
+  const { root, swimAt } = leviathan(low)
+  scene.add(root)
+  const tint = new T.Color()
   const count = low ? 130 : 312,
     trail = new T.BufferGeometry()
   const pos = new T.Float32BufferAttribute(new Float32Array(count * 3), 3)
@@ -361,23 +608,16 @@ export function skyWhale(scene, texture, low) {
   )
   root.add(sparks)
   const v = new T.Vector3()
-  const batches = [skinGeometry, markings]
-  let close = true,
-    lastTime = -1,
+  let lastTime = -1,
     lastCount = 0
   function update(t, eye) {
-    tide.value = t
     path(t, root.position)
     path(t + 0.13, v)
       .sub(root.position)
       .normalize()
     root.rotation.set(0.16 * Math.cos(t * 0.19), -Math.atan2(v.z, v.x), Math.asin(v.y), 'YZX')
     const d2 = eye ? root.position.distanceToSquared(eye) : 0
-    const near = d2 < ((low ? 98 : 138) + (close ? 14 : 0)) ** 2
-    if (close !== near) {
-      close = near
-      for (const g of batches) g.setDrawRange(0, near ? g.index.count : g.userData.outline)
-    }
+    const near = swimAt(t, d2)
     // At bridge distance preserve the length and both sides of the wake.
     // Every third particle alternates port and starboard like the full set.
     sparks.visible = d2 < (sparks.visible ? 364 : 343) ** 2

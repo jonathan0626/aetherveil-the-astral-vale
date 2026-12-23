@@ -15,6 +15,7 @@
 @import './spell-pages.css';
 @import './court.css';
 @import './chronicle.css';
+@import './whale-desk.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
@@ -162,6 +163,7 @@ canvas {
     linear-gradient(0deg, #05071873, transparent 25%);
   transition: opacity 0.6s;
 }
+body[data-mode='song'] #shade,
 body[data-mode='play'] #shade,
 body[data-mode='map'] #shade,
 body[data-mode='paused'] #shade {
@@ -1574,7 +1576,7 @@ body[data-mode='portrait'] #shade {
   background-color: #a9ccff06;
 }
 
-#atlas:not(.spirits, .hunting, .challenges) #destinations .skyline:last-child {grid-column:1 / -1}
+#atlas:not(.spirits, .hunting, .challenges) #destinations .skyline:last-child {grid-column:span 2}
 #atlas:not(.spirits, .hunting, .challenges) #destinations button {
   overflow-wrap: anywhere;
 }
