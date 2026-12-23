@@ -1,7 +1,9 @@
+import { highRoad, ridgeHeight, rideCurrent } from './high-road.js'
+
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 402
+export const radius = 474
 export const spawn = { x: 0, z: 78 }
 export const seals = [
   { id: 'spire', zh: '星鐘王庭', en: 'The Astral Court', x: 0, z: -85, y: 8, hue: 0xffce6c },
@@ -68,7 +70,30 @@ export const havens = [
   { id: 'vesper', zh: '暮星月門', en: 'Vesper Arch', x: -358, z: -42, y: 44, hue: 0xdba6ff },
   { id: 'harps', zh: '風琴岬', en: 'Wind Harps', x: 128, z: 331, y: 36, hue: 0xffc578 },
 ]
-const uplands = [...frontiers, ...havens]
+// Two wildlife lookouts, separate from the duet and elite patrols.
+export const sanctuaries = [
+  {
+    id: 'rookery',
+    en: 'Cloudspire Roost',
+    short: 'Cloudspire',
+    zh: '雲冠棲峰',
+    x: -214,
+    z: -380,
+    y: 53,
+    hue: 0xffb486,
+  },
+  {
+    id: 'glasshouse',
+    en: 'Glasswing Conservatory',
+    short: 'Glasswing',
+    zh: '琉光花房',
+    x: 346,
+    z: -264,
+    y: 39,
+    hue: 0x82f7cb,
+  },
+]
+const uplands = [...frontiers, ...havens, ...sanctuaries]
 export const landmarks = [village, falls, ...uplands]
 export const sites = [home, ...seals, ...landmarks]
 // Each gate is the safe southern edge of a clearing. Keep the lake untouched.
@@ -138,7 +163,29 @@ export const havenTrails = [
     [128, 342],
   ],
 ]
+export const sanctuaryTrails = [
+  [
+    [-65, -222],
+    [-108, -230],
+    [-121, -259],
+    [-159, -278],
+    [-194, -318],
+    [-214, -340],
+    [-214, -380],
+  ],
+  [
+    [205, -65],
+    [229, -114],
+    [267, -144],
+    [292, -186],
+    [327, -200],
+    [346, -225],
+    [346, -264],
+  ],
+]
 export const tracks = [
+  ...highRoad,
+  ...sanctuaryTrails,
   ...havenTrails,
   ...passes,
   [
@@ -234,15 +281,77 @@ const segments = tracks.flatMap((points) =>
     return { a, b, dx, dz, scale: 1 / (dx * dx + dz * dz) }
   }),
 )
-export function pathDistance(x, z) {
-  let best = 1e6
-  for (const { a, b, dx, dz, scale } of segments) {
-    const u = x - a,
-      v = z - b,
-      t = clamp((u * dx + v * dz) * scale, 0, 1)
-    best = Math.min(best, (u - t * dx) ** 2 + (v - t * dz) ** 2)
-  }
+// Distance to a trail changes by at most the distance walked. At the
+// centre of a grid cell, any segment farther than nearest + two half
+// diagonals cannot be closest anywhere inside it. Retain exact distances
+// for the terrain's scanline skipping, including at a cell boundary.
+function segmentDistanceSq(x, z, { a, b, dx, dz, scale }) {
+  const u = x - a,
+    v = z - b,
+    t = clamp((u * dx + v * dz) * scale, 0, 1)
+  return (u - t * dx) ** 2 + (v - t * dz) ** 2
+}
+function nearestTrail(x, z, candidates) {
+  let best = Infinity
+  for (const segment of candidates) best = Math.min(best, segmentDistanceSq(x, z, segment))
   return Math.sqrt(best)
+}
+const cellSize = 48
+const cellCount = Math.ceil((radius + 32) / cellSize)
+const trailGrid = Array.from({ length: cellCount * 2 }, (_, i) =>
+  Array.from({ length: cellCount * 2 }, (_, j) => {
+    const x = (i - cellCount + 0.5) * cellSize,
+      z = (j - cellCount + 0.5) * cellSize
+    const range = nearestTrail(x, z, segments) + Math.SQRT2 * cellSize
+    return segments.filter((s) => segmentDistanceSq(x, z, s) <= range * range)
+  }),
+)
+export function pathDistance(x, z) {
+  const i = cellCount + Math.floor(x / cellSize)
+  const j = cellCount + Math.floor(z / cellSize)
+  return nearestTrail(x, z, trailGrid[i]?.[j] ?? segments)
+}
+// Cut two walkable switchbacks into the noisy outer ridges. Ease into
+// the existing passes at each fork and feather the shoulders into the rock.
+const contours = [
+  [41, 42, 46, 50, 53, 53, 53],
+  [26, 40, 47, 46, 42, 39, 39],
+]
+const grades = sanctuaryTrails.map((trail, i) =>
+  trail.slice(1).map(([x, z], j) => {
+    const [a, b] = trail[j],
+      dx = x - a,
+      dz = z - b
+    return {
+      a,
+      b,
+      dx,
+      dz,
+      scale: 1 / (dx * dx + dz * dz),
+      lo: contours[i][j],
+      hi: contours[i][j + 1],
+    }
+  }),
+)
+function gradeTrail(x, z, h, i) {
+  const route = grades[i]
+  let weight = 0,
+    total = 0,
+    closest = 26 ** 2
+  for (const { a, b, dx, dz, scale, lo, hi } of route) {
+    const u = x - a,
+      v = z - b
+    const t = clamp((u * dx + v * dz) * scale, 0, 1)
+    const d2 = (u - t * dx) ** 2 + (v - t * dz) ** 2
+    if (d2 >= 26 ** 2) continue
+    closest = Math.min(closest, d2)
+    const w = (1 - d2 / 26 ** 2) ** 3 / (16 + d2)
+    weight += w
+    total += w * mix(lo, hi, t)
+  }
+  if (!weight) return h
+  const fork = (x - route[0].a) ** 2 + (z - route[0].b) ** 2
+  return mix(h, total / weight, (1 - ease(3, 26, Math.sqrt(closest))) * ease(0, 16 ** 2, fork))
 }
 function box(x, z, w, h) {
   return Math.max(0, Math.abs(x) - w, Math.abs(z) - h)
@@ -270,13 +379,25 @@ export function heightAt(x, z) {
       const d = Math.sqrt(r2)
       const meadow =
         site.y +
-        ease(site.species ? 14 : 22, site.species ? 42 : 46, d) *
+        ease(site.species ? 14 : 24, site.species ? 42 : 46, d) *
           (1.92 * ridge + 0.69 * detail + 0.17 * noise(x / 3, z / 3))
       h = mix(h, meadow, (1 - ease(49, 122, d)) * ease(190, 236, dist))
     }
   }
   h = mix(4.96, h, ease(0, 8, box(x, z - 77, 6, 24)))
   h = mix(7.97, h, ease(0, 12, box(x, z + 96, 53, 37)))
+  if (x < -39 && x > -240 && z < -196 && z > -406) h = gradeTrail(x, z, h, 0)
+  if (x > 179 && x < 372 && z < -39 && z > -290) h = gradeTrail(x, z, h, 1)
+  if (dist > 280) h = ridgeHeight(x, z, h)
+  // The outer mountains rise beneath the sweeping wind. Keep the two
+  // wildlife lookouts level and the crest below the flight ceiling.
+  if (dist > radius - 50) {
+    const crown = 74 + 7 * noise(x / 55, z / 55) + 3 * noise(x / 16, z / 16)
+    const lookout =
+      z < 0 ? Math.min(Math.hypot(x + 214, z + 380), Math.hypot(x - 346, z + 264)) : Infinity
+    h = mix(h, crown, ease(radius - 50, radius + 5, dist) * ease(24, 63, lookout))
+  }
+  if (dist > 230) return h
   for (let i = 1; i < seals.length; i++) {
     const s = seals[i]
     h = mix(s.y, h, ease(13, 40, Math.hypot(x - s.x, z - s.z)))
@@ -295,6 +416,8 @@ export function isClear(x, z, r = 0) {
     (Math.abs(x) < 7 + r && z >= -61 - r && z < 105 + r) ||
     box(x, z + 96, 55, 39) < r + 1 ||
     pathDistance(x, z) < r + 2.4 ||
+    (x + 380) ** 2 + (z + 148) ** 2 < (8 + r) ** 2 ||
+    (x + 118) ** 2 + (z - 388) ** 2 < (8 + r) ** 2 ||
     uplands.some(
       (site) => (site.x - x) ** 2 + (site.z - z) ** 2 < ((site.species ? 18 : 24) + r) ** 2,
     ) ||
@@ -328,6 +451,9 @@ export function newPilot() {
     front: false,
     onGround: true,
     stride: 0,
+    bank: 0,
+    windX: 0,
+    windZ: 0,
   }
 }
 export function travel(p, site) {
@@ -341,7 +467,14 @@ export function travel(p, site) {
   // The waterfall chime behind the curtain should be in range on arrival.
   p.z = site.z + (site === falls ? 9.5 : 4.5)
   p.y = surface(p.x, p.z)
-  p.pitch = site === falls ? 0.22 : havens.includes(site) ? 0.2 : site.species ? 0.19 : 0
+  p.pitch =
+    site === falls
+      ? 0.22
+      : havens.includes(site) || sanctuaries.includes(site)
+        ? 0.2
+        : site.species
+          ? 0.19
+          : 0
 }
 export function flightMode(p, on = !p.flying) {
   p.flying = on
@@ -410,15 +543,16 @@ export function obstacles(solids, lintels = []) {
           y < b.top,
       )
   }
-  function blocked(x, y, z) {
+  // A point ray through a window does not need walking clearance.
+  function blocked(x, y, z, height = 1.85) {
     return (
       y < surface(x, z) ||
-      !!barrier(x, y, z) ||
+      !!barrier(x, y, z, height, height === 0 ? 0 : 0.32) ||
       nearby(x, z).some(
         (b) =>
           y < b.top &&
-          !(y + 1.85 < b.bottom) &&
-          (x - b.x) ** 2 + (z - b.z) ** 2 < (b.r + 0.27) ** 2,
+          !(y + height < b.bottom) &&
+          (x - b.x) ** 2 + (z - b.z) ** 2 < (b.r + (height === 0 ? 0 : 0.27)) ** 2,
       )
     )
   }
@@ -448,6 +582,7 @@ export function obstacles(solids, lintels = []) {
   }
   return { nearby, barrier, blocked, support, add, remove }
 }
+const course = { x: 0, z: 0 }
 export function move(p, input, dt, world) {
   if (!(dt > 0)) return
   const steps = Math.ceil(clamp(dt, 0, 0.15) * 100)
@@ -478,11 +613,21 @@ export function move(p, input, dt, world) {
     let x = p.x + p.vx * tick,
       z = p.z + p.vz * tick,
       y = p.y + p.vy * tick
-    const d = Math.hypot(x, z)
-    if (d > radius) {
-      x *= radius / d
-      z *= radius / d
-    }
+    const d2 = p.x * p.x + p.z * p.z
+    if (d2 > (radius - 17) ** 2) {
+      if (!forward && !right) p.bank = 0
+      course.x = p.vx
+      course.z = p.vz
+      rideCurrent(p, course, Math.sqrt(d2), radius, forward || right)
+      x = p.x + course.x * tick
+      z = p.z + course.z * tick
+      // A tangent step can overshoot by a fraction of a millimetre.
+      const d = Math.hypot(x, z)
+      if (d > radius) {
+        x *= radius / d
+        z *= radius / d
+      }
+    } else if (p.bank) p.bank = 0
     // Resolve both sides of the parapet without snapping a walker onto the bridge.
     if (z >= -60 && z <= 54 && y < deck(z) + 1.04) {
       const inside = Math.abs(p.x) <= 4.58

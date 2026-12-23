@@ -9,9 +9,9 @@ const vec = (x, y, z) => new T.Vector3(x, y, z)
 
 // A procession around the high valley. A slight second harmonic in elevation
 // keeps the dives out of phase with the faster stroke of the tail.
-function path(t) {
+function path(t, out) {
   const a = t * 0.046
-  return vec(
+  return out.set(
     -28 + 127 * Math.sin(a),
     89 - 11 * Math.cos(a * 2) + 4 * Math.sin(3 * a),
     29 - 100 * Math.cos(a) + 23 * Math.sin(a),
@@ -22,12 +22,21 @@ function path(t) {
 // Horizontal flukes beat dorsoventrally, the long pectorals roll outwards.
 const swim = `
   uniform float tide;
+  // Rotate the normal with the local slope of the tail stroke so the
+  // broad face of a fluke catches sunlight as it changes direction.
+  vec3 flukeNormal(vec3 p, vec3 n){
+    float t=clamp(-p.x/19.,0.,1.);
+    float phase=tide*1.37+p.x*.196;
+    float slope=.196*cos(phase)*(.22+3.55*smoothstep(0.,1.,t))
+                -3.55*sin(phase)*6.*t*(1.-t)/19.;
+    return normalize(vec3(n.x-slope*n.y,n.y,n.z));
+  }
   vec3 stroke(vec3 p){
     float phase=tide*1.37+p.x*.196;
     float power=smoothstep(0.,19.,-p.x);
     float wing=smoothstep(3.4,12.,abs(p.z))*smoothstep(-12.,-4.,p.x);
     float height=sin(phase)*(.22+power*3.55);
-    float fin=wing*(1.65*sin(tide*.91+p.z*.095)+.65*cos(phase));
+    float fin=wing*(1.46*sin(tide*.91+abs(p.z)*.095)+.48*cos(phase)+.32*sin(tide*.43)*sign(p.z));
     p.y+=height+fin;
     p.z+=.38*power*cos(phase*.72);
     p.x+=.28*power*cos(phase)-.21*wing*sin(phase);
@@ -41,8 +50,14 @@ export function skyWhale(scene, texture, low) {
   scene.add(root)
   const random = prng(1816)
   const tide = { value: 0 }
-  const main = { xyz: [], colors: [], index: [] },
-    gold = { xyz: [], colors: [], index: [] }
+  const main = { xyz: [], colors: [], index: [], details: [] },
+    gold = { xyz: [], colors: [], index: [], details: [] }
+  // Keep a single draw per finish. Small relief and linework go at the
+  // end of each index buffer, leaving the body and large stars intact.
+  function detail(batch, first) {
+    for (let i = first; i < batch.index.length; i++) batch.details.push(batch.index[i])
+    batch.index.length = first
+  }
   const tint = new T.Color()
   function vertex(batch, p, color, light = 1) {
     batch.xyz.push(p.x, p.y, p.z)
@@ -65,8 +80,8 @@ export function skyWhale(scene, texture, low) {
         else batch.index.push(k, k + n, b + n, k, b + n, b)
       }
   }
-  function bead(batch, p, r, color, light = 1) {
-    if (r < 0.17) {
+  function bead(batch, p, r, color, light = 1, round = false) {
+    if (r < 0.17 && !round) {
       const k = batch.xyz.length / 3
       for (const [x, y, z] of [
         [1, 0, 0],
@@ -86,8 +101,8 @@ export function skyWhale(scene, texture, low) {
     }
     loft(
       batch,
-      7,
-      5,
+      round ? 12 : 7,
+      round ? 8 : 5,
       (u, a) => {
         const b = Math.PI * (u - 0.5),
           h = r * Math.cos(b)
@@ -152,6 +167,7 @@ export function skyWhale(scene, texture, low) {
   for (const s of [-1, 1]) {
     const skin = (u, a, r = 0.043) => body(u, s > 0 ? a : Math.PI - a, r)
     // Pleats follow the belly into the tip of the mandible.
+    const pleats = main.index.length
     const rows = low ? 7 : 12
     for (let j = 0; j < rows; j++) {
       const points = Array.from({ length: 13 }, (_, i) => {
@@ -160,6 +176,7 @@ export function skyWhale(scene, texture, low) {
       })
       wire(main, points, 0.033, 0x669ab6)
     }
+    detail(main, pleats)
     const lip = Array.from({ length: 14 }, (_, i) =>
       skin(0.609 + 0.0297 * i, -0.196 + 0.48 * (i / 13) ** 2),
     )
@@ -170,15 +187,41 @@ export function skyWhale(scene, texture, low) {
       0.029,
       0xffca7b,
     )
+    const face = main.index.length,
+      highlights = gold.index.length
     const eye = skin(0.573, -0.06, 0.045)
-    bead(main, eye, 0.342, deep)
-    bead(gold, eye.clone().add(vec(0.062, 0.012, s * 0.176)), 0.205, 0xffd16d, 1.7)
-    bead(main, eye.clone().add(vec(0.09, 0.034, s * 0.289)), 0.117, 0x152839)
+    bead(main, eye, 0.342, deep, 1, true)
+    bead(gold, eye.clone().add(vec(0.062, 0.012, s * 0.219)), 0.205, 0xe98318, 1, true)
+    bead(main, eye.clone().add(vec(0.072, 0.011, s * 0.371)), 0.119, 0x061024, 1, true)
+    // Follow the skull instead of placing a flat ring on its flank.
+    // A swept brow, amber limbus and a cool catchlight frame each iris.
+    const brow = Array.from({ length: 11 }, (_, i) => {
+      const u = i / 10
+      return skin(0.526 + 0.066 * u, -0.102 + 0.126 * Math.sin(u * 2.5), 0.096)
+    })
+    wire(main, brow, 0.073, deep)
+    wire(
+      gold,
+      brow.slice(2, 9).map((p) => p.clone().add(vec(0, 0.064, s * 0.046))),
+      0.024,
+      0x9adeff,
+      1.36,
+    )
+    const iris = Array.from({ length: 17 }, (_, i) => {
+      const a = (tau * i) / 16
+      return eye
+        .clone()
+        .add(vec(0.063 + 0.177 * Math.cos(a), 0.012 + 0.166 * Math.sin(a), s * 0.332))
+    })
+    wire(gold, iris, 0.021, 0xffce61, 1.53)
+    bead(gold, eye.clone().add(vec(0.128, 0.075, s * 0.464)), 0.038, 0xe4ffff, 2.3)
     for (let j = 0; j < 13; j++) {
       const t = j / 13
       bead(main, skin(0.718 + t * 0.21, 0.55 + t * 0.36), 0.108 + random() * 0.09, azure)
     }
 
+    detail(main, face)
+    detail(gold, highlights)
     // Paired tapered fins have a scalloped leading edge and pale undersides.
     const wing = (u, a) => {
       const chord = (0.19 * (1 - u) + 1.41 * Math.sin(Math.PI * u ** 0.63) ** 0.55) * (1 - u * 0.47)
@@ -198,11 +241,13 @@ export function skyWhale(scene, texture, low) {
       (u, a) => [Math.sin(a) < -0.05 || Math.cos(a) > 0.64 || u > 0.86 ? pearl : azure],
       s > 0,
     )
+    const pectorals = gold.index.length
     const glint = Array.from({ length: 11 }, (_, i) =>
       wing(0.18 + i * 0.073, 1.12 + 0.14 * Math.sin(i * 0.7)),
     )
     wire(gold, glint, 0.024, 0xffd187, 1.28)
     for (let i = 1; i < glint.length; i += 3) bead(gold, glint[i], 0.104, 0xffdb8a, 1.76)
+    detail(gold, pectorals)
     // Swept crescent flukes meet in a notch, broadside to the vertical beat.
     const fluke = (u, a) => {
       const chord = (2.02 + 0.75 * Math.sin(u * 4.1)) * Math.sqrt(1 - u ** 1.5)
@@ -220,11 +265,13 @@ export function skyWhale(scene, texture, low) {
       (u, a) => [u > 0.91 || Math.cos(a) < -0.83 ? pearl : azure],
       s > 0,
     )
+    const trailMarks = gold.index.length
     for (let j = 0; j < 9; j++) {
       const u = 0.22 + j * 0.085
       for (const angle of [1.3, 5.1]) bead(gold, fluke(u, angle), 0.13 - 0.084 * u, 0x9df4ff, 1.48)
     }
 
+    detail(gold, trailMarks)
     // Broken lines of short arcs hug the surface rather than cutting through
     // the body, keeping the constellation visible from oblique angles.
     const knots = [0.28, 0.046, 0.54, 0.36, 0.83, 0.29, 0.46, 0.061, 0.43, 0.86, 0.53, 0.66]
@@ -241,10 +288,12 @@ export function skyWhale(scene, texture, low) {
       )
       wire(gold, arc, 0.038, 0xffc679, 1.53)
     }
+    const flecks = gold.index.length
     for (let i = 0; i < (low ? 38 : 72); i++) {
       const p = skin(0.16 + 0.76 * random(), random() * 1.56, 0.03)
       bead(gold, p, random() * 0.062 + 0.027, 0xa0eaff, 1.56)
     }
+    detail(gold, flecks)
   }
   loft(
     main,
@@ -263,7 +312,8 @@ export function skyWhale(scene, texture, low) {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(batch.xyz, 3))
     g.setAttribute('color', new T.Float32BufferAttribute(batch.colors, 3))
-    g.setIndex(batch.index)
+    g.userData.outline = batch.index.length
+    g.setIndex(batch.index.concat(batch.details))
     g.computeVertexNormals()
     g.computeBoundingSphere()
     g.boundingSphere.radius += 4
@@ -271,18 +321,21 @@ export function skyWhale(scene, texture, low) {
       shader.uniforms.tide = tide
       shader.vertexShader =
         swim +
-        shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          'vec3 transformed = stroke(position);',
-        )
+        shader.vertexShader
+          .replace(
+            '#include <beginnormal_vertex>',
+            '#include <beginnormal_vertex>\nobjectNormal = flukeNormal(position,objectNormal);',
+          )
+          .replace('#include <begin_vertex>', 'vec3 transformed = stroke(position);')
     }
     root.add(new T.Mesh(g, material))
+    return g
   }
-  finish(
+  const skinGeometry = finish(
     main,
     new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: 0x192c48 }),
   )
-  finish(gold, new T.MeshBasicMaterial({ vertexColors: true }))
+  const markings = finish(gold, new T.MeshBasicMaterial({ vertexColors: true }))
 
   const count = low ? 130 : 312,
     trail = new T.BufferGeometry()
@@ -307,25 +360,56 @@ export function skyWhale(scene, texture, low) {
     }),
   )
   root.add(sparks)
-  function update(t) {
+  const v = new T.Vector3()
+  const batches = [skinGeometry, markings]
+  let close = true,
+    lastTime = -1,
+    lastCount = 0
+  function update(t, eye) {
     tide.value = t
-    const center = path(t),
-      v = path(t + 0.13)
-        .sub(center)
-        .normalize()
-    root.position.copy(center)
+    path(t, root.position)
+    path(t + 0.13, v)
+      .sub(root.position)
+      .normalize()
     root.rotation.set(0.16 * Math.cos(t * 0.19), -Math.atan2(v.z, v.x), Math.asin(v.y), 'YZX')
-    for (let i = 0; i < count; i++) {
+    const d2 = eye ? root.position.distanceToSquared(eye) : 0
+    const near = d2 < ((low ? 98 : 138) + (close ? 14 : 0)) ** 2
+    if (close !== near) {
+      close = near
+      for (const g of batches) g.setDrawRange(0, near ? g.index.count : g.userData.outline)
+    }
+    // At bridge distance preserve the length and both sides of the wake.
+    // Every third particle alternates port and starboard like the full set.
+    sparks.visible = d2 < (sparks.visible ? 364 : 343) ** 2
+    if (!sparks.visible) return
+    const stride = near ? 1 : 3
+    const active = Math.ceil(count / stride)
+    if (lastTime === t && lastCount === active) return
+    if (lastCount !== active) {
+      trail.setDrawRange(0, active)
+      const attr = trail.attributes.color
+      for (let j = 0; j < active; j++) {
+        const k = j * stride * 3
+        attr.setXYZ(j, colors[k], colors[k + 1], colors[k + 2])
+      }
+      attr.needsUpdate = true
+      lastCount = active
+    }
+    lastTime = t
+    for (let j = 0; j < active; j++) {
+      const i = j * stride
       const u = i / count,
         s = i % 2 ? 1 : -1,
         q = t - u * 5.64
       pos.setXYZ(
-        i,
+        j,
         -15.18 - 36 * u + 2 * Math.sin(i * 11.86),
         0.77 + 3.25 * Math.sin(q * 1.37 - 3.12) + (0.51 + 6 * u) * Math.cos(i * 22 + q),
         s * (3.73 + 3.29 * Math.cos(i * 34 + q * 0.39)) + u * 9 * Math.sin(i * 11.32 + q * 0.43),
       )
     }
+    pos.clearUpdateRanges()
+    pos.addUpdateRange(0, active * 3)
     pos.needsUpdate = true
   }
   update(0)

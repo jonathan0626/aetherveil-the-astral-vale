@@ -12,6 +12,8 @@
 
 **AETHERVEIL · The Astral Vale** is an open-world fantasy RPG by Jonathan Peng, built with Three.js. Ring your first chime on Mirrorlake Bridge, befriend a little drake and follow the sky whale beyond the court.
 
+[Which spirit should guide the highland duet?](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)　·　[Development notes](./docs/devlog.md)
+
 ### What would you like to discover?
 
 Imagine a companion for the highlands, or sketch a landmark you’d like to find. Share an idea, a visual concept or a play report in English or Traditional Chinese.
@@ -170,6 +172,21 @@ Land in the center of **Lamplight** outside combat. Press **E** or tap **Browse 
 Clear a gate again after looting its vault for one of each potion. Unused potions carry over between sessions. Temporary effects end on defeat or reload.
 
 ## Outer frontiers
+
+### The high road
+
+Walk the **2.6 km ridge loop** in either direction. Five spurs lead back into the valley. At the outer crest, gold and teal currents carry you along the ridge. Let go to stop or steer toward the valley to leave the current. Keep an eye out for places the cartographer missed.
+
+### Photograph the highland wildlife
+
+Follow the feather signs from **Starfrost** to **Cloudspire Roost**. For a second portrait, start at **Jade Canopy** and follow the butterfly signs to **Glasswing Conservatory**.
+
+<p align="center">
+  <a href="./docs/rookery.jpg"><img width="49%" src="./docs/rookery.jpg" alt="A Crownfire phoenix spreading its wings beneath the aurora"></a>
+  <a href="./docs/glasshouse.jpg"><img width="49%" src="./docs/glasshouse.jpg" alt="A Glasswing beneath the conservatory’s glass dome"></a>
+</p>
+
+Land within **14 m** of the landmark. Open **Photo mode** with **K** or from the pause menu. Center the animal until its name appears, then save the PNG. A **✦** marks the sighting on your map. Your save keeps the sighting, and the photo stays on your device.
 
 ### A duet across the highlands
 

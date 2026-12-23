@@ -116,7 +116,18 @@ export function observer(engine, settings, p) {
     const aspect = engine.camera.aspect,
       portrait = aspect < 1
     const paint = (pos, yaw, pitch, fov, roll = 0, distance = 0) =>
-      engine.paint(clock, pos, yaw, pitch, settings.found, dusk, fov, roll, distance)
+      engine.paint(
+        clock,
+        pos,
+        yaw,
+        pitch,
+        settings.found,
+        dusk,
+        fov,
+        roll,
+        distance,
+        preview ? null : p,
+      )
     rider.root.visible = false
     guide.update(preview ? 10 : dt)
     if (preview) {

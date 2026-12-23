@@ -1,0 +1,144 @@
+// The third coordinate is the surveyed elevation. Pass junctions coincide
+// with existing trails so a hiker can do the circuit without a broom.
+const north = [-69, -385, 57],
+  grove = [390, -33, 37],
+  cinder = [-274, 282, 42]
+const west = [-397, -27, 44],
+  south = [141, 374, 40]
+const crest = [
+  grove,
+  [411, 33, 44],
+  [386, 83, 53],
+  [374, 146, 48],
+  [334, 182, 40],
+  [323, 216, 46],
+  [268, 265, 53],
+  [253, 300, 49],
+  [214, 328, 41],
+  [181, 329, 38],
+  south,
+  [96, 384, 45],
+  [24, 407, 52],
+  [-12, 389, 54],
+  [-70, 397, 50],
+  [-115, 369, 44],
+  [-175, 362, 49],
+  [-227, 320, 39],
+  cinder,
+  [-321, 255, 48],
+  [-337, 208, 51],
+  [-378, 164, 55],
+  [-380, 96, 49],
+  [-408, 37, 46],
+  west,
+  [-410, -81, 49],
+  [-399, -142, 55],
+  [-348, -190, 58],
+  [-322, -249, 51],
+  [-268, -275, 49],
+  [-244, -316, 53],
+  [-214, -340, 53],
+  [-156, -351, 53],
+  [-108, -383, 54],
+  north,
+  [-32, -406, 61],
+  [39, -392, 55],
+  [73, -364, 47],
+  [126, -377, 53],
+  [187, -339, 49],
+  [238, -315, 57],
+  [283, -276, 51],
+  [296, -241, 43],
+  [346, -225, 39],
+  [342, -173, 40],
+  [372, -119, 44],
+  [374, -77, 39],
+  grove,
+]
+export const highRoad = [
+  crest,
+  [[-60, -317, 43], [-43, -342, 45], north],
+  [[312, -33, 21], [345, -19, 24], grove],
+  [[-217, 235, 29], [-245, 244, 32], cinder],
+  [[-355, -37, 44], [-374, -28, 44], west],
+  [[128, 342, 36], [143, 354, 36], south],
+]
+
+// Local buckets include the entire feathered shoulder of each segment.
+// Sampling the rest of the world never walks the list of road segments.
+const grid = new Map()
+const span = 23
+const cell = (x) => Math.floor(x / 40)
+for (const line of highRoad) {
+  for (let i = 1; i < line.length; i++) {
+    const [x, z, y] = line[i - 1],
+      [b, d, h] = line[i]
+    const dx = b - x,
+      dz = d - z
+    const segment = { x, z, y, dx, dz, dy: h - y, inv: 1 / (dx * dx + dz * dz) }
+    for (let a = cell(Math.min(x, b) - span); a <= cell(Math.max(x, b) + span); a++)
+      for (let c = cell(Math.min(z, d) - span); c <= cell(Math.max(z, d) + span); c++) {
+        const key = a * 100 + c
+        if (!grid.has(key)) grid.set(key, [])
+        grid.get(key).push(segment)
+      }
+  }
+}
+
+function smooth(t) {
+  t = Math.max(0, Math.min(1, t))
+  return t * t * (3 - 2 * t)
+}
+export function ridgeHeight(x, z, h) {
+  const nearby = grid.get(cell(x) * 100 + cell(z))
+  if (nearby) {
+    let best = span ** 2,
+      sum = 0,
+      weight = 0
+    for (const s of nearby) {
+      const u = x - s.x,
+        v = z - s.z
+      const t = Math.max(0, Math.min(1, (u * s.dx + v * s.dz) * s.inv))
+      const d = (u - t * s.dx) ** 2 + (v - t * s.dz) ** 2
+      if (d >= span ** 2) continue
+      best = Math.min(best, d)
+      const w = (1 - d / span ** 2) ** 3 / (9 + d)
+      weight += w
+      sum += w * (s.y + s.dy * t)
+    }
+    if (weight) h += (sum / weight - h) * (1 - smooth((Math.sqrt(best) - 3) / (span - 3)))
+  }
+  // Leave two clearings off the trail. Neither gets a pin or a path.
+  if (Math.abs(x + 118) < 24 && Math.abs(z - 388) < 24)
+    h += (44 - h) * (1 - smooth((Math.hypot(x + 118, z - 388) - 7) / 15))
+  if (Math.abs(x + 380) < 24 && Math.abs(z + 148) < 24)
+    h += (55 - h) * (1 - smooth((Math.hypot(x + 380, z + 148) - 7) / 15))
+  return h
+}
+
+// The gust bends only the outward component. Release the controls to stop,
+// or aim back into the valley to leave immediately. Either direction along
+// the ridge stays available, including when approaching it diagonally.
+export function rideCurrent(p, step, distance, radius, holding) {
+  const nx = p.x / distance,
+    nz = p.z / distance
+  const radial = p.vx * nx + p.vz * nz
+  const along = p.vz * nx - p.vx * nz
+  // Only keep a bank while the player holds the same direction. Checking
+  // the sign of 'along' every tick causes reversals as the ridge curves
+  // under a stationary stick. Steering by 15° immediately releases the turn.
+  const speed = Math.hypot(p.vx, p.vz)
+  if (p.bank && (speed < 0.01 || p.windX * p.vx + p.windZ * p.vz < speed * 0.966)) p.bank = 0
+  if (!p.bank && (radial <= 0 || speed < 0.01)) return
+  const turn = smooth((distance - radius + 17) / 16)
+  const forward = Math.max(0, radial) * (1 - turn)
+  const side = p.bank || (along < -0.1 * radial ? -1 : 1)
+  if (turn > 0.18 && !p.bank && holding) {
+    p.bank = side
+    p.windX = p.vx / speed
+    p.windZ = p.vz / speed
+  }
+  const tangent = side * Math.sqrt(Math.max(0, speed * speed - forward * forward))
+  step.x = forward * nx - tangent * nz
+  step.z = forward * nz + tangent * nx
+}

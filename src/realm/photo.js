@@ -1,3 +1,4 @@
+import { framedSubject, recordPhoto } from './field-photos.js'
 import { Vector3 } from 'three'
 import { clamp } from './valley.js'
 
@@ -15,7 +16,7 @@ const cameraIcon = icon(
   'M2 6h5l2-3h6l2 3h5v14H2ZM16.5 13a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M18 9h1',
 )
 
-export function photoMode(engine, settings, close) {
+export function photoMode(engine, settings, close, saveJournal) {
   const panel = document.createElement('dialog')
   panel.id = 'photo'
   panel.setAttribute('aria-labelledby', 'photoTitle')
@@ -46,7 +47,7 @@ export function photoMode(engine, settings, close) {
     offset = new Vector3(),
     probe = new Vector3()
   const t = (en, zh) => (settings.zh ? zh : en)
-  let camera, radius, pitch, yaw, film, dirty, message
+  let camera, radius, pitch, yaw, film, dirty, message, subject
 
   function setZoom(value) {
     zoom.value = String(Math.round(value))
@@ -105,6 +106,14 @@ export function photoMode(engine, settings, close) {
     camera.aspect = source.clientWidth / Math.max(1, source.clientHeight)
     camera.updateProjectionMatrix()
     engine.snapshot(camera, arm)
+    subject = framedSubject(camera, engine.photoSubjects, settings, engine.world)
+    const target =
+      subject?.id === 'rookery' ? t('Crownfire phoenix', '金冠鳳凰') : t('Glasswing', '琉光鳳蝶')
+    $('Hint').textContent = subject
+      ? (settings.photos?.has(subject.id) ? '✓ ' : '◇ ') + target
+      : radius
+        ? t('Drag to orbit', '拖曳環繞角色')
+        : t('Drag to look', '拖曳取景')
     if (pad.width !== source.width) pad.width = source.width
     if (pad.height !== source.height) pad.height = source.height
     // WebGL's drawing buffer need not survive the next browser paint.
@@ -123,13 +132,11 @@ export function photoMode(engine, settings, close) {
     $('Grid').setAttribute('aria-pressed', String(on))
   }
   function open() {
+    engine.photoQuality(true)
     recenter()
     grid(false)
     setFilm(0)
     $('Title').textContent = t('Photo mode', '拍照模式')
-    $('Hint').textContent = radius
-      ? t('Drag to orbit', '拖曳環繞角色')
-      : t('Drag to look', '拖曳取景')
     for (const [key, label] of [
       ['Grid', t('Rule of thirds', '三分構圖線')],
       ['Reset', t('Recenter', '重設構圖')],
@@ -148,6 +155,7 @@ export function photoMode(engine, settings, close) {
   }
   function leave() {
     panel.close()
+    engine.photoQuality(false)
     touches.clear()
     clearTimeout(message)
     pad.width = pad.height = 1
@@ -156,6 +164,7 @@ export function photoMode(engine, settings, close) {
   function save() {
     if ($('Save').disabled) return
     draw()
+    const framed = subject
     $('Save').disabled = true
     function finish(blob) {
       $('Save').disabled = false
@@ -167,10 +176,17 @@ export function photoMode(engine, settings, close) {
         anchor.click()
         setTimeout(() => URL.revokeObjectURL(url), 30000)
       }
+      const recorded = blob && recordPhoto(settings, framed)
+      const stored = recorded && saveJournal()
       if (!panel.open) return
-      $('Status').textContent = blob
-        ? t('PNG ready', '相片已匯出')
-        : t('Could not create PNG', '無法匯出相片')
+      if (recorded) dirty = true
+      $('Status').textContent = recorded
+        ? stored
+          ? t('Field photos', '生態攝影') + '  ·  ' + settings.photos.size + ' / 2'
+          : t('PNG ready · Journal unavailable', '相片已匯出 · 無法存檔')
+        : blob
+          ? t('PNG ready', '相片已匯出')
+          : t('Could not create PNG', '無法匯出相片')
       clearTimeout(message)
       message = setTimeout(() => ($('Status').textContent = ''), 2000)
     }

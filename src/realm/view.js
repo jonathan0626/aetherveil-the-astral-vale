@@ -1,6 +1,12 @@
 import * as T from 'three'
 import { frontierDistrict } from './frontiers.js'
-import { frontiers, havens } from './valley.js'
+import { frontiers, havens, sanctuaries as lookouts } from './valley.js'
+import { secretOrrery } from './secret-orrery.js'
+import { secretPool } from './secret-pool.js'
+import { rimWind } from './rim-wind.js'
+import { rookery } from './rookery.js'
+import { highlandPaths } from './highland-paths.js'
+import { glasshouse } from './glasshouse.js'
 import { windHarps } from './wind-harps.js'
 import { vesperArch } from './vesper-arch.js'
 import { waystones } from './waystones.js'
@@ -90,14 +96,22 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const grotto = spring(springbank, tex, falls, low)
   yield 0.78
   const outposts = []
-  for (const site of [...frontiers, ...havens]) {
-    const build =
-      site.id === 'vesper' ? vesperArch : site.id === 'harps' ? windHarps : frontierDistrict
+  const photoSubjects = []
+  const special = { vesper: vesperArch, harps: windHarps, rookery, glasshouse }
+  for (const site of [...frontiers, ...havens, ...lookouts]) {
+    const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
     land.shade(region.solids)
     scene.add(region.group)
     outposts.push(region)
-    yield 0.78 + outposts.length * 0.02
+    if (region.subject) {
+      photoSubjects.push({ site, object: region.subject })
+      const trail = highlandPaths(site, low, land.texture, tex)
+      scene.add(trail.group)
+      land.shade(trail.solids)
+      outposts.push(trail)
+    }
+    yield 0.78 + outposts.length * 0.011
   }
   const districts = [
     { group: market, site: village },
@@ -130,6 +144,9 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     return !pending
   }
   const pads = waystones(scene, settings)
+  const pool = secretPool(scene, low)
+  const orrery = secretOrrery(scene, low)
+  const wind = rimWind(scene, low)
   const whale = skyWhale(scene, tex, low)
   const world = obstacles(
     [land, bridge, city, trees, magic, town, grotto, locals, ...outposts].flatMap((b) => b.solids),
@@ -139,7 +156,9 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     moon = new T.Color(0x9eaeff)
   const mist = new T.Color(0x9cacc2),
     cold = new T.Color(0x394b72)
-  let scale = 1,
+  let pressure = 0,
+    photoActive = false,
+    scale = 1,
     w,
     h
   function resize() {
@@ -151,7 +170,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
         window.devicePixelRatio || 1,
         low ? 1.4 : 1.8,
         Math.sqrt((low ? 580000 : quality === 'high' ? 3200000 : 1750000) / (w * h)),
-      ) * scale
+      ) * (photoActive ? 1 : scale)
     renderer.setDrawingBufferSize(w, h, px)
     light.resize(canvas.width, canvas.height)
     camera.updateProjectionMatrix()
@@ -163,11 +182,23 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     renderer.info.reset()
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
     for (const region of outposts) region.update(frozenTime, view.position)
+    wind.update(frozenTime, view.position)
     trees.update(frozenTime, view, boom)
     land.update(frozenTime, frozenDusk, view.position, true, view)
     light.render(scene, view, sun, frozenDusk, frozenTime)
   }
-  function paint(time, position, yaw, pitch, found, dusk = 0, fov = 61, roll = 0, boom = 0) {
+  function paint(
+    time,
+    position,
+    yaw,
+    pitch,
+    found,
+    dusk = 0,
+    fov = 61,
+    roll = 0,
+    boom = 0,
+    pilot = null,
+  ) {
     renderer.info.reset()
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
     frozenTime = time
@@ -185,7 +216,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     sky(time, dusk, found.size === 5)
     trees.update(time, camera, boom)
     fauna(time, camera.position)
-    land.update(time, dusk, position, false, camera)
+    land.update(time, dusk, position, false, camera, pressure)
     city.update(time)
     bridge.update(time)
     magic.update(time, found)
@@ -199,7 +230,12 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     if (districts[1].active) grotto.update(time, dusk)
     for (const region of outposts) region.update(time, camera.position)
     pads(time, camera.position)
-    whale(time)
+    wind.update(time, camera.position)
+    if (pilot) {
+      pool.update(time, pilot)
+      orrery.update(time, pilot)
+    }
+    whale(time, camera.position)
     locals.update(time, camera.position)
     light.render(scene, camera, sun, dusk, time)
   }
@@ -208,13 +244,19 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     buffer,
     paint,
     snapshot,
+    photoSubjects,
     camera,
     scene,
     renderer,
     low,
     resize,
     tex,
-    setScale(n) {
+    photoQuality(active) {
+      photoActive = active
+      if (scale < 1) resize()
+    },
+    setBudget(n, level) {
+      pressure = level
       const next = clamp(n, 0.58, 1)
       if (next !== scale) {
         scale = next

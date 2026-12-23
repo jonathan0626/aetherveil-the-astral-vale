@@ -148,7 +148,12 @@ test('flight stays within the valley and returns to the local surface on foot', 
   flightMode(p, true)
   p.third = true
   walk(p, { forward: 1, right: -1, fast: true, rise: 1 }, (radius + home.z) / 23 + 1)
-  assert.ok(Math.abs(Math.hypot(p.x, p.z) - radius) < 1e-6)
+  // The wind turns the rider before reaching the numerical safety bound.
+  assert.ok(Math.hypot(p.x, p.z) > radius - 4 && Math.hypot(p.x, p.z) <= radius)
+  const start = { ...p }
+  walk(p, { forward: 1, right: -1, fast: true }, 1)
+  assert.ok(Math.hypot(p.x - start.x, p.z - start.z) > 21)
+  assert.ok(Math.hypot(p.x, p.z) <= radius)
   assert.ok(p.y > 80 && p.y <= 115)
   flightMode(p, false)
   walk(p, {}, 16)
