@@ -949,6 +949,10 @@ try {
   assert.equal(await phone.locator('#destinations .outerSite').count(), 3)
   assert.equal(await phone.locator('#destinations .district').count(), 3)
   assert.equal(await phone.locator('#destinations .lookout').count(), 2)
+  assert.equal(await phone.locator('#destinations .skyline').count(), 3)
+  await phone.locator('#destinations .skyline').last().tap()
+  assert.match(await phone.innerText('#destination'), /月華樹庭/)
+  assert.equal(await phone.innerText('#go'), '追蹤')
   await phone.locator('#destinations .lookout').last().tap()
   assert.match(await phone.innerText('#destination'), /琉光花房/)
   assert.equal(await phone.innerText('#go'), '追蹤')
@@ -1008,6 +1012,46 @@ try {
   await step(phone, 1, true)
   assert.ok(await phone.isDisabled('#nova'))
   console.log('Walk-in instrument, wrong note, reward and return to casting passed.')
+  // Stride through the doors without a second interact key, then sleep.
+  const inHall = () => phone.locator('#hud').evaluate((n) => n.classList.contains('indoors'))
+  async function resumeAt(position) {
+    await phone.evaluate((position) => {
+      const key = 'magic-park:vale:1'
+      const s = JSON.parse(localStorage.getItem(key))
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          ...s,
+          hour: 17.992,
+          position: { pitch: 0.08, yaw: 0, onGround: true, ...position },
+        }),
+      )
+    }, position)
+    await phone.reload()
+    await load(phone)
+    await phone.tap('#enter')
+    await step(phone, 2, true)
+  }
+  await resumeAt({ x: 0, z: -92, y: 8 })
+  assert.equal(await inHall(), false)
+  await phone.keyboard.down('w')
+  await step(phone, 14, true)
+  await phone.keyboard.up('w')
+  assert.equal(await inHall(), true)
+  assert.match(await phone.textContent('#valeTime'), /^18:/)
+  await phone.keyboard.down('s')
+  await step(phone, 14, true)
+  await phone.keyboard.up('s')
+  assert.equal(await inHall(), false)
+  await resumeAt({ x: 5.3, z: 14.58, y: 0, court: true, yaw: Math.PI / 2 })
+  assert.match(await phone.textContent('#actionName'), /一覺到天亮/)
+  await phone.tap('#activate')
+  await visible(phone, 'accept')
+  await phone.tap('#accept')
+  await step(phone, 2, true)
+  assert.equal(await phone.textContent('#valeTime'), '06:00')
+  assert.equal((await journal(phone)).hour, 6)
+  console.log('Automatic doors, active journey time and rest until dawn passed.')
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')

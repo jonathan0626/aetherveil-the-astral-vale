@@ -126,7 +126,8 @@ export function market(settings, onPurchase) {
   // Transactions replace just the item rows. Keep the illustration, tab
   // focus and scroll position intact while the player buys several items.
   function offer(stall, message = '') {
-    $('purse').textContent = '✦ ' + gold(settings.progress.coins)
+    $('purse').textContent = gold(settings.progress.coins)
+    shop.classList.toggle('purchased', !!message)
     $('tradeStatus').textContent = message || say(...stall.tip)
     $('wares').replaceChildren(
       ...stall.goods.map((id) => {
@@ -151,8 +152,13 @@ export function market(settings, onPurchase) {
           'aria-label',
           say('Buy ', '購買') + say(...label) + ' · ' + buy.textContent,
         )
-        if (result === 'short')
-          buy.title = say('Need ', '還差 ') + gold(cost - settings.progress.coins)
+        if (result === 'short') {
+          const gap = say('Need ', '還差 ') + gold(cost - settings.progress.coins)
+          buy.title = gap
+          const short = document.createElement('small')
+          short.textContent = gap
+          buy.append(short)
+        }
         buy.onclick = () => {
           if (shop.hidden || !row.isConnected || !purchase(settings, id, stall.id)) return
           const ok = onPurchase()

@@ -1,3 +1,4 @@
+import { soar } from './ecosystem.js'
 import { assist, earn, tintOf } from './bond.js'
 import { wardDuration, perfectWard } from './timing.js'
 import {
@@ -198,6 +199,8 @@ export function combat(
     steered = null
     for (const e of enemies)
       Object.assign(e, e.home, {
+        idleYaw: undefined,
+        roost: false,
         frozen: 0,
         freezeReady: 0,
         alive: true,
@@ -254,6 +257,8 @@ export function combat(
     let closest
     for (const e of enemies) {
       if (e.gate !== g) continue
+      e.idleYaw = undefined
+      e.roost = false
       e.timer = 1.84 + e.index * 0.89
       if (e.alive && !e.returning && (!closest || distance(e, p) < distance(closest, p)))
         closest = e
@@ -713,6 +718,8 @@ export function combat(
         slash,
         countershot,
         monster,
+        settings.hour,
+        wildlife[e.neighbour],
       )
       if (!battle.hp) return
       if (e.returning && battle.brand === e) clearBrand()
@@ -736,7 +743,11 @@ export function combat(
           e.returning = false
         continue
       }
-      if (e.gate !== battle.active) continue
+      if (e.gate !== battle.active) {
+        if (!battle.active && !battle.hunter && dt > 0 && Number.isFinite(settings.hour))
+          soar(e, p, world, time, dt, settings.hour)
+        continue
+      }
       // A short sprint or dodge keeps aggro. A sustained separation gives
       // a blocked enemy time to catch up before it gives up the pursuit.
       const gap = distance(e, eye)

@@ -1,5 +1,8 @@
+import { readHour, setHour, tickDay, sleepToDawn, dial, duskAt } from './daylight.js'
+import { crossesCourtDoor } from './court-doors.js'
+import { signalName, ringSignal, skylineNear } from './signals.js'
 import { courtUI } from './court-ui.js'
-import { arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
+import { crossThreshold, arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
 import { frameBudget } from './frame-budget.js'
 import { snare, returnDelay, spiritTier } from './snare.js'
 import { rarityColor, rarityName } from './rarity.js'
@@ -50,6 +53,7 @@ import {
   nearest,
   inReach,
   sites,
+  skyline,
   village,
   seals,
   home,
@@ -82,6 +86,9 @@ try {
 } catch {}
 const slots = journeys(storage)
 const settings = readJournal(storage, navigator.language, slots.current)
+setHour(settings, readHour(settings))
+let savedHour = settings.hour,
+  lastMinute = -1
 const linkLanguage = new URL(location.href).searchParams.get('lang')
 if (['en', 'zh', 'zh-TW', 'zh-Hant'].includes(linkLanguage)) settings.zh = linkLanguage !== 'en'
 const quest = journey(settings)
@@ -150,13 +157,17 @@ function save() {
   const saved = slots.save(settings, position ?? undefined, started ? views.image : undefined)
   nextSave = clock + 5
   if (saved && mode === 'title') slotLabel()
-  if (saved) pages.sync()
+  if (saved) {
+    savedHour = settings.hour
+    pages.sync()
+  }
   return saved
 }
 function moved() {
   const last = slots.info.position
   return (
     !last ||
+    Math.abs(savedHour - settings.hour) >= 1 / 60 ||
     p.court !== !!last.court ||
     p.x !== last.x ||
     p.y !== last.y ||
@@ -314,7 +325,19 @@ function atTitle() {
   )
 }
 const chamber = courtUI(p, settings, {
-  exit: () => switchCourt(false),
+  sleep() {
+    sleepToDawn(settings, duel.state, stamina)
+    begin()
+    if (!reducedMotion.matches)
+      canvas.animate([{ opacity: 0.12 }, { opacity: 1 }], { duration: 880, easing: 'ease-out' })
+    nextPicture = clock
+    save()
+    audio.cue('star', 3)
+    notice(
+      settings.zh ? '06:00 · 晨光初現' : '06:00 · First light',
+      settings.zh ? '生命與體力已完全恢復' : 'Health and stamina restored',
+    )
+  },
   talk() {
     transition('story')
     panel.scrollTop = 0
@@ -344,8 +367,8 @@ const chamber = courtUI(p, settings, {
     )
   },
 })
-function switchCourt(enter, pose) {
-  input.release(true)
+function switchCourt(enter, pose, crossing = false) {
+  if (!crossing) input.release(true)
   hunt.cancel()
   rooms.cancel()
   field.select(false)
@@ -353,7 +376,14 @@ function switchCourt(enter, pose) {
   lightPath.hide()
   player.reset()
   adapt.reset()
-  if (enter) arriveInCourt(p, pose)
+  if (crossing) {
+    crossThreshold(p)
+    audio.cue('go')
+    if (!reducedMotion.matches)
+      canvas.animate([{ filter: 'brightness(.72)' }, { filter: 'brightness(1)' }], {
+        duration: 260,
+      })
+  } else if (enter) arriveInCourt(p, pose)
   else leaveCourt(p)
   $('hud').classList.toggle('indoors', enter)
   $('hud').classList.remove('atHall', 'aiming', 'rolling', 'targeting')
@@ -542,7 +572,8 @@ function renderAtlas(site) {
     ...(challenges ? regions : sites).map((s) => {
       const b = document.createElement('button')
       b.textContent =
-        ((settings.photos?.has(s.id) && sanctuaries.includes(s)) ||
+        (settings.signals?.has(s.id) ||
+        (settings.photos?.has(s.id) && sanctuaries.includes(s)) ||
         (s.spell && settings.awakened?.has(s.id))
           ? '✦ '
           : !accessible(s)
@@ -550,10 +581,10 @@ function renderAtlas(site) {
             : challenges && !settings.victories.has(s.id)
               ? '✧ '
               : '✓ ') + (!settings.zh && s.short ? s.short : name(s))
-      if (sanctuaries.includes(s) || s.spell) {
+      if (sanctuaries.includes(s) || s.spell || skyline.includes(s)) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
-        b.className = s.spell ? 'district' : 'lookout'
-        b.title = name(s)
+        b.className = s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
+        b.title = name(s) + (skyline.includes(s) ? ' · ' + signalName(settings, s) : '')
         b.setAttribute('aria-label', b.textContent.replace(s.short, name(s)))
       }
       if (s.species) {
@@ -725,7 +756,19 @@ function cast() {
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
   if (p.court) return chamber.interact()
-  if (outsideDoor(p) && !hostile()) return switchCourt(true)
+  const signal = !hostile() && ringSignal(settings, p)
+  if (signal) {
+    if (signal.full) return notice(settings.zh ? '強化素材已滿' : 'Material pouch full')
+    player.flourish()
+    spells.emit('collect', p.x, p.y + 1.2, p.z, p.yaw)
+    audio.cue(signal.complete ? 'finish' : 'ring', signal.count + 1)
+    save()
+    return notice(
+      name(signal.site) + ' · ' + signal.count + ' / 3',
+      (settings.zh ? '星砂 +1' : 'Shard +1') +
+        (signal.complete ? (settings.zh ? '  ·  晶核 +1' : '  ·  Astral core +1') : ''),
+    )
+  }
   const room = stopAt(settings, p)
   if (room && room !== blossom && !hostile()) {
     hunt.cancel()
@@ -767,7 +810,7 @@ function cast() {
     player.cast(s, true)
     if (tracked === s) tracked = null
     const done = found.size === seals.length
-    if (done) settings.night = true
+    if (done) setHour(settings, 21)
     const saved = save()
     localize()
     notice(
@@ -979,7 +1022,7 @@ function progress(dt) {
   spells.update(clock, dt, p)
 }
 function sky() {
-  settings.night = !settings.night
+  setHour(settings, settings.night ? 7 : 21)
   press('time', settings.night)
   save()
 }
@@ -1438,7 +1481,8 @@ function bearings() {
 function compass(guidance) {
   const relative = bearings()
   const lessonGoal = guidance === village || guidance?.ground
-  const place = roomVicinity(p)
+  const outer = skylineNear(p, 30)
+  const place = roomVicinity(p) || outer
   $('hud').classList.toggle('atHall', !!place)
   const s = place || (lessonGoal ? guidance : target())
   show('needle', !!s && !place)
@@ -1482,12 +1526,8 @@ function compass(guidance) {
       if (notes[i].className !== state) notes[i].className = state
     }
   }
-  const prompt =
-    outsideDoor(p) && !hostile()
-      ? settings.zh
-        ? '進入星鐘大殿'
-        : 'Enter Starclock Hall'
-      : hallAction(settings, stop, playing)
+  const beacon = outer && !hostile() && !settings.signals?.has(outer.id) && skylineNear(p)
+  const prompt = beacon ? signalName(settings, beacon) : hallAction(settings, stop, playing)
   const ready =
     prompt || offer || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
@@ -1498,9 +1538,18 @@ function compass(guidance) {
     !duel.state.hunter &&
     !p.flying &&
     distance(echoes[0]) <= 10
-  const tip = playing
-    ? ''
-    : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
+  const tip =
+    outsideDoor(p) && !hostile()
+      ? settings.zh
+        ? '穿過南門進入星鐘大殿'
+        : 'Walk through to Starclock Hall'
+      : outer && !beacon
+        ? settings.signals?.has(outer.id)
+          ? (settings.zh ? '天際巡禮' : 'Skyline trail') + ' · ' + settings.signals.size + ' / 3'
+          : signalName(settings, outer) + ' · ' + distance(outer) + ' m'
+        : playing
+          ? ''
+          : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
   show('chimeHint', (calling && !$('nova').disabled) || !!tip)
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
   $('nova').classList.toggle('calling', calling)
@@ -1574,11 +1623,25 @@ function frame(now) {
   last = now
   const dt = clamp(elapsed * 0.001, 0, 0.14)
   let state
+  if (play) {
+    tickDay(settings, dt)
+    const minute = Math.floor(settings.hour * 60 + 1e-7)
+    if (minute !== lastMinute) {
+      lastMinute = minute
+      display('valeTime', dial(settings.hour))
+      $('valeTime').classList.toggle('night', settings.night)
+      press('time', settings.night)
+    }
+  }
   if (play && p.court) {
     clock += dt
     state = input.read(dt)
     stamina.update(p, state, dt, false)
     walkInCourt(p, state, dt)
+    if (crossesCourtDoor(p)) {
+      switchCourt(false, undefined, true)
+      return player.draw(0, false, state)
+    }
     duel.vitals()
     bag.sync(dt)
     bearings()
@@ -1600,6 +1663,10 @@ function frame(now) {
     const wasLanding = p.landing
     stamina.update(p, state, dt, duel.state.roll > 0)
     duel.state.steer(p, state, dt)
+    if (crossesCourtDoor(p) && !hostile()) {
+      switchCourt(true, undefined, true)
+      return player.draw(0, false, state)
+    }
     if (wasLanding && !p.landing) audio.cue('land')
     if (!input.fireHeld()) ignoreBolt = false
     duel.update(
@@ -1631,7 +1698,7 @@ function frame(now) {
     compass(guidance)
     audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
     ambient ||= audio.layer(ambience)
-    ambient?.(p, clock, settings.night ? 1 : 0)
+    ambient?.(p, clock, duskAt(settings.hour))
     if (elapsed && quality === 'auto') adapt(elapsed, engine)
   }
   player.draw(dt, atTitle(), state || {})

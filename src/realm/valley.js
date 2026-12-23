@@ -1,9 +1,16 @@
-import { highRoad, districtRoads, hallRoads, ridgeHeight, rideCurrent } from './high-road.js'
+import {
+  skylineTrails,
+  highRoad,
+  districtRoads,
+  hallRoads,
+  ridgeHeight,
+  rideCurrent,
+} from './high-road.js'
 
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 674
+export const radius = 812
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -156,8 +163,46 @@ export const districts = [
     entry: 6,
   },
 ]
+export const skyline = [
+  {
+    id: 'skyport',
+    en: 'Zephyr Anchorage',
+    short: 'Zephyr',
+    zh: '風帆空港',
+    x: 491,
+    z: -560,
+    y: 69,
+    hue: 0x6bede5,
+    entry: 14,
+    pitch: 0.25,
+  },
+  {
+    id: 'tidebell',
+    en: 'Tidebell Sanctuary',
+    short: 'Tidebell',
+    zh: '潮音鐘庭',
+    x: 443,
+    z: 588,
+    y: 39,
+    hue: 0x87cfff,
+    entry: 14,
+    pitch: 0.21,
+  },
+  {
+    id: 'moonroot',
+    en: 'Moonroot Garden',
+    short: 'Moonroot',
+    zh: '月華樹庭',
+    x: -731,
+    z: -68,
+    y: 55,
+    hue: 0xffade2,
+    entry: 14,
+    pitch: 0.31,
+  },
+]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
-export const landmarks = [village, falls, ...uplands]
+export const landmarks = [village, falls, ...uplands, ...skyline]
 export const sites = [home, ...seals, ...landmarks]
 // Each gate is the safe southern edge of a clearing. Keep the lake untouched.
 export const gates = [
@@ -247,6 +292,7 @@ export const sanctuaryTrails = [
   ],
 ]
 export const tracks = [
+  ...skylineTrails,
   ...hallRoads,
   ...districtRoads,
   ...highRoad,
@@ -460,6 +506,12 @@ export function heightAt(x, z) {
     h = mix(h, crown, ease(radius - 50, radius + 5, dist))
   }
   // Keep courtyards and lintels on a level foundation.
+  if (dist > 640) {
+    for (const site of skyline) {
+      const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
+      if (d2 < 77 ** 2) h = mix(site.y, h, ease(35, 77, Math.sqrt(d2)))
+    }
+  }
   if (dist > 515) {
     for (const hall of halls) {
       const d2 = (x - hall.x) ** 2 + (z - hall.z) ** 2
@@ -500,6 +552,7 @@ export function isClear(x, z, r = 0) {
     pathDistance(x, z) < r + 2.4 ||
     (x + 380) ** 2 + (z + 148) ** 2 < (8 + r) ** 2 ||
     (x + 118) ** 2 + (z - 388) ** 2 < (8 + r) ** 2 ||
+    skyline.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (35 + r) ** 2) ||
     halls.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (34 + r) ** 2) ||
     retreats.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.clear + r) ** 2) ||
     uplands.some(
@@ -551,10 +604,17 @@ export function travel(p, site) {
     return
   }
   p.x = site.x
+  if (site === village) {
+    p.y = site.y
+    p.z = site.z
+    p.yaw = -Math.PI / 2
+    p.pitch = 0.14
+    return
+  }
   // The waterfall chime behind the curtain should be in range on arrival.
   p.z = site.z + (site.entry ?? (site === falls ? 9.5 : 4.5))
   p.y = surface(p.x, p.z)
-  if (site.spell) {
+  if (site.spell || skyline.includes(site)) {
     p.pitch = site.pitch
     return
   }

@@ -1,3 +1,4 @@
+import { readHour, dark } from './daylight.js'
 import { readHalls } from './hall-quests.js'
 import { readLesson } from './lessons.js'
 import { readTrail } from './trails.js'
@@ -6,7 +7,7 @@ import { spirits, readBond, readRoster, unlocked } from './bond.js'
 import { readProgress } from './progression.js'
 import { readAchievements } from './achievements.js'
 import { readPack } from './treasure.js'
-import { seals, landmarks, gates, havens, sanctuaries, districts } from './valley.js'
+import { seals, landmarks, gates, havens, sanctuaries, districts, skyline } from './valley.js'
 import { echoes } from './journey.js'
 
 const storageKey = 'magic-park:vale:1'
@@ -41,6 +42,8 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   for (const id of photos) if (!places.has(id)) photos.delete(id)
   const awakened = known(districts, 'awakened')
   for (const id of awakened) if (!places.has(id)) awakened.delete(id)
+  const signals = known(skyline, 'signals')
+  for (const id of signals) if (!places.has(id)) signals.delete(id)
   const voices = known(havens, 'voices')
   for (const id of voices) if (!places.has(id)) voices.delete(id)
   const roster = readRoster(data?.roster, { friends, victories })
@@ -64,12 +67,14 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     drake: readBond(data?.drake, chimes.size, unlocked({ friends }, roster.selected)),
     places,
     ...(photos.size ? { photos } : {}),
+    ...(signals.size ? { signals } : {}),
     ...(voices.size ? { voices } : {}),
     ...(awakened.size ? { awakened } : {}),
     victories,
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),
     sound: data?.sound !== false,
-    night: data?.night === true,
+    ...(Number.isFinite(data?.hour) ? { hour: readHour(data) } : {}),
+    night: dark(readHour(data)),
     quality: ['high', 'low'].includes(data?.quality) ? data.quality : 'auto',
   }
 }

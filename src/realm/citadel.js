@@ -1,3 +1,4 @@
+import { courtDoors } from './court-doors.js'
 import * as T from 'three'
 import { frame, masonry } from './citadel-mesh.js'
 import { palaceFinishes } from './citadel-finishes.js'
@@ -443,63 +444,12 @@ export function createCitadel(scene, { low = false } = {}) {
   }
 
   function portal(center) {
-    panel(
-      'door',
-      0xffffff,
-      center(-3.85, 0, 0.08),
-      center(3.85, 0, 0.08),
-      center(3.85, 10.8, 0.08),
-      center(-3.85, 10.8, 0.08),
-    )
     block(center, 'trim', marble, 0, 0, 0.52, 8.5, 0.19, 1.15)
     for (const s of [-1, 1]) {
       block(center, 'stone', limestone, s * 3.93, 0, 0.42, 0.74, 7.03, 0.82)
       column(s * 3.94, -97.1, 7.03, 0.36)
       sconce(s * 3.94, 3.07, -96.3)
       solid(s * 3.94, -97.15, 0.66, 7)
-      // Black iron straps, brass rivets and ring pulls stand off the oak.
-      for (const y of [0.98, 4.54, 8.03]) {
-        block(center, 'trim', 0x3b3030, s * 1.55, y - 0.135, 0.139, 3.04, 0.28, 0.108)
-        for (let i = 0; i < 8; i++)
-          block(
-            center,
-            'brass',
-            gold,
-            s * (0.24 + i * 0.381),
-            y - 0.044,
-            0.208,
-            0.087,
-            0.087,
-            0.036,
-          )
-      }
-      const handle = (u, v, d) => center(s * 0.64 + u, 3.26 + v, d)
-      ring(handle, 'trim', 0x3f3034, 0, 0.49, 0.118, 24)
-      ring(handle, 'brass', gold, 0.451, 0.49, 0.135, 24)
-      ring(handle, 'brass', gold, 0.316, 0.403, 0.272, 28)
-      ring(handle, 'trim', granite, 0.294, 0.316, 0.27, 28)
-      block(center, 'brass', gold, s * 0.64, 3.53, 0.198, 0.17, 0.247, 0.307)
-      for (const y of [2.54, 6.11]) {
-        const at = (a, b, d) => center(s * 1.47 + a, y + b, d)
-        panel(
-          'brass',
-          gold,
-          at(0, -0.91, 0.116),
-          at(0.56, 0, 0.116),
-          at(0, 0.91, 0.116),
-          at(-0.56, 0, 0.116),
-        )
-        panel(
-          'trim',
-          lead,
-          at(0, -0.8, 0.131),
-          at(0.48, 0, 0.131),
-          at(0, 0.8, 0.131),
-          at(-0.48, 0, 0.131),
-        )
-        ring(at, 'brass', gold, 0.277, 0.333, 0.148, 24)
-        ring(at, 'brass', gold, 0, 0.143, 0.152, 18)
-      }
       // The pointed stone surround follows the quadratic arch of the doors.
       const at = (t, r, d) =>
         center(s * (3.56 + r) * (1 - t * t), 7.03 + (4.15 + r) * t - 0.54 * t * t, d)
@@ -521,7 +471,10 @@ export function createCitadel(scene, { low = false } = {}) {
   function nave() {
     const center = frame(0, 0, -98)
     wall(0, -107, 20, 18, 40)
-    box('stone', limestone, 0, -0.9, -107, 20, 40.9, 18)
+    // Leave a recessed entry for the inward-swinging leaves. Keep the
+    // original capsule stop just beyond the walking transition point.
+    box('stone', limestone, 0, 7, -107, 20, 33, 18)
+    for (const side of [-1, 1]) box('stone', limestone, side * 6.77, -0.9, -107, 6.46, 7.9, 18)
     for (const y of [11.5, 19.7, 37.4, 39.5]) {
       box('trim', marble, 0, y, -107, 21.4, 0.5, 19.4)
       box('trim', granite, 0, y + 0.5, -107, 20.84, 0.25, 18.84)
@@ -746,7 +699,10 @@ export function createCitadel(scene, { low = false } = {}) {
       )
   }
   // A minute passes each real second. The clock can be read from the valley.
-  function update(t) {
+  const doors = courtDoors(false)
+  root.add(doors.group)
+  function update(t, pilot) {
+    doors.update(pilot)
     breeze.value = t
     for (const { hand, a, rate } of hands) hand.rotation.z = a - (rate * pi * t) / 360
   }

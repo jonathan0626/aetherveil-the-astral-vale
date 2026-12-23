@@ -1,3 +1,4 @@
+import { routineHint } from './ecosystem.js'
 import { voicePanel } from './voice-panel.js'
 import { gates, frontiers, surface } from './valley.js'
 import { species, territories } from './wildlife.js'
@@ -271,6 +272,8 @@ export function bestiary(settings, actions) {
       notes[zh] +
       '</strong><p>' +
       notes[zh + 2] +
+      '</p><p class="habits">' +
+      routineHint(entry, settings.hour, settings.zh) +
       '</p>' +
       '<button class="vellum" id="followBeast">' +
       icon('guide') +

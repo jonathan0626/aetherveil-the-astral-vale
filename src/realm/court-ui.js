@@ -1,3 +1,4 @@
+import { bed } from './court-decor.js'
 import { courtNear } from './court.js'
 import { courtResidents } from './court-people.js'
 const $ = (id) => document.getElementById(id)
@@ -12,7 +13,9 @@ export function courtUI(p, settings, actions) {
   function prompt() {
     const spot = courtNear(p)
     const near =
-      spot || (!settings.opened.has('landing') && p.z > 1 && Math.abs(p.x) < 9 ? guide : null)
+      spot ||
+      (p.x > 3 && p.z > 10 ? bed : null) ||
+      (!settings.opened.has('landing') && p.z > 1 && Math.abs(p.x) < 9 ? guide : null)
     const mark =
       near ??
       (p.x < -10
@@ -21,12 +24,13 @@ export function courtUI(p, settings, actions) {
           ? courtResidents.find((e) => e.id === 'archivist')
           : null)
     const activate = $('activate')
-    if (activate.hidden === !!spot) activate.hidden = !spot
-    if (spot)
+    const interactive = spot && spot.id !== 'door'
+    if (activate.hidden === !!interactive) activate.hidden = !interactive
+    if (interactive)
       put(
         'actionName',
-        spot.id === 'door'
-          ? tr('Enter courtyard', '走向前庭')
+        spot.id === 'bed'
+          ? tr('Sleep until dawn', '一覺到天亮')
           : spot.id === 'orrery'
             ? tr('Turn the orrery', '轉動星儀')
             : tr('Talk to ', '交談 · ') + name(spot),
@@ -35,7 +39,8 @@ export function courtUI(p, settings, actions) {
     const sign = spot
       ? {
           guide: tr('Keeper of the keys', '引路人'),
-          door: tr('South doors', '南門'),
+          door: tr('Walk through to the courtyard', '穿過南門前往前庭'),
+          bed: tr('Moonlit bed · Restore health', '月光臥榻 · 恢復生命'),
           healer: tr('Apothecary', '藥劑師'),
           archivist: tr('Keeper of echoes', '典藏師'),
           orrery: tr('Celestial mechanism', '星軌機關'),
@@ -60,9 +65,18 @@ export function courtUI(p, settings, actions) {
   function interact() {
     const spot = courtNear(p)
     if (!spot) return
-    if (spot.id === 'door') return actions.exit()
+    if (spot.id === 'door') return
     const { night } = settings
     const line = {
+      bed: [
+        tr('Guest quarters', '南翼客房'),
+        tr(
+          'Rest here until 06:00. You’ll wake with full health and stamina.',
+          '在此休息至清晨 06:00，醒來時生命與體力將完全恢復。',
+        ),
+        tr('Sleep until dawn', '一覺到天亮'),
+        actions.sleep,
+      ],
       guide: [
         tr('Keeper of the keys', '引路人'),
         tr(

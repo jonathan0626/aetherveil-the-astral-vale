@@ -1,3 +1,7 @@
+import { skyport } from './skyport.js'
+import { moonroot } from './moonroot.js'
+import { tidebell } from './tidebell.js'
+import { skyline } from './valley.js'
 import * as T from 'three'
 import { frontierDistrict } from './frontiers.js'
 import { skyhouse } from './skyhouse.js'
@@ -110,6 +114,9 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const outposts = []
   const photoSubjects = []
   const special = {
+    skyport,
+    moonroot,
+    tidebell,
     skyhouse,
     glassworks,
     songhall,
@@ -124,7 +131,15 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     bluebell: fairyRing,
     foxglove: fairyRing,
   }
-  for (const site of [...frontiers, ...havens, ...lookouts, ...reaches, ...retreats, ...halls]) {
+  for (const site of [
+    ...frontiers,
+    ...havens,
+    ...lookouts,
+    ...reaches,
+    ...retreats,
+    ...halls,
+    ...skyline,
+  ]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
     land.shade(region.solids)
@@ -141,6 +156,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       // The same sky direction is used for the valleys and the central city.
       land.shade([{ x: site.x, z: site.z, r: 7, top: site.y + 10 }])
     }
+    if (skyline.includes(site)) region.signal = site.id
     if (site.spell) region.district = site.id
     if (site.id === 'camp') region.camp = true
     outposts.push(region)
@@ -151,7 +167,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       land.shade(trail.solids)
       outposts.push(trail)
     }
-    yield 0.78 + outposts.length * 0.0054
+    yield 0.78 + outposts.length * 0.0045
   }
   const lanterns = lanternPaths(scene, low)
   const districts = [
@@ -252,14 +268,17 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     inside = false
   function drawHall(view, time, player) {
     interior ??= courtScene(tex, low)
-    if (player) interior.tick(time, player, !!settings.night)
+    if (player) interior.tick(time, player, !!settings?.night, frozenDusk, settings?.hour ?? 9)
     light.render(interior.scene, view, null, frozenDusk, time)
   }
   let frozenTime = 0,
     frozenDusk = 0
   function updateOutposts(time, eye) {
     for (const region of outposts) {
-      if (region.hall) region.update(time, eye, settings?.halls?.[region.hall] ?? 0, frozenDusk)
+      if (region.signal)
+        region.update(time, eye, frozenDusk, settings?.signals?.has(region.signal) ?? false)
+      else if (region.hall)
+        region.update(time, eye, settings?.halls?.[region.hall] ?? 0, frozenDusk)
       else if (region.district)
         region.update(time, eye, settings?.awakened?.has(region.district) ?? false)
       else if (region.camp) region.update(time, eye, frozenDusk)
@@ -306,11 +325,11 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     sun.color.lerpColors(dawn, moon, dusk)
     roomLight(position, dusk)
     scene.fog.color.lerpColors(mist, cold, dusk)
-    sky(time, dusk, found.size === 5)
+    sky(time, dusk, found.size === 5, settings?.hour)
     trees.update(time, camera, boom)
     fauna(time, camera.position)
     land.update(time, dusk, position, false, camera, pressure)
-    city.update(time)
+    city.update(time, pilot ?? position)
     bridge.update(time)
     magic.update(time, found)
     buffer(position)

@@ -1536,8 +1536,8 @@ body[data-mode='portrait'] #shade {
   grid-template-rows: auto 1fr auto;
   --atlas-gap: clamp(6px, 1.4dvh, 14px);
   gap: var(--atlas-gap) clamp(12px, 2vw, 28px);
-  --site-columns: 2;
-  --site-height: clamp(38px, 6dvh, 48px);
+  --site-columns: 3;
+  --site-height: clamp(33px, 6dvh, 48px);
 }
 #atlas:not(.spirits, .hunting, .challenges) #chart {
   grid-area: 1 / 1 / 4 / 2;
@@ -1575,7 +1575,7 @@ body[data-mode='portrait'] #shade {
 #atlas:not(.spirits, .hunting, .challenges) #destinations button {
   overflow-wrap: anywhere;
 }
-#atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district) {
+#atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline) {
   color: var(--region);
   box-shadow: inset 0 -2px color-mix(in srgb, var(--region) 45%, transparent);
 }
@@ -1601,7 +1601,7 @@ body[data-mode='portrait'] #shade {
   #atlas:not(.spirits, .hunting, .challenges) {
     grid-template-columns: min(47%, 81dvh, max(36%, 100% - 292px)) minmax(0, 1fr);
     --site-columns: 3;
-    --site-height: clamp(27px, 9dvh, 42px);
+    --site-height: clamp(25px, 8dvh, 42px);
   }
 }
 @media (max-width: 719px) and (orientation: portrait) {
@@ -1612,8 +1612,8 @@ body[data-mode='portrait'] #shade {
   }
   #atlas:not(.spirits, .hunting, .challenges) #chart {
     grid-area: auto;
-    /* Leave room for tabs, the action, five row separators and focus rings. */
-    max-width: calc(94dvh - 101px - 2 * var(--atlas-pad) - 3 * var(--atlas-gap) - 6 * var(--site-height));
+    /* Leave room for tabs, the action, six row separators and focus rings. */
+    max-width: calc(94dvh - 101px - 2 * var(--atlas-pad) - 3 * var(--atlas-gap) - 7 * var(--site-height));
   }
 }
 @media (max-height: 360px) and (orientation: landscape) {
@@ -1680,3 +1680,11 @@ body[data-mode='portrait'] #shade {
 #story:has(#courtRole:not([hidden])) h2{font: 600 28px/1.25 Georgia,serif;margin:.44em auto .6em;letter-spacing:.035em}
 #story:has(#courtRole:not([hidden])) #words{text-wrap:pretty;line-height:1.85;color:#f0e9db}
 #story:has(#courtRole:not([hidden])) #accept{margin-top:12px;min-height:44px}
+
+#valeTime{color:#ffdfa6;font:600 12px/1.2 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-inline:auto;white-space:nowrap}
+#valeTime::before{content:'☀';font-size:1.12em;margin-right:.25em}
+#valeTime.night{color:#bfe3ff}
+#valeTime.night::before{content:'☾'}
+#counter #bondMeter{margin-left:0}
+@media (max-width:720px),(max-height:540px){#valeTime{font-size:10px;letter-spacing:0}#valeTime::before{display:none}}
+#hud .habits,.habits{color:#e9cc95;font-size:.92em}

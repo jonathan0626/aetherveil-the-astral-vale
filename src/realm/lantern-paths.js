@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { assembleStatic } from './static-batch.js'
 import { hallRoads } from './high-road.js'
+import { skylineLights } from './skyline-lights.js'
 import { blossom, scope } from './hall-quests.js'
 import { halls, surface, ease, prng } from './valley.js'
 
@@ -232,10 +233,12 @@ function nightShip(scene, low) {
 
 export function lanternPaths(scene, low) {
   const trails = hallRoads.map((path, i) => waylights(scene, low, path, halls[i]))
+  const ridge = skylineLights(scene, low)
   const flower = lily(scene, low)
   const boat = nightShip(scene, low)
   return (time, eye, s, dusk) => {
     for (const path of trails) path(eye, dusk)
+    ridge(eye, dusk)
     flower(time, eye, s)
     boat(time, eye, s, dusk)
   }

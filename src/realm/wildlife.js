@@ -1,3 +1,4 @@
+import { clearRoutine, forage, linkNeighbours } from './ecosystem.js'
 import { wildWindup } from './attacks.js'
 import { cleaveReach } from './timing.js'
 import { gates, radius, surface } from './valley.js'
@@ -28,6 +29,12 @@ const routes = [
   ['scorpion', -180, 212, -2, 5],
   ['scorpion', -232, 176, -4, 4],
   ['scorpion', -217, 238, 6, 2],
+  // Flat outer clearings, beyond aggro range of the new roads and arrivals.
+  ['briar', -699, -74, 0, 3.7],
+  ['briar', -699, -62, 0, 3.7],
+  ['frost', 523, -567, 0, 4.6],
+  ['storm', 523, -553, 0, 4.6],
+  ['ember', 411, 588, 0, 6],
 ]
 
 const recovery = 1.36
@@ -121,7 +128,7 @@ export const territories = routes.map(([id, x, z, dx, dz]) => {
 })
 
 export function createWildlife() {
-  return territories.map((home, i) => {
+  const herd = territories.map((home, i) => {
     const kind = species[home.species]
     const e = {
       ground: true,
@@ -137,8 +144,11 @@ export function createWildlife() {
     resetBeast(e)
     return e
   })
+  linkNeighbours(herd)
+  return herd
 }
 export function resetBeast(e) {
+  clearRoutine(e)
   const { x, z, dx, dz } = e.home
   const floor = surface(x, z)
   Object.assign(e, {
@@ -263,22 +273,26 @@ function quake(e, world, p, eye, dt, trace, slash) {
 
 export const isArmored = (e) => e.kind?.attack === 'charge' && (e.charge > 0 || e.lunge > 0)
 
-function patrol(e, world, dt) {
+function patrol(e, world, dt, hour, time, neighbour) {
   const { x, z, dx, dz } = e.home
   const ax = x + dx * e.side - e.x,
     az = z + dz * e.side - e.z
-  e.stuck += dt
-  const arrived = ax * ax + az * az < 1
+  if (!e.pause) e.stuck += dt
+  const arrived = !e.pause && ax * ax + az * az < 1
   if (arrived || e.stuck > 13) {
     e.side *= -1
     e.stuck = 0
     if (arrived) e.returning = false
   }
-  walk(e, world, Math.atan2(ax, az), dt, e.returning ? 3.6 : 1.34)
+  if (!e.returning && Number.isFinite(hour)) {
+    const pace = forage(e, neighbour, hour, time, dt, arrived)
+    if (pace) walk(e, world, Math.atan2(x + dx * e.side - e.x, z + dz * e.side - e.z), dt, pace)
+  } else walk(e, world, Math.atan2(ax, az), dt, e.returning ? 3.6 : 1.34)
 }
 
 export function provoke(e, monster) {
   if (e.hunting) return
+  clearRoutine(e)
   e.hunting = true
   e.lost = 0
   e.returning = false
@@ -318,6 +332,8 @@ export function advanceBeast(
   slash,
   countershot,
   monster,
+  hour,
+  neighbour,
 ) {
   const dx = p.x - e.x,
     dz = p.z - e.z
@@ -370,7 +386,7 @@ export function advanceBeast(
         provoke(e, monster)
     }
     if (!e.hunting) {
-      if (dt > 0) patrol(e, world, dt)
+      if (dt > 0) patrol(e, world, dt, hour, time, neighbour)
       return
     }
   }

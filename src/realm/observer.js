@@ -1,3 +1,4 @@
+import { duskAt } from './daylight.js'
 import { familiar } from './familiar.js'
 import { awake, formOf } from './bond.js'
 import { createRider } from '../rider/index.js'
@@ -100,7 +101,7 @@ export function observer(engine, settings, p) {
     { blocked: (x, y, z) => (p.court ? engine.indoorBlocked(x, y, z) : world.blocked(x, y, z)) },
     motion,
   )
-  let dusk = settings.night ? 1 : 0.29,
+  let dusk = duskAt(settings.hour),
     clock = 0,
     cast = 0,
     bank = 0,
@@ -115,7 +116,7 @@ export function observer(engine, settings, p) {
     hue = 0xffd977
   function draw(dt, preview, input) {
     clock += dt
-    dusk = mix(dusk, settings.night ? 1 : 0.29, 1 - Math.exp(-dt * 2.5))
+    dusk = mix(dusk, duskAt(settings.hour), 1 - Math.exp(-dt * 2.5))
     const aspect = engine.camera.aspect,
       portrait = aspect < 1
     const paint = (pos, yaw, pitch, fov, roll = 0, distance = 0) =>

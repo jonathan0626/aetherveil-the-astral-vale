@@ -18,11 +18,17 @@
   <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh"><img width="100%" src="./docs/film/cover-zh.jpg" alt="觀看 32 秒遊玩宣傳片，飛越鏡湖、探索三座秘殿、迎戰潮汐魟。"></a>
 </p>
 
+## 天際環道
+
+<a href="./docs/skyline-trail.jpg"><img width="100%" src="./docs/skyline-trail.jpg" alt="山谷東北方的風帆空港"></a>
+
+沿著全長約 4.8 公里的[天際環道](./docs/guide.zh-TW.md#天際環道)，點亮**風帆空港**的繫船燈，敲響**潮音鐘庭**的銅鐘，再喚醒**月華樹庭**的古樹。清晨在樹庭東側停一會兒，能看見荊角鹿輪流低頭吃草、抬頭放哨。
+
 ## 星鐘大殿
 
 <a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="星鐘王庭大殿內的巨鐘與金色日曜星儀"></a>
 
-[網頁版](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh)的新旅程從星鐘王庭開始。轉動日曜星儀召喚星夜，到東翼找奧登試聽首領出招前的低吼，或請黎菈直接送你到湖光長橋。
+[網頁版](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh)的新旅程從星鐘王庭開始。找奧登翻閱怪獸圖鑑，查查野獸何時出來覓食，或到南翼客房睡到天亮，再穿過南門徒步出城。
 
 [認識王庭住民](./docs/guide.zh-TW.md#新手導引) · [暮燈市集](./docs/guide.zh-TW.md#暮燈市集) · [魔杖連招](./docs/guide.zh-TW.md#魔杖連招)
 
@@ -49,7 +55,7 @@
 
 ## 長橋彼端
 
-開啟湖光長橋的寶箱，取得第一把掃帚。循著新手導引結識第一隻星伴，或先飛上山脊，從空中找出七條岔路。沿途有些燈火不會出現在地圖上。
+開啟湖光長橋的寶箱，取得第一把掃帚。循著新手導引結識第一隻星伴，或飛上山脊，從空中挑一條喜歡的山徑。沿途有些燈火不會出現在地圖上。
 
 <a href="./docs/plates/lanterns.jpg"><img width="100%" src="./docs/plates/lanterns.jpg" alt="旗幟之間的湖光長橋，遠處可見星鯨與王庭"></a>
 
@@ -57,7 +63,7 @@
 | --- | --- |
 | [星伴](./docs/guide.zh-TW.md#山谷星伴) | 用套索馴服野生星伴，或解開各自的試煉。七隻星伴各有三種形態。 |
 | [戰鬥](./docs/guide.zh-TW.md#六大據點與首領) | 依魔杖切換法術，凍結巡邏獸或引爆月印，挑戰六座據點的首領。 |
-| [探索](./docs/guide.zh-TW.md#外域探索) | 步行或騎掃帚穿越山谷。落地解鎖傳送，從 18 處目的地規劃路線。 |
+| [探索](./docs/guide.zh-TW.md#外域探索) | 步行或騎掃帚穿越山谷。從 21 處地標與 6 座戰鬥據點規劃路線。 |
 
 ## 山巔的兩位住客
 

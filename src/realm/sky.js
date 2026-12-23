@@ -26,6 +26,7 @@ export function firmament(scene) {
       noiseMap: { value: noise },
       clock: { value: 0 },
       dusk: { value: 0 },
+      sunRay: { value: new T.Vector3(-0.83, 0.39, 0.39) },
       aurora: { value: 0 },
       shower: { value: shower },
       tangent: { value: tangent },
@@ -40,7 +41,7 @@ export function firmament(scene) {
     fragmentShader: `
       varying vec3 dir;
       uniform sampler2D noiseMap;
-      uniform float clock,dusk,aurora;
+      uniform float clock,dusk,aurora;uniform vec3 sunRay;
       uniform vec4 shower[4];
       uniform vec3 tangent[4];
       vec3 meteor(vec3 d,vec4 head,vec3 along){
@@ -63,7 +64,7 @@ export function firmament(scene) {
       vec3 sky(vec3 d){
         float h=max(0.,d.y);
         vec3 moon=normalize(vec3(.49,.4,-1.));
-        vec3 sun=normalize(vec3(-.83,.39,.39));
+        vec3 sun=normalize(sunRay);
         float s=max(0.,dot(sun,d));
         float m=length(d-moon);
         float u=pow(s,4.);
@@ -72,6 +73,7 @@ export function firmament(scene) {
         vec3 c=mix(horizon,mix(vec3(.27,.37,.65),vec3(.085,.135,.31),dusk),smoothstep(.0,.51,h));
         c=mix(c,mix(vec3(.06,.12,.31),vec3(.018,.027,.115),dusk),smoothstep(.3,.93,h));
         c+=vec3(.53,.25,.08)*(pow(s,20.)*.9+pow(s,200.)*.6)*(1.-dusk);
+        c+=vec3(1.,.84,.57)*(1.-dusk)*(1.-smoothstep(.00015,.0003,1.-s));
         vec2 cel=d.xz/(h+.36);
         vec2 cloud=d.xz/(h+.075);
         float vapor=fb(cloud*vec2(1.7,3.4)+clock*vec2(.008,.002));
@@ -89,7 +91,7 @@ export function firmament(scene) {
         vec2 pix=cel*240.;
         float rnd=n(floor(pix));
         float dotStar=1.-smoothstep(.0,.31,length(fract(pix)-.5));
-        c+=vec3(.95,.94,1.)*dotStar*step(.979,rnd)*(.55+.38*sin(270.*rnd+clock*1.3))
+        c+=vec3(.95,.94,1.)*dotStar*step(.979,rnd)*(.55+.38*sin(270.*rnd+clock*1.3))*(.13+.87*dusk)
           *smoothstep(.10,.51,h);
         if(h>.11)for(int i=0;i<4;i++){
           if(shower[i].w>0.&&dot(d,shower[i].xyz)>.967)
@@ -126,7 +128,9 @@ export function firmament(scene) {
   dome.frustumCulled = false
   dome.renderOrder = 100
   scene.add(dome)
-  return (time, dusk, completed) => {
+  return (time, dusk, completed, hour = 9) => {
+    const phase = ((hour - 6) * Math.PI) / 12
+    material.uniforms.sunRay.value.set(Math.cos(phase), Math.sin(phase) * 0.9, 0.39)
     for (let i = 0; i < shower.length; i++) {
       const head = shower[i]
       const epoch = time + 0.58 + i * 2.25,

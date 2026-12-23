@@ -4,7 +4,7 @@
   border: 1px solid #c9a56d99;
   border-radius: 14px;
   outline: 0;
-  background: #101a2d;
+  background: radial-gradient(ellipse at 85% 0,#213451,transparent 80%),#101a2d;
   box-shadow:
     0 24px 90px #030916af,
     0 0 0 3px #0c1323;
@@ -71,6 +71,18 @@
   color: #ffecc2;
   text-shadow: 0 2px 9px #160818;
 }
+#purse::before{
+  content:'';
+  display:inline-block;
+  width:.77em;
+  height:.77em;
+  margin-right:.55em;
+  border:1px solid #ffe8a0;
+  border-radius:50%;
+  vertical-align:-.045em;
+  box-shadow:0 1px #975322,0 0 10px #feb74352,inset 0 0 0 2px #8a4b29;
+  background:linear-gradient(130deg,#fcac49,#fff8ba 48%,#da8032 85%);
+}
 #purse {
   color: var(--gold);
   font-size: 15px;
@@ -81,6 +93,15 @@
   grid-template-columns: 1fr 1fr;
   border-bottom: 1px solid var(--edge);
   background: #0a1325;
+}
+#shop header::after{
+  content:'';
+  position:absolute;
+  inset:6px;
+  border:1px solid #ebcb8544;
+  border-radius:8px 8px 0 0;
+  mask-image:linear-gradient(115deg,#000,transparent 49%);
+  pointer-events:none;
 }
 #stalls button {
   gap: 8px;
@@ -125,7 +146,11 @@
 #wares svg {
   width: 56px;
   height: 56px;
-  background: radial-gradient(closest-side, var(--wash), transparent);
+  padding:5px;
+  border-radius:12px;
+  border:1px solid var(--edge);
+  background:radial-gradient(ellipse at center 75%,var(--wash),#0b1323),#101729;
+  box-shadow:inset 0 0 0 3px #090e196e,0 2px 3px #0003;
 }
 #wares strong {
   display: block;
@@ -155,12 +180,36 @@
   outline-color: #492a25;
 }
 #wares button:disabled {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 1px;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: #b1c3dc;
   border-color: #ccdbf030;
   box-shadow: none;
   background: #b4c3e00d;
   cursor: default;
   filter: none;
+}
+#wares button:disabled small{
+ display:block;
+ white-space: normal;
+ text-align:center;
+ font-weight:500;
+ font-size:11px;
+ line-height:1.2;
+ padding-bottom:1px;
+ color:#ffc595;
+}
+#wares button:enabled:hover{filter:brightness(1.1);box-shadow:inset 0 0 0 2px #8c541e88,0 0 17px #fcbe523d}
+#shop.purchased #tradeStatus{
+ color:#b7f6da;
+ background:linear-gradient(90deg,#0b1525,#163133,#0b1525)
 }
 #tradeStatus {
   padding: 12px var(--inset);
@@ -198,7 +247,7 @@
     font-size: 14px;
   }
   .marketSign {
-    inset: 0 -4% -9% 30%;
+    inset: 0 2% -9% 29%;
   }
   #wares > div {
     grid-template-columns: 46px 1fr 76px;
@@ -213,6 +262,7 @@
     height: 45px;
   }
   #wares button {
+    padding:2px;
     grid-area: 1 / 3 / 3;
     font-size: 13px;
   }

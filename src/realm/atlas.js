@@ -445,7 +445,91 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site.spell) {
+    if (['moonroot', 'skyport', 'tidebell'].includes(site.id)) {
+      disk(g, 0, 0, 56, light(g, 0, 0, 56, color + '70', color + '00'))
+      if (site.id === 'skyport') {
+        g.rotate(-0.33)
+        shape(
+          g,
+          [
+            [-41, -23],
+            [-28, -4],
+            [-41, 6],
+            [5, -8],
+          ],
+          gold,
+          ink,
+          3,
+        )
+        g.beginPath()
+        g.ellipse(0, -12, 37, 17, 0, 0, tau)
+        paint(g, color, ink, 3)
+        shape(
+          g,
+          [
+            [-34, -11],
+            [0, -20],
+            [34, -11],
+            [0, -4],
+          ],
+          ink,
+          gold,
+          2,
+        )
+        shape(
+          g,
+          [
+            [-21, 5],
+            [22, 5],
+            [12, 16],
+            [-13, 16],
+          ],
+          gold,
+          ink,
+          2,
+        )
+      } else if (site.id === 'moonroot') {
+        shape(
+          g,
+          [
+            [-26, 19],
+            [-5, 5],
+            [0, -29],
+            [7, 6],
+            [25, 19],
+          ],
+          gold,
+          ink,
+          3,
+        )
+        for (const [x, y] of [
+          [-22, -11],
+          [21, -15],
+          [0, -23],
+        ])
+          disk(g, x, y, 17, color, ink, 3)
+        star(g, 0, -23, 16, ivory)
+      } else {
+        disk(g, 0, -30, 8, gold, ink, 3)
+        disk(g, 0, 14, 9, gold, ink, 3)
+        shape(
+          g,
+          [
+            [-29, 12],
+            [-21, 0],
+            [-16, -23],
+            [0, -29],
+            [16, -23],
+            [21, 0],
+            [29, 12],
+          ],
+          color,
+          ink,
+          3,
+        )
+        star(g, 0, -14, 13, ivory)
+      }
+    } else if (site.spell) {
       disk(g, 0, 0, 51, light(g, 0, 0, 51, color + '6e', color + '00'))
       if (site.id === 'library') {
         for (const sign of [-1, 1]) {
@@ -1036,6 +1120,9 @@ function label(g, site, zh) {
     library: [94, -460],
     basin: [-477, 86],
     mill: [421, 258],
+    skyport: [482, -509],
+    tidebell: [425, 636],
+    moonroot: [-691, -23],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

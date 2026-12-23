@@ -6,6 +6,7 @@ import {
   terrainSpacing,
   radius,
   districts,
+  skyline,
   halls,
   frontiers,
   havens,
@@ -23,6 +24,9 @@ import { mineral, groundMaterial, peaks } from './terrain-surface.js'
 const skirt = -28
 const edge = radius + 15
 const pigments = {
+  skyport: 0x396269,
+  moonroot: 0x57395e,
+  tidebell: 0x30566a,
   skyhouse: 0x525e85,
   glassworks: 0x915442,
   songhall: 0x306455,
@@ -38,6 +42,9 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  skyport: 0x77a492,
+  moonroot: 0xa9759f,
+  tidebell: 0x68a297,
   skyhouse: 0x87a3c1,
   glassworks: 0xc8a353,
   songhall: 0x739c52,
@@ -104,7 +111,7 @@ export function terrain(scene, low, texture, pass) {
   const c = new T.Color()
   const size = 72,
     n = Math.round(size / terrainSpacing(low))
-  // Switch LOD by adjusting a draw range, with no per-frame buffer uploads.
+  // Switch LOD using draw ranges and shared, immutable index buffers.
   const step = size / n
   const fine = new T.PlaneGeometry(size, size, n, n).index.array
   const mediumGrid = distantGrid(n)
@@ -118,13 +125,22 @@ export function terrain(scene, low, texture, pass) {
     ridge: fine.length + mediumGrid.length,
     horizon: fine.length + mediumGrid.length + ridgeGrid.length,
   }
+  // The skyline uses shared index buffers. Retain the full fan along
+  // every edge that borders a higher-detail tile or a trimmed rim.
+  const coarse = Array.from({ length: 16 }, (_, i) =>
+    i ? new T.Uint16BufferAttribute(distantGrid(n, 8, i), 1) : null,
+  )
+  const grid = new Map()
   const tiles = []
   const frustum = new T.Frustum(),
     clip = new T.Matrix4()
   let activeView
   const extent = Math.ceil(edge / size)
+  // Include an empty column in every row so the outermost tiles cannot
+  // accidentally acquire neighbours on the opposite side of the world.
+  const tileStride = 2 * extent + 1
   const { heights, stride } = elevationGrid(extent * n, step)
-  const biomes = [...frontiers, ...havens, ...sanctuaries, ...districts, ...halls].map(
+  const biomes = [...frontiers, ...havens, ...sanctuaries, ...districts, ...halls, ...skyline].map(
     ({ x, z, id }) => ({
       x,
       z,
@@ -213,6 +229,10 @@ export function terrain(scene, low, texture, pass) {
       geom.setDrawRange(0, medium)
       geom.computeBoundingBox()
       const tile = { trail, x: centerX, z: centerZ, near: true, ridge: false, far: false }
+      if (!rim) {
+        tile.geom = geom
+        grid.set(a * tileStride + b, tile)
+      }
       tiles.push(tile)
       const chunk = new T.Mesh(geom, soil)
       chunk.receiveShadow = true
@@ -230,6 +250,7 @@ export function terrain(scene, low, texture, pass) {
         }
         if (!frustum.intersectsBox(geom.boundingBox)) geom.setDrawRange(0, 0)
         else if (pass.mirror ? tile.shore : tile.near) geom.setDrawRange(0, medium)
+        else if (tile.mask) geom.setDrawRange(0, geom.index.count)
         else if (tile.far) geom.setDrawRange(horizon, index.count - horizon)
         else if (tile.ridge) geom.setDrawRange(ridge, horizon - ridge)
         else geom.setDrawRange(medium, ridge - medium)
@@ -270,22 +291,49 @@ export function terrain(scene, low, texture, pass) {
       }
     }
   }
+  for (const [key, tile] of grid) {
+    tile.west = grid.get(key - tileStride)
+    tile.east = grid.get(key + tileStride)
+    tile.north = grid.get(key - 1)
+    tile.south = grid.get(key + 1)
+    tile.mask = 0
+  }
   const reach = low ? 96 : 124
-  const skyline = low ? 248 : 304
+  const horizonCut = low ? 248 : 304
   function update(eye, camera, pressure = 0) {
     activeView = null
     if (!eye) return
     const focus = terrainFocus(camera)
     const nearCut = reach * focus
     const ridgeCut = (low ? 150 : 192) * (1 - pressure * 0.07) * (1 + (focus - 1) * 0.78)
-    const farCut = skyline * (1 - pressure * 0.13) * (1 + (focus - 1) * 0.62)
+    const farCut = horizonCut * (1 - pressure * 0.13) * (1 + (focus - 1) * 0.62)
+    let horizonChanged = false
     for (const tile of tiles) {
       const distance = (eye.x - tile.x) ** 2 + (eye.z - tile.z) ** 2
       const near = distance < (tile.near ? nearCut + 14 : nearCut) ** 2
       tile.near = near
       tile.ridge = distance > (tile.ridge ? ridgeCut - 14 : ridgeCut) ** 2
-      tile.far = distance > (tile.far ? farCut - 22 : farCut) ** 2
+      const far = distance > (tile.far ? farCut - 22 : farCut) ** 2
+      if (tile.far !== far) {
+        tile.far = far
+        horizonChanged = true
+      }
       tile.shore = distance < 74 ** 2
+    }
+    // Decide after all tiles have picked an LOD. Neither the order of the
+    // frustum tests nor a water reflection can leave a half-updated seam.
+    if (!horizonChanged) return
+    for (const tile of grid.values()) {
+      const mask = tile.far
+        ? (tile.west?.far ? 1 : 0) |
+          (tile.south?.far ? 2 : 0) |
+          (tile.east?.far ? 4 : 0) |
+          (tile.north?.far ? 8 : 0)
+        : 0
+      if (mask !== tile.mask) {
+        tile.mask = mask
+        tile.geom.setIndex(coarse[mask] ?? shared.index)
+      }
     }
   }
   return { update, shade }
