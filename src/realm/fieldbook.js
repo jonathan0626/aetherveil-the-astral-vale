@@ -119,7 +119,7 @@ export function fieldbook(settings, actions) {
     const stage = prompts[steps[settings.lesson]]
     get('guideChapter').textContent = stage
       ? tr('First steps', '新手導引') + '   ' + (settings.lesson + 1) + ' / ' + steps.length
-      : tr('Magic Park', '星穹秘境')
+      : tr('The Astral Vale', '星穹秘境')
     get('guideStep').textContent = stage
       ? stage[Number(settings.zh)]
       : tr('Explore the Vale', '自由探索')

@@ -1,16 +1,3 @@
-<!-- English and Traditional Chinese are welcome. 歡迎使用繁中。
-Keep private details, raw logs and saves out of public files. Only include work you have permission to share.
-[Contribution guide](https://github.com/jonathan0626/magic-park/blob/main/CONTRIBUTING.md) -->
+AETHERVEIL · The Astral Vale is not accepting unsolicited pull requests. Please use the [player feedback forms](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new/choose) or [propose an art collaboration](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=art.yml). Keep private files and editable artwork out of public posts.
 
-## What changed · 改動內容
-
-<!-- Describe what a player or contributor can do differently. Link a related issue if there is one. -->
-
-## How I checked it · 驗證方式
-
-<!-- List checks and results, including anything untested. For controls or UI, mention keyboard, touch and both languages where relevant. -->
-<!-- For art or performance, compare the same scene and note the browser, device and graphics setting. -->
-
-## Credits · 素材來源
-
-<!-- If adding assets, identify the creator, source and permission for reuse. Remove this section if it does not apply. -->
+目前不接受未經邀請的 PR。歡迎[分享玩法點子或回報問題](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new/choose)，也可以[提出美術合作](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=art.yml)。請勿公開私人檔案或可編輯的美術原稿。

@@ -444,7 +444,54 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site.species) {
+    if (site.id === 'vesper' || site.id === 'harps') {
+      disk(g, 0, 0, 44, light(g, 0, 0, 44, color + '67', color + '00'))
+      if (site.id === 'vesper') {
+        g.beginPath()
+        g.arc(0, 0, 23, Math.PI, Math.PI * 2)
+        paint(g, null, color, 3)
+        for (const side of [-1, 1])
+          shape(
+            g,
+            [
+              [22 * side, 1],
+              [22 * side, 12],
+              [28 * side, 12],
+            ],
+            null,
+            gold,
+            3,
+          )
+        star(g, 0, -26, 6, ivory)
+      } else {
+        for (let i = -2; i <= 2; i++) {
+          const x = i * 9,
+            h = 17 + 12 * Math.cos(i * 1.6)
+          shape(
+            g,
+            [
+              [x, 8],
+              [x, -h],
+            ],
+            null,
+            color,
+            2,
+          )
+          disk(g, x, -h, 2, ivory)
+        }
+        shape(
+          g,
+          [
+            [-23, 6],
+            [0, 14],
+            [23, 6],
+          ],
+          null,
+          gold,
+          3,
+        )
+      }
+    } else if (site.species) {
       disk(g, 0, 0, 70, light(g, 0, 0, 70, color + '56', color + '00'))
       if (site.id === 'canopy') {
         for (const side of [-1, 1])
@@ -845,6 +892,8 @@ function label(g, site, zh) {
     spirefall: [-60, -242],
     canopy: [267, 40],
     kiln: [-197, 242],
+    vesper: [-310, 2],
+    harps: [130, 289],
   }[site.id]
   const text = zh ? site.zh : site.en
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

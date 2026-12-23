@@ -1,29 +1,29 @@
 <p align="center">
-  <a href="https://jonathan0626.github.io/magic-park/?lang=en"><picture>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en"><picture>
     <source media="(max-width: 600px)" srcset="./docs/vale-mobile.jpg">
-    <img width="100%" src="./docs/vale.jpg" alt="Magic Park · The Astral Vale — a sky whale above the clock tower and Mirrorlake">
+    <img width="100%" src="./docs/vale.jpg" alt="AETHERVEIL · The Astral Vale — a sky whale above the clock tower and Mirrorlake">
   </picture></a>
 </p>
 
 <p align="center">
-  <a href="https://jonathan0626.github.io/magic-park/?lang=en"><img width="235" src="./docs/play.svg" alt="Play in English"></a><br>
-  <sub><a href="./README.zh-TW.md">繁體中文說明</a>　·　<a href="https://jonathan0626.github.io/magic-park/?lang=zh">中文版遊戲</a>　·　WebGL 2　·　No sign-in</sub>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en"><img width="235" src="./docs/play.svg" alt="Play in English"></a><br>
+  <sub><a href="./README.zh-TW.md">繁體中文說明</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh">中文版遊戲</a>　·　WebGL 2　·　No sign-in</sub>
 </p>
 
-**Magic Park** is an open-world fantasy RPG built with Three.js. Call a blue spark from the banners on Mirrorlake Bridge, meet a little drake and follow the sky whale beyond the valley.
+**AETHERVEIL · The Astral Vale** is an open-world fantasy RPG by Jonathan Peng, built with Three.js. Ring your first chime on Mirrorlake Bridge, befriend a little drake and follow the sky whale beyond the court.
 
-### Help build the Vale
+### What would you like to discover?
 
-Have a spell in mind, a sketch for a creature or a spot where the game stutters? Share it in English or Traditional Chinese. A screenshot and a landmark are enough to start.
+Imagine a companion for the highlands, or sketch a landmark you’d like to find. Share an idea, a visual concept or a play report in English or Traditional Chinese.
 
 <p align="center">
-  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=gameplay.yml"><img width="152" src="./docs/join-gameplay.svg" alt="Pitch an idea"></a>
-  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=art.yml"><img width="152" src="./docs/join-art.svg" alt="Art &amp; design"></a>
-  <a href="https://github.com/jonathan0626/magic-park/issues/new?template=performance.yml"><img width="152" src="./docs/join-performance.svg" alt="Performance"></a>
-  <a href="./CONTRIBUTING.md"><img width="152" src="./docs/join-contribute.svg" alt="Join the devs"></a>
+  <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=gameplay.yml"><img width="152" src="./docs/join-gameplay.svg" alt="Pitch an idea"></a>
+  <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=art.yml"><img width="152" src="./docs/join-art.svg" alt="Art &amp; design"></a>
+  <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=performance.yml"><img width="152" src="./docs/join-performance.svg" alt="Report performance issues"></a>
+  <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=bug.yml"><img width="152" src="./docs/join-bug.svg" alt="Report a bug"></a>
 </p>
 
-New to the code? Try the [map legend](https://github.com/jonathan0626/magic-park/issues/14) or [spell cooldowns](https://github.com/jonathan0626/magic-park/issues/8), or browse [all open tasks](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22).
+[Ideas and art guidelines](./CONTRIBUTING.md)　·　Code submissions are closed. Art use, edits and credit require a separate written agreement before inclusion.
 
 <p align="center">
   <a href="./docs/mirrorlake.jpg"><img width="49%" src="./docs/mirrorlake.jpg" alt="First-person view along the rain-darkened bridge"></a>
@@ -171,6 +171,19 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ## Outer frontiers
 
+### A duet across the highlands
+
+Travel west from Moonveil Falls to find the floating crescent of **Vesper Arch**. South of Lamplight, follow the ridge to the swaying bells of **Wind Harps**.
+
+<p align="center">
+  <a href="./docs/vesper.jpg"><img width="49%" src="./docs/vesper.jpg" alt="The crescent of Vesper Arch beneath the aurora"></a>
+  <a href="./docs/harps.jpg"><img width="49%" src="./docs/harps.jpg" alt="A wind harp framed by basalt columns"></a>
+</p>
+
+Land within **14 m** of each site to unlock fast travel. Use **Resonance** on the exploration bar (**3** on keyboard) at both sites, in either order. Your journal remembers the first note. Completing the duet earns **2 shards** once per journey.
+
+### Elite patrols
+
 <p align="center">
   <a href="./docs/ice.jpg"><img width="32%" src="./docs/ice.jpg" alt="The ice spires of Starfrost"></a>
   <a href="./docs/jade.jpg"><img width="32%" src="./docs/jade.jpg" alt="A luminous seed beneath the twin trees of Jade Canopy"></a>
@@ -316,7 +329,7 @@ npm ci
 npm start
 ```
 
-Open [localhost:4173/magic-park/](http://localhost:4173/magic-park/). Rebuild after changes.
+Open [localhost:4173/aetherveil-the-astral-vale/](http://localhost:4173/aetherveil-the-astral-vale/). Rebuild after changes.
 
 ```sh
 npm test
@@ -329,6 +342,6 @@ Node tests cover combat, leveling, loot, forging, movement, collision, travel, s
 
 </details>
 
-[Contribution guide](./CONTRIBUTING.md)　·　[Report a bug](https://github.com/jonathan0626/magic-park/issues/new?template=bug.yml)
+**Personal, noncommercial use**　·　Play and evaluate privately. Commercial use, redistribution and separate reuse of assets require written permission. See the [license and exceptions](./LICENSE).
 
 <sub>Three.js　·　Fraunces &amp; Nunito　·　[Third-party notices](./THIRD_PARTY.md)</sub>

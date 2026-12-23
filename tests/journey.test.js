@@ -6,6 +6,7 @@ import { readJournal, saveJournal } from '../src/realm/journal.js'
 import { hamlet } from '../src/realm/hamlet.js'
 import {
   falls,
+  havens,
   landmarks,
   move,
   newPilot,
@@ -131,7 +132,7 @@ test('new landmarks unlock once, without consuming a chime discovered on the sam
   for (const [i, site] of landmarks.entries()) {
     const note = echoes.find((s) => Math.hypot(s.x - site.x, s.z - site.z) < 14)
     const now = 10 * i
-    if (site.species) {
+    if (site.species || havens.includes(site)) {
       assert.equal(note, undefined)
       assert.deepEqual(book.tick(site, now), { site })
       assert.equal(book.tick(site, now + 1), null)

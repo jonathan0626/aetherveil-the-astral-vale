@@ -1,7 +1,7 @@
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 344
+export const radius = 402
 export const spawn = { x: 0, z: 78 }
 export const seals = [
   { id: 'spire', zh: '星鐘王庭', en: 'The Astral Court', x: 0, z: -85, y: 8, hue: 0xffce6c },
@@ -62,7 +62,14 @@ export const frontiers = [
     species: 'scorpion',
   },
 ]
-export const landmarks = [village, falls, ...frontiers]
+// Exploration landmarks have no patrol table. Keep them separate from
+// the three combat frontiers so existing achievements retain their goals.
+export const havens = [
+  { id: 'vesper', zh: '暮星月門', en: 'Vesper Arch', x: -358, z: -42, y: 44, hue: 0xdba6ff },
+  { id: 'harps', zh: '風琴岬', en: 'Wind Harps', x: 128, z: 331, y: 36, hue: 0xffc578 },
+]
+const uplands = [...frontiers, ...havens]
+export const landmarks = [village, falls, ...uplands]
 export const sites = [home, ...seals, ...landmarks]
 // Each gate is the safe southern edge of a clearing. Keep the lake untouched.
 export const gates = [
@@ -110,7 +117,29 @@ export const passes = [
     [-217, 235],
   ],
 ]
+export const havenTrails = [
+  [
+    [-171, -41],
+    [-221, -32],
+    [-258, -54],
+    [-293, -41],
+    [-321, -37],
+    [-355, -37],
+    [-358, -42],
+  ],
+  [
+    [66, 196],
+    [72, 222],
+    [97, 259],
+    [113, 288],
+    [118, 309],
+    [121, 322],
+    [128, 331],
+    [128, 342],
+  ],
+]
 export const tracks = [
+  ...havenTrails,
   ...passes,
   [
     [-76, 148],
@@ -235,12 +264,14 @@ export function heightAt(x, z) {
     const ridge = noise(x / 24, z / 24)
     const detail = noise(x / 9, z / 9)
     h += ease(202, 311, dist) * (37 + 21 * ridge + 7 * detail)
-    for (const site of frontiers) {
+    for (const site of uplands) {
       const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
       if (r2 >= 122 ** 2) continue
       const d = Math.sqrt(r2)
       const meadow =
-        site.y + ease(14, 42, d) * (1.92 * ridge + 0.69 * detail + 0.17 * noise(x / 3, z / 3))
+        site.y +
+        ease(site.species ? 14 : 22, site.species ? 42 : 46, d) *
+          (1.92 * ridge + 0.69 * detail + 0.17 * noise(x / 3, z / 3))
       h = mix(h, meadow, (1 - ease(49, 122, d)) * ease(190, 236, dist))
     }
   }
@@ -264,7 +295,9 @@ export function isClear(x, z, r = 0) {
     (Math.abs(x) < 7 + r && z >= -61 - r && z < 105 + r) ||
     box(x, z + 96, 55, 39) < r + 1 ||
     pathDistance(x, z) < r + 2.4 ||
-    frontiers.some((site) => (site.x - x) ** 2 + (site.z - z) ** 2 < (18 + r) ** 2) ||
+    uplands.some(
+      (site) => (site.x - x) ** 2 + (site.z - z) ** 2 < ((site.species ? 18 : 24) + r) ** 2,
+    ) ||
     Math.hypot(x - village.x, z - village.z) < 32 + r ||
     Math.hypot(x - falls.x, z - falls.z) < 28 + r ||
     gates.some((g) => (x - g.x) ** 2 + (z - g.z + 12) ** 2 < (17 + r) ** 2) ||
@@ -308,7 +341,7 @@ export function travel(p, site) {
   // The waterfall chime behind the curtain should be in range on arrival.
   p.z = site.z + (site === falls ? 9.5 : 4.5)
   p.y = surface(p.x, p.z)
-  p.pitch = site === falls ? 0.22 : site.species ? 0.19 : 0
+  p.pitch = site === falls ? 0.22 : havens.includes(site) ? 0.2 : site.species ? 0.19 : 0
 }
 export function flightMode(p, on = !p.flying) {
   p.flying = on

@@ -5,7 +5,7 @@ import { spirits, readBond, readRoster, unlocked } from './bond.js'
 import { readProgress } from './progression.js'
 import { readAchievements } from './achievements.js'
 import { readPack } from './treasure.js'
-import { seals, landmarks, gates } from './valley.js'
+import { seals, landmarks, gates, havens } from './valley.js'
 import { echoes } from './journey.js'
 
 const storageKey = 'magic-park:vale:1'
@@ -36,6 +36,8 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   // Older journals recorded clearing a gate but never its first visit.
   // A new save can have a ranged victory without an activated pad.
   if (data?.visitVersion == null) for (const id of victories) places.add(id)
+  const voices = known(havens, 'voices')
+  for (const id of voices) if (!places.has(id)) voices.delete(id)
   const roster = readRoster(data?.roster, { friends, victories })
   const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
   return {
@@ -55,6 +57,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     chimes,
     drake: readBond(data?.drake, chimes.size, unlocked({ friends }, roster.selected)),
     places,
+    ...(voices.size ? { voices } : {}),
     victories,
     zh: typeof data?.zh === 'boolean' ? data.zh : defaultLanguage.startsWith('zh'),
     sound: data?.sound !== false,

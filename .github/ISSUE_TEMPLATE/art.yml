@@ -1,29 +1,37 @@
-name: Art and design · 美術與介面
-description: Share a sketch or suggest a change to a creature, landscape, effect or screen.
+name: Art and design · 美術合作
+description: Suggest a visual change or propose original art for AETHERVEIL · The Astral Vale. 歡迎分享視覺建議或美術合作構想。
 body:
   - type: markdown
     attributes:
       value: |
-        A written suggestion is welcome even without a drawing. [Look for a similar thread](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue) first.
-        This is public. Crop private details and only upload art you have permission to share.
-        歡迎用繁中描述，沒有草圖也可以。請勿上傳個資或未授權素材。
-  - type: input
-    id: subject
+        A description is enough. This discussion is public. Keep private details and editable files out of your post.
+        If your mockup uses game visuals, label it as an unofficial concept and include the [game credit](https://github.com/jonathan0626/aetherveil-the-astral-vale/blob/main/LICENSE). Share it only here, for noncommercial feedback.
+        Sharing a preview leaves ownership with the rights holder. Before using any artwork in the game or its publicity, we will agree separately in writing on its use, edits, credit and other terms.
+
+        用文字說明即可。討論會公開，請勿附上個資或可編輯的原始檔。
+        如有使用遊戲畫面，請標註「非官方提案」並附上[遊戲出處](https://github.com/jonathan0626/aetherveil-the-astral-vale/blob/main/LICENSE)，限於此處作非商用回饋。
+        分享預覽後，權利仍歸原權利人。作品用於遊戲或宣傳前，我們會先與權利人另行以書面確認用途、修改範圍、署名及其他條件。
+
+        [Player and artist guide · 玩家回饋與美術合作](https://github.com/jonathan0626/aetherveil-the-astral-vale/blob/main/CONTRIBUTING.md)
+  - type: dropdown
+    id: intent
     attributes:
-      label: Which moment or screen? · 場景或畫面
-      placeholder: Cindermaw winding up a fire attack at sunset
+      label: How would you like to take part? · 想以哪種方式參與？
+      options:
+        - Suggest a visual change · 提供視覺建議
+        - Propose an art collaboration · 提出美術合作
     validations:
       required: true
   - type: textarea
-    id: change
+    id: direction
     attributes:
-      label: What would you change? · 想調整的細節
-      description: Tell us what caught your eye and how the scene should look or feel.
-      placeholder: The red warning blends into the sunset. A thin pale rim might make the attack easier to read.
+      label: What would you like to change or create? · 想調整或創作什麼？
+      description: Name the character, scene, effect or screen. Tell us how you picture it. 描述你心中的角色、場景、特效或介面。
+      placeholder: The dragon's warning blends into the sunset. A pale rim around the wings could make the attack easier to spot.
     validations:
       required: true
   - type: textarea
-    id: reference
+    id: preview
     attributes:
-      label: Sketch, screenshot or reference · 草圖、截圖或參考連結
-      description: For proposed game assets, include the creator, source and permitted uses. Link to the original if sharing rights are unclear.
+      label: Preview or portfolio · 草圖預覽或作品集連結
+      description: Only upload original work or material you have permission to share publicly. Include the artist and source. 限原創或已獲准公開分享的素材，請註明作者與來源。

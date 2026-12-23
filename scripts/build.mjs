@@ -28,6 +28,9 @@ for (const [file, info] of Object.entries(result.metafile.outputs)) {
 }
 await writeFile(path.join(dist, 'index.html'), html)
 await copyFile('src/icon.svg', dist + '/icon.svg')
+await copyFile('docs/social.jpg', dist + '/social.jpg')
+await copyFile('LICENSE', dist + '/LICENSE.txt')
+await copyFile('THIRD_PARTY.md', dist + '/THIRD_PARTY.txt')
 // Keep the optional illustration plates out of the boot bundle.
 await mkdir(dist + '/portraits')
 for (const file of await readdir('src/realm/portraits')) {

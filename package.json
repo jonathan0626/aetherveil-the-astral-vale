@@ -1,9 +1,9 @@
 {
-  "name": "magic-park",
-  "version": "1.0.0",
+  "name": "aetherveil-the-astral-vale",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "A bilingual open-world fantasy game with first-person magic, free flight and hidden trails in a living valley.",
+  "description": "AETHERVEIL · The Astral Vale. A bilingual fantasy RPG with wand combat, free flight and spirit companions, built for the browser.",
   "engines": {
     "node": ">=22"
   },
@@ -21,5 +21,6 @@
   "devDependencies": {
     "esbuild": "0.25.12",
     "playwright": "1.58.2"
-  }
+  },
+  "license": "SEE LICENSE IN LICENSE"
 }

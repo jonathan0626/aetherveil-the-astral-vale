@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        [Search existing reports](https://github.com/jonathan0626/magic-park/issues?q=is%3Aissue) and add your experience if the problem matches.
+        [Search existing reports](https://github.com/jonathan0626/aetherveil-the-astral-vale/issues?q=is%3Aissue) and add your experience if the problem matches.
         This is public. Leave out private details, saves and raw logs. Only share material you have permission to post.
         歡迎用繁中回報。請勿上傳個資、存檔、原始紀錄或未授權素材。
   - type: textarea
