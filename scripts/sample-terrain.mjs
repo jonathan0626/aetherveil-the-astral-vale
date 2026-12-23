@@ -2,12 +2,12 @@
 // draw ranges for the main camera. This does not time GPU execution.
 import { Scene, PerspectiveCamera } from 'three'
 import { terrain } from '../src/realm/land.js'
-import { spawn, frontiers, havens, sanctuaries } from '../src/realm/valley.js'
+import { farPlane, spawn, frontiers, havens, sanctuaries } from '../src/realm/valley.js'
 
 function sample(low) {
   const scene = new Scene()
   const world = terrain(scene, low, null, { mirror: false })
-  const camera = new PerspectiveCamera(61, 16 / 9, 0.055, 1260)
+  const camera = new PerspectiveCamera(61, 16 / 9, 0.055, farPlane)
   const buffers = new Set()
   for (const { geometry } of scene.children) {
     for (const attribute of Object.values(geometry.attributes)) buffers.add(attribute.array)

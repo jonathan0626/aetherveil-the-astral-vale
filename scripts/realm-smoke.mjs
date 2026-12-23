@@ -97,7 +97,7 @@ const step = (page, n = 1, test = false) =>
 const click = (page, id) => page.locator('#' + id).dispatchEvent('click')
 async function load(page) {
   let steps = 0
-  while ((await page.getAttribute('body', 'data-mode')) === 'loading' && steps++ < 32)
+  while ((await page.getAttribute('body', 'data-mode')) === 'loading' && steps++ < 40)
     await step(page)
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
   await step(page, 1, true)
@@ -911,6 +911,46 @@ try {
   await step(phone, 1, true)
   assert.equal((await journal(phone)).position.z, -280.5)
   console.log('Frontier landing, discovery, atlas hit testing and return travel passed.')
+  // The in-world instrument must release hotkeys on completion and must
+  // stay operable on the same portrait controls used for movement.
+  await phone.evaluate(() => {
+    const key = 'magic-park:vale:1'
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        quality: 'low',
+        zh: true,
+        sound: false,
+        places: ['mirror'],
+        progress: { shard: 3 },
+        position: { x: -327, y: 52, z: 504, pitch: 0.13, yaw: 0, onGround: true },
+      }),
+    )
+  })
+  await phone.setViewportSize({ width: 390, height: 844 })
+  await phone.reload()
+  await load(phone)
+  await phone.tap('#enter')
+  await step(phone, 3, true)
+  assert.equal(await phone.innerText('#actionName'), '演奏管風琴')
+  await phone.tap('#activate')
+  await step(phone)
+  await visible(phone, 'reed1')
+  await phone.tap('#reed1')
+  await step(phone)
+  assert.match(await phone.innerText('#reedTitle'), /再試/)
+  for (const key of [3, 1, 2, 3, 2]) {
+    await phone.tap('#reed' + key)
+    await step(phone)
+  }
+  assert.ok(await phone.isHidden('#reedScore'))
+  assert.equal((await journal(phone)).halls.songhall, 2)
+  assert.equal((await journal(phone)).progress.shard, 5)
+  await visible(phone, 'nova')
+  await phone.tap('#nova')
+  await step(phone, 1, true)
+  assert.ok(await phone.isDisabled('#nova'))
+  console.log('Walk-in instrument, wrong note, reward and return to casting passed.')
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')

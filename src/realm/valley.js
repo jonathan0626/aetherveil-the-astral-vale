@@ -1,9 +1,24 @@
-import { highRoad, districtRoads, ridgeHeight, rideCurrent } from './high-road.js'
+import { highRoad, districtRoads, hallRoads, ridgeHeight, rideCurrent } from './high-road.js'
 
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 570
+export const radius = 674
+// Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
+export const farPlane = 2 * radius + 240
+export const halls = [
+  { id: 'skyhouse', en: 'Whalewatch Dome', zh: '鯨歌星台', x: -431, y: 66, z: -430, hue: 0x85d9ff },
+  {
+    id: 'glassworks',
+    en: 'Fireglass Workshop',
+    zh: '焰琉工坊',
+    x: 598,
+    y: 45,
+    z: -119,
+    hue: 0xff9845,
+  },
+  { id: 'songhall', en: 'Hall of Reeds', zh: '風簧樂堂', x: -327, y: 52, z: 503, hue: 0xffcb88 },
+]
 export const spawn = { x: 0, z: 78 }
 export const seals = [
   { id: 'spire', zh: '星鐘王庭', en: 'The Astral Court', x: 0, z: -85, y: 8, hue: 0xffce6c },
@@ -95,7 +110,7 @@ export const sanctuaries = [
 ]
 // Scenic stops have no pin, fast travel unlock or achievement requirement.
 export const retreats = [
-  { id: 'camp', x: 38, y: 48, z: 484, clear: 21 },
+  { id: 'camp', en: 'Stargazer’s camp', zh: '觀星營地', x: 38, y: 48, z: 484, clear: 21 },
   { id: 'bluebell', x: -253, y: 36, z: 65, clear: 14 },
   { id: 'foxglove', x: 218, y: 41, z: 144, clear: 14 },
 ]
@@ -232,6 +247,7 @@ export const sanctuaryTrails = [
   ],
 ]
 export const tracks = [
+  ...hallRoads,
   ...districtRoads,
   ...highRoad,
   ...sanctuaryTrails,
@@ -444,6 +460,12 @@ export function heightAt(x, z) {
     h = mix(h, crown, ease(radius - 50, radius + 5, dist))
   }
   // Keep courtyards and lintels on a level foundation.
+  if (dist > 515) {
+    for (const hall of halls) {
+      const d2 = (x - hall.x) ** 2 + (z - hall.z) ** 2
+      if (d2 < 80 ** 2) h = mix(hall.y, h, ease(35, 80, Math.sqrt(d2)))
+    }
+  }
   if (dist > 432) {
     for (const site of districts) {
       const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
@@ -478,6 +500,7 @@ export function isClear(x, z, r = 0) {
     pathDistance(x, z) < r + 2.4 ||
     (x + 380) ** 2 + (z + 148) ** 2 < (8 + r) ** 2 ||
     (x + 118) ** 2 + (z - 388) ** 2 < (8 + r) ** 2 ||
+    halls.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (34 + r) ** 2) ||
     retreats.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.clear + r) ** 2) ||
     uplands.some(
       (site) =>
@@ -556,14 +579,16 @@ export function flightMode(p, on = !p.flying) {
 }
 export function obstacles(solids, lintels = []) {
   const cells = new Map()
-  const key = (x, z) => Math.floor(x / 12) * 100 + Math.floor(z / 12)
+  // Over 100 cells now span the world. Include a margin for wide colliders.
+  const stride = 2 * Math.ceil(radius / 12) + 32
+  const key = (x, z) => Math.floor(x / 12) * stride + Math.floor(z / 12)
   // A removable solid can overlap several grid cells. Always visit the same
   // cells for insertion and removal, including the player's collision margin.
   function visit(item, operation) {
     const { x, z, r } = item
     for (let i = Math.floor((x - r - 1) / 12); i <= Math.floor((x + r + 1) / 12); i++)
       for (let j = Math.floor((z - r - 1) / 12); j <= Math.floor((z + r + 1) / 12); j++)
-        operation(i * 100 + j, item)
+        operation(i * stride + j, item)
   }
   function insert(k, item) {
     const group = cells.get(k)
@@ -594,7 +619,7 @@ export function obstacles(solids, lintels = []) {
         j <= Math.floor((b.z + b.d / 2 + 1) / 12);
         j++
       ) {
-        const k = i * 100 + j
+        const k = i * stride + j
         if (!roofs.has(k)) roofs.set(k, [])
         roofs.get(k).push(b)
       }

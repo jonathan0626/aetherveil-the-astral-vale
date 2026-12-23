@@ -12,7 +12,19 @@
 
 **AETHERVEIL · 星穹秘境** 是 Jonathan Peng 以 Three.js 打造的開放世界奇幻 RPG。在湖光長橋結識幼龍，騎上掃帚越過王庭，再沿著燈火尋找山脊另一側的聚落。
 
-[玩家手冊](./docs/guide.zh-TW.md) · [新地標](./docs/guide.zh-TW.md#三地喚醒) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+[玩家手冊](./docs/guide.zh-TW.md) · [秘殿](./docs/guide.zh-TW.md#山徑盡頭的三座秘殿) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+
+## 穿過南門
+
+<a href="./docs/plates/whalewatch.jpg"><img width="100%" src="./docs/plates/whalewatch.jpg" alt="極光下的鯨歌星台，兩座黃銅星儀立在入口兩旁"></a>
+
+沿著環山道岔口的冰藍燈火，走進西北方的**鯨歌星台**。站到穹頂下方，按 **E** 或輕觸提示，聽聽星鏡的秘密。另兩條山徑通往焰琉工坊與風簧樂堂，能親手吹製琉璃、彈奏管風琴。
+
+<p align="center">
+  <a href="./docs/plates/fireglass.jpg"><img width="49%" src="./docs/plates/fireglass.jpg" alt="焰琉工坊的爐火映亮了剛吹製完成的琉璃燈"></a>&#8201;<a href="./docs/plates/reeds.jpg"><img width="49%" src="./docs/plates/reeds.jpg" alt="風簧樂堂裡的金色管風琴、樂譜與燭光"></a>
+</p>
+
+[尋找三座秘殿](./docs/guide.zh-TW.md#山徑盡頭的三座秘殿) · [近看星鏡](./docs/plates/star-lens.jpg)
 
 ## 北境的星落書殿
 

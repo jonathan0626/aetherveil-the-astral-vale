@@ -141,6 +141,30 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ## Outer frontiers
 
+### Three hidden halls
+
+Three paths add about 882 m of walking beyond the high road. Follow colored lamps to each south entrance. Walk to the center and press **E** or tap the action prompt. The compass shows the name as you approach. The halls have no fast travel pins and can be visited in any order.
+
+| Lantern | Bearing | Clue |
+| --- | --- | --- |
+| Ice blue | Northwest · Whalewatch Dome | The lens sees best at night. |
+| Orange | East · Fireglass Workshop | One flower thrives beside the kiln. |
+| Pale gold | Southwest · Hall of Reeds | Watch the phrase above the keys. |
+
+<details>
+<summary>Solutions and the final encounter (spoilers)</summary>
+
+![The star lens beneath a whale-shaped constellation](./plates/star-lens.jpg)
+
+- **Whalewatch Dome** — Calibrate the lens. Switch to night with **T** or the moon button. Face north, adjust your gaze using the hints and focus the lens.
+- **Fireglass Workshop** — Read the recipe. Walk back outside through the south door and cast Wildbloom (**2**) beside the ember lily. Return to the center to blow the glass.
+- **Hall of Reeds** — Play **3, 1, 2, 3, 2** with the number keys or the on-screen keys. A wrong note restarts the phrase. Press **E** to stop, walk away or open a menu.
+- **The far shore** — Each hall awards two shards once per journey. After all three, visit the southern stargazer’s camp at night. Use the telescope and look north to see a new constellation and earn one core.
+
+Your save retains each quest stage. An unfinished musical phrase starts over. If your inventory is full, spend materials at the Forge and repeat the final step.
+
+</details>
+
 ### Three awakenings
 
 The atlas has 18 destinations. Follow the branches off the high road. Land within **14 m** of a landmark’s center to unlock travel, then use **Tab** or **⇄** to switch to Exploration.

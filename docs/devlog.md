@@ -8,7 +8,26 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
-## Beyond the high road
+## Past the lanterns
+
+A blue light leads into an observatory in the northwest. A line of orange lamps ends in a working glass studio. Follow the pale gold lights southwest to play a pipe organ. All three interiors occupy the same terrain as the paths outside. The player can walk through the doorway, look up at the ceiling and return by the same path.
+
+從環山道出發，冰藍燈火通往西北的觀星台，橙紅色指向玻璃工坊，西南方的淡金燈火則引向管風琴。三座建築與室外共用地形和碰撞判定。走過門檻時，室外日光會逐漸轉為室內的彩窗反光。
+
+### Rendering a 674 m radius
+
+A fourth terrain band reduces detail between the middle distance and the horizon. All four meshes retain identical edges. Three normalized bytes per vertex encode the trail, slope and baked shade. The new rooms reuse the existing lights and change their tint and intensity near the doorway. Glass, candles and constellations use local effects. Each hall falls back to two draws in the distance before disappearing beyond 330 m.
+
+| Quality | Before tuning | After tuning | Change | Terrain buffer bytes after tuning |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 29,586 | 26,450 | −10.6% | 10,499,400 |
+| High | 62,192 | 52,851 | −15.0% | 22,905,636 |
+
+Both columns use the expanded map and the same 64 views. Run [`node scripts/sample-terrain.mjs`](../scripts/sample-terrain.mjs) after `npm ci` for the current sample. Only the main camera’s terrain triangles are counted. Other models, reflections and frame times are outside this measurement.
+
+本輪將地圖半徑從 570 公尺增加到 674 公尺。上表在同一張 674 公尺地圖上取 64 個視角，列出調整前後的平均地形三角形數。實際幀率取決於裝置、解析度和視野中的其他物件。
+
+## Beyond the high road · v1.3.0
 
 The path through the mill frames the moving sails between two timber roofs. In the library, the brightest point is the rose window. At Silverveil, the stones draw the eye toward the water. A different exploration spell wakes each place. Seven new paths add about 1.35 km of walking, including a detour that ends somewhere the atlas doesn’t name.
 
@@ -23,7 +42,7 @@ The camera keeps the fine mesh close to the player. The outer tiles use fewer in
 | Low | 31,491 | 24,894 | −20.9% | 9,696,498 |
 | High | 65,760 | 54,609 | −17.0% | 18,969,612 |
 
-Both columns use the same 570 m world and 64 camera views. Run [`node scripts/sample-terrain.mjs`](../scripts/sample-terrain.mjs) after `npm ci` to sample the current build. The counts cover mean visible terrain triangles in the main pass. They exclude vegetation, buildings, reflections and frame times.
+Both columns use the same 570 m world and 64 camera views. See the [v1.3.0 sampler](https://github.com/jonathan0626/aetherveil-the-astral-vale/blob/v1.3.0/scripts/sample-terrain.mjs) for the earlier build. The counts cover mean visible terrain triangles in the main pass. They exclude vegetation, buildings, reflections and frame times.
 
 近景保留精細網格，遠方地塊減少內部頂點，接縫維持相同的取樣密度。上表使用同一張擴建地圖和 64 個視角，只統計主鏡頭平均選入繪製的地形三角形。樹木、建物、倒影與每幀耗時另計，不能直接推算 FPS。
 

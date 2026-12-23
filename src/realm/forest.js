@@ -438,6 +438,34 @@ export function createForest(scene, { heightAt, isClear, low }) {
     }
     if (members.length) copses.push({ x: a, z: b, members, visible: false })
   }
+  // Stagger fir groups along the outer valleys without reseeding the
+  // original woods. Leave the ridgeline itself open for navigation.
+  for (let i = 0; i < 92; i++) {
+    const angle = ((i + randomStand()) * tau) / 92
+    const range = 535 + randomStand() * 88
+    const a = range * Math.cos(angle),
+      b = range * Math.sin(angle)
+    const color = a > 340 ? copper : b < -161 ? silver : fern
+    const members = []
+    for (let j = 0; j < 7; j++) {
+      const x = a + (randomStand() - 0.5) * 36,
+        z = b + (randomStand() - 0.5) * 34
+      if (isClear(x, z, 6) || members.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < 6 ** 2))
+        continue
+      const y = surface(x, z)
+      if (y > 73 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.61) continue
+      plant(
+        x,
+        z,
+        color !== copper || j % 3 === 0,
+        0.7 + randomStand() * 0.61,
+        color[(i + j) % 4],
+        false,
+        members,
+      )
+    }
+    if (members.length) copses.push({ x: a, z: b, members, visible: false })
+  }
   // Size the instance buffers once. Colliders stay active even for culled stands.
   const coreCount = trees.length
   const capacity = coreCount + copses.reduce((n, stand) => n + stand.members.length, 0)

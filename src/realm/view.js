@@ -1,6 +1,11 @@
 import * as T from 'three'
 import { frontierDistrict } from './frontiers.js'
-import { frontiers, havens, sanctuaries as lookouts } from './valley.js'
+import { skyhouse } from './skyhouse.js'
+import { glassworks } from './glassworks.js'
+import { songhall } from './songhall.js'
+import { forecourt } from './forecourts.js'
+import { lanternPaths } from './lantern-paths.js'
+import { halls, farPlane, frontiers, havens, sanctuaries as lookouts } from './valley.js'
 import { secretOrrery } from './secret-orrery.js'
 import { secretPool } from './secret-pool.js'
 import { rimWind } from './rim-wind.js'
@@ -59,7 +64,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   renderer.shadowMap.needsUpdate = true
   renderer.info.autoReset = false
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(61, 1, 0.055, 1260)
+  const camera = new T.PerspectiveCamera(61, 1, 0.055, farPlane)
   scene.fog = new T.FogExp2(0xb9add3, 0.00258)
   const hemi = new T.HemisphereLight(0xc6dbff, 0x91889b, 1.35)
   const sun = new T.DirectionalLight(0xffdeb0, 2.45)
@@ -104,6 +109,9 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const outposts = []
   const photoSubjects = []
   const special = {
+    skyhouse,
+    glassworks,
+    songhall,
     vesper: vesperArch,
     harps: windHarps,
     rookery,
@@ -115,11 +123,23 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     bluebell: fairyRing,
     foxglove: fairyRing,
   }
-  for (const site of [...frontiers, ...havens, ...lookouts, ...reaches, ...retreats]) {
+  for (const site of [...frontiers, ...havens, ...lookouts, ...reaches, ...retreats, ...halls]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
     land.shade(region.solids)
     scene.add(region.group)
+    if (halls.includes(site)) {
+      region.hall = site.id
+      if (site.id !== 'songhall') {
+        const yard = forecourt(site, low)
+        land.shade(yard.solids)
+        scene.add(yard.group)
+        outposts.push(yard)
+      }
+      // Approximate foundation and roof shade on the static ground texture.
+      // The same sky direction is used for the valleys and the central city.
+      land.shade([{ x: site.x, z: site.z, r: 7, top: site.y + 10 }])
+    }
     if (site.spell) region.district = site.id
     if (site.id === 'camp') region.camp = true
     outposts.push(region)
@@ -130,8 +150,9 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       land.shade(trail.solids)
       outposts.push(trail)
     }
-    yield 0.78 + outposts.length * 0.007
+    yield 0.78 + outposts.length * 0.0054
   }
+  const lanterns = lanternPaths(scene, low)
   const districts = [
     { group: market, site: village },
     { group: springbank, site: falls },
@@ -176,6 +197,32 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       ...outposts.flatMap((r) => r.lintels ?? []),
     ],
   )
+  // Reuse the two existing lights. Approaching a doorway gradually trades
+  // direct sun for the stained-glass bounce without another shadow pass.
+  const outdoors = new T.Color(0xc6dbff),
+    ground = new T.Color(0x91889b)
+  const bounce = halls.map((site, i) => ({
+    site,
+    tint: new T.Color([0xaacfff, 0xffc699, 0xffd7af][i]),
+    floor: new T.Color([0x8673bd, 0xe8703b, 0xc66950][i]),
+  }))
+  function roomLight(eye, dusk) {
+    hemi.color.copy(outdoors)
+    hemi.groundColor.copy(ground)
+    for (const { site, tint, floor } of bounce) {
+      const dx = eye.x - site.x,
+        dz = eye.z - site.z
+      if (Math.abs(dx) > 12 || Math.abs(dz) > 14) continue
+      const weight =
+        (1 - T.MathUtils.smoothstep(Math.max(Math.abs(dx), Math.abs(dz) * 0.86), 4.2, 10)) *
+        (1 - T.MathUtils.smoothstep(eye.y - site.y, 4, 10))
+      hemi.color.lerp(tint, weight)
+      hemi.groundColor.lerp(floor, weight * 0.8)
+      hemi.intensity += weight * (0.18 + 0.24 * dusk)
+      sun.intensity *= 1 - weight * 0.46
+      break
+    }
+  }
   const dawn = new T.Color(0xffdeb0),
     moon = new T.Color(0x9eaeff)
   const mist = new T.Color(0x9cacc2),
@@ -204,11 +251,13 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     frozenDusk = 0
   function updateOutposts(time, eye) {
     for (const region of outposts) {
-      if (region.district)
+      if (region.hall) region.update(time, eye, settings?.halls?.[region.hall] ?? 0, frozenDusk)
+      else if (region.district)
         region.update(time, eye, settings?.awakened?.has(region.district) ?? false)
       else if (region.camp) region.update(time, eye, frozenDusk)
       else region.update(time, eye)
     }
+    lanterns(time, eye, settings, frozenDusk)
   }
   function snapshot(view, boom = 0) {
     renderer.info.reset()
@@ -244,6 +293,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     hemi.intensity = mix(1.14, 0.49, dusk)
     sun.intensity = mix(3.35, 1.32, dusk)
     sun.color.lerpColors(dawn, moon, dusk)
+    roomLight(position, dusk)
     scene.fog.color.lerpColors(mist, cold, dusk)
     sky(time, dusk, found.size === 5)
     trees.update(time, camera, boom)
