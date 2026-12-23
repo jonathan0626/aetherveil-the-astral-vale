@@ -10,7 +10,7 @@
   <sub><a href="./README.zh-TW.md">繁體中文</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh">中文版遊戲</a>　·　WebGL 2　·　No sign-in</sub>
 </p>
 
-**AETHERVEIL · The Astral Vale** is an open-world fantasy RPG by Jonathan Peng, built with Three.js. Meet a drake on Mirrorlake Bridge, take a broom over the court and follow the lanterns beyond the ridge.
+**AETHERVEIL · The Astral Vale** is an open-world fantasy RPG by Jonathan Peng, built with Three.js. Befriend a drake, learn the calls of the valley’s guardians and fly beyond the ridge by broom.
 
 [Watch the gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Halls](./docs/guide.md#three-hidden-halls) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
@@ -18,7 +18,15 @@
   <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Watch the 32-second gameplay trailer. Fly across Mirrorlake, explore the hidden halls and duel a manta."></a>
 </p>
 
-## Behind the south doors
+## Starclock Hall
+
+<a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="The great clock and gilded orrery inside the Astral Court"></a>
+
+New journeys in the [browser game](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en) begin inside the Astral Court. Turn the orrery to call the stars, listen for a boss’s warning cry in Alden’s bestiary or ask Lyra for a shortcut to Mirrorlake Bridge.
+
+[Meet the residents](./docs/guide.md#first-steps) · [Lamplight market](./docs/guide.md#lamplight-market) · [Wand combos](./docs/guide.md#wand-combos)
+
+## Three hidden halls
 
 A blue lantern at a fork in the high road marks the path to **Whalewatch Dome**. Walk through the south door, stand beneath the oculus and press **E** or tap the prompt. Two other paths lead to a glassblower’s furnace and a playable pipe organ.
 
@@ -41,7 +49,7 @@ Follow the northern ridge to an open-air library. Cast **Resonance** beneath the
 
 ## Beyond the bridge
 
-Open the bridge chest for your first broom. Follow the tutorial to befriend a spirit, or fly up to the ridge and look for the seven new paths. Some of the lights below have no pin on the map.
+Open the chest at Mirrorlake Bridge for your first broom. Follow the tutorial to befriend a spirit, or fly up to the ridge and look for seven trails. Some of the lights below have no pin on the map.
 
 <a href="./docs/plates/lanterns.jpg"><img width="100%" src="./docs/plates/lanterns.jpg" alt="A sky whale crosses the court as Lumen waits by the bridge banners."></a>
 

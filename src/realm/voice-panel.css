@@ -1,0 +1,81 @@
+/* A single sound strip between the specimen plate and the index. */
+#panel.folio:has(#bestiary:not([hidden])) { height:min(698px,95dvh) }
+#bestiary #beastPlate { min-height: min-content }
+#bestiary #beastPlate figure { min-height: 168px }
+#creatureVoice {
+  position:relative;
+  flex:none;
+  display:grid;
+  grid-template-columns:auto 1fr minmax(106px, 18%);
+  align-items:center;
+  gap:14px;
+  padding:8px 15px 8px 10px;
+  border-block:1px solid color-mix(in srgb, var(--hue) 29%, transparent);
+  background:linear-gradient(92deg,color-mix(in srgb,var(--hue) 9%,#0b192d),#08142595 39%,#07102230);
+}
+#creatureVoice button { font-size:14px; min-width:0; color:#dfebfd }
+#creatureVoice .voiceMain { gap:11px; min-height:48px; width:122px; justify-content:start; color:var(--gold) }
+.voiceSeal {
+  display:grid; place-items:center;flex:none; width:39px;height:39px;border-radius:50%;
+  background:linear-gradient(145deg,#fff5cc,#d59f51);color:#142035;
+  box-shadow:0 0 0 2px #0c1424,0 0 0 3px #dfb371a3;
+}
+.voiceSeal svg { width:18px;height:18px;fill:currentColor;stroke-width:1.8 }
+.voiceParts { display:flex; min-width:0; gap:3px }
+#creatureVoice .voiceParts button {
+  flex:1; min-height:54px;gap:3px;flex-direction:column;
+  font-size:13px;border-radius:6px;
+}
+.voiceParts svg { width:20px;height:20px;color:var(--hue) }
+#creatureVoice button[aria-pressed="true"][data-call] {
+  background:color-mix(in srgb,var(--hue) 14%,transparent);
+  box-shadow:inset 0 -2px var(--hue);
+  color:#fff;
+}
+#creatureVoice button:disabled { opacity:.55; cursor:default }
+#creatureVoice .voiceMain:disabled { opacity:.86 }
+#creatureVoice:not(.playing) .voiceSeal svg:last-child,
+#creatureVoice.playing .voiceSeal svg:first-child,
+#voiceSound[aria-pressed=true] svg:last-child,
+#voiceSound[aria-pressed=false] svg:first-child { display:none }
+.voiceMix,.voiceMix label {display:flex;align-items:center;min-width:0}
+.voiceMix {border-left:1px solid var(--rule);padding-left:4px}
+.voiceMix label {flex:1;gap:4px;font-size:11px;color:#bbc8d8}
+#creatureVoice #voiceSound {width:36px;height:40px;flex:none;color:var(--gold)}
+#voiceSound svg {width:19px;height:19px}
+.voiceMix input {width:100%;min-width:0;height:32px;accent-color:var(--hue);cursor:pointer;margin:0;touch-action:pan-y}
+.voiceStatus { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
+#bestiary #beastList {border:none;padding-top:0}
+@media(max-width:760px){
+  #creatureVoice{ gap:7px; padding-inline:6px }
+  #creatureVoice .voiceMain {width:100px;font-size:13px}
+  .voiceSeal {width:33px;height:33px}
+}
+@media(max-width:610px) and (orientation:portrait) {
+  #panel.folio:has(#bestiary:not([hidden])) { height:min(830px,96dvh) }
+  #bestiary {gap:9px;padding-block:10px}
+  #bestiary #beastPlate {min-height:max-content; flex:auto}
+  #bestiary #beastPlate figure {min-height:124px}
+  #creatureVoice {grid-template-columns:1fr 47%;padding:3px 5px;gap:1px 5px}
+  #creatureVoice .voiceMain {width:100%;padding-left:5px;min-height:45px}
+  .voiceMix {grid-area:1/2}
+  .voiceParts {grid-column:1/-1}
+  #creatureVoice .voiceParts button {min-height:46px;font-size:12px}
+  .voiceParts svg {width:17px;height:17px}
+  #bestiary .beastChoice {height:clamp(44px,6.4dvh,58px)}
+  #beastPlate article {padding-top:0}
+  #beastPlate .habitat { max-width:57%; letter-spacing:.02em }
+  #bestiary #beastPlate h2 { max-width:100%; padding-right:120px;overflow-wrap:break-word }
+}
+@media(max-height:560px) and (orientation:landscape){
+  #panel.folio:has(#bestiary:not([hidden])) {height:96dvh}
+  #bestiary #beastPlate figure {min-height:112px}
+  #creatureVoice {padding:0 5px;gap:4px}
+  #creatureVoice .voiceMain {width:101px;min-height:43px;font-size:13px;padding-left:5px}
+  .voiceSeal {width:29px;height:29px}
+  #creatureVoice .voiceParts button {font-size:12px;min-height:42px;gap:0}
+  .voiceParts svg {width:16px;height:16px}
+  #bestiary #beastPlate article {min-width:0}
+  #beastPlate .habitat {max-width:58%;letter-spacing:0}
+  #bestiary #beastPlate h2 {max-width:100%}
+}

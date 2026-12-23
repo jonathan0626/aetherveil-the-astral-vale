@@ -96,7 +96,10 @@ export function observer(engine, settings, p) {
   const guide = guidingLight(scene, tex)
   const wake = traces(scene, tex)
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const boom = cameraBoom(world, motion)
+  const boom = cameraBoom(
+    { blocked: (x, y, z) => (p.court ? engine.indoorBlocked(x, y, z) : world.blocked(x, y, z)) },
+    motion,
+  )
   let dusk = settings.night ? 1 : 0.29,
     clock = 0,
     cast = 0,
@@ -128,6 +131,7 @@ export function observer(engine, settings, p) {
         distance,
         preview ? null : p,
       )
+    engine.placeRider(rider.root, p.court && !preview)
     rider.root.visible = false
     guide.update(preview ? 10 : dt)
     if (preview) {
@@ -201,7 +205,7 @@ export function observer(engine, settings, p) {
       input.aim,
       p.front && !input.firing && combatView <= 0,
     )
-    wake(p, clock, rider.root.visible, speed, contact && motion)
+    wake(p, clock, !p.court && rider.root.visible, speed, contact && motion)
     paint(
       view.eye,
       view.yaw,

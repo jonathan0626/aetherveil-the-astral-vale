@@ -76,7 +76,7 @@ export function duels(
     strike = $('strike'),
     descent = $('descent')
   const casting = castInput(state, p)
-  const controls = ['frost', 'arc', 'ward', 'roll'].map((id) => [id, $(id)])
+  const controls = ['frost', 'arc', 'pulse', 'ward', 'roll'].map((id) => [id, $(id)])
   const meter = $('bondMeter')
   function signal(kind, val) {
     if (kind === 'assist') {
@@ -91,7 +91,7 @@ export function duels(
       audio.cue('star', 2)
       return
     }
-    if (['bolt', 'frost', 'arc', 'ward'].includes(kind)) player.fire(val)
+    if (['bolt', 'frost', 'arc', 'pulse', 'ward'].includes(kind)) player.fire(val)
     if (kind === 'reward') {
       onKill()
       xp.collect(val, save())
@@ -234,6 +234,7 @@ export function duels(
   clear()
   return {
     state,
+    vitals,
     clear,
     update,
     attack: casting.attack,

@@ -108,6 +108,46 @@ export function castArt({ line, glow, eye, low, camera, motion = true }) {
       glow(a, indigo, strength, 1.23)
     }
   }
+  // Leave the reticle clear. The lower ring reaches the cast radius while
+  // its spokes or lunar crests rise into view in both camera modes.
+  function pulse(e, t) {
+    const moon = e.wand === 'moon'
+    const tint = moon ? amethyst : gold
+    const light = moon ? silver : ivory
+    const power = (e.hit ? 1.5 : 1) * (1 - ease(0.3, 1, t))
+    const spread = motion ? 1 - (1 - t) ** 4 : 1
+    const phase = motion ? (moon ? -t : t) * 0.74 : 0
+    const r = e.radius * spread
+    const n = low ? 32 : 56
+    center.copy(e.from)
+    center.y -= 1.11
+    u.copy(east)
+    v.set(0, 0, 1)
+    ring(center, r, n, phase, tint, power, 0.077)
+    ring(center, r, n, phase, light, power, 0.017)
+    ring(center, r * 0.85, n, phase, e.color, power * 0.64, 0.021, 4)
+    const marks = moon ? 4 : 16
+    for (let i = 0; i < marks; i++) {
+      const angle = (tau * i) / marks + phase
+      if (moon) {
+        // The crescent stands tangent to the rim so the caster sees its face.
+        polar(c, center, angle, r * 0.83)
+        c.y += 0.36 * spread
+        v.copy(up)
+        u.set(-sin(angle), 0, cos(angle))
+        crescent(c, r * 0.147, -0.34, power, indigo)
+        u.copy(east)
+        v.set(0, 0, 1)
+      } else {
+        polar(a, center, angle, r * 0.76)
+        polar(b, center, angle, r)
+        b.y += spread * (i % 2 ? 0.43 : 1.13)
+        line(a, b, tint, power, 0.136 * spread, 0)
+        line(a, b, light, power, 0.038 * spread, 0)
+        glow(b, e.color, power, spread * 0.82)
+      }
+    }
+  }
   function sigil(origin, r, power, angle, n) {
     ring(origin, r, n * 4, angle, ward, power, r * 0.008, 4)
     ring(origin, r * 0.89, n, angle + PI / n, ward, power * 0.53, r * 0.011)
@@ -450,5 +490,5 @@ export function castArt({ line, glow, eye, low, camera, motion = true }) {
       }
     }
   }
-  return { streak, impact, shield, warning, cleave, brand }
+  return { streak, impact, shield, warning, cleave, brand, pulse }
 }

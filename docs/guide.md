@@ -6,9 +6,25 @@
 
 ## First steps
 
-Start a new journey for the **ten-step guide**. Open the bridge chest with **E**, cast **3** by the banners and bring the chime to Lumen. The trail leads through your first hunt to Lamplight, where 10 gold buys a healing tonic. Press **N** or tap the arrow to skip a step. Pause to restart or end the guide.
+New journeys start in **Starclock Hall**. Walk up to a resident or the orrery, then press **E** or tap the prompt.
 
-Press **Tab** or tap **⇄** to switch between Exploration and Combat. Both use **1 · 2 · 3** from left to right. The bar switches automatically in combat. **G** opens the spellbook to the active page.
+| Where | What to try |
+| --- | --- |
+| Main aisle · Lyra | Choose **Travel to Mirrorlake** for a shortcut to your first broom. |
+| West wing · Iris | Drink from the spring to restore health and stamina. |
+| East wing · Alden | Open the bestiary and listen for a boss’s attack cues. |
+| North end · Solar orrery | Switch between day and night beneath the clock. |
+
+To explore on foot, turn around from the starting position and use the **south doors**. To return, leave combat, walk past the Astral Court seal to the castle doors and press **E**.
+
+### Your first flight
+
+1. Open the **Bridge** chest with **E** for a Reed broom and padded vest. The Court chest holds supplies instead.
+2. Walk to the twin banners and cast **Resonance** on the Exploration bar (**3**). Touch the blue spark, greet Lumen and choose **Invite companion**.
+3. Switch spell bars with **Tab**, dodge with **C** and take off with **F**. Open the atlas with **M**.
+4. Close the atlas and follow the trail to your first hunt. Spend 10 gold on a healing tonic at [Lamplight market](#lamplight-market).
+
+On touchscreens, tap **⇄** to switch bars. Combat automatically brings up your three attack spells. **Q** or the shield button works on either bar. Press **N** or tap the arrow to skip a tutorial step. Pause to restart or end the guide.
 
 ## Field guide
 
@@ -16,17 +32,17 @@ Press **P** or tap pause to open the guide. Switch tabs without leaving the page
 
 <p align="center">
   <a href="./folio-en-combat.jpg"><img width="49%" src="./folio-en-combat.jpg" alt="Combat spells and timing notes in the spellbook"></a>
-  <a href="./folio-en-bestiary.jpg"><img width="49%" src="./folio-en-bestiary.jpg" alt="A dragon in the bestiary with attack notes and a tracking button"></a>
+  <a href="./folio-en-bestiary.jpg"><img width="49%" src="./folio-en-bestiary.jpg" alt="Bestiary entry with attack notes and controls for previewing creature sounds"></a>
 </p>
 
 - **G · Spells** — Select a spell to see its timing, effects and combinations. Switching wands changes the combat page.
-- **I · Bestiary** — Study 20 creatures and track a gate or patrol. Encounters and defeats are recorded separately.
+- **I · Bestiary** — See which of the 20 creatures you’ve met, check defeat counts and track a gate or patrol. Compare **Windup** with **Strike** or choose **Play all**. Bosses have a **Fury** call. The speaker toggles game sound and the L/R slider positions the next call.
 - **U · Awards** — Claim gold and forging materials for 15 milestones in exploration, combat and companion bonds. Collect every reward to earn **Keeper of the Vale**. Each save has its own record.
 
 ## Movement & cameras
 
 - **V** cycles through first person, chase and front views on foot or in flight. Tap the eye on touchscreens.
-- After opening the bridge chest, press **F** or tap the broom to take off or glide down. Cruise at 10 m/s, hold **Shift** for 23 m/s, or release movement to hover.
+- Outdoors, press **F** or tap the broom to take off or glide down. Hold **Space** to climb and **Ctrl** to descend. Cruise at 10 m/s, hold **Shift** for 23 m/s, or release movement to hover.
 - **Stamina** starts at 100. Sprinting costs 12 per second and a roll costs 24. Walk or rest for 0.8 s to recover 18 per second. If exhausted, reach 30 before sprinting again.
 
 Open **B → Hero** to inspect your gear. In [**Photo mode**](./starbound.jpg) (**K**), freeze a midair turn, pick one of four film looks and press **S** to save a PNG without the controls.
@@ -108,7 +124,7 @@ Each final form grows **35% larger** than its second form. Look for Flora’s ni
 
 ## Treasure & equipment
 
-The bridge chest equips a **Reed broom and padded vest**. Open **B** to change gear or **M → Treasure** to track the 18 chests. Claimed chests vanish, leaving a check on the map.
+Open **B** to change gear or **M → Treasure** to track any of the 18 chests. Claimed chests vanish, leaving a check on the map.
 
 <p align="center"><img width="100%" src="./vaults.jpg" alt="Five chest tiers from common field supplies to locked epic and legendary boss vaults"></p>
 
@@ -128,14 +144,16 @@ Field chests offer a tonic, two tonics or a tonic and an elixir, depending on ti
 
 ### Lamplight market
 
-Land in the center of **Lamplight** outside combat. Press **E** or tap **Browse wares** to spend the gold you earn hunting.
+<a href="./lamplight-market.jpg"><img width="100%" src="./lamplight-market.jpg" alt="The potion and crystal stalls at Lamplight market"></a>
 
-| Item | Gold | Use |
-| :--- | ---: | :--- |
-| Healing tonic | 10 | **Z** or red bottle · Restore up to 50 HP · 5 s cooldown in combat |
-| Ember elixir | 22 | **X** or amber bottle · +25% damage for 25 s |
-| Star shard | 32 | Upgrade a gear slot at the Forge |
-| Astral core | 115 | Upgrade a slot to +3 or higher |
+Look for bottles under the red canopy and crystals under the teal one. Land in the square outside combat and press **E** or tap the prompt. The nearest stall opens first. Switch between **Potions** and **Crystals** without leaving the shop.
+
+| Stall | Item | Gold | Use |
+| :--- | :--- | ---: | :--- |
+| Fennel’s Remedies | Healing tonic | 10 | **Z** · Restore up to 50 HP · 5 s cooldown in combat |
+| Fennel’s Remedies | Ember elixir | 22 | **X** · +25% damage for 25 s |
+| Starlight Gems | Star shard | 32 | Upgrade a gear slot at the Forge |
+| Starlight Gems | Astral core | 115 | Upgrade a slot to +3 or higher |
 
 Clear a gate again after looting its vault for one of each potion. Unused potions carry over between sessions. Temporary effects end on defeat or reload.
 
@@ -259,8 +277,9 @@ Find **Glasswater** on **M → Gates** for the easiest first fight. Stand within
 | Action | Mouse & keyboard | Touch |
 | :--- | :--- | :--- |
 | Fire / aim | Hold left / right mouse button | Hold wand / crosshair |
-| Dodge | Hold a movement key, tap **Ctrl** or **C** | Steer and tap the double chevron |
-| Cast a combat spell | **1** / **2** / **3** on the Combat page | Tap a spell |
+| Dodge | Steer and tap **C**, or **Ctrl** on foot | Steer and tap the double chevron |
+| Attack spells | **1** / **2** / **3** on the Combat page | Tap a spell |
+| Ward | **Q** on either bar | Tap the shield |
 
 Guardians have **152–402 HP** and bosses **448–1,108 HP**. A wand fires every **0.34 s** for **9** base damage, or **12** when aimed. The shield percentage next to your HP shows total damage reduction.
 
@@ -268,13 +287,16 @@ Guardians have **152–402 HP** and bosses **448–1,108 HP**. A wand fires ever
 
 ### Wand combos
 
-Equip a wand in **B** to change all three combat spells. Cast **1 → 2** on the same target. Both shields last 2.1 seconds. Switching wands preserves cooldowns.
+Cast **1 → 2** on the same foe. Up close, try **1 → 3 → 2**. The pulse hits enemies within **8 m** in every direction for **26 base damage**. Cover blocks it. The pulse leaves frost and marks intact for your finishing spell.
+
+**3** recharges in **7.5 s**. **Q** guards for **2.1 s** on its own **8 s** cooldown. Switching wands in **B** changes all four spells and preserves their cooldowns.
 
 | Combat | Sunlit oak | Moonshard |
 | :--- | :--- | :--- |
 | **1** | **Frost lance** freezes for 3 s. Bosses resist another freeze for 3 s after thawing. | **Moonbrand** marks one foe for 5 s. Watch for the crescent. |
 | **2** | **Chain lightning** jumps between foes and shatters frozen targets for +25 base damage. | **Eclipse** detonates the mark for +27 base damage and hits up to two more foes within 9 m. |
-| **3** | **Aegis** counters the first hit blocked within 0.38 s. | **Moonveil** restores 12 HP on the first blocked hit. |
+| **3** | **Sunburst** deals +10 base damage to frozen foes. | **Moonwake** deals +10 base damage to the marked foe. |
+| **Q** | **Aegis** counters the first hit blocked within 0.38 s. | **Moonveil** restores 12 HP on the first blocked hit. |
 
 ## Rewards & the Forge
 
@@ -299,7 +321,7 @@ Open **B → Forge** to upgrade a slot. Each rank adds **4% damage** to wands, *
 
 ## Beyond the bridge
 
-**Fast travel** starts at Mirrorlake Bridge. Land within **14 m** of Lamplight or Moonveil Falls to add each destination to the atlas. Flying overhead leaves the route locked. Awaken the five crystal seals to unlock their routes and bring a meteor shower to the northern sky.
+**Mirrorlake Bridge** is always available for fast travel. Land within **14 m** of Lamplight or Moonveil Falls to add each destination to the atlas. Flying overhead leaves the route locked. Awaken the five crystal seals to unlock their routes and bring a meteor shower to the northern sky.
 
 | Exploration | Effect |
 | :--- | :--- |
@@ -313,7 +335,7 @@ Open the spellbook to track a missing chime. Collect all six to cut the Starstep
 
 Choose **Saves & new journey** on the title screen. Each of the **three local slots** has a name of up to **24 characters**, a recent view of the valley and a summary of your progress. Use the pencil to rename a journey. Select the trash icon and confirm to free a slot.
 
-- **Resume** where you left off, including your camera angle and flight state. New journeys and older saves without a valid position start on the bridge.
+- **Resume** at your saved position in Starclock Hall or out in the valley. The game remembers your camera angle and outdoor flight state. Start a new journey in an empty slot to revisit the opening.
 - **Autosave** checks for movement or a new preview every **5 seconds**. Previews refresh outside combat and when you pause. For a manual save, choose **Pause → Saves → Save now**.
 - **Local saves** stay in this browser. If local storage is blocked, progress lasts only for the current session.
 
@@ -326,6 +348,7 @@ Choose **Saves & new journey** on the title screen. Each of the **three local sl
 | Look | Mouse, drag or arrows | Swipe |
 | Talk, shop or awaken | E | Star or prompt |
 | Spells / spellbook | 1–3 / G | Spell bar / book |
+| Ward / dodge | Q / C or Ctrl on foot | Shield / double chevron |
 | Bestiary / awards | I / U | Pause → Bestiary / Awards |
 | Switch spells / lasso | Tab / L | ⇄ / loop |
 | Spirit atlas | J | Atlas → Spirits |
@@ -333,7 +356,7 @@ Choose **Saves & new journey** on the title screen. Each of the **three local sl
 | Photo mode / save | K / S | Pause → Photo mode / Save PNG |
 | First person / chase / front | V | Eye |
 | Fly / glide down | F | Broom |
-| Jump or climb / descend | Space / Q | ↑ / ↓ |
+| Jump or climb / descend | Space / Ctrl in flight | ↑ / ↓ |
 | Gear / Forge / Hero | B | Backpack |
 | Atlas / pause | M / Esc, P | Map / pause |
 | Change sky / hide HUD | T / H | Moon / — |

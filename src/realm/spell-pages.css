@@ -64,6 +64,11 @@
   }
 }
 
+@container (min-width: 621px) {
+  #spells:has(> :nth-child(4)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #spells:has(> :nth-child(4)) .spell-leaf {padding-inline:9px}
+  #spells:has(> :nth-child(4)) strong {font-size:clamp(15px,2.1cqw,20px)}
+}
 #spells {
   flex: 1 0 auto;
   display: grid;

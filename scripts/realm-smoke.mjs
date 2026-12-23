@@ -89,7 +89,7 @@ async function open(touch) {
   assert.equal(await page.textContent('#subtitle'), subtitle)
   assert.equal(await page.title(), 'AETHERVEIL · ' + subtitle)
   assert.equal(await page.locator('#classic').count(), 0)
-  assert.equal(await page.locator('#casting button').count(), 10)
+  assert.equal(await page.locator('#casting button').count(), 11)
   return page
 }
 const step = (page, n = 1, test = false) =>
@@ -163,7 +163,8 @@ try {
   await visible(page, 'lesson')
   await page.keyboard.press('f')
   assert.equal(await page.getAttribute('#fly', 'aria-pressed'), 'false')
-  assert.equal(await page.locator('#casting button:visible').count(), 7)
+  assert.equal(await page.locator('#casting button:visible').count(), 8)
+  await visible(page, 'ward')
   await page.keyboard.press('Tab')
   await visible(page, 'frost')
   assert.deepEqual(await page.locator('#casting button:visible small').allTextContents(), [
@@ -171,13 +172,17 @@ try {
     '1',
     '2',
     '3',
+    'Q',
     'L',
     'F',
     'G',
   ])
   await page.keyboard.press('g')
   await visible(page, 'spells')
-  assert.match(await page.textContent('#spells'), /1.*Frost lance.*2.*Chain lightning.*3.*Aegis/s)
+  assert.match(
+    await page.textContent('#spells'),
+    /1.*Frost lance.*2.*Chain lightning.*3.*Sunburst.*Q.*Aegis/s,
+  )
   const lightning = page.locator('#spells [data-spell="arc"]')
   // Keep the cursor stationary until the bridge walk is complete. Linux
   // headless can replay a menu click as camera motion when lock resumes.
@@ -197,6 +202,20 @@ try {
   await page.keyboard.press('i')
   assert.equal(await page.getAttribute('body', 'data-mode'), 'bestiary')
   assert.equal(await page.locator('#bestiary .beastChoice').count(), 6)
+  await visible(page, 'voicePlay')
+  assert.equal(await page.locator('#creatureVoice [data-call]').count(), 6)
+  if (await page.isDisabled('#voicePlay')) await click(page, 'voiceSound')
+  await click(page, 'voicePlay')
+  assert.ok(await page.locator('#creatureVoice.playing').count())
+  await page.locator('.beastChoice').first().dispatchEvent('click')
+  assert.equal(await page.locator('#creatureVoice.playing').count(), 0)
+  await page.locator('#creatureVoice [data-call=attack]').dispatchEvent('click')
+  assert.equal(
+    await page.locator('#creatureVoice [data-call=attack]').getAttribute('aria-pressed'),
+    'true',
+  )
+  await click(page, 'voiceSound')
+  assert.ok(await page.isDisabled('#voicePlay'))
   await click(page, 'awardsTab')
   const claim = page.locator('#awards [data-claim="landing"]')
   assert.ok(await claim.isVisible())
@@ -464,7 +483,7 @@ try {
   })
   for (const [key, id] of [
     ['1', 'frost'],
-    ['3', 'ward'],
+    ['q', 'ward'],
     ['2', 'arc'],
   ]) {
     // Keep the moving sentry frozen for the aimed volley, then shatter
@@ -532,7 +551,7 @@ try {
   ])
     await visible(phone, id)
   await phone.tap('#kit')
-  for (const id of ['frost', 'arc', 'ward']) await visible(phone, id)
+  for (const id of ['frost', 'arc', 'pulse', 'ward']) await visible(phone, id)
   await phone.tap('#kit')
   await visible(phone, 'nova')
   assert.equal(await phone.textContent('#chestTier'), '普通')
@@ -781,12 +800,29 @@ try {
   assert.equal(await phone.innerText('#journeyName'), '星月之旅 2')
   await phone.tap('#enter')
   await step(phone, 1, true)
+  // Existing journals above start on the bridge. A new journey must first
+  // be able to reach Lyra and take her route to the same tutorial.
+  const slotTwo = () => phone.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:2')))
+  assert.equal((await slotTwo()).position.court, true)
+  assert.ok(await phone.isHidden('#lesson'))
+  await phone.keyboard.down('w')
+  await step(phone, 8)
+  await phone.keyboard.up('w')
+  await step(phone, 2, true)
+  await visible(phone, 'activate')
+  await phone.tap('#activate')
+  await visible(phone, 'accept')
+  assert.match(await phone.textContent('#speakerName'), /黎菈/)
+  await phone.tap('#accept')
+  await arrive(phone)
+  await step(phone, 1, true)
+  assert.ok(!(await slotTwo()).position.court)
   await visible(phone, 'activate')
   assert.match(await phone.textContent('#lessonLine'), /^1 \/ 10/)
   await phone.tap('#activate')
   await step(phone)
   assert.equal(await phone.evaluate(() => localStorage.getItem('magic-park:vale:1')), first)
-  const other = await phone.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:2')))
+  const other = await slotTwo()
   assert.equal(other.lesson, 1)
   assert.deepEqual(other.friends, [])
   assert.match(other.preview, /^data:image\/jpeg;base64,/)
@@ -826,7 +862,9 @@ try {
   await phone.tap('#close')
   await switchJourney(1)
   assert.deepEqual((await journal(phone)).friends, ['lumen'])
-  console.log('Three journeys, first lesson, manual save, cancel, delete and return passed.')
+  console.log(
+    'Starclock Hall, guide, first lesson, three journeys, save, cancel and delete passed.',
+  )
 
   await phone.evaluate(() =>
     localStorage.setItem(
@@ -848,6 +886,20 @@ try {
   await step(phone, 1, true)
   await phone.tap('#activate')
   await visible(phone, 'shop')
+  const goods = () =>
+    phone.locator('#wares [data-buy]').evaluateAll((rows) => rows.map((row) => row.dataset.buy))
+  const sign = phone.locator('#shop .marketSign svg')
+  assert.equal(await phone.textContent('#marketTitle'), '茴香藥鋪')
+  assert.deepEqual(await goods(), ['tonic', 'elixir'])
+  assert.ok(await sign.isVisible())
+  const bottles = await sign.innerHTML()
+  await phone.tap('[data-stall=gem]')
+  assert.equal(await phone.textContent('#marketTitle'), '星光寶石坊')
+  assert.deepEqual(await goods(), ['shard', 'core'])
+  assert.ok(await sign.isVisible())
+  assert.notEqual(await sign.innerHTML(), bottles)
+  assert.ok(await phone.locator('[data-buy=shard]').isDisabled())
+  await phone.tap('[data-stall=herb]')
   await phone.tap('[data-buy=tonic]')
   assert.equal((await journal(phone)).progress.coins, 10)
   assert.equal((await journal(phone)).stock.tonic, 1)
@@ -860,9 +912,13 @@ try {
   assert.equal(await phone.getAttribute('#frost', 'data-short'), '月印')
   await phone.keyboard.press('Numpad3')
   await step(phone, 1, true)
+  assert.ok(await phone.isDisabled('#pulse'))
+  assert.ok(await phone.isEnabled('#ward'))
+  await phone.keyboard.press('q')
+  await step(phone, 1, true)
   assert.ok(await phone.locator('#hud.moonveil.protected').count())
   await phone.tap('#openBook')
-  assert.match(await phone.textContent('#spells'), /月印.*月蝕.*月幕/s)
+  assert.match(await phone.textContent('#spells'), /月印.*月蝕.*月華潮汐.*月幕/s)
   await phone.tap('#close')
   await phone.tap('#openBag')
   await phone.tap('[data-item=oak]')
@@ -874,7 +930,7 @@ try {
   await phone.tap('#fly')
   await step(phone)
   assert.equal(await phone.getAttribute('#fly', 'data-short'), '降落')
-  console.log('Moonveil, wand swap, localized icons and broom shortcut passed.')
+  console.log('Market signs and stock, pulse, Moonveil, wand swap, icons and broom passed.')
 
   // Walk onto an unvisited frontier pad. The player can track a second
   // destination, but only the visited one can be used for the return trip.

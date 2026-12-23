@@ -4,7 +4,15 @@ import { wardens } from './battle-wardens.js'
 import { orbCapacity } from './attacks.js'
 
 const { sin, cos } = Math
-const life = { cleave: 0.31, bolt: 0.36, frost: 0.86, arc: 0.47, guard: 0.63, burst: 1.1 }
+const life = {
+  cleave: 0.31,
+  bolt: 0.36,
+  frost: 0.86,
+  arc: 0.47,
+  pulse: 0.76,
+  guard: 0.63,
+  burst: 1.1,
+}
 const flame = new T.Color(0xff310e),
   ice = new T.Color(0x61edff)
 const tailTint = new T.Color()
@@ -148,19 +156,7 @@ export function battleArt(engine) {
   }))
   let cursor = 0,
     time = 0
-  function emit({
-    type,
-    from,
-    to,
-    hue,
-    hit,
-    primary,
-    shatter,
-    reflected,
-    wand,
-    eclipse,
-    radius,
-  }) {
+  function emit({ type, from, to, hue, hit, primary, shatter, reflected, wand, eclipse, radius }) {
     if (!Object.hasOwn(life, type)) return
     const event = events[cursor++ % events.length]
     event.age = 0
@@ -323,6 +319,10 @@ export function battleArt(engine) {
       }
       if (e.type === 'cleave') {
         fx.cleave(e, t)
+        continue
+      }
+      if (e.type === 'pulse') {
+        fx.pulse(e, t)
         continue
       }
       const ray = e.type !== 'burst' && e.type !== 'guard'

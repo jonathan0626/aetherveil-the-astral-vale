@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id)
 const put = (el, s) => {
   if (el.textContent !== s) el.textContent = s
 }
-const castIds = ['blink', 'bloom', 'nova', 'frost', 'arc', 'ward']
+const castIds = ['blink', 'bloom', 'nova', 'frost', 'arc', 'pulse', 'ward']
 const lunar = [
   [
     'Brand',
@@ -19,6 +19,7 @@ const lunar = [
     '月蝕',
     'M21 14a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM3 17a11 11 0 0 1 14-14M25 11a11 11 0 0 1-14 14M2 25 26 3M19 3h7v7',
   ],
+  ['Tide', '月潮', 'M3 15q5-7 11 0t11-1M3 20q5-7 11 0t11-1M18 2a6 6 0 1 0 6 7 7 7 0 0 1-6-7Z'],
   [
     'Veil',
     '月幕',
@@ -31,6 +32,7 @@ const shortNames = [
   ['Chime', '共鳴'],
   ['Frost', '霜凍'],
   ['Arc', '閃電'],
+  ['Burst', '日耀'],
   ['Shield', '護盾'],
   ['Lasso', '套索'],
   ['Book', '法典'],
@@ -70,7 +72,7 @@ export function fieldUI(s, hunt, touch, save, audio) {
         : say('Switch to combat spells', '切換至戰鬥技能'),
     )
     bar.classList.toggle('battle', battle)
-    skillButtons.forEach((b, i) => (b.hidden = i >= 3 !== battle))
+    skillButtons.forEach((b, i) => (b.hidden = b.id !== 'ward' && i >= 3 !== battle))
   }
   function renderLesson() {
     const tag = steps[s.lesson]
@@ -174,8 +176,8 @@ export function fieldUI(s, hunt, touch, save, audio) {
       target = village
       if (nearShop(p))
         line = touch
-          ? say('Tap Browse wares. Buy a tonic for 10 gold.', '點「旅人補給所」，買一瓶生命藥水')
-          : say('Press E to shop. Buy a tonic for 10 gold.', '按 E 開啟補給所，買一瓶生命藥水')
+          ? say('Tap the stall. Choose Potions and buy a tonic.', '點攤位，選「藥水」買生命藥水')
+          : say('Press E. Choose Potions and buy a tonic.', '按 E，選「藥水」買生命藥水')
     }
     if (steps[s.lesson] !== step) return null
     put(tip.children[2], line)
@@ -226,9 +228,9 @@ export function fieldUI(s, hunt, touch, save, audio) {
     bar.classList.toggle('moon', moon)
     const labels = [...skillButtons, extra, $('openBook')]
     for (let i = 0; i < labels.length; i++) {
-      const alternate = moon && i >= 3 && i < 6
+      const alternate = moon && i >= 3 && i < castIds.length
       labels[i].dataset.short = say(...(alternate ? lunar[i - 3] : shortNames[i]))
-      if (i >= 3 && i < 6) {
+      if (i >= 3 && i < castIds.length) {
         labels[i]
           .querySelector('path')
           .setAttribute('d', alternate ? lunar[i - 3][2] : originalPaths[i - 3])

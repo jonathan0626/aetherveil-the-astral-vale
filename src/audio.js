@@ -48,7 +48,7 @@ function breeze(ctx, bus, wave) {
 }
 
 export function createAudio() {
-  let ctx, bus, wind, noise, chorus
+  let ctx, bus, wind, noise, chorus, preview
   let enabled = true,
     paused = false
   const voices = new Set()
@@ -81,16 +81,18 @@ export function createAudio() {
         bus.connect(ctx.destination)
         sync()
       }
-      if (ctx.state !== 'running') ctx.resume().catch(() => {})
+      if (ctx.state !== 'running' && ctx.state !== 'closed') return ctx.resume().catch(() => {})
     } catch {
       // Disabled audio devices must never block a flight.
       bus = wind = undefined
     }
   }
 
-  // Every transient shares the master bus and the same voice limit. The
-  // existing two-second wind sample doubles as the source of short swishes.
-  function play(
+  // Combat and the fieldbook share synthesis and the same wind sample.
+  // The fieldbook has its own output so the paused world's gain stays down.
+  const play = schedule.bind(null, null)
+  function schedule(
+    audition,
     voice,
     start,
     duration,
@@ -99,7 +101,9 @@ export function createAudio() {
     pan,
     rise = Math.min(0.008, duration * 0.05),
   ) {
-    if (voices.size >= 32) return
+    const active = audition?.voices ?? voices
+    const output = audition?.output ?? bus
+    if (active.size >= 32) return
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(0, start)
     gain.gain.linearRampToValueAtTime(level, start + rise)
@@ -113,18 +117,68 @@ export function createAudio() {
     const panner = pan && ctx.createStereoPanner ? ctx.createStereoPanner() : null
     if (panner) {
       panner.pan.value = pan
-      source.connect(gain).connect(panner).connect(bus)
-    } else source.connect(gain).connect(bus)
+      source.connect(gain).connect(panner).connect(output)
+    } else source.connect(gain).connect(output)
     voice.onended = () => {
-      voices.delete(voice)
+      active.delete(voice)
       gain.disconnect()
       filter?.disconnect()
       panner?.disconnect()
       voice.disconnect()
+      if (audition && !active.size) {
+        output.disconnect()
+        if (preview === audition) preview = undefined
+      }
     }
-    voices.add(voice)
     voice.start(start)
+    active.add(voice)
     voice.stop(start + duration + 0.01)
+  }
+
+  function stopPreview() {
+    const current = preview
+    if (!current) return
+    preview = undefined
+    current.cancel?.()
+    if (!current.output) return
+    if (!current.voices.size || ctx.state !== 'running') current.output.disconnect()
+    // De-click the cut, including syllables scheduled to start in the future.
+    const now = ctx.currentTime
+    current.output.gain.setTargetAtTime(0, now, 0.002)
+    for (const voice of current.voices) voice.stop(now + 0.01)
+  }
+
+  async function previewMonster(event, enemy) {
+    stopPreview()
+    if (!enabled || !paused || !enemy) return false
+    const current = { voices: new Set() }
+    preview = current
+    try {
+      const ready = unlock()
+      // A suspended device may leave resume pending until another gesture.
+      // Switching plates must immediately release the old request.
+      if (ready) {
+        const cancelled = new Promise((resolve) => {
+          current.cancel = resolve
+        })
+        await Promise.race([ready, cancelled])
+        if (preview !== current) return false
+        current.cancel = undefined
+      }
+      if (bus && ctx.state === 'running') {
+        current.output = ctx.createGain()
+        current.output.gain.value = 0.68
+        current.output.connect(ctx.destination)
+        const playHere = schedule.bind(null, current)
+        const sing = monsterChorus(ctx, noise, playHere, current.voices)
+        sing(event, enemy, { x: 0, y: 0, z: 0, yaw: 0 })
+        if (current.voices.size) return true
+      }
+    } catch {
+      // An unavailable output must never block the rest of the fieldbook.
+    }
+    stopPreview()
+    return false
   }
 
   function swish(hi, lo, length, volume) {
@@ -151,7 +205,12 @@ export function createAudio() {
     } else if (name === 'impact') swish(3600, 340, 0.12, 0.38)
     else if (name === 'frost') swish(8100, 1750, 0.52, 0.3)
     else if (name === 'arc') swish(7300, 460, 0.3, 0.44)
-    else if (name === 'ward') swish(760, 3600, 0.32, 0.27)
+    else if (name === 'pulse') {
+      swish(450, 4600, 0.36, 0.38)
+      partial(98, ctx.currentTime, 0.16, 0.5)
+      partial(294, ctx.currentTime + 0.055, 0.068, 0.42)
+      return
+    } else if (name === 'ward') swish(760, 3600, 0.32, 0.27)
     const sweep = {
       bolt: [475, 113, 0.16],
       impact: [184, 72, 0.105],
@@ -189,6 +248,8 @@ export function createAudio() {
   return {
     unlock,
     cue,
+    previewMonster,
+    stopPreview,
     monster(event, enemy, listener) {
       if (!bus || !enabled || paused || ctx.state !== 'running') return
       chorus ??= monsterChorus(ctx, noise, play, voices)
@@ -215,9 +276,11 @@ export function createAudio() {
     },
     setEnabled(value) {
       enabled = Boolean(value)
+      if (!enabled) stopPreview()
       sync()
     },
     pause(value) {
+      stopPreview()
       paused = Boolean(value)
       sync()
     },

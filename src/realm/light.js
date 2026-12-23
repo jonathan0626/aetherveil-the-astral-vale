@@ -48,6 +48,7 @@ export function lens(renderer, low) {
     shadowTransform = { value: new T.Matrix4() },
     mapDepth = { value: null },
     skyTime = { value: 0 },
+    outdoors = { value: true },
     fogLight = { value: new T.Color() },
     pixel = { value: new T.Vector2() }
   // The broad shafts of light are smooth away from depth boundaries.
@@ -61,6 +62,7 @@ export function lens(renderer, low) {
     mapDepth,
     skyTime,
     fogLight,
+    outdoors,
   }
   const atmosphere = `
     #include <packing>
@@ -68,6 +70,7 @@ export function lens(renderer, low) {
     uniform mat4 invProjection,worldFromView,shadowTransform;
     uniform float skyTime;
     uniform vec3 fogLight;
+    uniform bool outdoors;
     vec3 viewPos(vec2 uv){
       vec4 v=invProjection*vec4(uv*2.-1.,texture2D(depth,uv).r*2.-1.,1.);
       return v.xyz/v.w;
@@ -140,6 +143,7 @@ export function lens(renderer, low) {
       vec3 normal=normalize(cross(dFdx(vp),dFdy(vp))+vec3(0.,0.,1e-9));
       vec3 c=texture2D(base,vUv).rgb;
       c*=contact(vp,normal,jitter*6.283);
+      if(outdoors){
       vec4 fog=texture2D(mistBuffer,vUv);
       float limit=min(length(vp),190.);
       // Thin foliage and silhouettes can straddle a depth edge. Trace
@@ -148,6 +152,7 @@ export function lens(renderer, low) {
         c+=haze(eye,ray,limit,jitter);
       else
         c+=fog.rgb*limit/max(.001,fog.a);
+      }
       vec3 mist=texture2D(glow[0],vUv).rgb*.09+texture2D(glow[1],vUv).rgb*.12+
         texture2D(glow[2],vUv).rgb*.16+texture2D(glow[3],vUv).rgb*.2+texture2D(glow[4],vUv).rgb*.23;
       vec2 d=vUv-.5;
@@ -174,12 +179,15 @@ export function lens(renderer, low) {
       renderer.render(scene, camera)
       invProjection.value.copy(camera.projectionMatrixInverse)
       worldFromView.value.copy(camera.matrixWorld)
-      shadowTransform.value.copy(sun.shadow.matrix)
-      mapDepth.value = sun.shadow.map.texture
-      skyTime.value = time
-      fogLight.value.copy(sun.color).multiplyScalar(0.53 - 0.31 * dusk)
-      renderer.setRenderTarget(mistBuffer)
-      scatter.render(renderer)
+      outdoors.value = !!sun
+      if (sun) {
+        shadowTransform.value.copy(sun.shadow.matrix)
+        mapDepth.value = sun.shadow.map.texture
+        skyTime.value = time
+        fogLight.value.copy(sun.color).multiplyScalar(0.53 - 0.31 * dusk)
+        renderer.setRenderTarget(mistBuffer)
+        scatter.render(renderer)
+      }
       let prev = frame
       for (const p of pyramid) {
         src.value = prev.texture

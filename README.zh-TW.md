@@ -10,7 +10,7 @@
   <sub><a href="./README.md">English</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en">Play in English</a>　·　WebGL 2　·　免登入</sub>
 </p>
 
-**AETHERVEIL · 星穹秘境** 是 Jonathan Peng 以 Three.js 打造的開放世界奇幻 RPG。在湖光長橋結識幼龍，騎上掃帚越過王庭，再沿著燈火尋找山脊另一側的聚落。
+**AETHERVEIL · 星穹秘境** 是 Jonathan Peng 以 Three.js 打造的開放世界奇幻 RPG。與幼龍結伴，聽聲辨認山谷守衛，再騎上掃帚飛越山脊。
 
 [觀看遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [秘殿](./docs/guide.zh-TW.md#山徑盡頭的三座秘殿) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
@@ -18,7 +18,15 @@
   <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh"><img width="100%" src="./docs/film/cover-zh.jpg" alt="觀看 32 秒遊玩宣傳片，飛越鏡湖、探索三座秘殿、迎戰潮汐魟。"></a>
 </p>
 
-## 穿過南門
+## 星鐘大殿
+
+<a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="星鐘王庭大殿內的巨鐘與金色日曜星儀"></a>
+
+[網頁版](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh)的新旅程從星鐘王庭開始。轉動日曜星儀召喚星夜，到東翼找奧登試聽首領出招前的低吼，或請黎菈直接送你到湖光長橋。
+
+[認識王庭住民](./docs/guide.zh-TW.md#新手導引) · [暮燈市集](./docs/guide.zh-TW.md#暮燈市集) · [魔杖連招](./docs/guide.zh-TW.md#魔杖連招)
+
+## 山徑盡頭的三座秘殿
 
 沿著環山道岔口的冰藍燈火，走進西北方的**鯨歌星台**。站到穹頂下方，按 **E** 或輕觸提示，聽聽星鏡的秘密。另兩條山徑通往焰琉工坊與風簧樂堂，能親手吹製琉璃、彈奏管風琴。
 
@@ -39,9 +47,9 @@
 </p>
 <p align="center"><sub>銀瀑水庭 · 星隙瞬移　／　蜜風磨坊 · 繁花之息</sub></p>
 
-## 從長橋出發
+## 長橋彼端
 
-開啟橋上的寶箱取得掃帚。循著新手導引結識第一隻星伴，或先飛上山脊，從空中找出七條新岔路。沿途有些燈火不會出現在地圖上。
+開啟湖光長橋的寶箱，取得第一把掃帚。循著新手導引結識第一隻星伴，或先飛上山脊，從空中找出七條岔路。沿途有些燈火不會出現在地圖上。
 
 <a href="./docs/plates/lanterns.jpg"><img width="100%" src="./docs/plates/lanterns.jpg" alt="旗幟之間的湖光長橋，遠處可見星鯨與王庭"></a>
 

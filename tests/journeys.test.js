@@ -213,7 +213,7 @@ test('custom names are normalized without splitting astral characters or overwri
   assert.ok(slots.select(slots.list()[1], readJournal(storage, 'zh'), 'Hollow'))
   const next = journeys(storage)
   assert.equal(next.info.name, 'Hollow')
-  assert.equal(next.info.position, undefined)
+  assert.deepEqual(next.info.position, { court: true, x: 0, y: 0, z: 10.6, yaw: 0, pitch: 0.19 })
   assert.ok(next.rename(next.list()[0], '初遇'))
   assert.ok(next.save(readJournal(storage, 'en', second)))
   assert.equal(next.info.name, 'Hollow')

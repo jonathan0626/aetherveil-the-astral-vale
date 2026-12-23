@@ -63,8 +63,9 @@ export function controls(canvas, p, actions) {
     Numpad1: () => actions.slot(0),
     Numpad2: () => actions.slot(1),
     Numpad3: () => actions.slot(2),
-    ControlLeft: actions.dodge,
-    ControlRight: actions.dodge,
+    KeyQ: () => actions.combat('ward'),
+    ControlLeft: () => (p.flying ? down.add('ControlLeft') : actions.dodge()),
+    ControlRight: () => (p.flying ? down.add('ControlRight') : actions.dodge()),
     KeyC: actions.dodge,
     KeyG: actions.book,
     KeyI: actions.bestiary,
@@ -90,13 +91,17 @@ export function controls(canvas, p, actions) {
     'ShiftLeft',
     'ShiftRight',
     'Space',
-    'KeyQ',
+    'ControlLeft',
+    'ControlRight',
   ]
   window.addEventListener('keydown', (e) => {
     if (
       e.altKey ||
       e.metaKey ||
-      (e.ctrlKey && !e.code.startsWith('Control') && !movement.includes(e.code))
+      // Ctrl doubles as descent. Keep the combat keys live during a dive.
+      (e.ctrlKey &&
+        !movement.includes(e.code) &&
+        !(actions.playing() && p.flying && /^(KeyQ|Digit[123]|Numpad[123])$/.test(e.code)))
     )
       return
     if (!actions.playing()) {
@@ -264,7 +269,10 @@ export function controls(canvas, p, actions) {
         right: key('KeyD') - key('KeyA') + stickX,
         rise:
           Number(down.has('Space') || buttons.includes('up')) -
-          Number(down.has('KeyQ') || buttons.includes('down')),
+          Number(
+            (p.flying && (down.has('ControlLeft') || down.has('ControlRight'))) ||
+              buttons.includes('down'),
+          ),
         fast: down.has('ShiftLeft') || down.has('ShiftRight') || Math.hypot(stickX, stickY) > 0.96,
       }
     },

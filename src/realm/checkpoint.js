@@ -1,5 +1,7 @@
 import { clamp, gates, move, newPilot, radius, sites, surface } from './valley.js'
 
+export const courtSpawn = { court: true, x: 0, y: 0, z: 10.6, yaw: 0, pitch: 0.19 }
+export const courtSite = { id: 'court', en: 'Starclock Hall', zh: '星鐘大殿' }
 const destinations = [...sites, ...gates]
 
 function inBounds(p) {
@@ -20,6 +22,7 @@ export function checkpoint(p) {
   if (!inBounds(p)) return null
   const flying = p.flying === true
   return {
+    ...(p.court === true ? { court: true } : {}),
     x: p.x,
     y: p.y,
     z: p.z,
@@ -35,6 +38,7 @@ export function checkpoint(p) {
 
 export function checkpointSite(raw) {
   if (!inBounds(raw)) return null
+  if (raw.court === true) return courtSite
   let nearest = null,
     distance = Infinity
   for (const site of destinations) {
@@ -82,7 +86,7 @@ function place(p, pose, world, x, z) {
 
 export function restoreCheckpoint(p, raw, world) {
   const pose = checkpoint(raw)
-  if (!pose) return false
+  if (!pose || pose.court) return false
   if (place(p, pose, world, pose.x, pose.z)) return true
   // Scenery can differ across quality presets. Search outward only on a
   // blocked load. A failed search leaves the caller's safe spawn intact.

@@ -3,7 +3,7 @@ import { attunedBlink, echoes, spellbook } from './journey.js'
 import { get, icon as folioIcon } from './folio-art.js'
 import { emblem, haze } from './spell-emblems.js'
 
-const lunar = { frost: 'brand', arc: 'eclipse', ward: 'veil' }
+const lunar = { frost: 'brand', arc: 'eclipse', pulse: 'moonwake', ward: 'veil' }
 const notes = {
   blink: [
     'Collect all six chimes to shorten the cooldown to ' + attunedBlink + ' s.',
@@ -24,6 +24,14 @@ const notes = {
   arc: [
     'Lightning can jump 19 m at a time. Keep walls out of its path.',
     '閃電每次最多跳躍 19 公尺，選擇彼此之間沒有遮蔽物的敵人。',
+  ],
+  pulse: [
+    'Freeze a foe first. The blast leaves the ice intact.',
+    '先凍結敵人再引爆。日耀震波會保留冰封效果。',
+  ],
+  moonwake: [
+    'Brand a foe, release the tide, then trigger Eclipse.',
+    '先打上月印，施放月潮後，再用月蝕引爆。',
   ],
   ward: [
     'Wait until the shot is about to land. Keep a clear line back to its caster.',
@@ -68,7 +76,7 @@ function leaf(key, index, settings, t, touch) {
   button.setAttribute('aria-describedby', 'spell-copy-' + key)
   // Keep both faces in one grid cell so the row keeps its height on a flip.
   button.innerHTML = `
-    ${touch ? '' : `<kbd>${index + 1}</kbd>`}
+    ${touch ? '' : `<kbd>${key === 'ward' ? 'Q' : index + 1}</kbd>`}
     <span class="spell-delay" title="${delay}">${clock}${time}</span>
     <span class="spell-plate">${emblem(kind)}</span>
     <strong>${name}</strong>
