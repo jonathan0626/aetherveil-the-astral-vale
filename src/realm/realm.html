@@ -167,7 +167,7 @@
       <div id="foe" hidden>
         <strong></strong>
         <div class="bar"><i></i></div>
-        <span></span>
+        <span hidden></span>
       </div>
       <div id="strike" hidden></div>
       <div id="descent" hidden></div>
@@ -373,7 +373,10 @@
           <div id="crests"></div>
           <div id="crestInfo">
             <div><strong></strong><span></span><small></small></div>
-            <button id="crestAction" class="primary"></button>
+            <button id="crestAction" class="primary">
+              <svg aria-hidden="true"><use href="#map" /></svg>
+              <span></span>
+            </button>
           </div>
         </section>
         <div id="stats" aria-live="polite"></div>

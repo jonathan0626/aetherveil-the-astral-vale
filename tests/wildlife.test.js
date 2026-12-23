@@ -52,6 +52,19 @@ function encounter(range = 2, world = obstacles([]), region = 'briar') {
   return { battle, settings, beast, p, signals, effects, advance, stand }
 }
 
+test('passive pursuit stays quiet between actionable combat hints', () => {
+  const state = { orbs: [] }
+  const flyer = { ground: false }
+  const beast = { ground: true, kind: { attack: 'dash', tell: 1 } }
+  for (const enemy of [flyer, beast]) {
+    assert.equal(combatHint(state, enemy, false), null)
+    assert.equal(combatHint(state, enemy, true), 'warn')
+    assert.equal(combatHint(state, enemy, false), null)
+    assert.equal(combatHint(state, { ...enemy, frozen: 1 }, false), 'chill')
+  }
+  assert.equal(combatHint(state, { ...beast, charge: 0.5 }, false), 'dashWarn')
+})
+
 test('each frontier has three elite patrols outside its landing area with distinct reward tables', () => {
   for (const site of frontiers) {
     const { beast, battle, settings } = encounter(6, undefined, site.species)

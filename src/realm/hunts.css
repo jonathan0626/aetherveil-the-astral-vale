@@ -260,7 +260,7 @@
   color: var(--rarity);
   font-family: var(--serif);
 }
-#crestInfo span {
+#crestInfo > div span {
   font-size: 14px;
   color: #b5f1df;
 }
@@ -271,12 +271,21 @@
 }
 #panel #crestAction {
   margin: 0;
+  gap: 6px;
+  white-space: nowrap;
   min-width: 103px;
   min-height: 39px;
   width: auto;
   font-size: 15px;
   padding: 0 12px;
   flex-shrink: 0;
+}
+#crestAction svg {
+  width: 17px;
+  height: 17px;
+}
+#crestAction:not(.locate) svg {
+  display: none;
 }
 #panel #pack #stats {
   padding-top: 10px;
@@ -427,7 +436,7 @@
     line-height: 1.1;
   }
   #crestInfo small,
-  #crestInfo span {
+  #crestInfo > div span {
     font-size: 11px;
   }
   #crestInfo strong {
@@ -525,7 +534,7 @@
   #materials .gem {
     white-space: nowrap;
   }
-  #crestInfo span {
+  #crestInfo > div span {
     font-size: 12px;
   }
   #crestInfo strong {

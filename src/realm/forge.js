@@ -121,12 +121,14 @@ export function workshop(settings, battle, { save, locate, cue }) {
           `小怪 ${odds.crest}% · 首領 ${odds.bossCrest}% · 再擊敗首領 ${left} 次保底`,
         )
     const action = $('crestAction')
-    action.textContent = got
+    action.classList.toggle('locate', !got)
+    const label = action.querySelector('span')
+    label.textContent = got
       ? active
         ? tr('Unequip', '卸下')
         : tr('Equip', '裝備')
-      : tr('Hunt ↗', '挑戰 ↗')
-    action.title = got ? action.textContent : beastName(selected, true, zh)
+      : tr('Hunt', '挑戰')
+    action.title = got ? label.textContent : beastName(selected, true, zh)
     action.onclick = () => {
       if (!got) return locate(selected)
       if (setCrest(s, active ? null : id)) {

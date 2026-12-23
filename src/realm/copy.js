@@ -119,8 +119,6 @@ export const labels = {
   protection: ['Arrival protection', '傳送保護'],
   guarding: ['Aegis active', '護盾生效'],
   chill: ['Frozen', '冰凍中'],
-  stalk: ['In pursuit', '正在追擊你'],
-  alert: ['Guardians alerted', '守衛已察覺你'],
   battleTip: ['Map → Gates · Follow the tracks', '地圖 → 據點 · 沿爪印尋找野獸'],
   victories: ['Gates cleared', '已征服據點'],
   victory: ['Gate secured', '據點已平定'],
