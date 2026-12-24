@@ -14,6 +14,12 @@
 
 [觀看遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [點子與美術提案](#分享你的想法) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
+## 曦瀑天階
+
+<a href="./docs/sunfall.jpg"><img width="100%" src="./docs/sunfall.jpg" alt="穿過秋色楓林，日輪懸在層疊的瀑布前。"></a>
+
+循著日輪燈往東，穿過楓林，站上水池前的羅盤**喚醒日輪**。入夜後再來，能看見瀑布裡流動的金光。[查看三條山徑](./docs/guide.zh-TW.md#曦瀑天階)
+
 ## 星鯨灣 · 把一段旋律送給朋友
 
 <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh"><img width="100%" src="./docs/starwhale.jpg" alt="極光從雙帆之間灑落，星鯨游向月、潮、星三座水晶。點圖開始演奏。"></a>

@@ -1574,10 +1574,6 @@ body[data-mode='portrait'] #shade {
   padding: 0 1px;
   line-height: 1.12;
   background-color: #a9ccff06;
-}
-
-#atlas:not(.spirits, .hunting, .challenges) #destinations .skyline:last-child {grid-column:span 2}
-#atlas:not(.spirits, .hunting, .challenges) #destinations button {
   overflow-wrap: anywhere;
 }
 #atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline) {

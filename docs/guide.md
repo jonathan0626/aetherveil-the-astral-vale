@@ -189,7 +189,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley now extends **966 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley now extends **1,084 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -198,6 +198,12 @@ The valley now extends **966 m** from its center. Follow the **4.8 km outer loop
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Sunfall Terraces
+
+Open **M → Sites → Sunfall → Track**. The eastern loop has three turnoffs, totaling 1.30 km of new trails. Take the central shelf for the shortest walk, the northern rim for a high view or the southern switchbacks for a winding climb. Follow the sun lamps to the maple grove.
+
+Land within 14 m of the compass to unlock return travel. Walk up to the inlaid disc outside combat and press **E** or tap **Awaken the sun wheel**. The wheel rises and gold flows down the cascades. The change stays with this journey, even if your pouch is full. The three skyline rewards are separate.
 
 ### Starwhale Bay
 

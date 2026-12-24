@@ -14,6 +14,12 @@
 
 [Watch the gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Ideas & artwork](#ideas-and-artwork) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
+## Sunfall Terraces
+
+<a href="./docs/sunfall.jpg"><img width="100%" src="./docs/sunfall.jpg" alt="Autumn trees frame a brass sun wheel suspended over the stepped falls."></a>
+
+Follow the sun lamps east through the maples. Stand on the compass by the pool and **awaken the sun wheel**. Come back after dark to see gold running through the falls. [Find the three trails](./docs/guide.md#sunfall-terraces)
+
 ## Starwhale Bay · Send a song to a friend
 
 <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="100%" src="./docs/starwhale.jpg" alt="A starwhale swims beneath the aurora towards three crystal chimes. Open the playable scene."></a>

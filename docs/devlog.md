@@ -8,6 +8,16 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## Sunfall Terraces · The eastern ridge
+
+[![A sun wheel hangs in front of four streams between ochre cliffs and maples](./sunfall.jpg)](./sunfall.jpg)
+
+- The valley radius grew from 966 m to 1,084 m. Three paths join the eastern loop to the terraces, adding about 1.30 km of trails. Copper maples, a cinder hound and sun lamps mark the approach.
+- A single filtered tile carries leaf shapes, veins, contact shadows and shale fractures. It repeats in world space across terrain seams. Mobile uses a 256 × 256 version and the high tier uses 512 × 512.
+- The springs reuse the terrain texture for flowing highlights. The wheel, water and ledges share nine render objects. At 260 m only the rock silhouette remains. The sun wheel’s state is saved separately from the three original signal rewards.
+
+東側山脊新增三條通往曦瀑天階的山徑。沿著日輪燈走過楓林，能看見路旁的落葉、岩壁裂紋和池邊的睡蓮。喚醒日輪後，夜裡也能看見瀑布中的金光。
+
 ## The south doors
 
 [![Looking into Starclock Hall from the courtyard, with the clock and the blue runner in line](./through-the-arch.jpg)](./through-the-arch.jpg)

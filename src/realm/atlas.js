@@ -499,6 +499,37 @@ function landmarks(g) {
           ink,
           2,
         )
+      } else if (site.id === 'sunfall') {
+        // Split waterfall under a sun wheel.
+        for (const s of [-1, 1]) {
+          shape(
+            g,
+            [
+              [s * 8, -14],
+              [s * 27, -9],
+              [s * 31, 16],
+              [s * 40, 25],
+              [s * 12, 22],
+            ],
+            '#54c9c4',
+            ink,
+            3,
+          )
+          shape(
+            g,
+            [
+              [s * 19, -8],
+              [s * 20, 11],
+              [s * 27, 20],
+            ],
+            ivory,
+            null,
+            0,
+          )
+        }
+        disk(g, 0, -14, 23, ink, gold, 3)
+        star(g, 0, -14, 19, color)
+        disk(g, 0, -14, 7, ivory)
       } else if (site.id === 'starbay') {
         // A split tail flaring above the brass centre pin.
         for (const side of [-1, 1]) {
@@ -1209,6 +1240,7 @@ function label(g, site, zh) {
     moonroot: [-691, -23],
     carillon: [32, -782],
     starbay: [-640, 566],
+    sunfall: [936, 100],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

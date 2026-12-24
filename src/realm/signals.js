@@ -1,12 +1,13 @@
 import { skyline } from './valley.js'
 const actions = {
+  sunfall: ['Awaken the sun wheel', '喚醒日輪'],
   skyport: ['Light the mooring beacons', '點亮繫船燈'],
   tidebell: ['Ring the tide bell', '敲響潮音鐘'],
   moonroot: ['Wake the lantern tree', '喚醒月華古樹'],
   carillon: ['Sound the abbey bell', '敲響修院之鐘'],
   starbay: ['Call the starwhale', '呼喚星鯨'],
 }
-// The abbey and bay are story stops. Original saves keep the three
+// The abbey, bay and falls are independent stops. Original saves keep the three
 // signal circuit, including its single core, in any order of discovery.
 const circuit = ['skyport', 'tidebell', 'moonroot']
 export function trailCount(s) {

@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 966
+export const radius = 1084
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -223,6 +223,18 @@ export const skyline = [
     hue: 0x82edec,
     entry: 14,
     pitch: 0.25,
+  },
+  {
+    id: 'sunfall',
+    en: 'Sunfall Terraces',
+    short: 'Sunfall',
+    zh: '曦瀑天階',
+    x: 982,
+    z: 32,
+    y: 62,
+    hue: 0xffb25a,
+    entry: 14,
+    pitch: 0.22,
   },
 ]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
@@ -508,6 +520,21 @@ export function heightAt(x, z) {
     const ridge = noise(x / 24, z / 24)
     const detail = noise(x / 9, z / 9)
     h += ease(202, 311, dist) * (37 + 21 * ridge + 7 * detail)
+    // The east escarpment breaks into broad ochre shelves. Grading
+    // happens after the terraces so the footpaths stay walkable.
+    if (x > 716 && Math.abs(z - 32) < 306) {
+      const mixIn = ease(716, 841, x) * (1 - ease(185, 306, Math.abs(z - 32)))
+      const bench = x - 730 + 23 * ridge + 5 * detail - 0.15 * Math.abs(z - 32)
+      const canyon =
+        48 +
+        ridge * 5 +
+        detail * 1.5 +
+        14 * ease(28, 50, bench) -
+        12 * ease(87, 112, bench) +
+        19 * ease(150, 172, bench) +
+        13 * ease(194, 218, bench)
+      h = mix(h, canyon, mixIn)
+    }
     // Wind-swept shelves rise towards the bay on the southwest rim.
     // Cut the trails afterwards so every terrace has a gentle way up.
     if (dist > 793 && x < -307 && z > 275) {
