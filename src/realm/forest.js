@@ -234,7 +234,8 @@ function meadow(scene, low, heightAt, isClear, time, bedAt) {
     for (let i = 0; i < density; i++) {
       const x = (ix + rand()) * edge,
         z = (iz + rand()) * edge
-      if (x * x + z * z > (radius - 27) ** 2 || isClear(x, z, 0.17)) continue
+      const garden = z > 35 && z < 64 && Math.abs(x - 982) > 3 && Math.abs(x - 982) < 17
+      if (x * x + z * z > (radius - 27) ** 2 || (!garden && isClear(x, z, 0.17))) continue
       const y = bedAt ? bedAt(x, z, soil).y : heightAt(x, z)
       const timberline = z < -740 ? 82 : 65
       const grade = soil.dx * soil.dx + soil.dz * soil.dz
@@ -453,31 +454,35 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const larch = [0xeecc82, 0xc1894e, 0x98b9bd, 0x6a7b99]
   const mist = [0x68b7ac, 0x5c8192, 0xa3cada, 0xd4b38a]
   const bay = skyline.find((site) => site.id === 'starbay')
-  for (let i = 0; i < 500; i++) {
+  // Keep both older bands populated as the boundary grows. Seed the
+  // new band after the others so returning explorers keep the same groves.
+  for (let i = 0; i < 620; i++) {
     const outer = i >= 92
     const rim = i >= 260
     const angle = ((i + randomStand()) * tau) / (rim ? 120 : outer ? 168 : 92)
     const range = rim
-      ? (i < 380 ? 879 : radius) - 86 + randomStand() * 33
+      ? (i < 380 ? 879 : i < 500 ? 966 : radius) - 86 + randomStand() * 33
       : outer
         ? 628 + randomStand() * 134
         : 535 + randomStand() * 88
     const a = range * Math.cos(angle),
       b = range * Math.sin(angle)
     const color =
-      rim && a < -480 && b > 330
-        ? mist
-        : rim && b < -740
-          ? larch
-          : outer && a < -585
-            ? petal
-            : outer && b > 380
-              ? fern
-              : a > 340
-                ? copper
-                : b < -161
-                  ? silver
-                  : fern
+      rim && a > 746 && Math.abs(b - 32) < 275
+        ? copper
+        : rim && a < -480 && b > 330
+          ? mist
+          : rim && b < -740
+            ? larch
+            : outer && a < -585
+              ? petal
+              : outer && b > 380
+                ? fern
+                : a > 340
+                  ? copper
+                  : b < -161
+                    ? silver
+                    : fern
     const members = []
     for (let j = 0; j < (rim ? 5 : 7); j++) {
       const x = a + (randomStand() - 0.5) * 36,
@@ -524,6 +529,25 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
     plant(x, z, dz < 0, scale, tint, false, grove)
   }
   copses.push({ x: bay.x, z: bay.z, members: grove, visible: false })
+  // Copper maples frame the springs without hiding the sun wheel or
+  // putting trunks on the approach. Reuse the forest material and LODs.
+  const falls = skyline.find((s) => s.id === 'sunfall')
+  const maples = []
+  for (const [dx, dz, size, tint] of [
+    [-14, 2, 1.02, 0xb73517],
+    [14, 4, 0.95, 0xff7623],
+    [-10, 14, 0.83, 0xffb037],
+    [11, 17, 1.06, 0xe74b18],
+    [-21, 12, 1.2, 0xfc8924],
+    [-13, 23, 0.83, 0xb4461c],
+    [16, 15, 0.89, 0xcf5514],
+    [9, 26, 0.84, 0xffab2e],
+    [21, 7, 1.32, 0xbe4823],
+    [-19, 19, 1.19, 0xcb4718],
+    [15, -3, 0.73, 0xfc9d42],
+  ])
+    plant(falls.x + dx, falls.z + dz, false, size, tint, false, maples)
+  copses.push({ x: falls.x, z: falls.z, members: maples, visible: false })
   // Size the instance buffers once. Colliders stay active even for culled stands.
   const coreCount = trees.length
   const capacity = coreCount + copses.reduce((n, stand) => n + stand.members.length, 0)

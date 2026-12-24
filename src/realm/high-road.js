@@ -165,6 +165,8 @@ const port = [491, -511, 69],
   abbey = [32, -780, 81],
   pier = [-668, 655, 78],
   overlook = [-633, 672, 78]
+const steps = [982, 70, 62],
+  junction = [906, 78, 61]
 const circle = [
   port,
   [544, -465, 64],
@@ -355,6 +357,31 @@ export const skylineTrails = [
   ],
   [[-491, 520, 61], [-535, 544, 66], [-552, 591, 70], [-594, 633, 73], overlook],
   [pier, [-668, 620, 78]],
+  // North rim, direct shelf and south switchbacks meet below the falls.
+  [
+    [681, -204, 57],
+    [755, -220, 59],
+    [806, -184, 65],
+    [871, -162, 67],
+    [911, -108, 61],
+    [976, -103, 69],
+    [1011, -65, 72],
+    [1022, -12, 66],
+    [1021, 46, 62],
+    steps,
+  ],
+  [[719, 58, 62], [774, 44, 65], [813, 66, 59], [865, 49, 57], junction, steps],
+  [
+    [673, 201, 46],
+    [731, 233, 50],
+    [789, 199, 55],
+    [854, 221, 62],
+    [923, 202, 65],
+    [948, 147, 67],
+    [906, 120, 62],
+    junction,
+  ],
+  [steps, [982, 32, 62]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

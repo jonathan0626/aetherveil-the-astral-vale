@@ -127,6 +127,24 @@ function lantern(site, low) {
         )
     }
     place(body, drop, brass, 1.966, 0, 0.069, 0.111, 0.069)
+  } else if (site.id === 'sunfall') {
+    place(body, new T.TorusGeometry(0.285, 0.034, 3, low ? 9 : 12), brass, 1.63)
+    place(glass, drop, site.hue, 1.63, 0, 0.149, 0.248, 0.15)
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * i) / 4
+      place(
+        body,
+        drop,
+        brass,
+        1.63 + Math.cos(a) * 0.326,
+        Math.sin(a) * 0.326,
+        0.044,
+        i % 2 ? 0.088 : 0.133,
+        0.046,
+        0,
+        -a,
+      )
+    }
   } else if (site.id === 'starbay') {
     // Two swept flukes cradle the drop of sea glass.
     for (const side of [-1, 1]) {

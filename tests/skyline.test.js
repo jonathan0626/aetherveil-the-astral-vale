@@ -19,7 +19,7 @@ import { encodeJournal, readJournal } from '../src/realm/journal.js'
 const reload = (s) => readJournal({ getItem: () => encodeJournal(s) }, 'en')
 const abbey = skyline.find((s) => s.id === 'carillon')
 const bay = skyline.find((s) => s.id === 'starbay')
-const circuit = skyline.filter((s) => s !== abbey && s !== bay)
+const circuit = skyline.filter((s) => ['skyport', 'tidebell', 'moonroot'].includes(s.id))
 
 test('skyline roads form a closed, gently graded loop with level arrivals', () => {
   const loop = skylineTrails[0]

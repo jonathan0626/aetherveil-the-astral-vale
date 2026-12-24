@@ -834,6 +834,18 @@ function cast() {
     if (signal.full) return notice(settings.zh ? '強化素材已滿' : 'Material pouch full')
     player.flourish()
     spells.emit('collect', p.x, p.y + 1.2, p.z, p.yaw)
+    if (signal.site.id === 'sunfall') {
+      const ok = save()
+      return notice(
+        settings.zh ? '曦瀑天階 · 日輪已甦醒' : 'Sunfall · The wheel awakens',
+        ok
+          ? settings.zh
+            ? '金色水光將長留於此'
+            : 'The falls now carry sunlight through the night'
+          : t('unavailable'),
+        4,
+      )
+    }
     if (signal.site === abbey) {
       if (!settings.trail) tracked = seals[0]
       const ok = save()
@@ -1655,9 +1667,16 @@ function compass(guidance) {
             ? settings.zh
               ? '星鯨已回應'
               : 'The whale answered'
-            : outer === abbey
-              ? objective(settings)
-              : (settings.zh ? '天際巡禮' : 'Skyline trail') + ' · ' + trailCount(settings) + ' / 3'
+            : outer.id === 'sunfall'
+              ? settings.zh
+                ? '日輪已甦醒'
+                : 'Sun wheel awakened'
+              : outer === abbey
+                ? objective(settings)
+                : (settings.zh ? '天際巡禮' : 'Skyline trail') +
+                  ' · ' +
+                  trailCount(settings) +
+                  ' / 3'
           : signalName(settings, outer) + ' · ' + distance(outer) + ' m'
         : playing
           ? ''

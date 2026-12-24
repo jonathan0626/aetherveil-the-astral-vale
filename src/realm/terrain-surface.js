@@ -69,6 +69,83 @@ export function mineral() {
   return tex
 }
 
+// One repeating tile holds leaf coverage, warm veins, contact shade and
+// shale fractures. Reuse the fracture pattern under the litter on slopes.
+// All marks wrap at the edge, including the displaced shadow of each leaf.
+export function forestFloor(low) {
+  const size = low ? 256 : 512
+  const scale = size / 512
+  const bytes = new Uint8Array(size * size * 4)
+  const mask = size - 1
+  const index = (x, z) => 4 * ((x & mask) + (z & mask) * size)
+  const seed = prng(13407)
+  const count = 12
+  const points = Array.from({ length: count * count }, () => [
+    0.12 + 0.76 * seed(),
+    0.11 + 0.78 * seed(),
+  ])
+  for (let j = 0; j < size; j++) {
+    const v = (j * count) / size
+    for (let i = 0; i < size; i++) {
+      const u = (i * count) / size
+      const x = u + 0.19 * Math.sin((v * 2 * Math.PI) / 3) + 0.046 * Math.sin(v * 2 * Math.PI)
+      const z = v + 0.046 * Math.sin(u * 2 * Math.PI)
+      let first = 9,
+        next = 9
+      const a = Math.floor(x),
+        b = Math.floor(z)
+      for (let h = b - 1; h <= b + 1; h++)
+        for (let k = a - 1; k <= a + 1; k++) {
+          const p = points[((k + count) % count) + ((h + count) % count) * count]
+          const d = (p[0] + k - x) ** 2 + 1.57 * (p[1] + h - z) ** 2
+          if (d < first) {
+            next = first
+            first = d
+          } else if (d < next) next = d
+        }
+      bytes[index(i, j) + 3] = Math.min(255, Math.round((Math.sqrt(next) - Math.sqrt(first)) * 840))
+    }
+  }
+  const rand = prng(811)
+  for (let c = 0; c < 92; c++) {
+    const a = rand() * size,
+      b = rand() * size
+    const count = 3 + Math.floor(rand() * 13)
+    for (let i = 0; i < count; i++) {
+      const x = Math.floor(a + (rand() - 0.5) * 0.16 * size),
+        z = Math.floor(b + (rand() - 0.5) * 0.16 * size)
+      const angle = rand() * Math.PI * 2,
+        dx = Math.cos(angle),
+        dz = Math.sin(angle)
+      const len = (3.1 + rand() * 6.3) * scale
+      const width = (0.24 + 0.32 * rand()) * len
+      const hue = rand() * 115
+      const extent = Math.ceil(len)
+      for (let u = -extent; u <= extent; u++)
+        for (let v = -extent; v <= extent; v++) {
+          const along = (dx * u + dz * v) / len
+          const cross = (dz * u - dx * v) / width + 0.25 * (along * along - 0.5)
+          if (Math.abs(cross) > 0.92 * (1 - Math.abs(along) ** 1.42)) continue
+          const k = index(x + u, z + v)
+          bytes[k] = 255
+          bytes[k + 1] = Math.min(
+            255,
+            Math.max(0, 65 + hue + cross * 59 + (Math.abs(cross) < 0.12 ? 85 : 0)),
+          )
+          bytes[index(x + u - 1, z + v + 1) + 2] = 235
+        }
+    }
+  }
+  const tile = new T.DataTexture(bytes, size, size)
+  tile.wrapS = tile.wrapT = T.RepeatWrapping
+  tile.generateMipmaps = true
+  tile.magFilter = T.LinearFilter
+  tile.minFilter = T.LinearMipmapLinearFilter
+  tile.anisotropy = low ? 2 : 4
+  tile.needsUpdate = true
+  return tile
+}
+
 export function groundMaterial(tex, low) {
   const material = new T.MeshStandardMaterial({
     map: tex,
@@ -77,15 +154,20 @@ export function groundMaterial(tex, low) {
     bumpScale: low ? 0.017 : 0.029,
     roughness: 0.94,
   })
+  const floor = forestFloor(low)
+  material.addEventListener('dispose', () => floor.dispose())
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.understory = { value: floor }
     shader.vertexShader =
-      'attribute vec3 trail; varying vec4 hill;\n' +
+      'attribute vec3 trail; varying vec4 hill; varying vec3 shelfUv;\n' +
       shader.vertexShader
         .replace(
           '#include <uv_vertex>',
           `
         // Planar coordinates also drift with elevation on the cliff walls.
         vec2 terrainUv = (position.xz + position.y * vec2(.49,.36)) * .25;
+        float east=smoothstep(716.,880.,position.x)*(1.-smoothstep(185.,306.,abs(position.z-32.)));
+        shelfUv=vec3(terrainUv * mat2(.61,.31,-.31,.61),east);
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(terrainUv, 1.)).xy;
         #endif
@@ -99,7 +181,7 @@ export function groundMaterial(tex, low) {
           '#include <begin_vertex>\n hill=vec4(trail.xy * vec2(6.,2.),position.y,trail.z);',
         )
     shader.fragmentShader =
-      'varying vec4 hill;\n' +
+      'varying vec4 hill; varying vec3 shelfUv; uniform sampler2D understory;\n' +
       shader.fragmentShader
         .replace('#include <map_fragment>', '')
         .replace(
@@ -112,6 +194,8 @@ export function groundMaterial(tex, low) {
         vec4 flecks = texture2D(map,offset*2.31);
         vec3 grit = flecks.rgb;
         vec3 large = texture2D(map, offset*.096).rgb;
+        vec4 groundCover=texture2D(understory,shelfUv.xy+large.rg*.008);
+        float split=(1.-smoothstep(.015,.38,groundCover.a))*(1.-smoothstep(.1,.35,fwidth(groundCover.a)));
         float gritValue = small.g*.72 + grit.g*.28;
         float pattern = large.r*.53 + small.r*.28 + grit.b*.19;
         float altitude = hill.z + (pattern-.5)*1.6;
@@ -135,6 +219,9 @@ export function groundMaterial(tex, low) {
         vec3 stone = mix(vec3(.042,.041,.063),vec3(.21,.212,.23),large.g);
         stone *= .54+small.b*.71+.48*(large.r-.5)+.37*(large.b-.5);
         stone *= mix(vec3(1.),vec3(.84,.74,.68),vein);
+        // Warm sandstone where the eastern steps break through the turf.
+        stone *= mix(vec3(1.),vec3(1.53,1.02,.71),shelfUv.z);
+        stone *= 1.-split*.37;
         float rut=1.-smoothstep(.01,.31,abs(edge-.89));
         float gravel=smoothstep(.55,.8,small.g)*smoothstep(.4,1.63,edge);
         vec3 dirt = mix(vec3(.205,.138,.079),vec3(.442,.347,.227),pattern);
@@ -144,10 +231,18 @@ export function groundMaterial(tex, low) {
         vec3 soil = mix(mix(grass,stone,face),sand,waterline);
         diffuseColor.rgb = mix(soil,dirt,sod);
         diffuseColor.rgb *= (.57+.38*grit.r+.47*small.r) * (1.+(gritValue-.5)*scree*1.29);
+        // Leave wheel ruts readable, with drifts gathering on their edges.
+        float drift=(1.-face)*(1.-waterline)*(.15+.85*smoothstep(.97,2.27,edge));
+        drift*=smoothstep(.29,.68,large.b+.13*shelfUv.z);
+        float leaves=smoothstep(.21,.89,groundCover.r)*drift;
+        vec3 leaf=mix(vec3(.037,.062,.018),vec3(.45,.36,.076),groundCover.g);
+        vec3 copper=mix(vec3(.25,.031,.008),vec3(.97,.49,.058),groundCover.g);
+        diffuseColor.rgb*=1.-.49*groundCover.b*drift;
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(leaf,copper,shelfUv.z),leaves);
         float shelf=smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient));
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.59,.65,.72)*(.80+.4*grit.g),shelf);
         diffuseColor.rgb *= 1. - hill.w;
-        float relief=(small.r + fibers*moss*.56+gravel*track*.27 - vein*face*.22)*(1.-.44*shelf);
+        float relief=(small.r + fibers*moss*.56+gravel*track*.27 + leaves*.24 - (vein+split)*face*.22)*(1.-.44*shelf);
       `,
         )
         .replace(
@@ -156,7 +251,7 @@ export function groundMaterial(tex, low) {
         float roughnessFactor = mix(.94-.23*track*rut-.13*face,.26+.26*small.g,wet);
       `,
         )
-    // All detail comes from the three filtered samples above, on both
+    // All detail comes from the four filtered samples above, on both
     // tiers. Preserve subpixel stability by differentiating the blended height.
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_maps>',

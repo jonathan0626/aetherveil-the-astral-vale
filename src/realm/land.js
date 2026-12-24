@@ -25,6 +25,7 @@ const skirt = -28
 const tileSize = 72
 const edge = radius + 24
 const pigments = {
+  sunfall: 0xb97e3d,
   starbay: 0x2c6477,
   carillon: 0x62668a,
   skyport: 0x396269,
@@ -45,6 +46,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  sunfall: 0x749455,
   starbay: 0x8bc2b8,
   carillon: 0xa69772,
   skyport: 0x77a492,
@@ -113,6 +115,13 @@ function trimSkirt({ index, medium, ridge, horizon }, position) {
   const distant = keep(medium, ridge)
   const far = keep(ridge, horizon)
   keep(horizon, index.count)
+  // A corner fan at the very edge can cost more than the preceding
+  // level after trimming. Both share the full border. Keep the cheaper
+  // triangulation without changing the contiguous LOD draw ranges.
+  if (end - far > far - distant) {
+    out.copyWithin(far, distant, far)
+    end = far + (far - distant)
+  }
   return {
     index: new T.BufferAttribute(out.slice(0, end), 1),
     medium: mid,

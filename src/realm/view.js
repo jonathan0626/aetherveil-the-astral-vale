@@ -1,4 +1,5 @@
 import { skyport } from './skyport.js'
+import { sunfall } from './sunfall.js'
 import { starbay } from './starbay.js'
 import { carillon } from './carillon.js'
 import { moonroot } from './moonroot.js'
@@ -118,6 +119,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const outposts = []
   const photoSubjects = []
   const special = {
+    sunfall,
     starbay,
     skyport,
     carillon,
