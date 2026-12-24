@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 1084
+export const radius = 1208
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -235,6 +235,18 @@ export const skyline = [
     hue: 0xffb25a,
     entry: 14,
     pitch: 0.22,
+  },
+  {
+    id: 'lotusmere',
+    en: 'Lotusmere Pavilion',
+    short: 'Lotusmere',
+    zh: '蓮燈水庭',
+    x: 58,
+    z: 1110,
+    y: 46,
+    hue: 0xff98ab,
+    entry: 14,
+    pitch: 0.203,
   },
 ]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
@@ -503,6 +515,9 @@ function gradeTrail(x, z, h, i) {
 function box(x, z, w, h) {
   return Math.max(0, Math.abs(x) - w, Math.abs(z) - h)
 }
+export function marshRadius(x, z) {
+  return Math.hypot((x - 58) / 190, (z - 1030) / 126)
+}
 export function heightAt(x, z) {
   const dist = Math.hypot(x, z)
   const basin = Math.hypot(x / 70, z / 46) + noise(0.04 * x, 0.04 * z) * 0.077
@@ -520,6 +535,18 @@ export function heightAt(x, z) {
     const ridge = noise(x / 24, z / 24)
     const detail = noise(x / 9, z / 9)
     h += ease(202, 311, dist) * (37 + 21 * ridge + 7 * detail)
+    // The southern trail descends into an alluvial bowl. Its shallow
+    // channels run between dry hummocks and a pair of raised banks.
+    if (z > 742 && Math.abs(x - 58) < 396) {
+      const bank = marshRadius(x, z)
+      if (bank < 1.88) {
+        const hummock = 9 * ridge + 3 * detail + 2 * noise(x / 5, z / 5)
+        const gravel = 45.68 + 0.16 * detail + Math.max(0, hummock - 1.2) * 0.48
+        const shore = 3.1 * ease(0.83, 1.11, bank + 0.095 * ridge)
+        const hills = ease(1.05, 1.52, bank) * (16 + 8 * ridge + 3 * detail)
+        h = mix(gravel + shore + hills, h, ease(1.52, 1.88, bank))
+      }
+    }
     // The east escarpment breaks into broad ochre shelves. Grading
     // happens after the terraces so the footpaths stay walkable.
     if (x > 716 && Math.abs(z - 32) < 306) {

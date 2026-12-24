@@ -23,8 +23,9 @@ import { mineral, groundMaterial, peaks } from './terrain-surface.js'
 
 const skirt = -28
 const tileSize = 72
-const edge = radius + 24
+const edge = radius + 30
 const pigments = {
+  lotusmere: 0x30595a,
   sunfall: 0xb97e3d,
   starbay: 0x2c6477,
   carillon: 0x62668a,
@@ -46,6 +47,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  lotusmere: 0x749862,
   sunfall: 0x749455,
   starbay: 0x8bc2b8,
   carillon: 0xa69772,
@@ -81,7 +83,7 @@ function elevationGrid(half, step) {
       // four tiles meet and a coarse corner fan spans up to eight cells.
       const dx = x - Math.round(x / tileSize) * tileSize
       const dz = z - Math.round(z / tileSize) * tileSize
-      const limit = edge - 15 * ease(10, 24, Math.hypot(dx, dz))
+      const limit = edge - 23 * ease(10, 18, Math.hypot(dx, dz))
       if (d2 < limit * limit)
         heights[row * stride + col] = mix(
           heightAt(x, z),

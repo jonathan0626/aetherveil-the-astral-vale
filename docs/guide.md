@@ -189,7 +189,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley now extends **1,084 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley now extends **1,208 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -198,6 +198,12 @@ The valley now extends **1,084 m** from its center. Follow the **4.8 km outer lo
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Lotusmere Pavilion
+
+Open **M → Sites → Lotusmere → Track**. Three paths branch off the southern loop, adding 1.86 km of trails. The central causeway takes you straight across the shallows. Take the west ridge or the eastern shore to reach the blossom trees and see the pavilion from the south.
+
+Land within 14 m of the brass lotus to unlock return travel. Stand on the inlay outside combat and press **E** or tap **Release the wish lanterns**. Look through the north opening to see the first lanterns lift off. They return with this journey, independently of Sunfall and the three skyline rewards.
 
 ### Sunfall Terraces
 

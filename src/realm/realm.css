@@ -1525,7 +1525,7 @@ body[data-mode='portrait'] #shade {
 #destinations .outerSite[aria-pressed=true] {
   box-shadow:inset 0 -2px var(--region);
 }
-/* Travel atlas: 18 landmarks in nine pairs or six rows of three.
+/* Travel atlas with a full-width row for the final unpaired landmark.
    Keep the chart square and reserve the bottom row for the selected route. */
 #panel:has(#atlas:not([hidden]) #atlasSites[aria-pressed='true']) {
   --atlas-pad: clamp(12px, min(2.6dvh, 3.7vw), 26px);
@@ -1541,7 +1541,7 @@ body[data-mode='portrait'] #shade {
   --atlas-gap: clamp(6px, 1.4dvh, 14px);
   gap: var(--atlas-gap) clamp(12px, 2vw, 28px);
   --site-columns: 3;
-  --site-height: clamp(33px, 6dvh, 48px);
+  --site-height: clamp(27px, 5.1dvh, 43px);
 }
 #atlas:not(.spirits, .hunting, .challenges) #chart {
   grid-area: 1 / 1 / 4 / 2;
@@ -1576,6 +1576,9 @@ body[data-mode='portrait'] #shade {
   background-color: #a9ccff06;
   overflow-wrap: anywhere;
 }
+#atlas:not(.spirits, .hunting, .challenges) #destinations button:last-child:nth-child(3n+1) {
+  grid-column: 1 / -1;
+}
 #atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline) {
   color: var(--region);
   box-shadow: inset 0 -2px color-mix(in srgb, var(--region) 45%, transparent);
@@ -1602,19 +1605,19 @@ body[data-mode='portrait'] #shade {
   #atlas:not(.spirits, .hunting, .challenges) {
     grid-template-columns: min(47%, 81dvh, max(36%, 100% - 292px)) minmax(0, 1fr);
     --site-columns: 3;
-    --site-height: clamp(23px, 7dvh, 42px);
+    --site-height: clamp(20px, 6.2dvh, 40px);
   }
 }
 @media (max-width: 719px) and (orientation: portrait) {
   #atlas:not(.spirits, .hunting, .challenges) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto 1fr auto;
-    --site-height: clamp(29px, 4.7dvh, 45px);
+    --site-height: clamp(26px, 4.2dvh, 42px);
   }
   #atlas:not(.spirits, .hunting, .challenges) #chart {
     grid-area: auto;
-    /* Leave room for tabs, the action, seven row separators and focus rings. */
-    max-width: calc(94dvh - 103px - 2 * var(--atlas-pad) - 3 * var(--atlas-gap) - 8 * var(--site-height));
+    /* Leave room for tabs, the action, eight row separators and focus rings. */
+    max-width: calc(94dvh - 106px - 2 * var(--atlas-pad) - 3 * var(--atlas-gap) - 9 * var(--site-height));
   }
 }
 @media (max-height: 360px) and (orientation: landscape) {
