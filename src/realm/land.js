@@ -394,7 +394,41 @@ export function terrain(scene, low, texture, pass) {
     }
     changed.length = 0
   }
-  return { update, shade }
+  // Root small plants on the actual triangle under each tuft, using the
+  // existing vertex buffer. Procedural heights between grid samples can
+  // otherwise leave roots suspended above steep slopes.
+  function bedAt(x, z, out) {
+    const a = cell(x),
+      b = cell(z)
+    const positions = grid[origin + a * tileStride + b]?.geom?.attributes.position
+    if (!positions) {
+      out.y = heightAt(x, z)
+      out.dx = out.dz = 0
+      return out
+    }
+    const u = (x - a * size) / step,
+      v = (z - b * size) / step
+    const i = Math.min(n - 1, Math.floor(u)),
+      j = Math.min(n - 1, Math.floor(v))
+    const p = i + j * (n + 1)
+    const fx = u - i,
+      fz = v - j
+    const east = positions.getY(p + 1),
+      south = positions.getY(p + n + 1)
+    if (fx + fz <= 1) {
+      const h = positions.getY(p)
+      out.dx = (east - h) / step
+      out.dz = (south - h) / step
+      out.y = h + (east - h) * fx + (south - h) * fz
+    } else {
+      const h = positions.getY(p + n + 2)
+      out.dx = (h - south) / step
+      out.dz = (h - east) / step
+      out.y = h + (south - h) * (1 - fx) + (east - h) * (1 - fz)
+    }
+    return out
+  }
+  return { update, shade, bedAt }
 }
 
 function lake(scene, low, pass) {
@@ -673,6 +707,7 @@ export function landscape(scene, low) {
     },
     texture,
     shade: detail.shade,
+    bedAt: detail.bedAt,
     solids,
   }
 }

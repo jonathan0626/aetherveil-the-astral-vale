@@ -59,21 +59,6 @@ export function leaveCourt(p) {
   })
 }
 
-// Match the width of the two doorways and carry movement through the seam.
-export function crossThreshold(p) {
-  const { x, yaw, pitch, vx, vz, stride, court } = p
-  if (court) leaveCourt(p)
-  else arriveInCourt(p)
-  Object.assign(p, {
-    yaw,
-    pitch,
-    vx,
-    vz,
-    stride,
-    x: court ? x / 0.7 : x * 0.7,
-    z: court ? -95.55 : 14.45,
-  })
-}
 export function courtNear(p) {
   if (p.z > 12.65 && (p.x - bed.x) ** 2 + (p.z - bed.z) ** 2 < 3.35 ** 2) return bed
   if (p.z >= 13 && Math.abs(p.x) < 3.05) return door
@@ -127,7 +112,7 @@ export function courtScene(tex, low, motion = true) {
   const fill = new T.HemisphereLight(0xffede1, 0xaca5d0, 1.4)
   scene.add(hall.group, people.group, sun, fill)
   function tick(time, p, night, dusk = night ? 1 : 0, hour = night ? 21 : 9) {
-    hall.update(time, p, night)
+    hall.update(time, p, night, dusk)
     people.update(time, p, night)
     updateDecor(time, p, night)
     lighting(time, dusk, hour)

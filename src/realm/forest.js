@@ -194,7 +194,8 @@ function lanternBugs(scene, trees, low) {
 
 // Keep seeded meadow cells in packed matrix buffers. Tiles crossing the
 // frustum are copied in batches; a turn never needs to resample the ground.
-function meadow(scene, low, heightAt, isClear, time) {
+function meadow(scene, low, heightAt, isClear, time, bedAt) {
+  const soil = { y: 0, dx: 0, dz: 0 }
   const random = generator(1019)
   const edge = 12,
     reach = low ? 3 : 4
@@ -234,21 +235,23 @@ function meadow(scene, low, heightAt, isClear, time) {
       const x = (ix + rand()) * edge,
         z = (iz + rand()) * edge
       if (x * x + z * z > (radius - 27) ** 2 || isClear(x, z, 0.17)) continue
-      const y = heightAt(x, z)
+      const y = bedAt ? bedAt(x, z, soil).y : heightAt(x, z)
       const timberline = z < -740 ? 82 : 65
-      if (
-        y < 0.5 ||
-        (high && (y > timberline || Math.abs(heightAt(x + 0.55, z + 0.44) - y) > 0.29))
-      )
-        continue
+      const grade = soil.dx * soil.dx + soil.dz * soil.dz
+      if (y < 0.5 || grade > (high ? 0.26 : 0.52) || (high && y > timberline)) continue
       const lane = Math.abs(x) < 10 && z > 48 && z < 105
       const swath = Math.sin(x * 1.22 - z * 0.37) + Math.sin(z * 0.71)
       const flowering = swath + rand() * 1.3 > (lane ? 0.85 : 1.81)
       const size = (flowering ? 0.91 : 0.69) * (0.69 + 0.87 * rand())
       dummy.position.set(x, y - 0.095, z)
+      // Align the base of each card with the slope but let the tips
+      // grow upright. Shearing only the two horizontal axes preserves yaw.
       dummy.rotation.y = tau * rand()
       dummy.scale.set(1.42, size, 1.42)
       dummy.updateMatrix()
+      const m = dummy.matrix.elements
+      m[1] = m[0] * soil.dx + m[2] * soil.dz
+      m[9] = m[8] * soil.dx + m[10] * soil.dz
       if (flowering) back -= 16
       dummy.matrix.toArray(matrices, flowering ? back : front)
       if (!flowering) front += 16
@@ -360,7 +363,7 @@ function clearance(material, gap, low = false) {
   return material
 }
 
-export function createForest(scene, { heightAt, isClear, low }) {
+export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const time = { value: 0 }
   const random = generator(8821)
   const trees = [],
@@ -548,7 +551,7 @@ export function createForest(scene, { heightAt, isClear, low }) {
     })
   })
   const bugs = lanternBugs(scene, trees, low)
-  const beds = meadow(scene, low, heightAt, isClear, time)
+  const beds = meadow(scene, low, heightAt, isClear, time, bedAt)
   const view = visibility()
   const reach = low ? 43 : 68
   const range = low ? 164 : 220

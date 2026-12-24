@@ -444,7 +444,13 @@ export function createCitadel(scene, { low = false } = {}) {
   }
 
   function portal(center) {
-    block(center, 'trim', marble, 0, 0, 0.52, 8.5, 0.19, 1.15)
+    // A flush sill meets the mosaic. Alternating voussoirs and a brass
+    // nosing pick up the runner without a step through the player's boots.
+    for (let j = -4; j <= 4; j++) {
+      block(center, 'trim', j % 2 ? granite : marble, j * 0.78, -0.055, 1.46, 0.774, 0.1, 0.74)
+      block(center, 'brass', gold, j * 0.78, 0.048, 1.51, 0.15, 0.01, 0.15)
+    }
+    for (const lip of [1.13, 1.81]) block(center, 'brass', gold, 0, 0.046, lip, 7.08, 0.018, 0.046)
     for (const s of [-1, 1]) {
       block(center, 'stone', limestone, s * 3.93, 0, 0.42, 0.74, 7.03, 0.82)
       column(s * 3.94, -97.1, 7.03, 0.36)
@@ -471,8 +477,7 @@ export function createCitadel(scene, { low = false } = {}) {
   function nave() {
     const center = frame(0, 0, -98)
     wall(0, -107, 20, 18, 40)
-    // Leave a recessed entry for the inward-swinging leaves. Keep the
-    // original capsule stop just beyond the walking transition point.
+    // The exterior shell is recessed behind the walkable stone sill.
     box('stone', limestone, 0, 7, -107, 20, 33, 18)
     for (const side of [-1, 1]) box('stone', limestone, side * 6.77, -0.9, -107, 6.46, 7.9, 18)
     for (const y of [11.5, 19.7, 37.4, 39.5]) {

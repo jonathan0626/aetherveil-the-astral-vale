@@ -5,7 +5,11 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 // exceeds a quarter of the drawing-buffer area. Skip it on tile-limited devices.
 export function lens(renderer, low) {
   if (low || !renderer.extensions.has('EXT_color_buffer_float'))
-    return { resize() {}, render: (scene, camera) => renderer.render(scene, camera) }
+    return {
+      resize() {},
+      render: (scene, camera, sun, dusk, time, draw) =>
+        draw ? draw() : renderer.render(scene, camera),
+    }
   const gl = renderer.getContext()
   const supported = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)
   const frame = new T.WebGLRenderTarget(1, 1, {
@@ -174,9 +178,10 @@ export function lens(renderer, low) {
         p.setSize(Math.max(1, (w / scales[i]) | 0), Math.max(1, (h / scales[i]) | 0)),
       )
     },
-    render(scene, camera, sun, dusk, time) {
+    render(scene, camera, sun, dusk, time, draw, air = 1) {
       renderer.setRenderTarget(frame)
-      renderer.render(scene, camera)
+      if (draw) draw()
+      else renderer.render(scene, camera)
       invProjection.value.copy(camera.projectionMatrixInverse)
       worldFromView.value.copy(camera.matrixWorld)
       outdoors.value = !!sun
@@ -184,7 +189,7 @@ export function lens(renderer, low) {
         shadowTransform.value.copy(sun.shadow.matrix)
         mapDepth.value = sun.shadow.map.texture
         skyTime.value = time
-        fogLight.value.copy(sun.color).multiplyScalar(0.53 - 0.31 * dusk)
+        fogLight.value.copy(sun.color).multiplyScalar((0.53 - 0.31 * dusk) * air)
         renderer.setRenderTarget(mistBuffer)
         scatter.render(renderer)
       }

@@ -1,11 +1,11 @@
 import { readHour, setHour, tickDay, sleepToDawn, dial, duskAt } from './daylight.js'
-import { crossesCourtDoor } from './court-doors.js'
+import { crossesCourtDoor, crossThreshold, slideAtGate } from './threshold.js'
 import { nextThread } from './chronicle.js'
 import { objective, title as taleTitle } from './bell-scenes.js'
 import { whaleDesk } from './whale-desk.js'
 import { signalName, ringSignal, skylineNear, trailCount } from './signals.js'
 import { courtUI } from './court-ui.js'
-import { crossThreshold, arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
+import { arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
 import { frameBudget } from './frame-budget.js'
 import { snare, returnDelay, spiritTier } from './snare.js'
 import { rarityColor, rarityName } from './rarity.js'
@@ -436,17 +436,13 @@ function switchCourt(enter, pose, crossing = false) {
   field.select(false)
   duel.cancelFire()
   lightPath.hide()
-  player.reset()
-  adapt.reset()
-  if (crossing) {
-    crossThreshold(p)
-    audio.cue('go')
-    if (!reducedMotion.matches)
-      canvas.animate([{ filter: 'brightness(.72)' }, { filter: 'brightness(1)' }], {
-        duration: 260,
-      })
-  } else if (enter) arriveInCourt(p, pose)
-  else leaveCourt(p)
+  if (crossing) crossThreshold(p)
+  else {
+    player.reset()
+    adapt.reset()
+    if (enter) arriveInCourt(p, pose)
+    else leaveCourt(p)
+  }
   $('hud').classList.toggle('indoors', enter)
   $('hud').classList.remove('atHall', 'aiming', 'rolling', 'targeting')
   $('notice').classList.remove('visible')
@@ -457,7 +453,7 @@ function switchCourt(enter, pose, crossing = false) {
   show('chimeHint', enter)
   cameraLabel()
   if (enter) chamber.prompt()
-  last = 0
+  if (!crossing) last = 0
   nextPicture = nextSave = clock
 }
 function begin() {
@@ -1776,7 +1772,7 @@ function frame(now) {
     walkInCourt(p, state, dt)
     if (crossesCourtDoor(p)) {
       switchCourt(false, undefined, true)
-      return player.draw(0, false, state)
+      return player.draw(dt, false, state)
     }
     duel.vitals()
     bag.sync(dt)
@@ -1799,9 +1795,11 @@ function frame(now) {
     const wasLanding = p.landing
     stamina.update(p, state, dt, duel.state.roll > 0)
     duel.state.steer(p, state, dt)
-    if (crossesCourtDoor(p) && !hostile()) {
+    p.gateLocked = hostile()
+    slideAtGate(p, previous)
+    if (crossesCourtDoor(p)) {
       switchCourt(true, undefined, true)
-      return player.draw(0, false, state)
+      return player.draw(dt, false, state)
     }
     if (wasLanding && !p.landing) audio.cue('land')
     if (!input.fireHeld()) ignoreBolt = false

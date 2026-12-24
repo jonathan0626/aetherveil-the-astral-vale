@@ -21,7 +21,7 @@ Ask Lyra for **directions** and pick a destination. A luminous moth and a trail 
 | Southeast alcove · Moonlit bed | Sleep until dawn to restore health and stamina. |
 | South doors | Walk out to the courtyard. |
 
-The **south doors** behind you open as you approach. Walk between the two leaves to enter the courtyard. To return, leave combat, land and walk through the castle entrance beyond the Astral Court seal.
+The **south doors** behind you open as you approach. Keep walking into the courtyard. Try **V** for a third-person view, or stop on the sill and look back at the clock. To return, leave combat, land and walk through the castle entrance beyond the Astral Court seal.
 
 ### Time in the Vale
 

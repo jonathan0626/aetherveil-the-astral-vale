@@ -608,6 +608,9 @@ function deck(z) {
   return z < 54 ? 8 - (z + 60) / 38 : 5
 }
 export function surface(x, z) {
+  // The terrain is recessed 3 cm below the palace paving to avoid z-fighting.
+  // The walkable surface follows the flagstones all the way to the hall.
+  if (Math.abs(x) < 40 && z >= -122 && z <= -65) return 8
   if (Math.abs(x) <= 4.58 && z >= -60 && z <= 100) return deck(z)
   // The enchanted lake carries the walker just above its surface.
   return Math.max(0.12, heightAt(x, z))
