@@ -456,33 +456,35 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const bay = skyline.find((site) => site.id === 'starbay')
   // Keep both older bands populated as the boundary grows. Seed the
   // new band after the others so returning explorers keep the same groves.
-  for (let i = 0; i < 620; i++) {
+  for (let i = 0; i < 740; i++) {
     const outer = i >= 92
     const rim = i >= 260
     const angle = ((i + randomStand()) * tau) / (rim ? 120 : outer ? 168 : 92)
     const range = rim
-      ? (i < 380 ? 879 : i < 500 ? 966 : radius) - 86 + randomStand() * 33
+      ? (i < 380 ? 879 : i < 500 ? 966 : i < 620 ? 1084 : radius) - 86 + randomStand() * 33
       : outer
         ? 628 + randomStand() * 134
         : 535 + randomStand() * 88
     const a = range * Math.cos(angle),
       b = range * Math.sin(angle)
     const color =
-      rim && a > 746 && Math.abs(b - 32) < 275
-        ? copper
-        : rim && a < -480 && b > 330
-          ? mist
-          : rim && b < -740
-            ? larch
-            : outer && a < -585
-              ? petal
-              : outer && b > 380
-                ? fern
-                : a > 340
-                  ? copper
-                  : b < -161
-                    ? silver
-                    : fern
+      rim && b > 838 && Math.abs(a - 58) < 275
+        ? petal
+        : rim && a > 746 && Math.abs(b - 32) < 275
+          ? copper
+          : rim && a < -480 && b > 330
+            ? mist
+            : rim && b < -740
+              ? larch
+              : outer && a < -585
+                ? petal
+                : outer && b > 380
+                  ? fern
+                  : a > 340
+                    ? copper
+                    : b < -161
+                      ? silver
+                      : fern
     const members = []
     for (let j = 0; j < (rim ? 5 : 7); j++) {
       const x = a + (randomStand() - 0.5) * 36,
@@ -492,6 +494,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
       if (isClear(x, z, 6) || members.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < 6 ** 2))
         continue
       const y = surface(x, z)
+      if (z > 880 && Math.abs(x - 58) < 230 && y < 46.18) continue
       if (y > (rim ? 82 : 73) || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.61)
         continue
       plant(
@@ -548,6 +551,22 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   ])
     plant(falls.x + dx, falls.z + dz, false, size, tint, false, maples)
   copses.push({ x: falls.x, z: falls.z, members: maples, visible: false })
+  const court = skyline.find((s) => s.id === 'lotusmere')
+  const blossom = []
+  for (const [dx, dz, size, tint] of [
+    [-16, 8, 1.19, 0xd75585],
+    [16, 12, 0.97, 0xe7899d],
+    [-17, -12, 0.88, 0xe0adc2],
+    [19, -18, 1.14, 0xbb446d],
+    [-12, 24, 0.81, 0xffc9c2],
+    [17, 31, 1.1, 0xdf7198],
+    [-26, 32, 1.1, 0x9e3979],
+    [-8, -39, 0.92, 0xc36387],
+    [15, -41, 0.97, 0xd38ea4],
+    [-32, -23, 1.2, 0x956ea0],
+  ])
+    plant(court.x + dx, court.z + dz, false, size, tint, false, blossom)
+  copses.push({ x: court.x, z: court.z, members: blossom, visible: false })
   // Size the instance buffers once. Colliders stay active even for culled stands.
   const coreCount = trees.length
   const capacity = coreCount + copses.reduce((n, stand) => n + stand.members.length, 0)

@@ -5,6 +5,7 @@ import {
   heightAt,
   isClear,
   radius,
+  marshRadius,
   noise,
   sites,
   gates,
@@ -116,6 +117,11 @@ function relief(g) {
     pixels.data[4 * k] = 20 + 33 * high + 26 * shade + grain
     pixels.data[4 * k + 1] = 65 + 10 * high + 39 * shade + grain
     pixels.data[4 * k + 2] = 72 + 12 * high + 29 * shade + grain
+    if (z > 880 && h < 46.05 && marshRadius(x, z) < 1.16) {
+      pixels.data[4 * k] = 18
+      pixels.data[4 * k + 1] = 114 + grain
+      pixels.data[4 * k + 2] = 145 + grain
+    }
     pixels.data[4 * k + 3] = 255
   }
   ctx.putImageData(pixels, 0, 0)
@@ -498,6 +504,43 @@ function landmarks(g) {
           gold,
           ink,
           2,
+        )
+      } else if (site.id === 'lotusmere') {
+        for (const side of [-1, 1]) {
+          shape(
+            g,
+            [
+              [0, 18],
+              [side * 23, 17],
+              [side * 39, -4],
+              [side * 17, 0],
+            ],
+            color,
+            ink,
+            3,
+          )
+        }
+        shape(
+          g,
+          [
+            [0, -33],
+            [14, -6],
+            [0, 18],
+            [-14, -6],
+          ],
+          ivory,
+          ink,
+          3,
+        )
+        shape(
+          g,
+          [
+            [-32, 26],
+            [32, 26],
+          ],
+          null,
+          gold,
+          3,
         )
       } else if (site.id === 'sunfall') {
         // Split waterfall under a sun wheel.
@@ -1241,6 +1284,7 @@ function label(g, site, zh) {
     carillon: [32, -782],
     starbay: [-640, 566],
     sunfall: [936, 100],
+    lotusmere: [174, 1116],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

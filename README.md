@@ -14,11 +14,11 @@
 
 [Watch the gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Ideas & artwork](#ideas-and-artwork) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
-## Sunfall Terraces
+## Lanterns over Lotusmere
 
-<a href="./docs/sunfall.jpg"><img width="100%" src="./docs/sunfall.jpg" alt="Autumn trees frame a brass sun wheel suspended over the stepped falls."></a>
+<a href="./docs/lotusmere.jpg"><img width="100%" src="./docs/lotusmere.jpg" alt="Wish lanterns rise above the tiled eaves of Lotusmere, framed by cherry blossom and the aurora."></a>
 
-Follow the sun lamps east through the maples. Stand on the compass by the pool and **awaken the sun wheel**. Come back after dark to see gold running through the falls. [Find the three trails](./docs/guide.md#sunfall-terraces)
+Take the southern causeway between the reed beds. At the pavilion, step onto the brass lotus and **release the wish lanterns**. Cross the deck to watch them drift over the water. [Three routes to the pavilion](./docs/guide.md#lotusmere-pavilion)
 
 ## Starwhale Bay · Send a song to a friend
 
@@ -41,7 +41,13 @@ At midnight Lyra counts twelve strokes. Her brother always rings a thirteenth ju
 Ask Lyra **“Who are you waiting for?”** in Starclock Hall. Follow two witnesses to [Hushbell Abbey](./docs/guide.md#the-missing-hour), play the notes on her locket and decide how to answer the call.
 
 <details>
-<summary><strong>Explore the gallery · Skyline trail, Starclock Hall and hidden chambers</strong></summary>
+<summary><strong>Explore the gallery · Sunfall Terraces, Skyline trail, Starclock Hall and hidden chambers</strong></summary>
+
+## Sunfall Terraces
+
+<a href="./docs/sunfall.jpg"><img width="100%" src="./docs/sunfall.jpg" alt="Autumn trees frame a brass sun wheel suspended over the stepped falls."></a>
+
+Follow the sun lamps east through the maples. Stand on the compass by the pool and **awaken the sun wheel**. Come back after dark to see gold running through the falls. [Find the three trails](./docs/guide.md#sunfall-terraces)
 
 ## The skyline trail
 

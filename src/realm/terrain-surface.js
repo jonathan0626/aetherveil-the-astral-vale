@@ -159,7 +159,7 @@ export function groundMaterial(tex, low) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.understory = { value: floor }
     shader.vertexShader =
-      'attribute vec3 trail; varying vec4 hill; varying vec3 shelfUv;\n' +
+      'attribute vec3 trail; varying vec4 hill; varying vec4 shelfUv;\n' +
       shader.vertexShader
         .replace(
           '#include <uv_vertex>',
@@ -167,7 +167,8 @@ export function groundMaterial(tex, low) {
         // Planar coordinates also drift with elevation on the cliff walls.
         vec2 terrainUv = (position.xz + position.y * vec2(.49,.36)) * .25;
         float east=smoothstep(716.,880.,position.x)*(1.-smoothstep(185.,306.,abs(position.z-32.)));
-        shelfUv=vec3(terrainUv * mat2(.61,.31,-.31,.61),east);
+        float south=1.-smoothstep(.83,1.55,length((position.xz-vec2(58.,1030.))/vec2(190.,126.)));
+        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east,south);
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(terrainUv, 1.)).xy;
         #endif
@@ -181,7 +182,7 @@ export function groundMaterial(tex, low) {
           '#include <begin_vertex>\n hill=vec4(trail.xy * vec2(6.,2.),position.y,trail.z);',
         )
     shader.fragmentShader =
-      'varying vec4 hill; varying vec3 shelfUv; uniform sampler2D understory;\n' +
+      'varying vec4 hill; varying vec4 shelfUv; uniform sampler2D understory;\n' +
       shader.fragmentShader
         .replace('#include <map_fragment>', '')
         .replace(
@@ -191,7 +192,9 @@ export function groundMaterial(tex, low) {
         vec4 layer = texture2D(map,vMapUv);
         vec3 small = layer.rgb;
         vec2 offset = vMapUv * mat2(.79,.37,-.37,.79);
-        vec4 flecks = texture2D(map,offset*2.31);
+        // Opposite height offsets keep one grain scale readable when the
+        // other's projection grazes a near-vertical scarp.
+        vec4 flecks = texture2D(map,(offset-hill.z*vec2(.127,.233))*2.31);
         vec3 grit = flecks.rgb;
         vec3 large = texture2D(map, offset*.096).rgb;
         vec4 groundCover=texture2D(understory,shelfUv.xy+large.rg*.008);
@@ -201,16 +204,22 @@ export function groundMaterial(tex, low) {
         float altitude = hill.z + (pattern-.5)*1.6;
         float gradient = hill.y + (pattern-.5)*1.35;
         float face = smoothstep(.21,.83,gradient);
-        float edge = hill.x + (small.g-.5)*.46 + (large.b-.5)*1.95;
+        float edge = hill.x + (small.g-.5)*.63 + (large.b-.5)*2.42;
         float track = 1.-smoothstep(1.37,2.23,edge);
         float waterline = 1.-smoothstep(.65,2.15,altitude);
-        float wet = 1.-smoothstep(.09,1.1,altitude);
+        float fen=shelfUv.w*(1.-smoothstep(46.19,47.38,altitude));
+        float damp=max(fen,waterline);
+        float wet=max(1.-smoothstep(.09,1.1,altitude),fen*(1.-smoothstep(46.,46.72,altitude)));
         float scree = max(face,max(track,waterline));
         float fibers = (layer.a-.5)*.89+(flecks.a-.5)*.38;
         float sod = 1.-smoothstep(1.35,2.25,edge+fibers*.94);
         float moss = (1.-face)*(1.-waterline)*(1.-sod);
         vec3 grass = diffuseColor.rgb * (.58+large.r*.67+grit.g*.32);
         grass *= 1.+fibers*vec3(1.36,1.11,.83);
+        // Rushes and sedges break into cool wet silt at the waterline.
+        float sedge=smoothstep(.38,.63,large.g+fibers*.36);
+        grass=mix(grass,mix(vec3(.039,.117,.092),vec3(.176,.265,.071),sedge)
+          *(.55+gritValue*.77+fibers),fen);
         // Iron seams follow the elevation of the rock. Filter out the
         // striations below pixel size on distant and edge-on hills.
         float stratum=hill.z*7.5+(large.g-.5)*10.+offset.x*.9;
@@ -221,13 +230,25 @@ export function groundMaterial(tex, low) {
         stone *= mix(vec3(1.),vec3(.84,.74,.68),vein);
         // Warm sandstone where the eastern steps break through the turf.
         stone *= mix(vec3(1.),vec3(1.53,1.02,.71),shelfUv.z);
-        stone *= 1.-split*.37;
+        float lichen=(1.-smoothstep(.38,.82,gradient))*smoothstep(.54,.68,pattern+split*.083);
+        stone=mix(stone,vec3(.107,.154,.054)*(.48+small.g),lichen*.72);
+        stone *= 1.-split*.44;
         float rut=1.-smoothstep(.01,.31,abs(edge-.89));
         float gravel=smoothstep(.55,.8,small.g)*smoothstep(.4,1.63,edge);
         vec3 dirt = mix(vec3(.205,.138,.079),vec3(.442,.347,.227),pattern);
-        dirt *= .99-.24*rut;
+        // Exposed shale at the shoulders and damp depressions in the ruts.
+        float slab=smoothstep(.62,1.84,edge)*smoothstep(.35,.67,large.g+.26*(small.r-.5));
+        float seam=1.-smoothstep(.08,.32,groundCover.a);
+        float clay=smoothstep(.31,.57,large.r+.19*(grit.r-.5));
+        dirt*=.79+.32*clay-.28*rut;
+        dirt=mix(dirt,stone*(1.24+.81*clay-.59*seam),slab*.81);
+        float puddle=damp*track*(1.-smoothstep(.36,.47,large.g+.14*gritValue-.11*rut));
+        dirt=mix(dirt,dirt*vec3(.54,.68,.79),damp);
+        dirt=mix(dirt,vec3(.069,.148,.158)*(.94+.42*small.g),puddle);
         dirt = mix(dirt,vec3(.39,.35,.32)*(.46+grit.g),gravel*.8);
         vec3 sand = mix(vec3(.17,.119,.087),vec3(.51,.425,.277),smoothstep(.16,1.7,altitude));
+        float shingle=smoothstep(.42,.72,large.r+.41*(grit.g-.5));
+        sand=mix(sand,stone*vec3(1.24,1.1,.97),shingle*.79);
         vec3 soil = mix(mix(grass,stone,face),sand,waterline);
         diffuseColor.rgb = mix(soil,dirt,sod);
         diffuseColor.rgb *= (.57+.38*grit.r+.47*small.r) * (1.+(gritValue-.5)*scree*1.29);
@@ -237,18 +258,20 @@ export function groundMaterial(tex, low) {
         float leaves=smoothstep(.21,.89,groundCover.r)*drift;
         vec3 leaf=mix(vec3(.037,.062,.018),vec3(.45,.36,.076),groundCover.g);
         vec3 copper=mix(vec3(.25,.031,.008),vec3(.97,.49,.058),groundCover.g);
+        leaf=mix(leaf,mix(vec3(.36,.063,.133),vec3(.91,.46,.47),groundCover.g),shelfUv.w);
         diffuseColor.rgb*=1.-.49*groundCover.b*drift;
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(leaf,copper,shelfUv.z),leaves);
         float shelf=smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient));
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.59,.65,.72)*(.80+.4*grit.g),shelf);
-        diffuseColor.rgb *= 1. - hill.w;
-        float relief=(small.r + fibers*moss*.56+gravel*track*.27 + leaves*.24 - (vein+split)*face*.22)*(1.-.44*shelf);
+        diffuseColor.rgb *= (1. - hill.w)*(.99-.13*wet);
+        float packedRock=slab*track*split;
+        float relief=(small.r + fibers*moss*.56+gravel*track*.27 + leaves*.24 - (vein+split)*face*.22 - packedRock*.29)*(1.-.44*shelf)*(1.-.77*puddle);
       `,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `
-        float roughnessFactor = mix(.94-.23*track*rut-.13*face,.26+.26*small.g,wet);
+        float roughnessFactor = mix(.94-.23*track*rut-.13*face,.19+.31*small.g,max(wet,puddle));
       `,
         )
     // All detail comes from the four filtered samples above, on both

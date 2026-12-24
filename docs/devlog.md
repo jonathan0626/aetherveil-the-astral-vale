@@ -8,6 +8,16 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## Lotusmere Pavilion · The southern shallows
+
+[![The tiled pavilion and the plank walk across the southern marsh](./lotusmere.jpg)](./lotusmere.jpg)
+
+- The playable radius grew from 1,084 m to 1,208 m. Three branches add 1.86 km of paths to the south. The water intersects the same height field used by walkers and the atlas.
+- Opposing grain projections keep steep rock faces legible. Silt, pink petals and shallow ruts follow the banks. The ground shader still takes four filtered samples.
+- The pavilion uses eight render objects. All 28 or 62 airborne lanterns share one instanced draw and only their time and release uniforms change in flight.
+
+南側新增蓮燈水庭。堤道與兩側山徑接回原有環道，沿岸可看到泥地、苔石與花瓣。亭前的祈願燈會隨旅程保存。
+
 ## Sunfall Terraces · The eastern ridge
 
 [![A sun wheel hangs in front of four streams between ochre cliffs and maples](./sunfall.jpg)](./sunfall.jpg)

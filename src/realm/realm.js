@@ -834,6 +834,18 @@ function cast() {
     if (signal.full) return notice(settings.zh ? '強化素材已滿' : 'Material pouch full')
     player.flourish()
     spells.emit('collect', p.x, p.y + 1.2, p.z, p.yaw)
+    if (signal.site.id === 'lotusmere') {
+      const ok = save()
+      return notice(
+        settings.zh ? '蓮燈水庭 · 祈願燈升起' : 'Lotusmere · Lanterns aloft',
+        ok
+          ? settings.zh
+            ? '此後每次歸來，祈願燈都會為你亮起'
+            : 'The lanterns will greet you on your return'
+          : t('unavailable'),
+        4,
+      )
+    }
     if (signal.site.id === 'sunfall') {
       const ok = save()
       return notice(
@@ -1667,16 +1679,20 @@ function compass(guidance) {
             ? settings.zh
               ? '星鯨已回應'
               : 'The whale answered'
-            : outer.id === 'sunfall'
+            : outer.id === 'lotusmere'
               ? settings.zh
-                ? '日輪已甦醒'
-                : 'Sun wheel awakened'
-              : outer === abbey
-                ? objective(settings)
-                : (settings.zh ? '天際巡禮' : 'Skyline trail') +
-                  ' · ' +
-                  trailCount(settings) +
-                  ' / 3'
+                ? '祈願燈已放飛'
+                : 'Wish lanterns released'
+              : outer.id === 'sunfall'
+                ? settings.zh
+                  ? '日輪已甦醒'
+                  : 'Sun wheel awakened'
+                : outer === abbey
+                  ? objective(settings)
+                  : (settings.zh ? '天際巡禮' : 'Skyline trail') +
+                    ' · ' +
+                    trailCount(settings) +
+                    ' / 3'
           : signalName(settings, outer) + ' · ' + distance(outer) + ' m'
         : playing
           ? ''

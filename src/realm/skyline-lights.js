@@ -11,6 +11,7 @@ export function ridgeMarkers() {
   const clearings = [...landmarks, ...retreats, ...halls]
   const marks = []
   const spacing = 31
+  const lotus = skyline.find((s) => s.id === 'lotusmere')
   for (const line of skylineTrails) {
     let ahead = spacing / 2,
       shoulder = 2.94
@@ -31,7 +32,12 @@ export function ridgeMarkers() {
         )
           continue
         shoulder *= -1
-        const site = skyline.reduce((a, b) => (dist2(a, mark) < dist2(b, mark) ? a : b))
+        // The shore trail starts at the south rim, well before the
+        // water garden becomes the nearest landmark in a straight line.
+        const site =
+          mark.z > 648 && mark.x > -246 && mark.x < 230
+            ? lotus
+            : skyline.reduce((a, b) => (dist2(a, mark) < dist2(b, mark) ? a : b))
         marks.push({ ...mark, y: surface(mark.x, mark.z), yaw: Math.atan2(dx, dz), id: site.id })
       }
       ahead -= length
@@ -127,6 +133,12 @@ function lantern(site, low) {
         )
     }
     place(body, drop, brass, 1.966, 0, 0.069, 0.111, 0.069)
+  } else if (site.id === 'lotusmere') {
+    place(glass, drop, site.hue, 1.66, 0, 0.179, 0.355, 0.179)
+    for (let i = 0; i < 5; i++) {
+      const a = (i * 2 * Math.PI) / 5
+      place(body, drop, brass, 1.44, 0.19, 0.055, 0.25, 0.096, a, -0.78)
+    }
   } else if (site.id === 'sunfall') {
     place(body, new T.TorusGeometry(0.285, 0.034, 3, low ? 9 : 12), brass, 1.63)
     place(glass, drop, site.hue, 1.63, 0, 0.149, 0.248, 0.15)

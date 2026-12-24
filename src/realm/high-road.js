@@ -167,6 +167,8 @@ const port = [491, -511, 69],
   overlook = [-633, 672, 78]
 const steps = [982, 70, 62],
   junction = [906, 78, 61]
+const moonGate = [58, 1151, 46.5],
+  lotus = [58, 1110, 46]
 const circle = [
   port,
   [544, -465, 64],
@@ -382,6 +384,46 @@ export const skylineTrails = [
     junction,
   ],
   [steps, [982, 32, 62]],
+  // A raised causeway crosses the shallows. The two rim trails
+  // return to its southern end through the pavilion.
+  [
+    [48, 683, 57],
+    [64, 743, 60],
+    [35, 802, 58],
+    [71, 858, 52],
+    [42, 916, 47.2],
+    [20, 963, 46.6],
+    [44, 1015, 46.48],
+    [58, 1059, 46.42],
+    lotus,
+  ],
+  [
+    [-170, 666, 48],
+    [-214, 731, 57],
+    [-169, 790, 66],
+    [-203, 861, 62],
+    [-151, 906, 57],
+    [-148, 969, 51],
+    [-90, 1007, 47],
+    [-85, 1079, 46.6],
+    [-54, 1121, 47.3],
+    [3, 1146, 47],
+    moonGate,
+  ],
+  [
+    [235, 670, 53],
+    [258, 733, 56],
+    [224, 798, 64],
+    [276, 860, 60],
+    [312, 932, 56],
+    [267, 978, 48],
+    [268, 1040, 49],
+    [209, 1088, 46.65],
+    [134, 1099, 46.6],
+    [110, 1143, 47],
+    moonGate,
+  ],
+  [moonGate, lotus],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

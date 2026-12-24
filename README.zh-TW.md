@@ -14,11 +14,11 @@
 
 [觀看遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [點子與美術提案](#分享你的想法) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
-## 曦瀑天階
+## 蓮燈水庭
 
-<a href="./docs/sunfall.jpg"><img width="100%" src="./docs/sunfall.jpg" alt="穿過秋色楓林，日輪懸在層疊的瀑布前。"></a>
+<a href="./docs/lotusmere.jpg"><img width="100%" src="./docs/lotusmere.jpg" alt="櫻樹掩映的水庭，祈願燈越過雙層翹簷，沿著極光升空。"></a>
 
-循著日輪燈往東，穿過楓林，站上水池前的羅盤**喚醒日輪**。入夜後再來，能看見瀑布裡流動的金光。[查看三條山徑](./docs/guide.zh-TW.md#曦瀑天階)
+沿南側堤道穿過淺灘，踏上亭前的金蓮，**放飛祈願燈**。走過亭下的木棧道，回頭看一盞盞燈火掠過屋簷。[查看三條路線](./docs/guide.zh-TW.md#蓮燈水庭)
 
 ## 星鯨灣 · 把一段旋律送給朋友
 
@@ -41,7 +41,13 @@
 走進星鐘大殿，問黎菈「**妳在等誰？**」。循著兩位住民的線索前往[靜鈴修院](./docs/guide.zh-TW.md#失落的一刻)，敲出懷錶的暗號，決定要如何回應山口傳來的求救聲。
 
 <details>
-<summary><strong>打開山谷相簿 · 天際環道、星鐘大殿與秘殿</strong></summary>
+<summary><strong>打開山谷相簿 · 曦瀑天階、天際環道、星鐘大殿與秘殿</strong></summary>
+
+## 曦瀑天階
+
+<a href="./docs/sunfall.jpg"><img width="100%" src="./docs/sunfall.jpg" alt="穿過秋色楓林，日輪懸在層疊的瀑布前。"></a>
+
+循著日輪燈往東，穿過楓林，站上水池前的羅盤**喚醒日輪**。入夜後再來，能看見瀑布裡流動的金光。[查看三條山徑](./docs/guide.zh-TW.md#曦瀑天階)
 
 ## 天際環道
 
