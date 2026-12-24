@@ -91,14 +91,7 @@ export function photoMode(engine, settings, close, saveJournal) {
       while (arm < radius) {
         const step = Math.min(radius, arm + 0.18)
         probe.copy(pivot).addScaledVector(offset, step)
-        if (
-          (engine.inCourt ? engine.indoorBlocked : engine.world.blocked)(
-            probe.x,
-            probe.y - 0.18,
-            probe.z,
-          )
-        )
-          break
+        if (engine.cameraBlocked(null, probe.x, probe.y - 0.18, probe.z)) break
         arm = step
       }
       if (arm < 1.1) {

@@ -11,8 +11,8 @@ import {
 } from '../src/realm/daylight.js'
 import { encodeJournal, readJournal } from '../src/realm/journal.js'
 import { staminaPool } from '../src/realm/stamina.js'
-import { courtNear, courtSolid, crossThreshold } from '../src/realm/court.js'
-import { crossesCourtDoor } from '../src/realm/court-doors.js'
+import { courtNear, courtSolid } from '../src/realm/court.js'
+import { crossesCourtDoor, crossThreshold } from '../src/realm/threshold.js'
 import { newPilot } from '../src/realm/valley.js'
 
 function reload(s) {
@@ -61,7 +61,7 @@ test('walk-in handoff preserves camera and stride in either direction without re
     assert.ok(p.court && !crossesCourtDoor(p) && !courtSolid(p.x, p.z))
     assert.equal(p.vz, -4)
     assert.equal(p.stride, 2)
-    p.z = 15.8
+    p.z = 17.1
     p.vz = 4
     assert.ok(crossesCourtDoor(p))
     crossThreshold(p)

@@ -15,7 +15,7 @@ export function mineral() {
       bytes[k] = 126 + 35 * patch + 21 * fine + (random() - 0.5) * 53
       bytes[k + 1] = 126 + 41 * patch
       bytes[k + 2] = 106 + 62 * fine + random() * 65
-      bytes[k + 3] = 255
+      bytes[k + 3] = 128
     }
   }
   for (let i = 0; i < 2900; i++) {
@@ -36,6 +36,28 @@ export function mineral() {
         bytes[n] = Math.min(255, bytes[n] * 0.48 + 44 + 104 * raise)
         bytes[n + 1] = Math.min(255, 51 + (125 + light) * raise - 45 * y)
       }
+  }
+  // The fourth channel carries flattened tufts. Paint tapered blades in
+  // clusters, wrapping both axes before mip generation so a path can
+  // cross a tile boundary without a seam or a grass draw call.
+  const grass = prng(379)
+  for (let i = 0; i < 4900; i++) {
+    const cx = grass() * size,
+      cy = grass() * size
+    const drift = noise(cx / 32, cy / 32) * 2.7
+    for (let j = 0; j < 6; j++) {
+      const angle = drift + grass() * 2.8 - 1.4
+      const dx = Math.sin(angle),
+        dy = Math.cos(angle)
+      const len = 2 + grass() * 8
+      const hue = grass() > 0.38 ? 74 : -72
+      for (let k = 0; k < len; k++) {
+        const x = Math.floor(cx + dx * k) & 511,
+          y = Math.floor(cy + dy * k) & 511
+        const n = 4 * (x + y * size) + 3
+        bytes[n] = Math.min(255, Math.max(0, 113 + hue * (1 - (0.55 * k) / len) + 2.4 * k))
+      }
+    }
   }
   const tex = new T.DataTexture(bytes, size, size)
   tex.generateMipmaps = true
@@ -84,9 +106,11 @@ export function groundMaterial(tex, low) {
           '#include <color_fragment>',
           `
         #include <color_fragment>
-        vec3 small = texture2D(map, vMapUv).rgb;
+        vec4 layer = texture2D(map,vMapUv);
+        vec3 small = layer.rgb;
         vec2 offset = vMapUv * mat2(.79,.37,-.37,.79);
-        vec3 grit = texture2D(map, offset*2.31).rgb;
+        vec4 flecks = texture2D(map,offset*2.31);
+        vec3 grit = flecks.rgb;
         vec3 large = texture2D(map, offset*.096).rgb;
         float gritValue = small.g*.72 + grit.g*.28;
         float pattern = large.r*.53 + small.r*.28 + grit.b*.19;
@@ -98,33 +122,46 @@ export function groundMaterial(tex, low) {
         float waterline = 1.-smoothstep(.65,2.15,altitude);
         float wet = 1.-smoothstep(.09,1.1,altitude);
         float scree = max(face,max(track,waterline));
+        float fibers = (layer.a-.5)*.89+(flecks.a-.5)*.38;
+        float sod = 1.-smoothstep(1.35,2.25,edge+fibers*.94);
+        float moss = (1.-face)*(1.-waterline)*(1.-sod);
         vec3 grass = diffuseColor.rgb * (.58+large.r*.67+grit.g*.32);
+        grass *= 1.+fibers*vec3(1.36,1.11,.83);
+        // Iron seams follow the elevation of the rock. Filter out the
+        // striations below pixel size on distant and edge-on hills.
+        float stratum=hill.z*7.5+(large.g-.5)*10.+offset.x*.9;
+        float reveal=1.-smoothstep(.28,2.7,fwidth(stratum));
+        float vein=smoothstep(.59,.97,cos(stratum))*reveal;
         vec3 stone = mix(vec3(.042,.041,.063),vec3(.21,.212,.23),large.g);
         stone *= .54+small.b*.71+.48*(large.r-.5)+.37*(large.b-.5);
+        stone *= mix(vec3(1.),vec3(.84,.74,.68),vein);
+        float rut=1.-smoothstep(.01,.31,abs(edge-.89));
+        float gravel=smoothstep(.55,.8,small.g)*smoothstep(.4,1.63,edge);
         vec3 dirt = mix(vec3(.205,.138,.079),vec3(.442,.347,.227),pattern);
-        dirt *= .81+.25*smoothstep(.64,1.2,abs(edge-.93)+.49);
+        dirt *= .99-.24*rut;
+        dirt = mix(dirt,vec3(.39,.35,.32)*(.46+grit.g),gravel*.8);
         vec3 sand = mix(vec3(.17,.119,.087),vec3(.51,.425,.277),smoothstep(.16,1.7,altitude));
         vec3 soil = mix(mix(grass,stone,face),sand,waterline);
-        diffuseColor.rgb = mix(soil,dirt,track);
+        diffuseColor.rgb = mix(soil,dirt,sod);
         diffuseColor.rgb *= (.57+.38*grit.r+.47*small.r) * (1.+(gritValue-.5)*scree*1.29);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.59,.65,.72),
-          smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient)));
+        float shelf=smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient));
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.59,.65,.72)*(.80+.4*grit.g),shelf);
         diffuseColor.rgb *= 1. - hill.w;
+        float relief=(small.r + fibers*moss*.56+gravel*track*.27 - vein*face*.22)*(1.-.44*shelf);
       `,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `
-        float roughnessFactor = mix(.93,.26+.26*small.g,wet);
+        float roughnessFactor = mix(.94-.23*track*rut-.13*face,.26+.26*small.g,wet);
       `,
         )
-    // The mineral red channel is also the bump height. Reuse its filtered
-    // sample on mobile instead of reading three more anisotropic texels.
-    if (low)
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <normal_fragment_maps>',
-        'normal = perturbNormalArb(-vViewPosition, normal, bumpScale * vec2(dFdx(small.r), dFdy(small.r)), faceDirection);',
-      )
+    // All detail comes from the three filtered samples above, on both
+    // tiers. Preserve subpixel stability by differentiating the blended height.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_maps>',
+      'normal = perturbNormalArb(-vViewPosition, normal, bumpScale * vec2(dFdx(relief), dFdy(relief)), faceDirection);',
+    )
   }
   return material
 }

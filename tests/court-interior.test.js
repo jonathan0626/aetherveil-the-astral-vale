@@ -37,7 +37,7 @@ test('the door, guide, both wings and the orrery are connected on foot at walkin
     p.yaw = Math.PI
     for (let i = 0; i < 60; i++) walkInCourt(p, { forward: 1, fast: true }, 0.14)
     assert.equal(courtNear(p).id, 'door')
-    assert.ok(p.z < 16.46)
+    assert.ok(p.z >= 17 && p.z < 18.5)
   }
 })
 
@@ -51,7 +51,8 @@ test('court collision follows the portal, colonnades, side furnishings and the a
     assert.ok(courtBlocked(sign * 10, 4))
     assert.ok(courtBlocked(sign * 16, 5))
     assert.ok(courtBlocked(sign * 20, 0))
-    assert.ok(courtBlocked(0, sign * 17))
+    assert.equal(courtBlocked(0, sign * 17), sign < 0)
+    assert.ok(courtBlocked(sign * 3.4, 17))
     for (let x = 1; x <= 13; x += 0.1) assert.equal(courtBlocked(sign * x, 0, 0.35), false)
   }
   for (const { x, z } of courtFixtures) {

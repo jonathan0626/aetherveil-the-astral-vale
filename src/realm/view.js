@@ -34,6 +34,8 @@ import { landscape } from './land.js'
 import { createForest } from './forest.js'
 import { createCitadel } from './citadel.js'
 import { createCauseway } from './causeway.js'
+import { passage, gateCamera } from './passage.js'
+import { offsetZ, gate } from './threshold.js'
 import { courtScene, courtSolid } from './court.js'
 import { sanctuaries, gleam } from './sanctuaries.js'
 import { obstacles, heightAt, isClear, clamp, mix, village, falls } from './valley.js'
@@ -100,7 +102,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   yield 0.28
   const city = createCitadel(scene, { low })
   yield 0.39
-  const trees = createForest(scene, { low, heightAt, isClear })
+  const trees = createForest(scene, { low, heightAt, isClear, bedAt: land.bedAt })
   yield 0.5
   const magic = sanctuaries(scene, tex, low)
   const fauna = createFauna(scene, low)
@@ -271,11 +273,24 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const courtMotion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   let interior,
     inside = false
-  function drawHall(view, time, player) {
+  const connection = passage(renderer, light, scene, sun)
+  let lastPilot, lastFound
+  const visitor = { court: true }
+  function updateHall(time, player, photo) {
     interior ??= courtScene(tex, low, courtMotion)
-    if (player) interior.tick(time, player, !!settings?.night, frozenDusk, settings?.hour ?? 9)
-    if (!player) interior.trail.tick(time, true)
-    light.render(interior.scene, view, null, frozenDusk, time)
+    if (!player.court) {
+      visitor.x = player.x
+      visitor.z = player.z + offsetZ
+      visitor.y = player.y - gate.terrace
+    }
+    interior.tick(
+      time,
+      player.court ? player : visitor,
+      !!settings?.night,
+      frozenDusk,
+      settings?.hour ?? 9,
+    )
+    if (photo) interior.trail.tick(time, true)
   }
   let bayNote = 0
   let frozenTime = 0,
@@ -302,12 +317,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   function snapshot(view, boom = 0) {
     renderer.info.reset()
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize()
-    if (inside) return drawHall(view, frozenTime)
-    updateOutposts(frozenTime, view.position)
-    wind.update(frozenTime, view.position)
-    trees.update(frozenTime, view, boom)
-    land.update(frozenTime, frozenDusk, view.position, true, view)
-    light.render(scene, view, sun, frozenDusk, frozenTime)
+    renderView(view, frozenTime, lastFound, frozenDusk, boom, lastPilot, true)
   }
   function paint(
     time,
@@ -332,7 +342,18 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       camera.updateProjectionMatrix()
     }
     inside = !!pilot?.court
-    if (inside) return drawHall(camera, time, pilot)
+    lastPilot = pilot
+    lastFound = found
+    renderView(camera, time, found, dusk, boom, pilot, false)
+  }
+  function renderView(view, time, found, dusk, boom, pilot, photo) {
+    const joined = connection.align(view, pilot)
+    if (inside || joined) {
+      updateHall(time, pilot, photo)
+      if (!joined) return light.render(interior.scene, view, null, dusk, time)
+    }
+    const camera = joined ? connection.outdoor : view
+    const position = camera.position
     hemi.intensity = mix(1.14, 0.49, dusk)
     sun.intensity = mix(3.35, 1.32, dusk)
     sun.color.lerpColors(dawn, moon, dusk)
@@ -341,7 +362,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     sky(time, dusk, found.size === 5, settings?.hour)
     trees.update(time, camera, boom)
     fauna(time, camera.position)
-    land.update(time, dusk, position, false, camera, pressure)
+    land.update(time, dusk, position, photo, camera, pressure)
     city.update(time, pilot ?? position)
     bridge.update(time)
     magic.update(time, found)
@@ -356,13 +377,14 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     updateOutposts(time, camera.position)
     pads(time, camera.position)
     wind.update(time, camera.position)
-    if (pilot) {
+    if (pilot && !inside) {
       pool.update(time, pilot)
       orrery.update(time, pilot)
     }
     whale(time, camera.position)
     locals.update(time, camera.position)
-    light.render(scene, camera, sun, dusk, time)
+    if (joined) connection.render(interior.scene, dusk, time)
+    else light.render(scene, camera, sun, dusk, time)
   }
   return {
     world,
@@ -375,7 +397,13 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     setCourtPath(points) {
       interior?.trail.trace(points)
     },
-    indoorBlocked: (x, y, z) => courtSolid(x, z, 0.14) || y < 0,
+    cameraBlocked(p, x, y, z) {
+      p ??= lastPilot
+      return (
+        gateCamera(p, x, y, z) ??
+        (p?.court ? courtSolid(x, z, 0.14) || y < 0 : world.blocked(x, y, z))
+      )
+    },
     placeRider(root, inCourt) {
       if (inCourt) interior ??= courtScene(tex, low, courtMotion)
       const parent = inCourt ? interior.scene : scene

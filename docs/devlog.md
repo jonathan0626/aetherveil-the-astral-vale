@@ -8,6 +8,24 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## The south doors
+
+[![Looking into Starclock Hall from the courtyard, with the clock and the blue runner in line](./through-the-arch.jpg)](./through-the-arch.jpg)
+
+Turn around at the starting point. As the oak doors swing out, watch the courtyard through the opening. Walk to one side and the near tower slides across the distant bridge. Keep walking to the seal, then look back at the clock.
+
+從起點轉身走向南門。等門扇打開，試著橫移幾步，看近處的塔樓掠過遠方的長橋。沿地毯走到庭院星印，再回頭望向大殿的星鐘。
+
+[![The courtyard beneath the northern lights, seen from inside the hall](./south-doors.jpg)](./south-doors.jpg)
+
+The hall and valley keep their original save coordinates. At the doorway, the two cameras share a lens and a line of sight. A depth mask keeps the hall inside the opening when looking in. An angled clipping plane cuts away the outer shell when looking out. Both views share the final lighting pass. A closed door or a doorway behind the camera usually takes just one scene draw.
+
+門內外沿用舊存檔的座標。兩側鏡頭共用視角與視線，朝內看時用深度遮罩框住門洞，朝外看時沿著門檻裁掉城堡外殼。兩側共用最後一道光影處理，門關上或離開視野時可以省下另一側的繪製。
+
+On the valley paths, grass tufts now follow the triangles under their roots. The mineral texture holds blades in its fourth channel. Mipmaps soften them into the distance while worn tracks, loose gravel and bands of rock remain visible.
+
+山谷裡的草叢依照地形三角面的坡度扎根。草葉紋理收進原本礦石貼圖的第四個通道，遠處的細草逐漸柔化，土路上的車轍、碎石與山坡的岩層仍然分明。
+
 ## Starwhale Bay · The southwest highlands
 
 [Play a song](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en) · [繁體中文演奏](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh) · [Full-size capture](./starwhale.jpg)

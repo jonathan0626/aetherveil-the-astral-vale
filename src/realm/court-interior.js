@@ -1,3 +1,4 @@
+import { gate, gateOpening } from './threshold.js'
 import { courtDoors } from './court-doors.js'
 import * as T from 'three'
 import { masonry, frame } from './citadel-mesh.js'
@@ -25,6 +26,8 @@ const here = frame(0, 0, 0)
 export function courtBlocked(x, z, r = 0) {
   const a = Math.abs(x),
     b = Math.abs(z)
+  // Allow the final simulation substep to finish beyond the shared sill.
+  if (z > 15.7 && z < gate.south + 1.5 && a + r <= gate.walk + 0.35) return false
   if (b + r > 16.46 || a + r > 19.1) return true
   if (a + r > 9.48 && b + r > 3.43 && (a - r < 10.38 || b + r > 4.65)) return true
   if (a + r > 8.55 && Math.abs(b - 8.5) < 3.5 + r) return true
@@ -62,8 +65,9 @@ function shade(mesh) {
 
 // A single projected pane gives the polished walkway a changing reflection.
 // No render target or second camera pass is needed, even beside the dial.
-function polish(material, rose) {
+function polish(material, rose, opening) {
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.opening = opening
     shader.uniforms.clockPane = { value: rose }
     shader.vertexShader =
       'varying vec3 paving;\n' +
@@ -72,11 +76,15 @@ function polish(material, rose) {
         '#include <begin_vertex>\n paving = position;',
       )
     shader.fragmentShader =
-      'varying vec3 paving; uniform sampler2D clockPane;\n' +
+      'varying vec3 paving; uniform sampler2D clockPane; uniform vec2 opening;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
         #include <color_fragment>
+        float threshold=1.-smoothstep(.0,6.4,17.-paving.z);
+        float edge=abs(paving.x+.18*(17.-paving.z));
+        float beam=threshold*(1.-smoothstep(2.2,3.6,edge))*opening.x;
+        diffuseColor.rgb+=beam*mix(vec3(.10,.082,.051),vec3(.015,.036,.087),opening.y);
         vec3 ray = normalize(paving - cameraPosition);
         vec3 reflected = ray * vec3(1., -1., 1.);
         float dist = (paving.z + 16.6) / max(0.04, -ray.z);
@@ -135,7 +143,8 @@ export function buildCourt(tex, low = false) {
     halo: surface(tex, { transparent: true, depthWrite: false, blending: T.AdditiveBlending }),
   }
   materials.halo.forceSinglePass = true
-  if (!low) polish(materials.floor, maps.rose)
+  const opening = { value: new T.Vector2() }
+  if (!low) polish(materials.floor, maps.rose, opening)
   const { panel, block: plinth, lathe, build } = masonry(materials)
   function block(p, m, c, x, y, d, w, h, depth, top = w, topD = depth) {
     plinth(p, m, c, x, y - h / 2, d, w, h, depth, top, topD)
@@ -219,8 +228,8 @@ export function buildCourt(tex, low = false) {
   for (const wall of [north, south]) {
     if (wall === north) strip(wall, 'stone', stone, 0, 0, 0, 20, 18)
     else {
-      for (const s of signs) strip(wall, 'stone', stone, s * 6.165, 0, 0, 7.67, 4.53)
-      strip(wall, 'stone', stone, 0, 4.53, 0, 20, 13.47)
+      for (const s of signs) strip(wall, 'stone', stone, s * 6.77, 0, 0, 6.46, gate.height)
+      strip(wall, 'stone', stone, 0, gate.height, 0, 20, 18 - gate.height)
     }
     for (const [y, h, depth, c] of [
       [0.44, 0.85, 0.52, shadow],
@@ -229,8 +238,8 @@ export function buildCourt(tex, low = false) {
       [2.54, 0.06, 0.58, gold],
       [14.7, 0.35, 0.52, bone],
     ])
-      if (wall === south && y < 4.53) {
-        for (const s of signs) block(wall, 'trim', c, s * 6.165, y, 0, 7.67, h, depth)
+      if (wall === south && y < gate.height) {
+        for (const s of signs) block(wall, 'trim', c, s * 6.77, y, 0, 6.46, h, depth)
       } else block(wall, 'trim', c, 0, y, 0, 20, h, depth)
     for (const s of signs) {
       window(wall, 8.34 * s, 1.52, 0.31, 2.28, 6.45)
@@ -262,11 +271,12 @@ export function buildCourt(tex, low = false) {
   }
   // The south door is inset in burnished timber behind two brass leaves.
   for (const side of signs) {
-    pilaster(south, side * 2.69, 4.59)
-    window(south, side * 4.45, 0.68, 0.45, 1.9, 6.8)
+    pilaster(south, side * 3.99, 7.08)
+    window(south, side * 5.19, 0.68, 0.45, 1.37, 6.8)
   }
-  arch(south, 0, 4.53, 0.47, 2.44, 3, 0.44, 0.35, bone)
-  for (let i = -2; i <= 2; i++) window(south, i * 1.85, 8, 0.51, 1.77, 6.4 - Math.abs(i) * 1.23)
+  arch(south, 0, gate.height, 0.47, 3.62, 3.23, 0.44, 0.35, bone)
+  for (const i of [-1, 0, 1]) window(south, i * 1.55, 11.1, 0.51, 1.36, 3.2 - Math.abs(i) * 0.65)
+  for (const side of signs) window(south, side * 4.54, 8.1, 0.51, 1.28, 3.26)
   // Ribbed vault. Offset brass beads draw the eye down the nave.
   const slices = low ? 18 : 30
   const vault = (i, z, dy = 0) => {
@@ -596,8 +606,9 @@ export function buildCourt(tex, low = false) {
   const motes = !low && stardust(group, rand)
   const doors = courtDoors(true)
   group.add(doors.group)
-  function update(time, player, night) {
-    doors.update(player, night)
+  function update(time, player, night, dusk = night ? 1 : 0) {
+    doors.update(player)
+    opening.value.set(gateOpening(player), dusk)
     if (motes) {
       motes.visible = Math.abs(player?.x ?? 0) < 16
       motes.position.y = 0.14 * sin(time * 0.44)

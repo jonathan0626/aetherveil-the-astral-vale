@@ -47,7 +47,7 @@
 
 <a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="引路人黎菈在玫瑰花窗與巨鐘下迎接旅人"></a>
 
-[網頁版](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh)的新旅程從巨鐘下方開始。請黎菈指路，跟著引路蝶去轉動星儀、飲用泉水，或找奧登翻閱怪獸圖鑑。想出城探險，往南穿過大門就能抵達前庭。
+[網頁版](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh)的新旅程從巨鐘下方開始。請黎菈指路，跟著引路蝶去轉動星儀、飲用泉水，或找奧登翻閱怪獸圖鑑。轉身走向[南門](./docs/devlog.md#the-south-doors)，就能看見前庭的天色。沿著地毯一路走到星印，回頭還看得見巨鐘。
 
 [認識王庭住民](./docs/guide.zh-TW.md#新手導引) · [暮燈市集](./docs/guide.zh-TW.md#暮燈市集) · [魔杖連招](./docs/guide.zh-TW.md#魔杖連招)
 

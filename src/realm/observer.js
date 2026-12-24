@@ -87,7 +87,7 @@ export function cameraBoom(world, motion) {
 }
 
 export function observer(engine, settings, p) {
-  const { scene, renderer, tex, world } = engine
+  const { scene, renderer, tex } = engine
   const rider = createRider(),
     wand = createWand(tex, engine.low)
   engine.wandTip = wand.tip
@@ -99,10 +99,7 @@ export function observer(engine, settings, p) {
   const guide = guidingLight(scene, tex)
   const wake = traces(scene, tex)
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const boom = cameraBoom(
-    { blocked: (x, y, z) => (p.court ? engine.indoorBlocked(x, y, z) : world.blocked(x, y, z)) },
-    motion,
-  )
+  const boom = cameraBoom({ blocked: (x, y, z) => engine.cameraBlocked(p, x, y, z) }, motion)
   let lastReply,
     replyTime = 0
   let dusk = duskAt(settings.hour),

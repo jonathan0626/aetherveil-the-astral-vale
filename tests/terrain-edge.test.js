@@ -72,6 +72,22 @@ for (const low of [true, false]) {
     const scene = new Scene()
     const pass = { mirror: false }
     const land = terrain(scene, low, null, pass)
+    // Sample both halves of a planted cell using the mesh's own triangle
+    // indices. A bilinear blend is not the same plane on a rough hillside.
+    const tuft = {}
+    for (const { geometry } of scene.children) {
+      const p = geometry.attributes.position
+      if (Math.abs(p.getX(0)) > 200 || Math.abs(p.getZ(0)) > 200) continue
+      for (const j of [0, 3, 186, 189]) {
+        const a = geometry.index.getX(j),
+          b = geometry.index.getX(j + 1),
+          c = geometry.index.getX(j + 2)
+        const avg = (f) => (p[f](a) + p[f](b) + p[f](c)) / 3
+        land.bedAt(avg('getX'), avg('getZ'), tuft)
+        assert.ok(Math.abs(tuft.y - avg('getY')) < 0.0001)
+        assert.ok(Number.isFinite(tuft.dx + tuft.dz))
+      }
+    }
     // A small shadow crosses four tile boundaries near the bay.
     land.shade([{ x: -648, z: 648, r: 2, top: 95 }])
     const seams = new Map()

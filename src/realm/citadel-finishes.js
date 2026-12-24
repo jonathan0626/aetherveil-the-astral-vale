@@ -48,7 +48,7 @@ function weatherField(size, rand) {
 
 const finishesCache = new Map()
 function weather(slate, low) {
-  const n = low ? 192 : slate ? 256 : 512
+  const n = slate ? (low ? 192 : 256) : low ? 256 : 768
   const key = n + (slate ? 'slate' : 'stone')
   if (finishesCache.has(key)) return finishesCache.get(key)
   const rand = prng(slate ? 513 : 1121)
@@ -83,7 +83,11 @@ function weather(slate, low) {
         const chip = distance + 0.019 * grit + 0.045 * stain
         if (chip < 0.025) light *= 0.38
         else if (chip < 0.074) light *= t > 0.5 || s > 0.96 ? 1.18 : 0.72
-        if (rand() < 0.021) light *= 0.47
+        const fleck = rand()
+        if (fleck < 0.014) light *= 0.55
+        else if (fleck > 0.985) light *= 1.18
+        const fault = Math.abs(stain + 0.13 * Math.sin(19 * s + tone * 4.5) + 0.33 * (value - 0.5))
+        if (fault < 0.023) light *= 1.1
       }
       pixels[p * 4] = 232 * light * (0.91 + 0.13 * tone)
       pixels[p * 4 + 1] = 231 * light
@@ -149,6 +153,17 @@ export function palaceFinishes(low) {
           float age=texture2D(patina,face*vec2(.055,.022)).r;
           float wet=(1.-smoothstep(.0,3.8,courtPosition.y))*(1.1-age);
           diffuseColor.rgb*=(.51+.67*age)*mix(vec3(1.),vec3(.39,.53,.43),wet);
+          // Fine mineral flecks run across bevels and around tower corners.
+          // The stone near the centre of the walk wears more evenly.
+          vec2 joint = vec2(courtPosition.x+.53*courtPosition.z,
+              courtPosition.y-.72*courtPosition.z);
+          vec3 grain = texture2D(patina, joint*1.24).rgb;
+          float walkway = (1.-smoothstep(.04,.15,abs(courtPosition.y))) *
+            (1.-smoothstep(2.8,3.39,abs(courtPosition.x)));
+          diffuseColor.rgb *= .64+.51*grain;
+          diffuseColor.rgb *= mix(vec3(1.),vec3(1.18,1.16,1.14),walkway);
+          float brassVein = smoothstep(.79,.94,grain.g)*smoothstep(.71,.88,age);
+          diffuseColor.rgb+=brassVein*vec3(.028,.018,.009);
         `,
           )
           .replace(
