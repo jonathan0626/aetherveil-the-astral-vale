@@ -79,6 +79,7 @@ import { saveMenu } from './save-menu.js'
 import { saveView } from './save-view.js'
 import { checkpoint, courtSpawn, checkpointSite, restoreCheckpoint } from './checkpoint.js'
 import { readJournal } from './journal.js'
+import { headingStrip, placeMarker, relativeAngle } from './bearings.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = $('world'),
@@ -230,6 +231,7 @@ const heading = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((text) => {
   $('bearing').append(el)
   return el
 })
+const bearings = headingStrip(heading)
 function notice(title, detail = '', length = 3) {
   $('notice').firstElementChild.textContent = title
   $('notice').lastElementChild.textContent = detail
@@ -1591,17 +1593,8 @@ function trackingHint() {
   }
   return ''
 }
-function bearings() {
-  const relative = (a) => Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw))
-  for (const [i, el] of heading.entries()) {
-    const dx = relative((i * Math.PI) / 4)
-    el.hidden = Math.abs(dx) > 1.43
-    if (!el.hidden) el.style.left = 50 + 31.83 * dx + '%'
-  }
-  return relative
-}
 function compass(guidance) {
-  const relative = bearings()
+  bearings(p.yaw)
   const lessonGoal = guidance === village || guidance?.ground
   const outer = skylineNear(p, 30)
   const place = roomVicinity(p) || outer
@@ -1609,10 +1602,12 @@ function compass(guidance) {
   const s = place || (lessonGoal ? guidance : target())
   show('needle', !!s && !place)
   show('trailShortcut', settings.trail)
-  if (s) {
-    const dx = relative(Math.atan2(s.x - p.x, p.z - s.z))
-    $('needle').style.left = 50 + clamp(31.83 * dx, -48, 48) + '%'
+  if (s && !place) {
+    const dx = relativeAngle(Math.atan2(s.x - p.x, p.z - s.z) - p.yaw)
+    placeMarker($('needle'), clamp(31.83 * dx, -48, 48))
     display('needle', dx > 1.51 ? '▶' : dx < -1.51 ? '◀' : '◆')
+  }
+  if (s) {
     display(
       'goal',
       place
@@ -1811,7 +1806,7 @@ function frame(now) {
     }
     duel.vitals()
     bag.sync(dt)
-    bearings()
+    bearings(p.yaw)
     chamber.prompt()
     if (clock >= noticeEnd) $('notice').classList.remove('visible')
     audio.update(Math.hypot(p.vx, p.vz) * 0.22, state.fast)
