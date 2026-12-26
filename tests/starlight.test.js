@@ -97,6 +97,30 @@ test('a wall clips the trail and a low lintel can completely block it', () => {
   assert.equal(b.mesh.visible, false)
 })
 
+test('a short waypoint has tapered links that end on the same comet in both quality modes', () => {
+  for (const low of [true, false]) {
+    const g = setup(obstacles([]), low)
+    const p = newPilot()
+    const turn = { type: 'path', x: p.x, z: p.z - 4, y: p.y }
+    g.update(p, turn, 0, 0)
+    const { link, spark } = g.geometry.attributes
+    assert.equal(link.data, spark.data)
+    const samples = g.points()
+    let linked = 0
+    for (let i = 0; i < samples.length; i++) {
+      const dx = link.getX(i), dy = link.getY(i), dz = link.getZ(i)
+      if (Math.hypot(dx, dy, dz) === 0) continue
+      linked++
+      const a = samples[i], b = samples[i - 1]
+      assert.ok(!a.head && dz < 0 && b.z >= turn.z)
+      assert.ok(Math.hypot(a.x + dx - b.x, a.y + dy - b.y, a.z + dz - b.z) < 0.00001)
+    }
+    assert.ok(linked > 2)
+    g.update(p, { ...turn, z: p.z - 1.9 }, 1, 0)
+    assert.equal(g.mesh.visible, false)
+  }
+})
+
 test('the camera can cull a trail behind the player, even far from the world origin', () => {
   const g = setup()
   const p = newPilot()

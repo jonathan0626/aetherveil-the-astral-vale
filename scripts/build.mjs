@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import { buildSpirits } from './build-spirits.mjs'
 import { mkdir, readFile, writeFile, copyFile, rm, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -56,3 +57,4 @@ for (const file of ['trailer.html', 'film.jpg', 'aetherveil.mp4']) {
   await copyFile('docs/film/' + file, dist + '/' + file)
 }
 await writeFile(dist + '/.nojekyll', '')
+await buildSpirits(dist)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { starSong, postcardURL, lookout, validSong } from '../src/realm/bay-score.js'
+import { starSong, postcardURL, sharePostcard, lookout, validSong } from '../src/realm/bay-score.js'
 
 const play = (song, notes) => [...notes].map((n) => song.play(Number(n))).at(-1)
 test('the whale answers only after both phrases and a miss repeats just the current one', () => {
@@ -59,6 +59,38 @@ test('links preserve only the intended language and five playable notes', () => 
     postcardURL(link, true, '23232'),
     'https://example.org/vale/starwhale.html?lang=zh&song=23232',
   )
+})
+test('desktop copies the current reply, while touch can open the native share sheet', async () => {
+  const s = starSong('12312', true)
+  s.compose()
+  play(s, '32132')
+  const base = 'https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html'
+  const writes = [], shares = []
+  const device = {
+    share: (data) => shares.push(data),
+    clipboard: { writeText: (url) => writes.push(url) },
+  }
+  assert.equal((await sharePostcard(device, false, s.song, false)).status, 'copied')
+  assert.equal((await sharePostcard(device, true, s.song, true)).status, 'shared')
+  assert.deepEqual(writes, [base + '?lang=en&song=32132'])
+  assert.deepEqual(shares, [{ title: '星鯨灣 · AETHERVEIL', url: base + '?lang=zh&song=32132' }])
+  assert.equal(postcardURL(base + '?lang=en&song=12312', true, s.song), shares[0].url)
+})
+test('cancelling leaves the clipboard alone and permission failures offer manual copy', async () => {
+  const writes = []
+  const device = {
+    share: async () => { throw new DOMException('Dismissed', 'AbortError') },
+    clipboard: { writeText: (url) => writes.push(url) },
+  }
+  assert.equal((await sharePostcard(device, true, '12312', true)).status, 'cancelled')
+  assert.deepEqual(writes, [])
+  device.share = async () => { throw new DOMException('Blocked', 'NotAllowedError') }
+  assert.equal((await sharePostcard(device, true, '12312', true)).status, 'copied')
+  const url = 'https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh&song=12312'
+  assert.deepEqual(writes, [url])
+  device.clipboard.writeText = device.share
+  assert.deepEqual(await sharePostcard(device, true, '12312', true), { status: 'manual', url })
+  assert.deepEqual(await sharePostcard({}, true, '12312', true), { status: 'manual', url })
 })
 test('motion preference holds the camera still at each supported aspect ratio', () => {
   for (const aspect of [0.45, 1, 1.85, 2.25]) {

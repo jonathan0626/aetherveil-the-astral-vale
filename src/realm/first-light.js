@@ -1,0 +1,102 @@
+import { surface } from './valley.js'
+
+// A prelude to lesson zero, not an extra lesson index. Existing saves can
+// keep their lesson numbers even if the player never met a resident.
+export function readPrelude(data) {
+  const met = ['guide', 'healer', 'archivist', 'owl', 'fox'].filter(
+    (id) => Array.isArray(data?.met) && data.met.includes(id),
+  )
+  const result = met.length ? { met } : {}
+  if (data?.lesson > 0 || (Array.isArray(data?.opened) && data.opened.includes('landing')))
+    return result
+  if (['meet', 'doors', 'road'].includes(data?.departure)) {
+    // Old or interrupted transfers may resume outside the hall. Never
+    // strand such a save behind an indoor interaction it cannot reach.
+    if (data.position && !data.position.court && data.departure !== 'road') return result
+    result.departure = data.departure
+  }
+  return result
+}
+
+export function meet(settings, id) {
+  const met = (settings.met ??= [])
+  if (!met.includes(id)) met.push(id)
+  if (id === 'guide' && settings.departure === 'meet') settings.departure = 'doors'
+}
+
+export function firstDeparture(p, settings, dt) {
+  if (!p.court || !settings.departure) {
+    delete p.doorLift
+    return
+  }
+  if (settings.departure !== 'road') p.doorLift = 0
+  else if (p.doorLift < 1) p.doorLift = Math.min(1, p.doorLift + dt / 0.9)
+  // An open door restored from a save must never pull the visitor back.
+  if (p.doorLift < 0.86 && Math.abs(p.x) < 3.04 && p.z > 13.65) {
+    p.z = 13.65
+    p.vz = Math.min(0, p.vz)
+  }
+}
+
+function mark(z, en, zh) {
+  return { x: 0, y: surface(0, z), z, en, zh, type: 'path', hue: 0x7ae7ff }
+}
+const steps = [
+  mark(-64, 'Courtyard steps', '前庭石階'),
+  mark(-9, 'Mirrorlake crossing', '湖心橋道'),
+  mark(52, 'Twin banners', '長橋雙旗'),
+]
+export const hallEntrance = mark(-96.9, 'Starclock Hall', '星鐘大殿')
+export function nextLight(p, chest) {
+  for (const stop of steps) if (p.z < stop.z - 6) return stop
+  return chest
+}
+
+export const greetings = {
+  guide: [
+    [
+      'Was that your footstep? For a moment I thought I’d heard the thirteenth bell.',
+      '是你的腳步聲呀……我還以為，是第十三聲鐘響。',
+    ],
+    [
+      'I’m Lyra. A little moth lives in the light of my staff. She knows every way out of this hall.',
+      '我叫黎菈。我的杖光裡住著一隻小星蛾，這座殿裡的每條路，牠都認得。',
+    ],
+    [
+      'Your broom is under the twin banners, across the lake. Shall we let her lead the way?',
+      '湖對岸的雙旗旁，有只裝著掃帚的箱子。想讓牠替你帶路嗎？',
+    ],
+  ],
+  healer: [
+    [
+      'Hold still. See how the water turns silver when you put your hand near it?',
+      '先別動。瞧，你的手一靠近，泉水就泛起了銀光。',
+    ],
+    [
+      'A single sip will do. Leave a little for the moths that come here after dark.',
+      '喝一口就夠了。留一點給星蛾吧，牠們入夜後會來這裡。',
+    ],
+  ],
+  archivist: [
+    [
+      'Careful with that book. The creatures inside it are still breathing.',
+      '翻頁時輕些，書裡的魔獸還在呼吸呢。',
+    ],
+    [
+      'Listen closely. Each one draws breath a little differently before it strikes.',
+      '仔細聽。牠們出招前吸氣的聲音，每一隻都不一樣。',
+    ],
+  ],
+  fox: [
+    [
+      'Smell that? Moon mint. It grows where the waterfall catches the light.',
+      '聞到了嗎？是月薄荷。只有瀑布濺起月光的地方才長得出來。',
+    ],
+  ],
+  owl: [
+    [
+      'Evening or morning, there’s always a seat by my fire. What brings you here?',
+      '無論早晚，爐火旁總有你的位置。你是為了什麼而來？',
+    ],
+  ],
+}

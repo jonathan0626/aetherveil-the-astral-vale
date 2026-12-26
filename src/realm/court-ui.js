@@ -102,7 +102,7 @@ export function courtUI(p, settings, actions) {
       (p.x > 3 && p.z > 10 ? bed : null) ||
       (!settings.opened.has('landing') && p.z > 1 && Math.abs(p.x) < 9 ? guide : null)
     const mark =
-      near ??
+      (settings.departure === 'meet' && !spot ? guide : near) ??
       (p.x < -10
         ? courtResidents.find((e) => e.id === 'healer')
         : p.x > 10
@@ -110,20 +110,34 @@ export function courtUI(p, settings, actions) {
           : null)
     const activate = $('activate')
     const leaving = destination && (!spot || spot === departed)
-    const interactive = leaving || (spot && spot.id !== 'door')
+    const shut = spot === door && settings.departure === 'doors'
+    const waiting = spot === door && settings.departure === 'meet'
+    const firstWalk = leaving && destination === door && settings.departure === 'doors'
+    const interactive = !firstWalk && (leaving || waiting || shut || (spot && spot.id !== 'door'))
     if (activate.hidden === !!interactive) activate.hidden = !interactive
     if (interactive)
       put(
         'actionName',
-        leaving
-          ? tr('End guidance', '結束引路')
-          : spot.id === 'bed'
-            ? tr('Sleep until dawn', '一覺到天亮')
-            : spot.id === 'orrery'
-              ? tr('Turn the orrery', '轉動星儀')
-              : tr('Talk to ', '交談 · ') + name(spot),
+        waiting
+          ? tr('Face Lyra', '轉向黎菈')
+          : shut
+            ? tr('Open the south doors', '推開南門')
+            : leaving
+              ? tr('End guidance', '結束引路')
+              : spot.id === 'bed'
+                ? tr('Sleep until dawn', '一覺到天亮')
+                : spot.id === 'orrery'
+                  ? tr('Turn the orrery', '轉動星儀')
+                  : tr('Talk to ', '交談 · ') + name(spot),
       )
-    put('goal', tr('Starclock Hall', '星鐘大殿'))
+    put(
+      'goal',
+      shut
+        ? tr('South doors', '南門')
+        : firstWalk
+          ? tr('Follow the moth', '跟著星蛾')
+          : tr('Starclock Hall', '星鐘大殿'),
+    )
     const sign = destination
       ? directionLabel +
         ' · ' +
@@ -132,7 +146,11 @@ export function courtUI(p, settings, actions) {
       : spot
         ? {
             guide: tr('Keeper of the keys', '引路人'),
-            door: tr('Walk through to the courtyard', '穿過南門前往前庭'),
+            door: waiting
+              ? tr('Talk to Lyra first', '先和黎菈交談')
+              : shut
+                ? tr('The moth waits at the latch', '星蛾停在門栓上')
+                : tr('Walk through to the courtyard', '穿過南門前往前庭'),
             bed: tr('Moonlit bed · Restore health', '月光臥榻 · 恢復生命'),
             healer: tr('Apothecary', '藥劑師'),
             archivist: tr('Keeper of echoes', '典藏師'),
@@ -160,9 +178,22 @@ export function courtUI(p, settings, actions) {
   }
   function interact() {
     const spot = courtNear(p)
-    if (destination && (!spot || spot === departed)) return cancelRoute()
+    if (destination && (!spot || spot === departed)) {
+      if (destination === door && settings.departure === 'doors') return
+      return cancelRoute()
+    }
     if (!spot) return
-    if (spot.id === 'door') return
+    if (spot.id === 'door') {
+      if (settings.departure === 'meet') {
+        actions.face(Math.atan2(guide.x - p.x, p.z - guide.z))
+        return
+      }
+      if (settings.departure === 'doors') {
+        settings.departure = 'road'
+        actions.openDoor()
+      }
+      return
+    }
     speaker = spot
     options(false)
     $('hallOptions').hidden = spot !== guide
@@ -186,11 +217,14 @@ export function courtUI(p, settings, actions) {
       guide: [
         tr('Keeper of the keys', '引路人'),
         tr(
-          'Welcome to Starclock Hall. Your first broom is waiting in a chest on Mirrorlake Bridge. Shall I take you there?',
-          '歡迎來到星鐘大殿。你的第一把掃帚藏在湖光長橋的寶箱裡，要我送你過去嗎？',
+          'Follow the moth to the south doors. Open them and walk down the steps. Her light will follow you across the lake.',
+          '跟著星蛾走到南門。推開門，走下前庭的石階，牠的光會一路陪你過橋。',
         ),
-        tr('Travel to Mirrorlake', '前往湖光長橋'),
-        actions.bridge,
+        tr('Follow the moth', '跟著星蛾去南門'),
+        () => {
+          guideTo('door')
+          actions.depart()
+        },
       ],
       healer: [
         tr('Apothecary', '藥劑師'),
@@ -222,16 +256,19 @@ export function courtUI(p, settings, actions) {
     }[spot.id]
     if (spot.id === 'guide' && settings.opened.has('landing'))
       line[1] = tr(
-        'The markets lie south beyond the bridge. I can take you to the bridge or you can leave by the south doors.',
-        '過了長橋往南便是市集。我可以送你回橋上，或是你也能循南門走到前庭。',
+        'Lamplight is beyond the bridge. Follow the moth to the south doors and take the steps down to the water.',
+        '過了長橋就是暮燈市集。跟著星蛾出南門，沿石階走到湖邊吧。',
       )
     put('courtRole', line[0])
     put('speakerName', name(spot))
-    put('words', line[1])
-    put('accept', line[2])
-    $('accept').onclick = line[3]
-    tale.invite(spot)
-    actions.talk()
+    $('accept').onclick = null
+    actions.talk(spot, () => {
+      put('words', line[1])
+      put('accept', line[2])
+      $('accept').onclick = line[3]
+      $('hallOptions').hidden = spot !== guide
+      tale.invite(spot)
+    })
   }
   return {
     interact,

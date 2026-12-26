@@ -10,6 +10,27 @@ export function postcardURL(base, zh, song) {
   return url.href
 }
 
+// A friend must be able to open an invitation even from an offline copy of the game.
+const publicHome = 'https://jonathan0626.github.io/aetherveil-the-astral-vale/'
+export async function sharePostcard(device, zh, song, nativeShare) {
+  const url = postcardURL(publicHome, zh, song)
+  if (nativeShare && typeof device.share === 'function') {
+    try {
+      await device.share({ title: zh ? '星鯨灣 · AETHERVEIL' : 'Starwhale Bay · AETHERVEIL', url })
+      return { status: 'shared' }
+    } catch (error) {
+      // Dismissing the share sheet must never replace the player's clipboard.
+      if (error?.name === 'AbortError') return { status: 'cancelled' }
+    }
+  }
+  try {
+    await device.clipboard.writeText(url)
+    return { status: 'copied' }
+  } catch {
+    return { status: 'manual', url }
+  }
+}
+
 export function starSong(received, unlocked = false) {
   const custom = validSong(received)
   const rounds = custom ? [received] : ['123', refrain]

@@ -1,0 +1,300 @@
+/* The camera frames residents on the left. Let the sky show through the
+   upper corners and keep the lower edge steady as the speaker pauses. */
+#panel.inConversation {
+  --gutter: clamp(24px, 3.1vw, 49px);
+  --glow: #87e0fb;
+  --metal: #fbd496;
+  width: min(555px, 48vw);
+  margin: auto max(5.5vw, env(safe-area-inset-right)) max(11dvh, env(safe-area-inset-bottom)) auto;
+  border: 0;
+  border-radius: 2px;
+  outline: 0;
+  color: #fff7e7;
+  padding: calc(var(--gutter) * 0.88) var(--gutter) calc(var(--gutter) * 0.82);
+  background:
+    linear-gradient(90deg, transparent, #dcad62 26%, #ffe3a5 43%, #9c824fa8 80%, transparent)
+      top/100% 1px no-repeat,
+    linear-gradient(90deg, transparent, #deb26fb3 26%, #ffe3a566 61%, transparent) bottom/100% 1px
+      no-repeat,
+    radial-gradient(ellipse at 18% 0, #29547769, transparent 60%),
+    linear-gradient(95deg, #081429fa, #081329ed 65%, #0f1d32d6);
+  box-shadow: 0 18px 70px #03071666;
+  backdrop-filter: blur(10px);
+}
+#panel.inConversation:has([data-actor='healer'], [data-actor='fox']) {
+  --glow: #89f0d7;
+}
+#panel.inConversation:has([data-actor='archivist'], [data-actor='owl']) {
+  --glow: #eab3fa;
+}
+#panel.inConversation::backdrop {
+  background:
+    linear-gradient(105deg, #080a1800 24%, #03081833 46%, #030719a1),
+    linear-gradient(0deg, #05081788, transparent 26%);
+}
+#panel.inConversation #story {
+  position: relative;
+}
+#panel.inConversation #close,
+#panel.inConversation #dialogueSound {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  position: absolute;
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  z-index: 3;
+  border-radius: 50%;
+  color: #fce4ba;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+#panel.inConversation #close {
+  right: 10px;
+  top: 12px;
+}
+#panel.inConversation #dialogueSound {
+  right: calc(51px - var(--gutter));
+  top: calc(12px - var(--gutter) * 0.88);
+}
+#panel.inConversation #dialogueSound svg {
+  width: 19px;
+  height: 19px;
+}
+#dialogueSound[aria-pressed='false']:after {
+  content: '';
+  position: absolute;
+  width: 23px;
+  height: 2px;
+  background: #ffcf86;
+  transform: rotate(-45deg);
+}
+#panel.inConversation :is(#close, #dialogueSound):hover {
+  background: #fff2d719;
+  border-color: #ffcd8e55;
+}
+#panel.inConversation #speakerSeal {
+  position: absolute;
+  left: -4px;
+  top: 1px;
+  width: 64px;
+  height: 64px;
+  stroke: currentColor;
+  stroke-width: 1;
+  fill: none;
+  color: var(--metal);
+  filter: drop-shadow(0 0 10px #72d6ff85);
+}
+#panel.inConversation #speakerSeal circle {
+  stroke: var(--glow);
+}
+#panel.inConversation #courtRole {
+  margin-left: 75px;
+  color: var(--glow);
+  font:
+    700 12px/1.45 Nunito,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  padding-right: 62px;
+}
+#panel.inConversation #courtRole:before,
+#panel.inConversation #courtRole:after {
+  display: none;
+}
+#panel.inConversation #speakerName {
+  margin: 5px 0 0 75px;
+  font: 520 clamp(27px, 2.55vw, 36px) / 1.22 var(--serif);
+  letter-spacing: 0.06em;
+  color: #ffe7b2;
+}
+#panel.inConversation #speakerSeal[hidden] ~ :is(#courtRole, #speakerName) {
+  margin-left: 0;
+}
+#panel.inConversation #courtRole[hidden] + #speakerName {
+  font-size: 22px;
+  padding: 12px 46px 13px 0;
+}
+#panel.inConversation #words {
+  padding: 17px 0 0;
+  border-top: 1px solid #c2c8da40;
+  outline: none;
+  margin: 21px 0 17px;
+  font:
+    500 clamp(16px, 1.36vw, 20px) / 1.7 Nunito,
+    sans-serif;
+  color: #fff9ec;
+  text-wrap: pretty;
+  text-shadow: 0 2px 4px #071125;
+}
+:lang(zh) #panel.inConversation #words {
+  letter-spacing: 0.045em;
+  line-height: 1.86;
+}
+#panel.inConversation #greeting:has(#exchange:not([hidden])) #words {
+  min-height: 6.25em;
+}
+#exchange {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#lineMarks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 4px;
+}
+#lineMarks i {
+  width: 8px;
+  height: 8px;
+  rotate: 45deg;
+  border: 1px solid #f9ce8a99;
+}
+#lineMarks i.lit {
+  background: #ffe2a6;
+  box-shadow: 0 0 10px #f8b257bb;
+}
+#panel.inConversation #nextLine,
+#panel.inConversation #accept {
+  background: linear-gradient(105deg, #87633220, #cea16347 65%, #ffe0a128);
+  border: 1px solid #e5bc7d91;
+  box-shadow: inset 0 0 0 3px #0f182459;
+  border-radius: 2px;
+  color: #ffdf9f;
+  min-height: 47px;
+  font:
+    650 16px/1.35 Nunito,
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 3px #17100e;
+}
+#panel.inConversation #nextLine {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  padding: 9px 18px;
+}
+#panel.inConversation #nextLine svg {
+  width: 24px;
+  height: 17px;
+  stroke-width: 1.5;
+}
+#panel.inConversation #accept:after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  margin: 0 0 2px 13px;
+}
+#panel.inConversation :is(#askTale, #askLyra, #hallRoutes button, #taleChoices button[data-reply]) {
+  background: linear-gradient(100deg, #497fa522, #6484a209);
+  border: 1px solid #9ab9d239;
+  border-left: 2px solid #a0dfff92;
+  color: #ecf5ff;
+  border-radius: 1px;
+  box-shadow: none;
+  justify-content: flex-start;
+  text-align: left;
+}
+#panel.inConversation
+  :is(
+    #nextLine,
+    #accept,
+    #askTale,
+    #askLyra,
+    #hallRoutes button,
+    #taleChoices button[data-reply]
+  ):is(:hover, :focus-visible) {
+  color: #fff4d7;
+  border-color: #ffda94;
+  background-color: #be924832;
+}
+#panel.inConversation #talePanel header {
+  padding-right: 66px;
+}
+#panel.inConversation #talePanel header button {
+  max-width: 64%;
+  text-align: left;
+}
+#panel.inConversation #talePanel #taleScript h2 {
+  color: #ffdda3;
+  font-weight: 520;
+}
+@media (max-aspect-ratio: 11/10) {
+  #panel.inConversation {
+    margin: auto auto max(3.5dvh, env(safe-area-inset-bottom));
+    width: min(94vw, 550px);
+    --gutter: clamp(18px, 6.3vw, 28px);
+    max-height: 61dvh;
+  }
+  #panel.inConversation::backdrop {
+    background: linear-gradient(transparent 20%, #070e2028 42%, #060b1cb8 85%);
+  }
+}
+@media (max-height: 600px), (max-width: 660px) {
+  #panel.inConversation #speakerSeal {
+    width: 51px;
+    height: 51px;
+  }
+  #panel.inConversation #speakerName,
+  #panel.inConversation #courtRole {
+    margin-left: 56px;
+  }
+  #panel.inConversation #speakerName {
+    font-size: 25px;
+  }
+  #panel.inConversation #courtRole {
+    font-size: 11px;
+    letter-spacing: 0.07em;
+  }
+  #panel.inConversation #words {
+    font-size: 16px;
+    margin: 14px 0 12px;
+    padding-top: 10px;
+  }
+  #panel.inConversation #nextLine,
+  #panel.inConversation #accept {
+    font-size: 15px;
+    min-height: 43px;
+  }
+  #panel.inConversation #dialogueSound {
+    top: calc(6px - var(--gutter) * 0.88);
+    right: calc(43px - var(--gutter));
+  }
+  #panel.inConversation #close {
+    top: 6px;
+    right: 4px;
+  }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 11/10) {
+  #panel.inConversation {
+    --gutter: 17px;
+    width: min(51vw, 470px);
+    margin: auto max(3vw, env(safe-area-inset-right)) auto auto;
+    max-height: 94dvh;
+  }
+  #panel.inConversation #words {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 10px 0;
+  }
+  #panel.inConversation #greeting:has(#exchange:not([hidden])) #words {
+    min-height: 5.5em;
+  }
+  #panel.inConversation #askTale,
+  #panel.inConversation #askLyra {
+    min-height: 36px;
+    padding: 5px 8px;
+    font-size: 14px;
+    margin-bottom: 5px;
+  }
+}

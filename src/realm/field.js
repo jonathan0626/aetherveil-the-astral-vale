@@ -1,5 +1,6 @@
 import { nearShop } from './market.js'
 import { steps, advanceLesson, prompts } from './lessons.js'
+import { nextLight, hallEntrance } from './first-light.js'
 import { rarityName, rarityColor } from './rarity.js'
 import { spiritTier, snareRange } from './snare.js'
 
@@ -76,9 +77,9 @@ export function fieldUI(s, hunt, touch, save, audio) {
   }
   function renderLesson() {
     const tag = steps[s.lesson]
-    lesson.hidden = !tag
+    lesson.hidden = !tag || s.departure === 'meet'
     for (const el of document.querySelectorAll('.teach-action')) el.classList.remove('teach-action')
-    if (!tag) return
+    if (lesson.hidden) return
     const entry = prompts[tag]
     const key = {
       chest: 'activate',
@@ -123,16 +124,39 @@ export function fieldUI(s, hunt, touch, save, audio) {
   function guide(p, visible, note, chest, village, dragon, beasts) {
     const step = steps[s.lesson]
     if (!step) return null
+    if (s.departure === 'meet') return hallEntrance
     let target = null
     const distance = (site) => Math.hypot(p.x - site.x, p.z - site.z, p.y - site.y)
     let line = prompts[step][(touch ? 4 : 2) + +s.zh]
     const needGold = step === 'trade' && s.progress.coins < 10
     if (step === 'chest' || (step === 'fly' && !s.gear.broom)) {
-      target = chest
+      target = s.departure === 'road' ? nextLight(p, chest) : chest
       if (distance(chest) > 5.5 || step === 'fly')
-        line = say('Follow the lights to the bridge chest.', '沿著星光回到長橋，開箱取得掃帚')
-    } else if (step === 'walk') target = note
-    else if (step === 'nova') {
+        line = say('Follow the lights to the bridge chest.', '沿星光找到長橋寶箱，取得掃帚')
+      if (target !== chest) {
+        line =
+          p.z < -70
+            ? say('Walk down the steps into the courtyard.', '走下前庭石階，跟著星光上橋')
+            : p.z < 0
+              ? touch
+                ? say('Push the stick forward to cross the lake.', '向前推搖桿，沿星光穿過湖面')
+                : say('Hold Shift to run along the bridge.', '按住 Shift 奔跑，沿星光穿過湖面')
+              : say('Find the chest just past the twin banners.', '穿過雙旗，找橋面上的寶箱')
+      }
+      if (!touch) put($('lessonKey'), distance(chest) > 5.5 ? 'W' : 'E')
+    } else if (step === 'walk') {
+      target = note
+      if (s.met?.includes('guide') && p.z > note.z)
+        line = touch
+          ? say(
+              'Turn back towards the banners and walk into the light.',
+              '滑動轉身，朝雙旗下的星光走去',
+            )
+          : say(
+              'Look back at the banners. Walk towards them with W.',
+              '滑鼠轉向身後的雙旗，按 W 走近星光',
+            )
+    } else if (step === 'nova') {
       target = note
       if (s.chimes.size) event('nova')
       else if (combat)
@@ -194,7 +218,9 @@ export function fieldUI(s, hunt, touch, save, audio) {
     return target
   }
   function event(action) {
+    if (s.departure === 'meet' && action !== 'chest') return
     if (!advanceLesson(s, action)) return
+    delete s.departure
     if (steps[s.lesson] === 'nova' && !wasDanger) select(false)
     save()
     renderLesson()
@@ -212,6 +238,7 @@ export function fieldUI(s, hunt, touch, save, audio) {
   }
   function reset(stop = false) {
     moved = 0
+    if (stop) delete s.departure
     s.lesson = stop ? steps.length : s.opened.has('landing') ? 1 : 0
     save()
     renderLesson()
@@ -347,6 +374,7 @@ export function fieldUI(s, hunt, touch, save, audio) {
   return {
     update,
     guide,
+    renderLesson,
     localize,
     event,
     swap,

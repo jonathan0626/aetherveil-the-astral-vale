@@ -18,6 +18,7 @@ import {
 const half = radius + 14,
   span = 2 * half,
   scale = 1200 / (2 * half)
+export { half as atlasHalfSpan }
 const tau = Math.PI * 2
 const gold = '#dfb66c',
   ivory = '#fff1c6',
@@ -1337,6 +1338,7 @@ function pilot(g, p) {
 
 export function prepareAtlas() {
   parchment ??= background()
+  return parchment
 }
 // Coordinates returned to the UI deliberately ignore display resolution.
 export function drawAtlas(
