@@ -3,6 +3,7 @@ import { bed } from './court-decor.js'
 import { courtRoute } from './court-route.js'
 import { courtNear, door } from './court.js'
 import { courtResidents } from './court-people.js'
+import { placeMarker, relativeAngle } from './bearings.js'
 const $ = (id) => document.getElementById(id)
 function put(id, text) {
   const el = $(id)
@@ -145,14 +146,15 @@ export function courtUI(p, settings, actions) {
           : tr('South doors · Courtyard', '南門 · 前庭')
     const target = points?.[1] || destination || mark || door
     const turn = Math.atan2(target.x - p.x, p.z - target.z) - p.yaw
-    const rel = Math.atan2(Math.sin(turn), Math.cos(turn))
+    const rel = relativeAngle(turn)
     // Give narrow views a turn cue before the next waypoint leaves the frame.
     const side = destination && Math.abs(rel) > (innerWidth < innerHeight ? 0.31 : 0.62)
     put('chimeHint', side ? (rel < 0 ? '‹  ' + sign : sign + '  ›') : sign)
     const needle = $('needle')
-    needle.hidden = !!spot && !destination
-    if (!needle.hidden) {
-      needle.style.left = 50 + Math.max(-46, Math.min(46, rel * 31.83)) + '%'
+    const hidden = !!spot && !destination
+    if (needle.hidden !== hidden) needle.hidden = hidden
+    if (!hidden) {
+      placeMarker(needle, Math.max(-46, Math.min(46, rel * 31.83)))
       put('needle', Math.abs(rel) < 1.45 ? '◆' : rel < 0 ? '◀' : '▶')
     }
   }
