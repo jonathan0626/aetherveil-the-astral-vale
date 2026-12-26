@@ -18,10 +18,11 @@ export function gateOpening(p) {
   )
   // Both tips clear a sprinting player before they reach the swing radius.
   if (!(distance < 11)) return 0
-  const t = Math.min(1, (11 - distance) / 5)
+  const t = Math.min(p.court ? (p.doorLift ?? 1) : 1, (11 - distance) / 5)
   return t * t * (3 - 2 * t)
 }
 export function crossesCourtDoor(p) {
+  if (p.court && p.doorLift < 0.86) return false
   if (Math.abs(p.x) > gate.walk || !p.onGround || p.flying || p.landing || p.gateLocked)
     return false
   return p.court

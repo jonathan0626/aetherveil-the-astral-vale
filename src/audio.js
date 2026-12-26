@@ -150,6 +150,63 @@ export function createAudio() {
 
   // An intimate three-part music-box tone. Reuse the single audition bus
   // while the dialogue is open and let pause() clear it on dismissal.
+  // Paused dialogue has an exclusive voice. A soft vowel and a breathy
+  // answer are shaped by each speaker's pitch, formants and cadence.
+  function dialogue(actor, line = 0) {
+    if (!enabled || !paused || !bus || ctx.state !== 'running') return
+    const profile = {
+      guide: [246, 610, 1680, 0.18],
+      healer: [196, 460, 1240, 0.23],
+      archivist: [127, 370, 930, 0.27],
+      fox: [213, 660, 1460, 0.16],
+      owl: [142, 410, 850, 0.26],
+    }[actor]
+    if (!profile) return
+    stopPreview()
+    try {
+      const channel = { voices: new Set(), output: ctx.createGain() }
+      preview = channel
+      channel.output.gain.value = 0.52
+      channel.output.connect(ctx.destination)
+      const [base, open, bright, length] = profile
+      const contour = [
+        [1, 1.19, 0.98],
+        [0.94, 1.09],
+        [1.08, 1.18, 1.03],
+        [1.12, 0.89],
+      ][line % 4]
+      const now = ctx.currentTime
+      for (let i = 0; i < contour.length; i++) {
+        const start = now + i * length * 0.91
+        const pitch = base * contour[i]
+        const duration = length * (i === contour.length - 1 ? 1.7 : 1.08)
+        for (const [formant, level] of [
+          [0, 0.074],
+          [open, 0.19],
+          [bright, 0.079],
+        ]) {
+          const source = ctx.createOscillator()
+          source.type = formant ? 'sawtooth' : 'sine'
+          source.frequency.setValueAtTime(pitch * 0.91, start)
+          source.frequency.exponentialRampToValueAtTime(pitch, start + 0.042)
+          source.frequency.exponentialRampToValueAtTime(pitch * (i ? 0.85 : 1.07), start + duration)
+          const filter = formant ? ctx.createBiquadFilter() : undefined
+          if (filter) {
+            filter.type = 'bandpass'
+            filter.Q.value = 3.2
+            filter.frequency.setValueAtTime(formant * (i % 2 ? 1.24 : 0.86), start)
+            filter.frequency.exponentialRampToValueAtTime(formant, start + duration * 0.5)
+          }
+          schedule(channel, source, start, duration, level, filter, 0, 0.031)
+        }
+      }
+      const glass = ctx.createOscillator()
+      glass.frequency.value = base * 5.02
+      schedule(channel, glass, now, 0.36, 0.032)
+    } catch {
+      stopPreview()
+    }
+  }
   function locket(index) {
     if (!enabled || !paused || !bus || ctx.state !== 'running') return
     const pitch = [293.66, 440, 587.33][index]
@@ -257,6 +314,24 @@ export function createAudio() {
 
   function cue(name, number = 0) {
     if (!bus || !enabled || paused || ctx.state === 'closed' || voices.size >= 32) return
+    if (name === 'southDoors') {
+      // Latch, two offset hinge creaks and the dead weight of the stops.
+      // Schedule against the audio clock, so a slow frame can't stack them.
+      const now = ctx.currentTime
+      swish(2600, 570, 0.18, 0.36)
+      partial(216, now, 0.095, 0.2)
+      for (const side of [-1, 1]) {
+        const start = now + 0.1 + 0.035 * side
+        const timber = ctx.createOscillator()
+        timber.type = 'triangle'
+        timber.frequency.setValueAtTime(93 + side * 7, start)
+        timber.frequency.exponentialRampToValueAtTime(139 + side * 6, start + 0.21)
+        timber.frequency.exponentialRampToValueAtTime(62, start + 0.74)
+        play(timber, start, 0.77, 0.09, undefined, side * 0.47, 0.13)
+        partial(61 + side * 6, start + 0.74, 0.12, 0.44)
+      }
+      return
+    }
     if (name === 'bolt') {
       swish(1560, 6200, 0.185, 0.29)
       partial(1174.66, ctx.currentTime + 0.019, 0.036, 0.24)
@@ -307,6 +382,7 @@ export function createAudio() {
     unlock,
     cue,
     previewMonster,
+    dialogue,
     locket,
     whale,
     stopPreview,

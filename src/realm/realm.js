@@ -5,6 +5,9 @@ import { objective, title as taleTitle } from './bell-scenes.js'
 import { whaleDesk } from './whale-desk.js'
 import { signalName, ringSignal, skylineNear, trailCount } from './signals.js'
 import { courtUI } from './court-ui.js'
+import { conversation } from './conversation.js'
+import { createMiniMap } from './mini-map.js'
+import { firstDeparture } from './first-light.js'
 import { arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
 import { frameBudget } from './frame-budget.js'
 import { snare, returnDelay, spiritTier } from './snare.js'
@@ -129,6 +132,16 @@ const p = newPilot()
 // A pre-existing journey without a saved pose still belongs at the bridge.
 const firstPose =
   slots.info.position ?? (!slots.list()?.some((row) => row.raw !== null) ? courtSpawn : undefined)
+if (
+  firstPose?.court &&
+  !settings.departure &&
+  !settings.lesson &&
+  !settings.opened.has('landing') &&
+  !settings.met?.includes('guide') &&
+  !settings.chronicle
+)
+  settings.departure = 'meet'
+const miniMap = createMiniMap({ p, settings, openMap: atlas })
 const rooms = hallQuests(settings)
 let mode = 'loading',
   engine,
@@ -246,6 +259,13 @@ function slotLabel() {
   show('journeyName', !!slots.info.name)
 }
 function localize() {
+  for (const [id, url, en, zh] of [
+    ['lightQuest', 'spirits', 'Meet a spirit', '遇見星伴'],
+    ['lightFilm', 'trailer', 'Watch the trailer', '觀賞預告'],
+  ]) {
+    $(id).textContent = settings.zh ? zh : en
+    $(id).href = './' + url + '.html?lang=' + (settings.zh ? 'zh' : 'en')
+  }
   document.documentElement.lang = settings.zh ? 'zh-Hant' : 'en'
   document.title = 'AETHERVEIL · ' + t('vale')
   document.querySelectorAll('[data-i]').forEach((el) => (el.textContent = t(el.dataset.i)))
@@ -326,8 +346,11 @@ function transition(next, keepPointer = false) {
   show('meeting', mode === 'meeting')
   if (mode === 'title') wild?.hide()
   show('story', mode === 'story')
-  panel.classList.toggle('inConversation', mode === 'story' && p.court)
-  if (mode !== 'story') chamber.close()
+  panel.classList.toggle('inConversation', mode === 'story')
+  if (mode !== 'story') {
+    chamber.close()
+    dialogue.clear()
+  }
   show('courtRole', mode === 'story' && p.court)
   show('manual', mode === 'guide' || mode === 'paused')
   show('atlas', mode === 'map')
@@ -376,13 +399,22 @@ function followThread() {
       4,
     )
 }
+const dialogue = conversation(settings, { save, toggleSound, voice: audio.dialogue })
+let turnToDoor
+function face(target) {
+  if (reducedMotion.matches) p.yaw = target
+  else turnToDoor = { from: p.yaw, last: p.yaw, delta: relativeAngle(target - p.yaw), elapsed: 0 }
+}
 const chamber = courtUI(p, settings, {
   save,
+  face,
+  voice: audio.dialogue,
   path: followThread,
   leave: begin,
   tone: (index) => audio.locket(index),
   trace(points) {
     engine?.setCourtPath(points)
+    miniMap.trace(points)
   },
   lead() {
     begin()
@@ -401,12 +433,25 @@ const chamber = courtUI(p, settings, {
       settings.zh ? '生命與體力已完全恢復' : 'Health and stamina restored',
     )
   },
-  talk() {
+  talk(speaker, ready) {
     transition('story')
     panel.scrollTop = 0
-    audio.cue('choose')
+    dialogue.start(speaker.id, () => {
+      field.renderLesson()
+      ready()
+    })
   },
-  bridge: () => transfer(home),
+  depart() {
+    begin()
+    audio.cue('star', 1)
+    // Turning towards the sill is optional. Cancel on the first look input.
+    const target = Math.abs(p.x) < 1.35 ? Math.PI : Math.atan2(-p.x, p.z - 15.6)
+    face(target)
+  },
+  openDoor() {
+    audio.cue('southDoors')
+    save()
+  },
   heal() {
     duel.state.hp = 100
     stamina.reset()
@@ -431,6 +476,7 @@ const chamber = courtUI(p, settings, {
   },
 })
 function switchCourt(enter, pose, crossing = false) {
+  turnToDoor = null
   chamber.cancelRoute()
   if (!crossing) input.release(true)
   hunt.cancel()
@@ -454,11 +500,16 @@ function switchCourt(enter, pose, crossing = false) {
   for (const id of ['reedScore', 'trailShortcut', 'activate', 'needle']) show(id, false)
   show('chimeHint', enter)
   cameraLabel()
-  if (enter) chamber.prompt()
+  if (enter) {
+    firstDeparture(p, settings, 0)
+    if (settings.departure === 'doors') chamber.guideTo('door')
+    chamber.prompt()
+  }
   if (!crossing) last = 0
   nextPicture = nextSave = clock
 }
 function begin() {
+  if (mode === 'story') lastCast = -1
   const arrival = atTitle()
   started = true
   if (arrival && !restored && firstPose?.court === true) {
@@ -558,7 +609,7 @@ function renderAtlas(site) {
   if (spirit) {
     pins = fieldGuide.draw(site)
     $('trailWarp').disabled = travelBlocked()
-    if (travelBlocked()) $('trailWarp').textContent = t('inBattle')
+    if (travelBlocked()) $('trailWarp').textContent = travelReason()
     return
   }
   const retainFocus = () => {
@@ -627,7 +678,7 @@ function renderAtlas(site) {
         : sanctuaries.includes(site) && accessible(site)
           ? '  ·  ' + t('fieldPhotos') + ' ' + (settings.photos?.size ?? 0) + '/2'
           : '')
-  $('go').textContent = t(busy ? 'inBattle' : accessible(site) ? 'warp' : 'target')
+  $('go').textContent = busy ? travelReason() : t(accessible(site) ? 'warp' : 'target')
   $('destinations').replaceChildren(
     ...(challenges ? regions : sites).map((s) => {
       const b = document.createElement('button')
@@ -978,11 +1029,14 @@ function book(battle = false) {
 function talk(speaker) {
   $('speakerName').textContent = name(speaker)
   const owl = speaker.id === 'owl'
-  $('words').textContent = t(owl && quest.done() ? 'noHint' : speaker.id)
-  $('accept').textContent = t(owl ? (quest.done() ? 'back' : 'next') : 'flyToFalls')
-  $('accept').onclick = () => follow(owl ? quest.next(p) : falls)
   transition('story')
   panel.scrollTop = 0
+  $('accept').onclick = null
+  dialogue.start(speaker.id, () => {
+    $('words').textContent = t(owl && quest.done() ? 'noHint' : speaker.id)
+    $('accept').textContent = t(owl ? (quest.done() ? 'back' : 'next') : 'flyToFalls')
+    $('accept').onclick = () => follow(owl ? quest.next(p) : falls)
+  })
 }
 function follow(point) {
   begin()
@@ -1201,7 +1255,13 @@ function loading(progress, label) {
   $('loadLabel').textContent = t(label)
 }
 // Arrival grace leaves a short opportunity to change a mistaken destination.
-const travelBlocked = () => hostile() && duel.state.grace <= 0
+const travelBlocked = () => !!settings.departure || (hostile() && duel.state.grace <= 0)
+function travelReason() {
+  if (!settings.departure) return t('inBattle')
+  if (settings.departure === 'meet') return settings.zh ? '先和黎菈交談' : 'Meet Lyra first'
+  if (settings.departure === 'doors') return settings.zh ? '先推開南門' : 'Open the south doors'
+  return settings.zh ? '先走到長橋寶箱' : 'Reach the bridge chest'
+}
 function transfer(site, defeated = false) {
   if (!defeated && travelBlocked()) return
   if (mode === 'transfer' || !accessible(site)) return
@@ -1355,10 +1415,15 @@ function wire() {
   }
   click('nextStep', () => field.event('skip'))
   function training(stop) {
+    if (stop && settings.departure) chamber.cancelRoute()
+    if (!stop && p.court && !settings.opened.has('landing')) {
+      settings.departure = settings.met?.includes('guide') ? 'doors' : 'meet'
+      if (settings.departure === 'doors') chamber.guideTo('door')
+    }
     field.reset(stop)
     pages.manual(input.touch)
   }
-  click('training', () => training(!$('lesson').hidden))
+  click('training', () => training(!!settings.departure || !$('lesson').hidden))
   panel.addEventListener('keydown', (event) => {
     if (event.code === 'Escape' && !event.repeat && event.target.tagName !== 'SELECT') {
       event.preventDefault()
@@ -1595,7 +1660,11 @@ function trackingHint() {
 }
 function compass(guidance) {
   bearings(p.yaw)
-  const lessonGoal = guidance === village || guidance?.ground
+  const lessonGoal =
+    guidance === village ||
+    guidance?.ground ||
+    (guidance &&
+      (settings.departure || (guidance === echoes[0] && settings.met?.includes('guide'))))
   const outer = skylineNear(p, 30)
   const place = roomVicinity(p) || outer
   $('hud').classList.toggle('atHall', !!place)
@@ -1656,6 +1725,7 @@ function compass(guidance) {
   const ready =
     prompt || offer || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
+    !settings.departure &&
     !ready &&
     (!settings.trail || settings.trail === 'lumen') &&
     !settings.chimes.size &&
@@ -1664,34 +1734,36 @@ function compass(guidance) {
     !p.flying &&
     distance(echoes[0]) <= 10
   const tip =
-    outsideDoor(p) && !hostile()
-      ? settings.zh
-        ? '穿過南門進入星鐘大殿'
-        : 'Walk through to Starclock Hall'
-      : outer && !beacon
-        ? settings.signals?.has(outer.id)
-          ? outer === bay
-            ? settings.zh
-              ? '星鯨已回應'
-              : 'The whale answered'
-            : outer.id === 'lotusmere'
+    settings.departure === 'road' && guidance
+      ? ''
+      : outsideDoor(p) && !hostile()
+        ? settings.zh
+          ? '穿過南門進入星鐘大殿'
+          : 'Walk through to Starclock Hall'
+        : outer && !beacon
+          ? settings.signals?.has(outer.id)
+            ? outer === bay
               ? settings.zh
-                ? '祈願燈已放飛'
-                : 'Wish lanterns released'
-              : outer.id === 'sunfall'
+                ? '星鯨已回應'
+                : 'The whale answered'
+              : outer.id === 'lotusmere'
                 ? settings.zh
-                  ? '日輪已甦醒'
-                  : 'Sun wheel awakened'
-                : outer === abbey
-                  ? objective(settings)
-                  : (settings.zh ? '天際巡禮' : 'Skyline trail') +
-                    ' · ' +
-                    trailCount(settings) +
-                    ' / 3'
-          : signalName(settings, outer) + ' · ' + distance(outer) + ' m'
-        : playing
-          ? ''
-          : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
+                  ? '祈願燈已放飛'
+                  : 'Wish lanterns released'
+                : outer.id === 'sunfall'
+                  ? settings.zh
+                    ? '日輪已甦醒'
+                    : 'Sun wheel awakened'
+                  : outer === abbey
+                    ? objective(settings)
+                    : (settings.zh ? '天際巡禮' : 'Skyline trail') +
+                      ' · ' +
+                      trailCount(settings) +
+                      ' / 3'
+            : signalName(settings, outer) + ' · ' + distance(outer) + ' m'
+          : playing
+            ? ''
+            : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
   show('chimeHint', (calling && !$('nova').disabled) || !!tip)
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
   $('nova').classList.toggle('calling', calling)
@@ -1760,7 +1832,7 @@ function frame(now) {
       player.converse(
         last ? clamp((now - last) * 0.001, 0, 0.1) : 0,
         chamber.speaker,
-        chamber.reaction,
+        chamber.reaction || dialogue.reaction,
       )
       last = now
     }
@@ -1798,8 +1870,15 @@ function frame(now) {
   if (play && p.court) {
     clock += dt
     state = input.read(dt)
+    if (turnToDoor && Math.abs(relativeAngle(p.yaw - turnToDoor.last)) > 0.001) turnToDoor = null
+    if (turnToDoor) {
+      const t = Math.min(1, (turnToDoor.elapsed += dt) / 0.84)
+      turnToDoor.last = p.yaw = turnToDoor.from + turnToDoor.delta * t * t * (3 - 2 * t)
+      if (t === 1) turnToDoor = null
+    }
     stamina.update(p, state, dt, false)
     walkInCourt(p, state, dt)
+    firstDeparture(p, settings, dt)
     if (crossesCourtDoor(p)) {
       switchCourt(false, undefined, true)
       return player.draw(dt, false, state)
@@ -1808,6 +1887,7 @@ function frame(now) {
     bag.sync(dt)
     bearings(p.yaw)
     chamber.prompt()
+    if (hud) miniMap.update(dt)
     if (clock >= noticeEnd) $('notice').classList.remove('visible')
     audio.update(Math.hypot(p.vx, p.vz) * 0.22, state.fast)
     if (elapsed && quality === 'auto') adapt(elapsed, engine)
@@ -1856,10 +1936,17 @@ function frame(now) {
       dens[0],
       duel.state.wildlife,
     )
-    if (hud && (guidance || settings.trail) && !duel.state.active && !duel.state.hunter)
+    if (
+      hud &&
+      settings.departure !== 'meet' &&
+      (guidance || settings.trail) &&
+      !duel.state.active &&
+      !duel.state.hunter
+    )
       lightPath.update(p, guidance || tracked, reducedMotion.matches ? 0 : clock, dt)
     else lightPath.hide()
     compass(guidance)
+    if (hud) miniMap.update(dt, guidance || target())
     audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
     ambient ||= audio.layer(ambience)
     ambient?.(p, clock, duskAt(settings.hour))

@@ -1,10 +1,11 @@
-import { starSong, postcardURL } from './bay-score.js'
+import { starSong, postcardURL, sharePostcard } from './bay-score.js'
 
 const glyph = {
   sound: 'M12 4 6 9H3v6h3l6 5zM16 8q4 4 0 8M19 5q7 7 0 14',
   mute: 'M12 4 6 9H3v6h3l6 5zM16 10l5 5m0-5-5 5',
   leave: 'M5 5 19 19M5 19 19 5',
   link: 'M9 8 6 8a4 4 0 0 0 0 8h3m6 0h3a4 4 0 0 0 0-8h-3M8 12h8',
+  share: 'M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3',
   write: 'M3 21l5-1L21 7l-4-4L4 16zm11-15 4 4M3 21h18',
   undo: 'M8 5 2 11l6 6M2 11h13a6 6 0 0 1 6 6v2',
   play: 'M7 4v16l13-8Z',
@@ -76,6 +77,10 @@ export function whaleDesk({ zh, audio, sound, received, unlocked, exit, onCall, 
   const copy = $('bayCopy')
   const compose = $('bayWrite')
   const manual = $('bayURL')
+  const nativeShare = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches
+  copy.innerHTML = nativeShare
+    ? svg('share') + tr('Share melody', '分享樂曲')
+    : svg('link') + tr('Copy tune link', '複製樂曲連結')
   const controller = new AbortController()
   let pulse = 0,
     remaining = 0,
@@ -145,7 +150,7 @@ export function whaleDesk({ zh, audio, sound, received, unlocked, exit, onCall, 
       : svg('write') + tr('New melody', '編新曲')
     compose.disabled = writing && !song.count
     copy.hidden = !heard
-    copy.innerHTML = svg('link') + tr('Copy tune link', '複製樂曲連結')
+    if (preview && heard) $('bayLang').href = postcardURL(location.href, !zh, song.song)
     listen.disabled = !song.song
     manual.hidden = true
     playbackLabel()
@@ -198,18 +203,20 @@ export function whaleDesk({ zh, audio, sound, received, unlocked, exit, onCall, 
     playbackLabel()
   }
   copy.onclick = async () => {
-    const url = postcardURL(location.href, zh, song.song)
-    try {
-      await navigator.clipboard.writeText(url)
-      if (root.isConnected && song.phase === 'heard')
-        text.textContent = tr('Tune link copied.', '已複製樂曲連結。')
-    } catch {
-      if (!root.isConnected || song.phase !== 'heard') return
-      manual.hidden = false
+    const melody = song.song
+    copy.disabled = true
+    const { status, url } = await sharePostcard(navigator, zh, melody, nativeShare)
+    copy.disabled = false
+    if (!root.isConnected || song.phase !== 'heard' || song.song !== melody || status === 'cancelled')
+      return
+    manual.hidden = status !== 'manual'
+    if (status === 'manual') {
+      text.textContent = tr('Copy the selected link to share.', '請手動複製選取的連結。')
       manual.value = url
       manual.focus()
       manual.select()
-    }
+    } else if (status === 'copied') text.textContent = tr('Tune link copied.', '已複製樂曲連結。')
+    else text.textContent = tr('Your melody is ready for a friend.', '樂曲已備妥，等朋友來回應。')
   }
   function keyboard(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return

@@ -6,22 +6,28 @@
 
 ## First steps
 
-New journeys start in **Starclock Hall**. Walk up to a resident or the orrery, then press **E** or tap the prompt.
+1. In **Starclock Hall**, walk up to **Lyra** and press **E** or tap her prompt. Advance through her three lines with **E**, **Enter** or the dialogue button. Choose **Follow the moth**.
+2. Follow the moth to the south doors. When it stops at the latch, press **E** or tap **Open the south doors**.
+3. Walk through the courtyard and down the steps. Follow the lights across Mirrorlake Bridge, past the twin banners, to the [chest with your first broom](#your-first-flight).
 
-![Lyra offers directions or a shortcut to Mirrorlake Bridge](./lyra.jpg)
+![Lyra greets a new traveler in Starclock Hall](./lyra.jpg)
 
-Ask Lyra for **directions** and pick a destination. A luminous moth and a trail of lights lead you around the pillars. You can change course freely. The trail disappears when you arrive, or you can press **E** or tap **End guidance** to stop early.
+**Reading the minimap**　Inside, the floor plan shows the hall and your route. Outside, the blue arrow shows which way you face and a gold diamond marks your target. A diamond on the rim points toward a distant goal. The view widens in flight. Tap the outdoor minimap or press **M** to open the atlas.
+
+**Listening to residents**　Each speaker has a distinct, short synthesized voice cue. Use the speaker button in the conversation to mute or restore all game sound. Every line stays readable with sound off.
+
+### Around the hall
+
+Choose **Ask for directions** with Lyra to visit another room. Follow the lights around the pillars. Press **E** or tap **End guidance** to stop early.
 
 | Where | What to try |
 | --- | --- |
-| Main aisle · Lyra | Ask for directions inside the hall or choose **Travel to Mirrorlake** for a shortcut to your first broom. |
+| Main aisle · Lyra | Ask about her brother to start [The Missing Hour](#the-missing-hour). |
 | West wing · Iris | Drink from the spring to restore health and stamina. |
 | East wing · Alden | Open the bestiary and listen for a boss’s attack cues. |
 | North end · Solar orrery | Switch between day and night beneath the clock. |
 | Southeast alcove · Moonlit bed | Sleep until dawn to restore health and stamina. |
-| South doors | Walk out to the courtyard. |
-
-The **south doors** behind you open as you approach. Keep walking into the courtyard. Try **V** for a third-person view, or stop on the sill and look back at the clock. To return, leave combat, land and walk through the castle entrance beyond the Astral Court seal.
+| South doors | To return from the courtyard, leave combat, land and walk back past the Astral Court seal. |
 
 ### Time in the Vale
 
@@ -47,7 +53,7 @@ The abbey bell is separate from the three [skyline signals](#the-skyline-trail).
 
 ### Your first flight
 
-1. Open the **Bridge** chest with **E** for a Reed broom and padded vest. The Court chest holds supplies instead.
+1. Open the **Bridge** chest with **E** or tap the prompt for a Reed broom and padded vest. The Court chest holds supplies instead.
 2. Walk to the twin banners and cast **Resonance** on the Exploration bar (**3**). Touch the blue spark, greet Lumen and choose **Invite companion**.
 3. Switch spell bars with **Tab**, dodge with **C** and take off with **F**. Open the atlas with **M**.
 4. Close the atlas and follow the trail to your first hunt. Spend 10 gold on a healing tonic at [Lamplight market](#lamplight-market).
@@ -81,6 +87,8 @@ Open **B → Hero** to inspect your gear. In [**Photo mode**](./starbound.jpg) (
 </p>
 
 ## Companions of the Vale
+
+[Sail a paper boat](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en) to discover a spirit and get a clue to its whereabouts. The story link shares your ending. Your saves stay private, and you still need to earn the spirit’s trust in the Vale.
 
 ### Spirit lasso
 
@@ -411,6 +419,7 @@ Choose **Saves & new journey** on the title screen. Each of the **three local sl
 | Move / sprint | WASD / Shift | Left stick / push to edge |
 | Look | Mouse, drag or arrows | Swipe |
 | Talk, shop or awaken | E | Star or prompt |
+| Advance dialogue | E / Enter / Space | Dialogue button |
 | Spells / spellbook | 1–3 / G | Spell bar / book |
 | Ward / dodge | Q / C or Ctrl on foot | Shield / double chevron |
 | Bestiary / awards | I / U | Pause → Bestiary / Awards |
@@ -422,7 +431,7 @@ Choose **Saves & new journey** on the title screen. Each of the **three local sl
 | Fly / glide down | F | Broom |
 | Jump or climb / descend | Space / Ctrl in flight | ↑ / ↓ |
 | Gear / Forge / Hero | B | Backpack |
-| Atlas / pause | M / Esc, P | Map / pause |
+| Atlas / pause | M / Esc, P | Outdoor minimap or map / pause |
 | Change sky / hide HUD | T / H | Moon / — |
 
 Switch languages on the title screen and choose graphics quality in the field guide.

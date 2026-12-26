@@ -8,249 +8,352 @@
   overflow: hidden;
   font-size: clamp(13px, 1.2vw, 18px);
 }
-#panel:has(#saveMenu:not([hidden])) {
-  width: min(644px, 95vw);
-  padding: clamp(20px, 3vw, 30px);
+
+/* Keep the actual 288 × 180 snapshots close to native size on a wide screen. */
+body[data-mode='saves'] #panel {
+  --gutter: clamp(14px, 2.7vw, 32px);
+  --rim: #bfa57087;
+  --muted: #b8c9e0;
+  width: min(990px, 96vw);
+  max-width: calc(100vw - max(14px, env(safe-area-inset-left) + env(safe-area-inset-right)));
+  max-height: calc(100dvh - 18px);
+  border: 1px solid var(--rim);
+  outline: none;
+  border-radius: 14px;
+  padding: 0;
+  color: #fff4d9;
   background:
-    radial-gradient(ellipse at 0% 0%, #273657, transparent 72%),
-    linear-gradient(160deg, #131e36, #0a1023);
+    radial-gradient(ellipse at 15% 0%, #29426389, transparent 62%),
+    linear-gradient(120deg, #101e35, #091123 75%, #12203a);
+  box-shadow: 0 22px 84px #020513ce, 0 0 0 3px #081124, 0 0 0 4px #97795699;
+  text-align: left;
+}
+body[data-mode='saves'] #panel::backdrop {
+  background: #020919aa;
+  backdrop-filter: blur(4px);
+}
+body[data-mode='saves'] #panel #close {
+  top: 14px;
+  right: 14px;
+  height: 42px;
+  min-width: 42px;
+  border: 1px solid #ebcf9238;
+  color: #ffe7b5;
+  background: #0a152777;
+  font: 400 26px/1 Nunito, sans-serif;
+}
+#saveMenu button {
+  filter: none;
+}
+#saveMenu button:focus-visible {
+  outline: 2px solid #fff3bf;
+  outline-offset: -3px;
 }
 #saveMenu header {
-  text-align: left;
-  padding: 0 32px 16px 2px;
+  position: relative;
   display: flex;
-  gap: 4px 18px;
-  align-items: baseline;
-  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  min-height: 72px;
+  padding: 12px 74px 12px var(--gutter);
+  background: linear-gradient(92deg, #101b34d9, #15254888 55%, #0c1325e0),
+    url('./court.webp') 64% 33% / cover;
+  border-bottom: 1px solid #dab47555;
 }
-#saveHeading,
-#editorTitle {
-  font-size: 25px;
-  outline: none;
+#saveMenu .saveStar {
+  color: #ffdc97;
+  width: 41px;
+  height: 41px;
+  stroke-width: 1;
+  filter: drop-shadow(0 0 7px #ffc06755);
 }
+#saveMenu h2 {
+  font: 480 clamp(23px, 3.1vw, 31px)/1.24 var(--serif);
+  text-shadow: 0 2px 5px #03081a;
+  letter-spacing: .025em;
+}
+#saveHeading { outline: none }
 #activeSave {
+  margin-left: auto;
   color: var(--gold);
-  font-size: 13px;
-  letter-spacing: 0.05em;
+  font-size: 14px;
+  letter-spacing: .04em;
 }
 #saveList {
+  --tools: 44px;
+  --pad: clamp(9px, 1.6vw, 16px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.6vw, 18px);
+  padding: calc(.85 * var(--gutter)) var(--gutter) 0;
 }
 #saveList article {
-  display: flex;
-  align-items: stretch;
-  background: #091226c4;
-  border: 1px solid #b8c7e536;
-  border-radius: 6px;
+  position: relative;
   min-width: 0;
+  border: 1px solid #7999ba70;
+  background: linear-gradient(#17273e, #0f1b30);
+  border-radius: 9px;
+  box-shadow: 0 7px 16px #0002;
 }
-#saveList article.active {
-  border-color: #eac782ad;
-  background: linear-gradient(110deg, #74563469, #d9a9550a);
+#saveList .active {
+  border-color: #ffd58a;
+  box-shadow: 0 0 0 2px #cc9f5226, 0 3px 16px #eab35a1a;
+  background: linear-gradient(#17273e 40%, #262632);
 }
-#saveList article.empty {
-  border-style: dashed;
-  background: #080f211c;
-}
-#saveList article:has(.chooseSlot:hover) {
-  background-color: #ffffff0c;
-  border-color: var(--gold);
-}
+#saveList .empty { background: #0a13258a }
 #saveList .chooseSlot {
-  flex: 1;
-  display: grid;
-  grid-template-columns: clamp(130px, 23vw, 166px) minmax(0, 1fr) auto;
-  gap: clamp(12px, 2.2vw, 20px);
-  text-align: left;
+  width: 100%;
+  height: 100%;
   min-width: 0;
-  filter: none;
-  padding: 6px 14px 6px 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 0;
+  border-radius: inherit;
+  padding-bottom: var(--pad);
+  text-align: left;
+  align-items: stretch;
 }
-.slotView {
+#saveMenu .slotView {
   display: block;
   position: relative;
   overflow: hidden;
-  border-radius: 3px;
-  width: 100%;
-  aspect-ratio: 1.6;
-  background:
-    radial-gradient(circle at 68% 35%, #fff3c8 0 4%, #eeb67733 4.5%, transparent 19%),
-    linear-gradient(150deg, #142e51, #42517e 55%, #a27469);
+  border-radius: 8px 8px 0 0;
+  background: #19345c url('./court.webp') 93% center / cover;
 }
-.slotView::before,
-.slotView::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.slotView::before {
-  background: #1b2741;
-  clip-path: polygon(
-    0 46%,
-    14% 55%,
-    28% 30%,
-    48% 66%,
-    55% 57%,
-    67% 68%,
-    90% 42%,
-    100% 52%,
-    100% 100%,
-    0 100%
-  );
-}
-.slotView img {
+#saveList .slotView { height: clamp(134px, 18vw, 180px) }
+#saveMenu .slotView img,
+#saveMenu .slotView::after {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.slotView::after {
-  background: linear-gradient(0deg, #03091bf5, transparent 54%);
-  box-shadow: inset 0 0 0 1px #fff2c624;
-  border-radius: inherit;
+#saveMenu .slotView::after {
+  content: '';
+  background: linear-gradient(transparent 44%, #070f20e6);
+  border-bottom: 1px solid #e7c48c42;
 }
-.slotView b,
-.slotView span {
+#saveMenu .slotView b,
+.slotGuide,
+.slotRegion {
   position: absolute;
-  left: 9px;
   z-index: 1;
 }
-.slotView b {
-  top: 7px;
-  padding: 3px 6px;
-  line-height: 1;
-  font: 560 13px var(--serif);
-  letter-spacing: 0.04em;
-  border: 1px solid #ffdc978a;
-  border-radius: 3px;
-  background: #090f21da;
-  color: var(--gold);
+#saveMenu .slotView b,
+.slotGuide {
+  top: 11px;
+  color: #fff0c8;
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 3px 8px;
+  background: #071225db;
+  border-radius: 4px;
+  border: 1px solid #ffeac344;
 }
-.active .slotView b {
-  background: #ffdc9a;
-  color: #101629;
+#saveMenu .slotView b {
+  left: 11px;
+  letter-spacing: .06em;
 }
-.slotView span {
-  right: 5px;
-  bottom: 7px;
-  color: #fff6e0;
-  font-size: 13px;
-  line-height: 1.15;
+#saveMenu .active .slotView b {
+  color: #211706;
+  background: #ffe2a1;
+}
+.slotGuide {
+  right: 11px;
+  color: #b9ecfb;
+}
+.slotRegion {
+  left: var(--pad, 18px);
+  right: var(--pad, 18px);
+  bottom: 12px;
+  text-shadow: 0 1px 4px #000;
+  font-size: 15px;
+  line-height: 1.25;
   font-weight: 750;
-  text-shadow: 0 1px 3px #000;
+  color: #fff8e6;
+  overflow-wrap: anywhere;
 }
-.empty .slotView {
-  aspect-ratio: 2.2;
-  opacity: 0.76;
+#saveList .empty[data-slot='1'] .slotView { background-position: 12% center }
+#saveList .empty[data-slot='2'] .slotView { background-position: 48% center }
+#saveList .empty .slotView::after {
+  background: linear-gradient(#121e4344, #28306135, #070f20b3);
 }
-.empty .slotView::after {
-  background: linear-gradient(135deg, #08132633, #080f21aa);
+/* The first visit spans the lake as one panorama across all three slots. */
+#saveList.firstJourney .chooseSlot {
+  grid-template-rows: auto auto;
+  gap: var(--pad);
 }
+#saveList.firstJourney .empty .slotView { background-size: 300% auto }
+#saveList.firstJourney .empty[data-slot='1'] .slotView { background-position: left center }
+#saveList.firstJourney .empty[data-slot='2'] .slotView { background-position: center }
+#saveList.firstJourney .empty[data-slot='3'] .slotView { background-position: right center }
 .slotInfo {
+  padding: var(--pad);
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 5px;
+  align-content: start;
+  gap: 6px;
 }
 .slotInfo strong {
+  font: 500 clamp(19px, 2.5vw, 25px)/1.25 var(--serif);
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  font: 520 21px var(--serif);
 }
-.slotStats {
-  color: #ead9b9;
+.slotStats { font-size: 14px; color: #f5d8a0 }
+.slotInfo small, #saveStatus, #editorHelp, #slotConfirmStats {
   font-size: 14px;
-}
-.slotInfo small,
-#saveStatus {
-  font-size: 13px;
-  color: #bbc9df;
   line-height: 1.45;
+  color: var(--muted);
 }
-.slotInfo small {
+.slotInfo small { font-size: 13px }
+.empty .slotInfo small { font-size: 14px }
+.slotAction, #saveNow, .editActions button {
+  justify-content: center;
+  align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 10px;
-}
-.slotInfo small span {
-  color: #9bd7ea;
+  gap: 10px;
+  min-height: 44px;
+  color: #ffe3a9;
+  font-size: 15px;
+  font-weight: 780;
+  background: #15253d;
+  border: 1px solid #ffdb9185;
+  border-radius: 5px;
+  text-align: center;
 }
 .slotAction {
-  color: var(--gold);
-  font-weight: 400;
-  font-size: 25px;
+  margin: 0 calc(2 * var(--tools) + var(--pad) + 6px) 0 var(--pad);
+  min-height: var(--tools);
+}
+.slotAction::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
 }
 .empty .slotAction {
-  margin-right: 14px;
+  margin-right: var(--pad);
+  flex-direction: row-reverse;
+  color: #daecff;
+  border-color: #7092ba88;
+}
+.empty .slotAction::after {
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+  border: 0;
+  transform: none;
+}
+.active .slotAction, #saveNow, #saveMenu #slotCancel, #saveMenu #editorDone {
+  border-color: #ffdf9f;
+  background: linear-gradient(115deg, #dbad62, #ffe5ae 52%, #e4b873);
+  color: #201c20;
+  box-shadow: inset 0 0 0 2px #5f3d1829;
 }
 .slotTools {
   display: flex;
-  flex-direction: column;
-  align-self: center;
-  border-left: 1px solid #bacbef1f;
+  position: absolute;
+  right: var(--pad);
+  bottom: var(--pad);
 }
 .slotTools button {
-  height: 46px;
-  width: 46px;
-  color: #bacbe3;
+  width: var(--tools);
+  height: var(--tools);
+  color: #c6d5e9;
+  border-radius: 5px;
 }
-.slotTools svg {
-  width: 17px;
-}
-.slotTools button:hover,
-.slotTools button:focus-visible {
-  filter: none;
+.slotTools svg { width: 18px }
+.slotTools button:is(:hover,:focus-visible) {
   color: var(--gold);
   background: #eacf8612;
 }
-.slotTools .removeSlot:hover,
-.slotTools .removeSlot:focus-visible {
+.slotTools .removeSlot:is(:hover,:focus-visible) {
   color: #ffafa0;
   background: #ef6e681c;
 }
-#saveNow,
-#slotConfirm button,
-#slotEditor button {
-  border-radius: 4px;
-  border: 1px solid #e5c5828c;
-  color: var(--gold);
-  font-size: 15px;
-  padding: 0 20px;
-  min-height: 44px;
-  margin: 14px 4px 0;
+#saveList article:has(.chooseSlot:hover) { border-color: #ffdb96 }
+.chooseSlot:hover .slotAction, #saveNow:hover, .editActions button:enabled:hover {
+  filter: brightness(1.16);
 }
-#saveNow,
-#saveMenu #slotCancel,
-#slotEditor #editorDone {
-  background: #ffdc9a;
-  color: #101629;
+#saveMenu footer {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px var(--gutter) 19px;
 }
-#slotEditor {
-  width: min(340px, 100%);
-  margin: 0 auto;
-  text-align: left;
+#saveStatus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-#slotEditor .slotView {
-  aspect-ratio: 2.65;
-  margin: 8px auto 16px;
+#saveStatus::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--gold);
+  box-shadow: 0 0 8px #efc37c88;
 }
+#saveStatus.error { color: #ffbcad }
+#saveStatus.error::before { background: currentColor }
+#saveNow {
+  flex: none;
+  padding: 0 22px;
+}
+
+/* Both decisions keep the selected save in view until the user confirms. */
+body[data-mode='saves'] #panel:has(#slotPicker[hidden]) {
+  width: min(740px, 96vw);
+}
+#saveMenu footer:has(#saveStatus:empty):has(#saveNow[hidden]) { display: none }
+#slotEditor, #slotConfirm {
+  display: grid;
+  grid-template-columns: 41% minmax(0, 1fr);
+  align-items: stretch;
+}
+.editView { position: relative }
+#saveMenu .editView .slotView {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background-position: 82% center;
+}
+#saveMenu .editView .slotRegion {
+  bottom: 18px;
+  font: 480 22px var(--serif);
+}
+.saveDetails {
+  padding: 36px var(--gutter) 30px;
+}
+.saveDetails h2 { padding-right: 34px }
 #editorLabel {
   display: block;
-  margin: 12px auto 6px;
+  margin: 22px 0 8px;
   color: var(--gold);
   font-size: 14px;
 }
-.nameInput {
-  position: relative;
+#nameCount {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
 }
+.nameInput { position: relative }
 #slotName {
   border: 1px solid #d9bd7880;
-  border-radius: 4px;
+  border-radius: 5px;
   color: #fff4db;
-  background: #091124;
+  background: #081124;
   font: inherit;
   font-size: 16px;
   width: 100%;
@@ -259,158 +362,135 @@
   user-select: text;
   -webkit-user-select: text;
 }
-#slotName::placeholder {
-  color: #9caaca;
-}
-#nameCount {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #bfcce0;
-}
-.editActions {
-  display: flex;
-  gap: 12px;
-}
-#slotEditor button {
-  margin: 18px 0 0;
-  padding-inline: 8px;
-  flex: 1;
-}
-#slotEditor button:disabled {
-  opacity: 0.45;
-}
-#slotConfirm > svg {
-  color: #ffb1a2;
-  margin: 6px auto 12px;
-  width: 30px;
-  height: 30px;
-}
+#slotName:focus { outline: 2px solid #ffdf9f; outline-offset: 2px }
+#slotName::placeholder { color: #9caaca }
+#slotName[aria-invalid='true'] { border-color: #ffb3a3; outline-color: #ffb3a3 }
+#slotName[aria-invalid='true'] + #nameCount { color: #ffb3a3 }
+#editorHelp { margin: 10px 0 0 }
 #slotConfirmStats {
-  display: block;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  line-height: 1.65;
-  color: #cfdbed;
-  margin: 14px 0;
+  display: grid;
+  gap: 2px;
+  margin-top: 16px;
   font-weight: 600;
 }
+#slotConfirmStats bdi {
+  font: 500 20px/1.3 var(--serif);
+  overflow-wrap: anywhere;
+  color: var(--gold);
+}
 #slotConfirmNote {
-  margin: 0 0 6px;
+  margin: 12px 0 0;
   font-size: 14px;
+  line-height: 1.5;
+  color: #ffbfac;
 }
-#saveMenu #slotDelete,
-#saveStatus.error {
-  color: #ffb0a0;
+.editActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+}
+.editActions button:disabled { opacity: .5; cursor: not-allowed }
+#saveMenu #slotDelete {
+  color: #ffb7ab;
   border-color: #ffac9e80;
+  background: #452330;
 }
-#saveStatus:not(:empty) {
-  display: block;
-  margin-top: 14px;
+@media (max-width: 795px), (max-height: 500px) {
+  #saveList { --pad: 9px; --tools: 40px }
+  #saveList .slotInfo { gap: 3px }
+  #saveList .slotInfo strong { font-size: 18px }
+  .slotStats, .slotInfo small, .empty .slotInfo small, #saveStatus { font-size: 12px }
+  #saveList .slotAction { font-size: 14px }
+  #saveMenu .slotView b, .slotGuide { top: 6px; font-size: 11px; padding: 2px 5px }
+  #saveMenu .slotView b { left: 6px }
+  .slotGuide { right: 6px }
+  .slotRegion { font-size: 13px; bottom: 7px }
+  .saveDetails { padding: 26px 20px }
+  .editActions button { font-size: 14px }
 }
-@media (max-width: 550px) {
-  #panel:has(#saveMenu:not([hidden])) {
-    padding: 24px 13px 18px;
+@media (max-width: 680px) {
+  #saveList { --tools: 38px; --pad: 7px; gap: 7px }
+  #saveList .slotAction { font-size: 13px; gap: 6px }
+  #saveList article:not(.empty) .slotAction::after { display: none }
+  #slotEditor, #slotConfirm { grid-template-columns: 34% minmax(0, 1fr) }
+}
+@media (max-width: 610px) and (min-height: 461px), (max-width: 549px) {
+  #saveMenu header { min-height: 62px; gap: 8px; padding-right: 56px }
+  #saveMenu header .saveStar { height: 30px; width: 30px }
+  #activeSave { font-size: 12px }
+  #saveList {
+    --tools: 40px;
+    --pad: 10px;
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
   #saveList .chooseSlot {
-    grid-template-columns: clamp(80px, 25vw, 126px) minmax(0, 1fr);
-    gap: 10px;
-    padding: 6px;
+    grid-template-columns: 33% minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    min-height: clamp(118px, 20dvh, 144px);
   }
+  #saveList.firstJourney .chooseSlot {
+    grid-template-rows: 1fr;
+    gap: 0;
+    min-height: 110px;
+  }
+  #saveList.firstJourney .slotAction { align-self: center; margin-top: var(--pad) }
+  #saveList.firstJourney .empty .slotView { background-size: cover }
   #saveList .slotView {
-    aspect-ratio: auto;
-    height: 100%;
-    min-height: 94px;
+    grid-row: span 2;
+    height: auto;
+    margin-bottom: calc(-1 * var(--pad));
+    border-radius: 8px 0 0 8px;
+    background-position: 82% center;
   }
-  #saveList .empty .slotView {
-    min-height: 70px;
-  }
-  .slotInfo {
-    gap: 3px;
-  }
-  .slotInfo strong {
-    font-size: 17px;
-  }
-  .slotStats,
-  .slotInfo small,
-  .slotView span {
-    font-size: 12px;
-  }
-  .slotView b {
-    font-size: 12px;
-    padding: 2px 4px;
-  }
-  .slotView span,
-  .slotView b {
-    left: 6px;
-  }
-  .slotAction {
-    display: none;
-  }
-  .slotTools button {
-    width: 40px;
-    height: 46px;
-  }
-  #slotConfirm button {
-    padding: 0 12px;
-  }
-  #saveMenu:has(#slotEditor:not([hidden])) {
-    padding: 0 8px;
-  }
+  #saveList .slotGuide { top: 34px; left: 6px; right: auto }
+  #saveList .slotInfo { align-content: center }
+  #saveList .slotInfo strong { font-size: 19px }
+  #saveList .slotAction { font-size: 14px }
+  #saveMenu footer { padding-block: 12px; gap: 8px }
+  #saveNow { padding: 0 14px; font-size: 14px }
+  body[data-mode='saves'] #panel #close { top: 9px; right: 8px }
+  #slotEditor, #slotConfirm { grid-template-columns: 1fr }
+  .editView { height: clamp(116px, 24dvh, 205px) }
+  .saveDetails { padding: 20px }
 }
-@media (max-height: 490px) and (min-width: 551px) {
-  #panel:has(#saveMenu:not([hidden])) {
-    padding: 14px 18px;
+@media (max-width: 369px) {
+  #saveMenu header .saveStar { display: none }
+  #saveList { --pad: 6px; padding-inline: 8px }
+  #saveList .slotStats { font-size: 11px }
+  #saveList .slotInfo strong { font-size: 17px }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #journeyName { margin: 10px auto -8px; font-size: 12px }
+  body[data-mode='saves'] #panel { --gutter: 12px }
+  body[data-mode='saves'] #panel #close {
+    top: 2px;
+    right: 4px;
+    background: none;
+    border: none;
   }
   #saveMenu header {
-    padding-bottom: 6px;
+    min-height: 44px;
+    padding: 4px 54px 4px 14px;
+    gap: 9px;
   }
-  #saveHeading {
-    font-size: 20px;
-  }
-  #saveList {
-    gap: 5px;
-  }
-  #saveList .chooseSlot {
-    grid-template-columns: 105px minmax(0, 1fr) auto;
-    padding-block: 4px;
-  }
-  #saveList .slotView {
-    height: 60px;
-    aspect-ratio: auto;
-  }
-  .slotInfo {
-    gap: 1px;
-  }
-  .slotInfo strong {
-    font-size: 16px;
-  }
-  .slotInfo small,
-  .slotStats,
-  .slotView span {
-    font-size: 12px;
-  }
-  .slotTools {
-    flex-direction: row;
-  }
-  #saveNow,
-  #saveStatus:not(:empty) {
-    margin-top: 6px;
-  }
-  #saveMenu:has(#saveNow:not([hidden])) #saveStatus:not(:empty) {
-    display: inline-block;
-    max-width: 65%;
-    vertical-align: middle;
-    margin-left: 12px;
-  }
-  #slotEditor .editView {
-    display: none;
-  }
+  #saveMenu h2 { font-size: 21px }
+  #saveMenu .saveStar { height: 28px; width: 28px }
+  #activeSave { font-size: 13px }
+  #saveList { padding-top: 7px }
+  #saveList .slotView { height: clamp(60px, 100dvh - 274px, 136px) }
+  #saveList .slotInfo { padding-block: 6px; gap: 2px }
+  #saveList .slotInfo strong { font-size: 17px }
+  #saveMenu footer { padding-block: 6px }
+  #saveNow { min-height: 38px; font-size: 14px; padding-inline: 16px }
+  #slotEditor .saveDetails, #slotConfirm .saveDetails { padding-block: 18px }
+  .editActions { margin-top: 14px }
+  #editorLabel { margin-top: 14px }
+  #slotConfirmStats { margin-top: 10px }
+  .editActions button { font-size: 13px }
 }
-@media (max-height: 430px) and (orientation: landscape) {
-  #journeyName {
-    margin: 10px auto -8px;
-    font-size: 12px;
-  }
+@media (max-height: 340px) and (orientation: landscape) {
+  #saveList .slotInfo strong { font-size: 16px }
+  #saveList .slotInfo { padding-block: 4px }
 }

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#080f25" />
+    <title>Which spirit sails with you? · AETHERVEIL</title>
+    <meta name="author" content="Jonathan Peng" />
+    <meta name="description" content="Sail a paper boat through three choices, meet one of seven spirits and discover where to find them in AETHERVEIL. English and 繁體中文." />
+    <link rel="canonical" href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Which spirit sails with you? · AETHERVEIL" />
+    <meta property="og:description" content="One paper boat. Three choices. Seven spirits. 放一艘紙船，遇見你的星伴。" />
+    <meta property="og:image" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lumen, Flora and Rime, three of the spirits of AETHERVEIL." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icon.svg" />
+    <link rel="license" href="./LICENSE.txt" />
+    <link rel="stylesheet" href="./spirits.css" />
+    <script type="module" src="./index.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand play" href="./" lang="en">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="16" stroke="currentColor" fill="none"/>
+          <path d="M22 0 26 18 44 22 26 26 22 44 18 26 0 22 18 18ZM8 8 19 14 15 18ZM36 8 29 18 25 14ZM8 36 15 26 19 30ZM36 36 25 30 29 26Z" fill="currentColor"/>
+          <path d="M22 15 25 22 22 29 19 22Z" fill="#101531"/>
+        </svg>
+        AETHERVEIL
+      </a>
+      <button id="language" type="button">繁體中文</button>
+    </header>
+    <noscript>Enable JavaScript to set sail. 請啟用 JavaScript 來展開旅程。</noscript>
+    <main hidden>
+      <div class="art">
+        <div class="sky"></div>
+        <img id="portrait" hidden width="1024" height="1024" alt="" />
+      </div>
+      <section id="question">
+        <div class="eyebrow">
+          <span id="title"></span>
+          <span id="count"></span>
+        </div>
+        <h1 id="prompt" tabindex="-1"></h1>
+        <div id="choices"></div>
+        <button class="back" id="back" type="button"></button>
+      </section>
+      <section id="result" hidden>
+        <div class="eyebrow" id="found"></div>
+        <h1 id="name" tabindex="-1"></h1>
+        <p id="story"></p>
+        <div class="hint">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="13"/>
+            <path d="M16 0V6M16 26V32M0 16H6M26 16H32M9 23 13 13 23 9 19 19Z"/>
+            <path d="M13 13 23 9 19 19Z" fill="currentColor" />
+          </svg>
+          <div><strong id="where"></strong><p id="hint"></p></div>
+        </div>
+        <div class="actions">
+          <a class="play" id="play" href="./"></a>
+          <button id="share" type="button"></button>
+        </div>
+        <p id="notice" role="status"></p>
+        <input id="manual" type="url" readonly hidden />
+        <button class="back" id="restart" type="button"></button>
+      </section>
+    </main>
+    <footer>
+      <a class="play" id="skip" href="./"></a>
+      <a id="feedback" target="_blank" rel="noopener noreferrer" href="https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27"></a>
+    </footer>
+  </body>
+</html>

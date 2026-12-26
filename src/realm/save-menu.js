@@ -1,6 +1,6 @@
 import { readJournal } from './journal.js'
 import { journeyName, slotInfo } from './journeys.js'
-import { checkpointSite } from './checkpoint.js'
+import { checkpointSite, courtSite } from './checkpoint.js'
 import { levelOf } from './progression.js'
 import { steps } from './lessons.js'
 import { seals, home } from './valley.js'
@@ -21,14 +21,20 @@ export function saveMenu(slots, settings, begin, save, views) {
   const slot = (row) => say('Slot ', '存檔 ') + number(row)
   const fallback = (row) => say('Journey ', '旅程 ') + number(row)
   const status = $('saveStatus')
+  const menu = $('saveMenu')
   const list = $('saveList')
   const input = $('slotName')
   const editor = $('slotEditor')
   let pending = null
   let paused = false
   let leaving = false
+  const help = () =>
+    pending?.raw === null
+      ? say('Leave blank to use ', '留白將使用「') + input.placeholder + say('.', '」。')
+      : say('This only changes the name of this save.', '只會更改名稱，進度與存檔時間會保留。')
 
   function details(row) {
+    if (row.raw === null) return { region: say(courtSite.en, courtSite.zh) }
     const state = readJournal({ getItem: () => row.raw }, 'en')
     const { name, position, preview, savedAt } = slotInfo(row.raw)
     const site = checkpointSite(position) || home
@@ -37,9 +43,9 @@ export function saveMenu(slots, settings, begin, save, views) {
     const date =
       stamp.getTime() > 0
         ? stamp.toLocaleString(settings.zh ? 'zh-TW' : 'en-GB', {
-            month: '2-digit',
+            month: settings.zh ? '2-digit' : 'short',
             day: '2-digit',
-            year: '2-digit',
+            year: 'numeric',
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
@@ -56,7 +62,7 @@ export function saveMenu(slots, settings, begin, save, views) {
         : ''
     return {
       name: name || fallback(row),
-      preview: preview || (current(row) && row.raw ? views.image : null),
+      preview: preview || (current(row) ? views.image : null),
       region,
       date,
       stats,
@@ -64,8 +70,9 @@ export function saveMenu(slots, settings, begin, save, views) {
     }
   }
 
-  function picture(row, data) {
+  function picture(row, data, inList = false) {
     const view = element('span', '', 'slotView')
+    view.setAttribute('aria-hidden', 'true')
     if (data.preview) {
       const img = element('img')
       img.alt = ''
@@ -73,8 +80,8 @@ export function saveMenu(slots, settings, begin, save, views) {
       img.onerror = () => img.remove()
       view.append(img)
     }
-    view.append(element('b', number(row)))
-    if (row.raw) view.append(element('span', data.region))
+    view.append(element('b', slot(row)))
+    if (!inList || row.raw !== null) view.append(element('span', data.region, 'slotRegion'))
     return view
   }
   function fail() {
@@ -104,14 +111,26 @@ export function saveMenu(slots, settings, begin, save, views) {
   function prompt(row, panel) {
     pending = row
     $('slotPicker').hidden = true
+    $('saveNow').hidden = true
+    menu.setAttribute(
+      'aria-labelledby',
+      panel === 'slotEditor' ? 'editorTitle' : 'slotConfirmTitle',
+    )
     $(panel).hidden = false
     status.textContent = ''
+    status.classList.remove('error')
     $('panel').scrollTop = 0
   }
   function confirm(row) {
     const data = details(row)
+    $('slotConfirm').querySelector('.editView').replaceChildren(picture(row, data))
     $('slotConfirmTitle').textContent = say('Delete ', '刪除') + slot(row) + say('?', '？')
-    $('slotConfirmStats').textContent = [data.name, data.region, data.stats, data.date].join('\n')
+    const name = element('bdi', data.name)
+    $('slotConfirmStats').replaceChildren(
+      name,
+      element('span', data.stats),
+      element('span', data.date),
+    )
     $('slotConfirmNote').textContent = current(row)
       ? say(
           'This ends your active journey and permanently deletes its progress.',
@@ -131,7 +150,7 @@ export function saveMenu(slots, settings, begin, save, views) {
     $('editorTitle').textContent = fresh
       ? say('New journey', '新旅程')
       : say('Rename journey', '重新命名')
-    $('editorLabel').textContent = slot(row) + say(' · Journey name', ' · 旅程名稱')
+    $('editorLabel').textContent = say('Journey name', '旅程名稱')
     editor.querySelector('.editView').replaceChildren(picture(row, data))
     $('editorCancel').textContent = say('Cancel', '取消')
     $('editorDone').textContent = fresh
@@ -146,8 +165,13 @@ export function saveMenu(slots, settings, begin, save, views) {
   }
   function count() {
     const length = Array.from(input.value.normalize('NFC')).length
+    const over = length > 24
     $('nameCount').textContent = length + ' / 24'
-    $('editorDone').disabled = length > 24 || (!!pending?.raw && !journeyName(input.value))
+    $('editorHelp').textContent = over
+      ? say('Use up to 24 characters.', '名稱最多 24 個字。')
+      : help()
+    input.setAttribute('aria-invalid', String(over))
+    $('editorDone').disabled = over || (pending?.raw !== null && !journeyName(input.value))
   }
   input.oninput = count
   editor.onsubmit = (event) => {
@@ -158,7 +182,7 @@ export function saveMenu(slots, settings, begin, save, views) {
     if (row.raw === null) return load(row, text)
     if (!slots.rename(row, text)) return fail()
     render(say('Journey renamed.', '已更新旅程名稱。'))
-    list.children[row.number - 1].querySelector('.renameSlot').focus()
+    list.children[row.number - 1]?.querySelector('.renameSlot')?.focus()
   }
   function iconButton(css, icon, title, action) {
     const b = element('button', '', css)
@@ -168,7 +192,7 @@ export function saveMenu(slots, settings, begin, save, views) {
     b.onclick = action
     return b
   }
-  function card(row) {
+  function card(row, firstJourney) {
     const filled = row.raw !== null
     const live = current(row) && filled
     const card = element('article', '', live ? 'active' : filled ? 'occupied' : 'empty')
@@ -179,34 +203,43 @@ export function saveMenu(slots, settings, begin, save, views) {
     const action = filled
       ? live
         ? say('Continue', '繼續旅程')
-        : say('Load', '讀取')
+        : say('Load', '讀取存檔')
       : say('New journey', '新旅程')
     const title = element('strong', filled ? data.name : action)
     title.dir = 'auto'
+    if (filled) title.title = data.name
     info.append(title)
     if (filled) {
       info.append(element('span', data.stats, 'slotStats'))
-      const line = element('small', data.date)
-      if (data.guide) line.append(element('span', data.guide))
-      info.append(line)
-    } else
+      info.append(element('small', data.date))
+    } else if (!firstJourney) {
       info.append(
         element(
           'small',
           say(
-            'Begin at Mirrorlake Bridge with the full guide.',
-            '從湖光長橋出發，體驗完整新手導引。',
+            'Meet Lyra in Starclock Hall and follow her to the bridge.',
+            '從星鐘大殿出發，跟著黎菈前往長橋。',
           ),
         ),
       )
-    const arrow = element('span', filled ? '›' : '+', 'slotAction')
-    button.append(picture(row, data), info, arrow)
+    }
+    const view = picture(row, data, true)
+    if (data.guide) view.append(element('small', data.guide, 'slotGuide'))
+    const cta = element(
+      'span',
+      filled || firstJourney ? action : say('Create', '建立旅程'),
+      'slotAction',
+    )
+    if (live) button.setAttribute('aria-current', 'true')
+    button.append(view)
+    if (!firstJourney) button.append(info)
+    button.append(cta)
     button.setAttribute(
       'aria-label',
       [
         action,
         slot(row),
-        ...(filled ? [data.name, data.region, data.stats, data.guide, data.date] : []),
+        ...(filled ? [data.name, data.region, data.stats, data.guide, data.date] : [data.region]),
       ]
         .filter(Boolean)
         .join(' · '),
@@ -227,17 +260,28 @@ export function saveMenu(slots, settings, begin, save, views) {
     pending = null
     editor.hidden = true
     $('slotConfirm').hidden = true
+    for (const view of menu.querySelectorAll('.editView')) view.replaceChildren()
+    menu.setAttribute('aria-labelledby', 'saveHeading')
     $('slotPicker').hidden = false
     $('saveNow').hidden = !paused
     status.classList.remove('error')
     const entries = slots.list()
-    list.replaceChildren(...(entries || []).map(card))
+    const firstJourney = entries?.every((s) => s.raw === null)
+    list.classList.toggle('firstJourney', !!firstJourney)
+    list.replaceChildren(...(entries || []).map((row) => card(row, firstJourney)))
     const row = entries?.find(current)
     $('activeSave').textContent =
       row?.raw != null
-        ? say('Playing · ', '目前旅程 · ') + number(row)
+        ? say('Current slot ', '目前存檔 ') + number(row)
         : say('Choose a slot', '選擇存檔欄位')
     if (!entries || slots.stale) return fail()
+    if (firstJourney) {
+      status.textContent = say(
+        'Meet Lyra in Starclock Hall. Your journey saves automatically in this browser.',
+        '在星鐘大殿與黎菈見面。遊戲進度會自動儲存在這個瀏覽器。',
+      )
+      return
+    }
     status.textContent =
       message ||
       (entries.every((s) => s.raw !== null)
@@ -245,7 +289,7 @@ export function saveMenu(slots, settings, begin, save, views) {
             'All slots full. Delete a save to start a new journey.',
             '三格已滿，刪除一格後就能建立新旅程。',
           )
-        : say('Saved automatically in this browser.', '進度與預覽圖會自動儲存在這個瀏覽器。'))
+        : say('Progress saves automatically in this browser.', '遊戲進度會自動儲存在這個瀏覽器。'))
   }
 
   function cancel() {

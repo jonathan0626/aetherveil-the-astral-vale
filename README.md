@@ -14,11 +14,13 @@
 
 [Watch the gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Ideas & artwork](#ideas-and-artwork) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
-## Lanterns over Lotusmere
+## A voyage in three choices
 
-<a href="./docs/lotusmere.jpg"><img width="100%" src="./docs/lotusmere.jpg" alt="Wish lanterns rise above the tiled eaves of Lotusmere, framed by cherry blossom and the aurora."></a>
+<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en"><img width="100%" src="./docs/spirits.jpg" alt="Which spirit sails with you? Flora, Rime and Lumen in their final forms. Open the paper boat story."></a>
 
-Take the southern causeway between the reed beds. At the pavilion, step onto the brass lotus and **release the wish lanterns**. Cross the deck to watch them drift over the water. [Three routes to the pavilion](./docs/guide.md#lotusmere-pavilion)
+[Launch a paper boat](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en) to meet one of seven spirits. Share your ending with a friend or follow the clue to find your companion in the game. The story runs without WebGL.
+
+**Which spirit should lead the highland duet?** [Tell us your pick and what their call would sound like.](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)
 
 ## Starwhale Bay · Send a song to a friend
 
@@ -41,7 +43,13 @@ At midnight Lyra counts twelve strokes. Her brother always rings a thirteenth ju
 Ask Lyra **“Who are you waiting for?”** in Starclock Hall. Follow two witnesses to [Hushbell Abbey](./docs/guide.md#the-missing-hour), play the notes on her locket and decide how to answer the call.
 
 <details>
-<summary><strong>Explore the gallery · Sunfall Terraces, Skyline trail, Starclock Hall and hidden chambers</strong></summary>
+<summary><strong>Explore the gallery · Lotusmere, Sunfall Terraces, the skyline trail and hidden halls</strong></summary>
+
+## Lanterns over Lotusmere
+
+<a href="./docs/lotusmere.jpg"><img width="100%" src="./docs/lotusmere.jpg" alt="Wish lanterns rise above the tiled eaves of Lotusmere, framed by cherry blossom and the aurora."></a>
+
+Take the southern causeway between the reed beds. At the pavilion, step onto the brass lotus and **release the wish lanterns**. Cross the deck to watch them drift over the water. [Three routes to the pavilion](./docs/guide.md#lotusmere-pavilion)
 
 ## Sunfall Terraces
 
@@ -59,7 +67,7 @@ Light the mooring beacons at **Zephyr Anchorage**, ring the bronze bell at **Tid
 
 <a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="Lyra greets you below the rose window and great clock"></a>
 
-New journeys in the [browser game](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en) begin beneath the great clock. Ask Lyra for directions and follow her luminous moth to the orrery, the healing spring or Alden’s bestiary. Turn around and walk through the [south doors](./docs/devlog.md#the-south-doors) to see the courtyard under the same changing sky.
+New journeys begin beneath the great clock. Walk up to Lyra, hear her out and choose **Follow the moth**. At the south doors, press **E** or tap **Open the south doors**. Follow the light down the courtyard steps and across the lake.
 
 [Meet the residents](./docs/guide.md#first-steps) · [Lamplight market](./docs/guide.md#lamplight-market) · [Wand combos](./docs/guide.md#wand-combos)
 
@@ -88,7 +96,7 @@ Follow the northern ridge to an open-air library. Cast **Resonance** beneath the
 
 ## Beyond the bridge
 
-Open the chest at Mirrorlake Bridge for your first broom. Follow the tutorial to befriend a spirit, or fly up to the ridge and choose a trail. Some of the lights below have no pin on the map.
+Just past the twin banners on Mirrorlake Bridge, open the chest for your first broom. [Befriend Lumen](./docs/guide.md#your-first-flight) or fly up to the ridge and choose a trail. Some of the lights below have no pin on the map.
 
 <a href="./docs/plates/lanterns.jpg"><img width="100%" src="./docs/plates/lanterns.jpg" alt="A sky whale crosses the court as Lumen waits by the bridge banners."></a>
 
@@ -116,8 +124,6 @@ Follow the feather and butterfly signs to find the Crownfire phoenix and Glasswi
 **Playing on desktop or touch**　Three save slots live in your current browser. Clearing site data erases them.
 
 ## Ideas and artwork
-
-[Which spirit should guide the highland duet?](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)
 
 <p align="center">
   <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=gameplay.yml"><img width="152" src="./docs/join-gameplay.svg" alt="Pitch an idea"></a><a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=art.yml"><img width="152" src="./docs/join-art.svg" alt="Art &amp; design"></a><a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=performance.yml"><img width="152" src="./docs/join-performance.svg" alt="Report performance issues"></a><a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=bug.yml"><img width="152" src="./docs/join-bug.svg" alt="Report a bug"></a>

@@ -69,6 +69,27 @@ test('a trail reuses its buffers, hides during portraits and photos and clears w
   tick(4, false, p)
   assert.ok(!points.visible && !moth.visible)
 })
+test('the hall light follows corners in two draws and rests with reduced motion', () => {
+  const scene = new Scene()
+  const { trace, tick } = courtTrail(scene, false)
+  const player = { x: 2, z: 7 }
+  trace([player, { x: 2, z: 0 }, { x: 10, z: 0 }])
+  tick(1, false, player)
+  assert.equal(scene.children.length, 2)
+  const [stars, moth] = scene.children
+  const { position, ahead } = stars.geometry.attributes
+  assert.equal(ahead.count, position.count)
+  for (let i = 1; i < stars.geometry.drawRange.count; i++) {
+    assert.equal(ahead.getX(i), position.getX(i - 1))
+    assert.equal(ahead.getY(i), position.getZ(i - 1))
+  }
+  const pose = moth.position.clone()
+  tick(10, false, player)
+  assert.ok(moth.position.equals(pose))
+  assert.equal(moth.material.uniforms.seconds.value, 0)
+  assert.equal(stars.material.uniforms.seconds.value, 0)
+  assert.ok(stars.material.depthTest && moth.material.depthTest)
+})
 test('day and night have distinct stone, glass and light shafts with bounded indoor effects', () => {
   for (const low of [false, true]) {
     const room = courtScene(new Texture(), low, false)

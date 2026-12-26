@@ -134,6 +134,7 @@ export function talePanel(s, actions) {
             : 'nod',
     }
     script(current.line)
+    if (page !== 'reward' && page !== 'studied') actions.voice(actor.id, page === 'start' ? 0 : 1)
     if (page === 'reward' || page === 'studied') {
       const kind =
         page === 'reward' ? s.chronicle.ending : actor.id === 'healer' ? 'ward' : 'strike'

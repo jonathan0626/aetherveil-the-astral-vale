@@ -14,11 +14,13 @@
 
 [觀看遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [點子與美術提案](#分享你的想法) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
-## 蓮燈水庭
+## 紙船奇遇 · 三次選擇，遇見一隻星伴
 
-<a href="./docs/lotusmere.jpg"><img width="100%" src="./docs/lotusmere.jpg" alt="櫻樹掩映的水庭，祈願燈越過雙層翹簷，沿著極光升空。"></a>
+<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=zh"><img width="100%" src="./docs/spirits.jpg" alt="誰會和你一起啟航？花梨、凜羽與流光的第三階形態。點圖開始紙船奇遇。"></a>
 
-沿南側堤道穿過淺灘，踏上亭前的金蓮，**放飛祈願燈**。走過亭下的木棧道，回頭看一盞盞燈火掠過屋簷。[查看三條路線](./docs/guide.zh-TW.md#蓮燈水庭)
+[放一艘紙船](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=zh)，看看七隻星伴中，誰會陪你渡湖。把結局分享給朋友，或帶著線索去遊戲裡找牠。這段小故事不需 WebGL 就能玩。
+
+**你想讓哪隻星伴為山谷和鳴引路？** [聊聊你選了誰，想聽牠發出什麼聲音。](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)
 
 ## 星鯨灣 · 把一段旋律送給朋友
 
@@ -41,7 +43,13 @@
 走進星鐘大殿，問黎菈「**妳在等誰？**」。循著兩位住民的線索前往[靜鈴修院](./docs/guide.zh-TW.md#失落的一刻)，敲出懷錶的暗號，決定要如何回應山口傳來的求救聲。
 
 <details>
-<summary><strong>打開山谷相簿 · 曦瀑天階、天際環道、星鐘大殿與秘殿</strong></summary>
+<summary><strong>打開山谷相簿 · 蓮燈水庭、曦瀑天階、天際環道與秘殿</strong></summary>
+
+## 蓮燈水庭
+
+<a href="./docs/lotusmere.jpg"><img width="100%" src="./docs/lotusmere.jpg" alt="櫻樹掩映的水庭，祈願燈越過雙層翹簷，沿著極光升空。"></a>
+
+沿南側堤道穿過淺灘，踏上亭前的金蓮，**放飛祈願燈**。走過亭下的木棧道，回頭看一盞盞燈火掠過屋簷。[查看三條路線](./docs/guide.zh-TW.md#蓮燈水庭)
 
 ## 曦瀑天階
 
@@ -59,7 +67,7 @@
 
 <a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="引路人黎菈在玫瑰花窗與巨鐘下迎接旅人"></a>
 
-[網頁版](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh)的新旅程從巨鐘下方開始。請黎菈指路，跟著引路蝶去轉動星儀、飲用泉水，或找奧登翻閱怪獸圖鑑。轉身走向[南門](./docs/devlog.md#the-south-doors)，就能看見前庭的天色。沿著地毯一路走到星印，回頭還看得見巨鐘。
+新旅程從巨鐘下方開始。走近黎菈，聽她說完後選「**跟著星蛾去南門**」。抵達門前，按 **E** 或點「推開南門」，循著星光走下前庭石階，沿橋渡湖。
 
 [認識王庭住民](./docs/guide.zh-TW.md#新手導引) · [暮燈市集](./docs/guide.zh-TW.md#暮燈市集) · [魔杖連招](./docs/guide.zh-TW.md#魔杖連招)
 
@@ -88,7 +96,7 @@
 
 ## 長橋彼端
 
-開啟湖光長橋的寶箱，取得第一把掃帚。循著新手導引結識第一隻星伴，或飛上山脊，從空中挑一條喜歡的山徑。沿途有些燈火不會出現在地圖上。
+走過湖光長橋的雙旗，打開寶箱，取得第一把掃帚。接著可以[邀請流光同行](./docs/guide.zh-TW.md#第一次飛行)，或飛上山脊，從空中挑一條喜歡的山徑。沿途有些燈火不會出現在地圖上。
 
 <a href="./docs/plates/lanterns.jpg"><img width="100%" src="./docs/plates/lanterns.jpg" alt="旗幟之間的湖光長橋，遠處可見星鯨與王庭"></a>
 
@@ -116,8 +124,6 @@
 **遊玩方式**　支援鍵鼠與觸控。三個存檔欄位保存在目前的瀏覽器。清除網站資料會移除存檔。
 
 ## 分享你的想法
-
-[你想讓哪隻星伴為山谷和鳴引路？](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)
 
 <p align="center">
   <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=gameplay.yml"><img width="152" src="./docs/join-gameplay-zh.svg" alt="玩法提案"></a><a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=art.yml"><img width="152" src="./docs/join-art-zh.svg" alt="美術設計"></a><a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=performance.yml"><img width="152" src="./docs/join-performance-zh.svg" alt="回報效能問題"></a><a href="https://github.com/jonathan0626/aetherveil-the-astral-vale/issues/new?template=bug.yml"><img width="152" src="./docs/join-bug-zh.svg" alt="回報問題"></a>

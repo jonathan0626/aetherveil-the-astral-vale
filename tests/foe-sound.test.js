@@ -73,6 +73,38 @@ function room(t) {
   return { audio, ctx, sources }
 }
 
+test('the south door latch precedes the hinges and pausing cancels the final knocks', (t) => {
+  const { audio, sources } = room(t)
+  audio.cue('southDoors')
+  assert.equal(sources.length, 6)
+  assert.equal(sources[0].at, 0)
+  assert.ok(sources[2].at < sources[4].at && sources[5].at > 0.8)
+  audio.pause(true)
+  assert.ok(sources.every((source) => source.end <= 0.026))
+})
+
+test('dialogue stays separate from the world, stops pending syllables and obeys mute', (t) => {
+  const { audio, sources } = room(t)
+  audio.dialogue('guide')
+  assert.equal(sources.length, 0)
+  audio.pause(true)
+  for (const id of ['healer', 'guide', 'archivist', 'owl', 'fox']) {
+    const start = sources.length
+    audio.dialogue(id, 0)
+    assert.equal(sources.length, start + 10)
+    assert.ok(sources.slice(0, start).every((note) => note.end <= 0.011))
+    assert.ok(sources.slice(start).every((note) => note.end < 1 && note.end > note.at))
+  }
+  audio.setEnabled(false)
+  assert.ok(sources.every((note) => note.end <= 0.011))
+  audio.dialogue('fox')
+  assert.equal(sources.length, 50)
+  audio.setEnabled(true)
+  audio.dialogue('guide', 1)
+  audio.pause(false)
+  assert.ok(sources.every((note) => note.end <= 0.011))
+})
+
 test('every bestiary entry has a distinct call and a bounded, releasable voice for each event', (t) => {
   const { audio, ctx, sources } = room(t)
   assert.deepEqual(Object.keys(calls).sort(), enemies.map(monsterId).sort())

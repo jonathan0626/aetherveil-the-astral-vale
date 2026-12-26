@@ -66,7 +66,9 @@
       <svg><use href="#star" /></svg><span id="place" data-i="vale">The Astral Vale</span>
       <div id="loadProgress"><i></i></div>
       <small id="loadLabel"></small>
-      <p id="failure" hidden>WebGL 2 · <a href="./index.html" data-i="reload"></a></p>
+      <p id="failure" hidden>WebGL 2 · <a href="./index.html" data-i="reload"></a><br>
+        <a id="lightQuest" href="./spirits.html"></a> · <a id="lightFilm" href="./trailer.html"></a>
+      </p>
     </section>
     <nav id="prefs" hidden>
       <button id="time" data-tip="time">
@@ -341,34 +343,49 @@
       <section id="saveMenu" hidden aria-labelledby="saveHeading">
         <div id="slotPicker">
           <header>
+            <svg aria-hidden="true" class="saveStar" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="19" />
+              <circle cx="26" cy="26" r="22" stroke-dasharray=".3 3.16" />
+              <path d="M26 1l5 20 20 5-20 5-5 20-5-20-20-5 20-5zM11 11l8 8m14 14 8 8m0-30-8 8M19 33l-8 8"/>
+              <path fill="currentColor" d="m26 13 3 10 10 3-10 3-3 10-3-10-10-3 10-3z" />
+            </svg>
             <h2 id="saveHeading" tabindex="-1" data-i="saves"></h2>
             <span id="activeSave"></span>
           </header>
           <div id="saveList"></div>
-          <button id="saveNow" hidden data-i="saveNow"></button>
         </div>
-        <form id="slotEditor" hidden autocomplete="off">
+        <form id="slotEditor" hidden autocomplete="off" aria-labelledby="editorTitle">
           <div class="editView"></div>
-          <h2 id="editorTitle"></h2>
-          <label id="editorLabel" for="slotName"></label>
-          <div class="nameInput">
-            <input id="slotName" dir="auto" type="text" spellcheck="false" maxlength="48" aria-describedby="nameCount">
-            <small id="nameCount"></small>
-          </div>
-          <div class="editActions">
-            <button id="editorCancel" type="button"></button>
-            <button id="editorDone" type="submit"></button>
+          <div class="saveDetails">
+            <h2 id="editorTitle"></h2>
+            <label id="editorLabel" for="slotName"></label>
+            <div class="nameInput">
+              <input id="slotName" dir="auto" type="text" spellcheck="false" maxlength="48" aria-describedby="nameCount editorHelp" enterkeyhint="done">
+              <small id="nameCount"></small>
+            </div>
+            <p id="editorHelp"></p>
+            <div class="editActions">
+              <button id="editorCancel" type="button"></button>
+              <button id="editorDone" type="submit"></button>
+            </div>
           </div>
         </form>
-        <div id="slotConfirm" hidden>
-          <svg aria-hidden="true"><use href="#trash" /></svg>
-          <h2 id="slotConfirmTitle"></h2>
-          <strong id="slotConfirmStats"></strong>
-          <p id="slotConfirmNote"></p>
-          <button id="slotCancel" data-i="keepSave"></button>
-          <button id="slotDelete" data-i="deleteSave"></button>
+        <div id="slotConfirm" hidden role="group" aria-labelledby="slotConfirmTitle">
+          <div class="editView"></div>
+          <div class="saveDetails">
+            <h2 id="slotConfirmTitle"></h2>
+            <strong id="slotConfirmStats"></strong>
+            <p id="slotConfirmNote"></p>
+            <div class="editActions">
+              <button id="slotCancel" data-i="keepSave" aria-describedby="slotConfirmTitle slotConfirmStats slotConfirmNote"></button>
+              <button id="slotDelete" data-i="deleteSave"></button>
+            </div>
+          </div>
         </div>
-        <small id="saveStatus" role="status"></small>
+        <footer>
+          <small id="saveStatus" role="status"></small>
+          <button id="saveNow" hidden data-i="saveNow"></button>
+        </footer>
       </section>
       <section id="shop" hidden>
         <header><div><small id="marketName"></small><h2 id="marketTitle"></h2></div>
@@ -429,10 +446,21 @@
       </section>
       <section id="meeting" hidden></section>
       <section id="story" hidden>
+        <button type="button" id="dialogueSound" aria-pressed="true" hidden><svg aria-hidden="true"><use href="#speaker"/></svg></button>
         <div id="greeting">
+          <svg id="speakerSeal" viewBox="0 0 80 80" aria-hidden="true" hidden>
+            <circle cx="40" cy="40" r="32"/><circle cx="40" cy="40" r="27" stroke-dasharray="1 4.3"/>
+            <path d="M40 1 51 25 79 40 53 51 40 79 27 51 1 40 27 27Z"/>
+            <path d="M40 13 45 34 64 40 45 45 40 67 35 45 16 40 35 34Z" fill="currentColor"/>
+            <path d="M40 29 46 40 40 51 34 40Z" fill="#124565"/>
+          </svg>
           <small id="courtRole" hidden></small>
           <h2 id="speakerName"></h2>
-          <p id="words"></p>
+          <p id="words" aria-live="polite"></p>
+          <div id="exchange" hidden>
+            <div id="lineMarks" aria-hidden="true"></div>
+            <button id="nextLine" type="button"><span></span><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 10h22m-7-7 8 7-8 7M4 6l5 4-5 4"/></svg></button>
+          </div>
           <button id="askTale" type="button" hidden></button>
           <div id="hallOptions" hidden>
             <button type="button" id="askLyra" aria-expanded="false" aria-controls="hallRoutes"><svg aria-hidden="true"><use href="#map"/></svg><span></span></button>

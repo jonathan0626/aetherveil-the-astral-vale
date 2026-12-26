@@ -4,9 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#080c19">
-    <meta name="description" content="A 32-second journey through AETHERVEIL, from Mirrorlake Bridge to the hidden halls.">
+    <meta name="description" content="Fly across Mirrorlake and duel with wands in 32 seconds. Play AETHERVEIL in your browser or find your spirit companion.">
+    <link rel="canonical" href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html">
+    <meta property="og:type" content="video.other">
+    <meta property="og:url" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html">
     <meta property="og:title" content="AETHERVEIL · The Astral Vale — Gameplay trailer">
+    <meta property="og:description" content="Watch a 32-second flight over Mirrorlake, then explore the Vale or find your spirit companion in your browser.">
     <meta property="og:image" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/film.jpg">
+    <meta property="og:image:width" content="1920">
+    <meta property="og:image:height" content="900">
+    <meta property="og:image:alt" content="The towers of the Astral Court across Mirrorlake, beneath floating islands and the northern lights.">
+    <meta property="og:video" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/aetherveil.mp4">
+    <meta property="og:video:type" content="video/mp4">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="./icon.svg">
     <title>AETHERVEIL · The Astral Vale — Gameplay trailer</title>
     <style>
@@ -23,7 +33,7 @@
         font: 1rem/1.5 system-ui, sans-serif;
       }
       main { width: min(100%, 90rem); padding: clamp(14px, 3vw, 44px) }
-      header, footer {
+      header, footer, nav {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -31,20 +41,42 @@
         gap: 8px 18px;
       }
       h1 { font: 500 clamp(20px, 3.2vw, 38px) Georgia, serif; letter-spacing: .13em; margin: 0 }
-      span, a { color: #e4cca2; letter-spacing: .05em; font-size: .86rem }
-      a { text-underline-offset: .3em; padding: 13px 0 }
+      #label, a { color: #e4cca2; letter-spacing: .05em; font-size: .86rem }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        gap: 9px;
+        text-decoration: none;
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        stroke-width: 1.7;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+      .resources a { color: #c1cbe0; font-size: .8rem }
+      .resources a:hover { text-decoration: underline; text-underline-offset: .3em }
       a:hover { color: white }
       a:focus-visible, video:focus-visible { outline: 2px solid #ffdc96; outline-offset: 5px }
-      .play {
-        text-decoration: none;
-        color: #19172a;
-        padding: 12px 24px;
-        border: 1px solid #ffedbd;
-        border-radius: 4px;
+      .actions { gap: 10px }
+      .actions a {
+        padding: 12px 21px;
+        border: 1px solid #e4cca277;
+        border-radius: 6px;
         font-weight: 650;
+      }
+      #spirits:hover { background: #e4cca211; border-color: #e4cca2 }
+      #play {
+        color: #19172a;
+        border-color: #ffedbd;
         background: linear-gradient(#ffedc5, #e1b773);
       }
-      .play:hover { color: #110d09; background: #ffedbb }
+      #play:hover { color: #110d09; background: #ffedbb }
       video {
         display: block;
         width: 100%;
@@ -55,11 +87,30 @@
         outline: 1px solid #b29b704f;
         box-shadow: 0 15px 64px #0008;
       }
+      @media (max-width: 690px) {
+        footer { justify-content: center }
+        .actions { width: 100% }
+        .actions a { flex: 1; padding-inline: 6px; white-space: nowrap; letter-spacing: 0 }
+        .resources { gap: 26px }
+      }
+      @media (max-width: 380px) {
+        .actions { flex-direction: column; align-items: stretch }
+        header { justify-content: center }
+      }
       @media (orientation: landscape) and (max-height: 540px) {
-        main { padding: 0 }
+        main { padding: 0; width: 100% }
         header { display: none }
-        video { height: 100vh; height: 100svh; max-height: none; margin: 0 }
-        footer { padding: 14px }
+        video { height: calc(100svh - 68px); max-height: none; margin: 0 }
+        footer { padding: 10px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)) }
+      }
+      @media (orientation: landscape) and (min-width: 540px) and (max-width: 690px) and (max-height: 540px) {
+        footer { gap: 8px }
+        .actions { flex: 1; width: auto }
+        .resources { gap: 12px }
+        .resources a { letter-spacing: 0; gap: 5px }
+      }
+      @media (min-width: 691px) and (min-height: 541px) {
+        main { width: min(100%, 90rem, calc((100svh - 222px) * 32 / 15 + 6vw)) }
       }
     </style>
   </head>
@@ -74,8 +125,26 @@
         <a href="./aetherveil.mp4">MP4</a>
       </video>
       <footer>
-        <a id="download" download href="./aetherveil.mp4">Download MP4</a>
-        <a id="play" class="play" href="./?lang=en">Enter the Vale</a>
+        <nav class="actions" aria-label="Explore the Vale">
+          <a id="play" href="./?lang=en">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9Z" fill="currentColor"/></svg>
+            <span>Enter the Vale</span>
+          </a>
+          <a id="spirits" href="./spirits.html?lang=en">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q11 13 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3Z M19 1v7m-3.5-3.5h7"/></svg>
+            <span>Find your spirit</span>
+          </a>
+        </nav>
+        <nav class="resources" aria-label="Project and video">
+          <a href="https://github.com/jonathan0626/aetherveil-the-astral-vale" target="_blank" rel="noopener">
+            GitHub
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>
+          </a>
+          <a id="download" download href="./aetherveil.mp4">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v14m-5-5 5 5 5-5M3 17v4h18v-4"/></svg>
+            <span>Download MP4</span>
+          </a>
+        </nav>
       </footer>
       <p id="description" hidden>
         Orchestral music accompanies a flight over Mirrorlake, three hidden halls, a wand duel and a constellation. No dialogue.
@@ -87,11 +156,14 @@
         document.documentElement.lang = 'zh-Hant'
         document.title = 'AETHERVEIL · 星穹秘境 — 遊玩宣傳片'
         document.getElementById('label').textContent = '遊玩宣傳片　·　00:32'
-        document.getElementById('download').textContent = '下載 MP4'
+        document.querySelector('.actions').setAttribute('aria-label', '探索秘境')
+        document.querySelector('.resources').setAttribute('aria-label', '專案與影片')
+        document.querySelector('#download span').textContent = '下載 MP4'
         document.getElementById('description').textContent = '管弦樂伴隨鏡湖飛行、三座秘殿、魔杖戰鬥與星座。全片無對白。'
-        const play = document.getElementById('play')
-        play.textContent = '進入秘境'
-        play.href = './?lang=zh'
+        document.querySelector('#play span').textContent = '進入秘境'
+        document.getElementById('play').href = './?lang=zh'
+        document.querySelector('#spirits span').textContent = '尋找你的星伴'
+        document.getElementById('spirits').href = './spirits.html?lang=zh'
       }
     </script>
   </body>

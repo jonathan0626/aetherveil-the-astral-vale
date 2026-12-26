@@ -16,6 +16,8 @@
 @import './court.css';
 @import './chronicle.css';
 @import './whale-desk.css';
+@import './mini-map.css';
+@import './conversation.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);

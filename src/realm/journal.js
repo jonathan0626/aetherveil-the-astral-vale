@@ -1,4 +1,5 @@
 import { readChronicle } from './chronicle.js'
+import { readPrelude } from './first-light.js'
 import { readHour, dark } from './daylight.js'
 import { readHalls } from './hall-quests.js'
 import { readLesson } from './lessons.js'
@@ -50,6 +51,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   const roster = readRoster(data?.roster, { friends, victories })
   const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
   return {
+    ...readPrelude(data),
     ...readHalls(data),
     ...readChronicle(data?.chronicle, signals),
     ...readPack(data, victories),
