@@ -105,9 +105,6 @@
   background: linear-gradient(90deg, transparent, #071832cc 20%, #071832cc 80%, transparent);
   color: #c4f1ff;
 }
-body.touch[data-mode='play'] #prefs {
-  top: calc(var(--top) + 107px);
-}
 @media (orientation: portrait), (max-width: 710px), (max-height: 480px) {
   #vitals {
     width: min(22vw, 124px);
@@ -145,9 +142,6 @@ body.touch[data-mode='play'] #prefs {
   #vitals #counter {
     justify-content: space-between;
   }
-  body.touch[data-mode='play'] #prefs {
-    top: calc(var(--top) + 86px);
-  }
   #strike {
     font-size: 18px;
   }
@@ -175,9 +169,6 @@ body.touch[data-mode='play'] #prefs {
   }
   .vitalRow span {
     display: block;
-  }
-  body.touch[data-mode='play'] #prefs {
-    top: calc(var(--top) + 69px);
   }
 }
 @media (orientation: portrait) and (max-width: 360px) {

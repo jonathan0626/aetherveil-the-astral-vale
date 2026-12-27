@@ -132,6 +132,24 @@ async function visible(page, id) {
     id + ' is outside the viewport: ' + JSON.stringify(box),
   )
 }
+async function checkFieldTools(page) {
+  const { width, height } = page.viewportSize()
+  for (const id of ['miniMap', 'openBag', 'openMap', 'pauseGame']) await visible(page, id)
+  const rect = (id) => page.locator('#' + id).boundingBox()
+  const dial = await rect('miniMap')
+  assert.ok(dial.x + dial.width < width / 2 && dial.y + dial.height / 2 > height / 2)
+  const stick = await rect('stick')
+  if (stick) assert.ok(dial.y + dial.height < stick.y, 'The minimap covers the joystick')
+  const bag = await rect('openBag')
+  const map = await rect('openMap')
+  const pause = await rect('pauseGame')
+  assert.ok(bag.x > width / 2 && bag.y === map.y && map.y === pause.y)
+  assert.ok(bag.x + bag.width <= map.x && map.x + map.width <= pause.x)
+  for (const potion of ['tonic', 'elixir']) {
+    const box = await rect(potion)
+    if (box) assert.ok(box.y > map.y + map.height, potion + ' overlaps the menu')
+  }
+}
 async function checkNotices(page) {
   const canonical = await page.getAttribute('link[rel="canonical"]', 'href')
   const preview = await page.getAttribute('meta[property="og:image"]', 'content')
@@ -178,6 +196,7 @@ try {
   const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
   await visible(page, 'activate')
   await visible(page, 'lesson')
+  await checkFieldTools(page)
   await page.keyboard.press('f')
   assert.equal(await page.getAttribute('#fly', 'aria-pressed'), 'false')
   assert.equal(await page.locator('#casting button:visible').count(), 8)
@@ -648,6 +667,11 @@ try {
   await step(phone)
   assert.equal((await journal(phone)).stock.elixir, 0)
   assert.ok(await phone.locator('#elixir.powered').count())
+  await checkFieldTools(phone)
+  const fraction = await phone.locator('#elixir').evaluate((el) =>
+    Number(el.style.getPropertyValue('--remaining')),
+  )
+  assert.ok(fraction > 0 && fraction <= 1)
   await phone.tap('#fly')
   await phone.tap('#switch')
   await step(phone, 2, true)
@@ -662,7 +686,8 @@ try {
   assert.equal(await phone.textContent('#score'), '1 / 5')
   await phone.setViewportSize({ width: 760, height: 360 })
   await step(phone, 2, true)
-  await phone.tap('#openMap')
+  await checkFieldTools(phone)
+  await phone.tap('#miniMap')
   await visible(phone, 'go')
   await phone.tap('#close')
   await step(phone, 1, true)

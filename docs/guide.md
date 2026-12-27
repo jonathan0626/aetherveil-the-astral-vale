@@ -12,7 +12,7 @@
 
 ![Lyra greets a new traveler in Starclock Hall](./lyra.jpg)
 
-**Reading the minimap**　Inside, the floor plan shows the hall and your route. Outside, the blue arrow shows which way you face and a gold diamond marks your target. A diamond on the rim points toward a distant goal. The view widens in flight. Tap the outdoor minimap or press **M** to open the atlas.
+**Reading the minimap**　Look in the lower left, above the joystick on touchscreens. Inside, the floor plan shows the hall and your route. Outside, the blue arrow shows which way you face and a gold diamond marks your target. A diamond on the rim points toward a distant goal. The view widens in flight. Tap the outdoor minimap or press **M** to open the atlas.
 
 **Listening to residents**　Each speaker has a distinct, short synthesized voice cue. Use the speaker button in the conversation to mute or restore all game sound. Every line stays readable with sound off.
 

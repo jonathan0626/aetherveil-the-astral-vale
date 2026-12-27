@@ -74,8 +74,15 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
       node.hidden = !stock[id] && !live
       node.disabled = live || !stock[id] || (id === 'tonic' && battle.hp >= 100)
       node.classList.toggle('powered', live)
+      if (live)
+        node.style.setProperty(
+          '--remaining',
+          seconds / (id === 'tonic' ? tonicRecovery : bonuses.duration),
+        )
+      else node.style.removeProperty('--remaining')
       node.querySelector('b').textContent = live ? seconds + 's' : stock[id]
-      node.title = label(id) + ' · ' + (live ? countdown(id, seconds) : tr(...text[id]))
+      const info = id === 'tonic' && full ? tr('Full health', '生命值已滿') : tr(...text[id])
+      node.title = label(id) + ' · ' + (live ? countdown(id, seconds) : info)
       node.setAttribute('aria-label', node.title + ' × ' + stock[id])
     }
   }

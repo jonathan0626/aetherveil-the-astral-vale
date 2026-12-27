@@ -17,6 +17,7 @@
 @import './chronicle.css';
 @import './whale-desk.css';
 @import './mini-map.css';
+@import './field-tools.css';
 @import './conversation.css';
 @import './title.css';
 @font-face {
@@ -580,25 +581,11 @@ body[data-mode='map'] dialog {
   }
 }
 
-body[data-mode='play'] #prefs {
-  left: var(--left);
-  top: calc(var(--top) + 48px);
-  display: grid;
-  gap: 7px;
-}
-body[data-mode='play'] #prefs button {
-  background: #0c172c73;
-}
 body[data-mode='play']:not(.touch) #prefs {
   display: none;
 }
 .touch #pad #switch[aria-pressed='true'] {
   background: var(--gold);
-}
-@media (max-height: 480px) {
-  body[data-mode='play'] #prefs {
-    display: flex;
-  }
 }
 html,
 body {
@@ -662,10 +649,6 @@ body {
   #prefs {
     top: auto;
     bottom: var(--bottom);
-  }
-  body[data-mode='play'] #prefs {
-    top: calc(var(--top) + 48px);
-    bottom: auto;
   }
 }
 

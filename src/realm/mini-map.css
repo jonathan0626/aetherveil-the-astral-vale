@@ -1,18 +1,35 @@
-/* A fixed north dial below the menu. Reserve room for potions only while carried. */
+/* North-up brass bezel. Keep the whole canvas live for taps. */
+#hud {
+  --dial: clamp(116px, min(13vw, 21vh), 174px);
+  --dial-foot: max(var(--bottom), 22px);
+}
 #hud #miniMap {
-  --dial: clamp(108px, min(13vw, 20vh), 162px);
+  --rim: 6px;
   position: absolute;
-  top: calc(var(--top) + 61px);
-  right: var(--right);
+  left: var(--left);
+  bottom: var(--dial-foot);
   width: var(--dial);
   height: var(--dial);
-  display: block;
-  padding: 4px;
+  display: grid;
+  place-items: center;
+  padding: var(--rim);
   border-radius: 50%;
-  color: #ffedc0;
-  background: linear-gradient(145deg, #173354, #060e20 48%, #1d324a);
-  border: 1px solid #e5c287;
-  box-shadow: 0 0 0 2px #091323b8, 0 6px 16px #02081b61, inset 0 0 0 1px #fff1c326;
+  color: #fff0ba;
+  background: conic-gradient(
+    from -27deg,
+    #ffe7a9,
+    #bb874f 13%,
+    #594731 27%,
+    #ffde97 45%,
+    #886039 65%,
+    #ffe9af 86%,
+    #ac8153 95%,
+    #ffe7a9
+  );
+  border: 1px solid #151a27;
+  box-shadow:
+    0 0 0 1px #071629af,
+    0 4px 13px #02081b69;
   isolation: isolate;
 }
 #hud #miniMap:disabled {
@@ -22,64 +39,110 @@
 #miniMap canvas {
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px #dbb87899;
+  box-shadow:
+    0 0 0 1px #cfae75,
+    0 0 0 calc(var(--rim) - 1.5px) #0a162d;
 }
+#miniMap::before,
 #miniMap::after {
   content: '';
   position: absolute;
-  inset: 4px;
+  pointer-events: none;
   border-radius: 50%;
-  box-shadow: inset 0 0 9px #020922aa;
-  background: repeating-conic-gradient(#ffe5a8c4 0deg 1deg, transparent 1deg 15deg);
-  mask-image: radial-gradient(closest-side, transparent 91%, black 92%);
+  inset: var(--rim);
+}
+#miniMap::before {
+  box-shadow: inset 0 0 8px 3px #041129b0;
+  background: repeating-conic-gradient(from -1deg, #ffe9bc 0deg 2deg, transparent 2deg 90deg);
+  mask-image: radial-gradient(closest-side, transparent 90%, black 91%);
+}
+#miniMap::after {
+  background: repeating-conic-gradient(
+    from -0.43deg,
+    #f9dea3b8 0deg 0.86deg,
+    transparent 0.86deg 15deg
+  );
+  mask-image: radial-gradient(closest-side, transparent 94%, black 95%);
 }
 #miniMap span {
   position: absolute;
   top: 0;
   left: 50%;
-  transform: translate(-50%, -40%);
+  transform: translate(-50%, -37%);
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 1.65em;
-  height: 1.65em;
-  font: 650 calc(var(--dial) * 0.091) var(--serif);
+  width: 1.84em;
+  height: 1.84em;
+  font: 650 clamp(10px, calc(var(--dial) * 0.082), 14px) var(--serif);
   border-radius: 50%;
-  border: 1px solid #bb9462;
-  background: #0f1f38;
+  border: 1px solid #d2af74;
+  background: radial-gradient(circle at 50% 10%, #254261, #081124);
+  box-shadow:
+    0 0 0 2px #081224bd,
+    inset 0 0 0 2px #0a1427;
 }
-#hud:not(.indoors):has(#quick button:not([hidden])) #miniMap {
-  top: calc(var(--top) + 114px);
+#hud #miniMap:hover {
+  filter: brightness(1.08);
+}
+#hud #miniMap:focus-visible {
+  outline: 2px solid #ffe8ad;
+  outline-offset: 4px;
 }
 #hud.aiming #miniMap,
 #hud.trackingWild #miniMap,
 #hud:has(#reedScore:not([hidden])) #miniMap {
   display: none;
 }
-@media (orientation: portrait) and (max-width: 700px) {
-  #hud #miniMap,
-  #hud:not(.indoors):has(#quick button:not([hidden])) #miniMap {
-    --dial: clamp(56px, calc(33vw - 50px), 91px);
-    right: calc(var(--right) + 51px);
-    top: calc(var(--top) + 55px);
-    padding: 2px;
+
+/* Raise the dial only where the action bar or the thumbstick needs its corner. */
+@media (max-width: 870px) {
+  #hud {
+    --dial: clamp(88px, 13vw, 112px);
+  }
+  #hud #miniMap {
+    --rim: 4px;
+  }
+}
+@media (max-width: 740px) {
+  body:not(.touch) #hud {
+    --dial-foot: max(98px, calc(env(safe-area-inset-bottom) + 80px));
+  }
+}
+.touch #hud {
+  --dial-foot: calc(max(73px, env(safe-area-inset-bottom) + 60px) + 128px);
+}
+@media (orientation: portrait) and (max-width: 550px) {
+  #hud {
+    --dial: clamp(77px, 23vw, 108px);
+  }
+  .touch #hud #activate {
+    --clear: calc(var(--left) + var(--dial) + 9px);
+    left: calc((var(--clear) + 100% - var(--right)) / 2);
+    bottom: calc(var(--dial-foot) + 0.5 * var(--dial) - 18px);
+    max-width: calc(100% - var(--clear) - var(--right) - 8px);
+    padding-inline: 12px;
+    white-space: normal;
+  }
+  #hud #miniMap {
+    --rim: 3px;
+  }
+}
+@media (orientation: landscape) and (max-height: 700px) {
+  .touch #hud {
+    --dial-foot: calc(max(16px, var(--bottom)) + 130px);
+    --dial: clamp(76px, 22vh, 115px);
   }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  /* The title puts prefs on the right. In play mode keep them together at left. */
-  body.touch[data-mode='play'] #prefs { right: auto }
-  #hud #miniMap,
-  #hud:not(.indoors):has(#quick button:not([hidden])) #miniMap {
-    --dial: clamp(54px, min(19vh, 13vw), 89px);
-    top: calc(var(--top) + 54px);
-    padding: 2px;
+  .touch #hud {
+    --dial-foot: calc(max(16px, var(--bottom)) + 102px);
+    --dial: clamp(56px, calc(100vh - 272px), 97px);
   }
-  #hud:not(.indoors):has(#quick button:not([hidden])) #miniMap {
-    right: calc(var(--right) + 47px);
+  #hud #miniMap {
+    --rim: 3px;
   }
-  #hud #quick { flex-direction: column }
-}
-@media (max-width: 700px), (max-height: 540px) {
-  #miniMap span { font-size: 9px }
-  #miniMap::after { inset: 2px }
 }
