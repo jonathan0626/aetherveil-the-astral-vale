@@ -81,6 +81,8 @@
 
 打開 **B → 角色** 近看裝備。按 **K** 進入[**拍照模式**](./starbound.jpg)，定格空中轉身的瞬間，挑選四種濾鏡之一，再按 **S** 儲存不含介面的 PNG。
 
+選擇「**明信片**」可預覽印有星盤與地名的版本。你可以下載 PNG，支援檔案分享的裝置也能直接傳給朋友。明信片不含存檔資料。要記錄生態攝影進度，請使用拍照模式的「**儲存 PNG**」。
+
 <p align="center">
   <a href="./starling.jpg"><img width="49%" src="./starling.jpg" alt="穿著潮汐護甲的星靈法師"></a>
   <a href="./on-foot.jpg"><img width="49%" src="./on-foot.jpg" alt="第三人稱步行，左上方顯示生命值與護甲減傷"></a>

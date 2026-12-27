@@ -32,7 +32,7 @@ import { waystones } from './waystones.js'
 import { lens } from './light.js'
 import { createFauna } from './fauna.js'
 import { firmament } from './sky.js'
-import { landscape } from './land.js'
+import { buildLandscape } from './land.js'
 import { createForest } from './forest.js'
 import { createCitadel } from './citadel.js'
 import { createCauseway } from './causeway.js'
@@ -98,7 +98,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const sky = firmament(scene)
   const tex = gleam()
   yield 0.08
-  const land = landscape(scene, low)
+  const land = yield* buildLandscape(scene, low)
   yield 0.21
   const bridge = createCauseway(scene, { low })
   yield 0.28
@@ -177,9 +177,10 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       land.shade(trail.solids)
       outposts.push(trail)
     }
-    yield 0.78 + outposts.length * 0.0045
+    yield 0.78 + outposts.length * 0.004
   }
   const lanterns = lanternPaths(scene, low)
+  yield 0.89
   const districts = [
     { group: market, site: village },
     { group: springbank, site: falls },

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { terrainFocus } from './frame-budget.js'
 import { distantGrid } from './terrain-lod.js'
+import { batchHorizon } from './horizon.js'
 import { Water } from 'three/addons/objects/Water.js'
 import {
   terrainSpacing,
@@ -66,10 +67,11 @@ const accents = {
 
 // One temporary height per world coordinate, including a one-cell apron.
 // Shared edges see the same neighbours even where adjacent LODs differ.
-function elevationGrid(half, step) {
+function* elevationGrid(half, step) {
   const stride = 2 * half + 3
   const heights = new Float32Array(stride * stride).fill(skirt)
   for (let row = 0; row < stride; row++) {
+    if (row % 16 === 0) yield 0.09 + (0.05 * row) / stride
     const z = (row - half - 1) * step
     for (let col = 0; col < stride; col++) {
       const x = (col - half - 1) * step
@@ -133,6 +135,16 @@ function trimSkirt({ index, medium, ridge, horizon }, position) {
 }
 
 export function terrain(scene, low, texture, pass) {
+  // Offline renderers and geometry checks consume the same grid synchronously.
+  const build = buildTerrain(scene, low, texture, pass)
+  let result
+  do {
+    result = build.next()
+  } while (!result.done)
+  return result.value
+}
+
+function* buildTerrain(scene, low, texture, pass) {
   const soil = groundMaterial(texture, low)
   const turf = new T.Color(0x31594b),
     sunny = new T.Color(0x94a550)
@@ -161,6 +173,15 @@ export function terrain(scene, low, texture, pass) {
   const frustum = new T.Frustum(),
     clip = new T.Matrix4()
   let activeView
+  function inView(camera, bounds) {
+    if (activeView !== camera) {
+      frustum.setFromProjectionMatrix(
+        clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      )
+      activeView = camera
+    }
+    return frustum.intersectsBox(bounds)
+  }
   const extent = Math.ceil(edge / size)
   // Include an empty column in every row so the outermost tiles cannot
   // accidentally acquire neighbours on the opposite side of the world.
@@ -168,7 +189,7 @@ export function terrain(scene, low, texture, pass) {
   const origin = extent * (tileStride + 1)
   const grid = new Array(tileStride * tileStride)
   const cell = (value) => Math.min(extent - 1, Math.max(-extent, Math.floor(value / size)))
-  const { heights, stride } = elevationGrid(extent * n, step)
+  const { heights, stride } = yield* elevationGrid(extent * n, step)
   const biomes = [...frontiers, ...havens, ...sanctuaries, ...districts, ...halls, ...skyline].map(
     ({ x, z, id }) => ({
       x,
@@ -180,6 +201,10 @@ export function terrain(scene, low, texture, pass) {
   const pigment = new T.Color()
   for (let a = -extent; a < extent; a++)
     for (let b = -extent; b < extent; b++) {
+      if ((b + extent) % 9 === 0) {
+        const fraction = (a + extent + (b + extent) / (extent * 2)) / (extent * 2)
+        yield 0.14 + 0.06 * fraction
+      }
       if (Math.hypot(Math.abs(a + 0.5) - 0.5, Math.abs(b + 0.5) - 0.5) * size >= edge) continue
       const centerX = (a + 0.5) * size,
         centerZ = (b + 0.5) * size
@@ -261,6 +286,7 @@ export function terrain(scene, low, texture, pass) {
       if (!rim) tile.geom = geom
       grid[origin + a * tileStride + b] = tile
       const chunk = new T.Mesh(geom, soil)
+      tile.mesh = chunk
       chunk.receiveShadow = true
       // Let the foreground populate depth before evaluating the layered soil
       // shader. The ridge and skydome are farther back in the same pass.
@@ -268,13 +294,7 @@ export function terrain(scene, low, texture, pass) {
       // The default bounding spheres overestimate long, flat tiles, especially
       // at grazing angles. Test the box in each pass, including water reflections.
       chunk.onBeforeRender = (_, __, camera) => {
-        if (activeView !== camera) {
-          frustum.setFromProjectionMatrix(
-            clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
-          )
-          activeView = camera
-        }
-        if (!frustum.intersectsBox(geom.boundingBox)) geom.setDrawRange(0, 0)
+        if (!inView(camera, geom.boundingBox)) geom.setDrawRange(0, 0)
         else if (pass.mirror ? tile.shore : tile.near) geom.setDrawRange(0, medium)
         else if (tile.mask) geom.setDrawRange(0, geom.index.count)
         else if (tile.far) geom.setDrawRange(horizon, index.count - horizon)
@@ -340,6 +360,7 @@ export function terrain(scene, low, texture, pass) {
         (tile.north?.far ? 8 : 0)
       : 0
     if (mask !== tile.mask) {
+      if (tile.mask === 15 || mask === 15) tile.pairedChanged?.(mask === 15)
       tile.mask = mask
       tile.geom.setIndex(coarse[mask] ?? shared.index)
     }
@@ -355,6 +376,8 @@ export function terrain(scene, low, texture, pass) {
   function update(eye, camera, pressure = 0) {
     activeView = null
     if (!eye) return
+    // The districts finish baking ground shade before the first camera update.
+    if (lastX === undefined) batchHorizon(scene, grid, size, coarse[15], inView)
     const focus = terrainFocus(camera)
     if (eye.x === lastX && eye.z === lastZ && lastFocus === focus && lastPressure === pressure)
       return
@@ -659,10 +682,12 @@ export function sceneryBatch(mesh) {
   }
 }
 
-export function landscape(scene, low) {
+export function* buildLandscape(scene, low) {
   const texture = mineral()
+  yield 0.087
   const pass = { mirror: false }
-  const detail = terrain(scene, low, texture, pass)
+  const detail = yield* buildTerrain(scene, low, texture, pass)
+  yield 0.202
   peaks(scene, low, texture, pass)
   const ripples = lake(scene, low, pass)
   const shore = shoreline(scene, low)

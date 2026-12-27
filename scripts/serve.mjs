@@ -6,6 +6,7 @@ import { extname } from 'node:path'
 const root = new URL('../dist/', import.meta.url)
 const types = {
   '.html': 'text/html; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css',
   '.woff2': 'font/woff2',

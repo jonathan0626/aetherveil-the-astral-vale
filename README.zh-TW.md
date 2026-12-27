@@ -6,19 +6,23 @@
 </p>
 
 <p align="center">
-  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh"><img width="202" src="./docs/play-zh.svg" alt="用繁體中文遊玩"></a><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh"><img width="202" src="./docs/call-zh.svg" alt="演奏星鯨之歌"></a><br>
-  <sub><a href="./README.md">English</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en">Play in English</a>　·　WebGL 2　·　免登入</sub>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh"><img width="202" src="./docs/play-zh.svg" alt="用繁體中文遊玩"></a><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=zh"><img width="202" src="./docs/meet-zh.svg" alt="尋找你的星伴"></a><br>
+  <sub><a href="./README.md">English</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en">Play in English</a>　·　Three.js 開放世界 RPG　·　免登入</sub>
 </p>
 
-**AETHERVEIL · 星穹秘境** 是 Jonathan Peng 以 Three.js 打造的開放世界奇幻 RPG。與幼龍結伴，聽聲辨認山谷守衛，再騎上掃帚飛越山脊。
+**AETHERVEIL · 星穹秘境** 是 Jonathan Peng 打造的奇幻冒險遊戲。跟著引路蛾走出星鐘大殿，到湖光長橋找到第一把掃帚，再在雙旗之間施放星鈴共鳴，與幼龍流光相遇。
 
-[觀看遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [點子與美術提案](#分享你的想法) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+<p align="center">
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh"><img width="100%" src="./docs/film/cover-zh.jpg" alt="觀看 32 秒遊玩宣傳片，飛越鏡湖、探索三座秘殿、迎戰潮汐魟。"></a>
+</p>
 
-## 紙船奇遇 · 三次選擇，遇見一隻星伴
+[32 秒遊玩預告](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [點子與美術提案](#分享你的想法) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+
+## 紙船奇遇 · 誰會陪你渡湖？
 
 <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=zh"><img width="100%" src="./docs/spirits.jpg" alt="誰會和你一起啟航？花梨、凜羽與流光的第三階形態。點圖開始紙船奇遇。"></a>
 
-[放一艘紙船](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=zh)，看看七隻星伴中，誰會陪你渡湖。把結局分享給朋友，或帶著線索去遊戲裡找牠。這段小故事不需 WebGL 就能玩。
+[放一艘紙船](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=zh)，做三次選擇，帶走一張星伴卡。也可以從[流光](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirit-lumen-zh.html)開始，翻閱七隻星伴的故事與相遇線索。免登入，不需 WebGL。
 
 **你想讓哪隻星伴為山谷和鳴引路？** [聊聊你選了誰，想聽牠發出什麼聲音。](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)
 
@@ -26,13 +30,11 @@
 
 <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh"><img width="100%" src="./docs/starwhale.jpg" alt="極光從雙帆之間灑落，星鯨游向月、潮、星三座水晶。點圖開始演奏。"></a>
 
-[直接演奏](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh)，讓星鯨循聲靠近。按「編新曲」彈五個音，把連結傳給朋友，讓對方用同一段旋律呼喚牠。
+<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=zh"><img width="202" src="./docs/call-zh.svg" alt="演奏星鯨之歌"></a>
+
+敲響三座水晶，讓星鯨循聲靠近。按「編新曲」彈五個音，把連結傳給朋友，讓對方用同一段旋律呼喚牠。
 
 想自己走到海灣？在完整遊戲中開啟**地圖 → 地標 → 星鯨灣**，循著西南山徑的鯨尾燈前進。[查看路線與玩法](./docs/guide.zh-TW.md#星鯨灣)
-
-<p align="center">
-  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh"><img width="100%" src="./docs/film/cover-zh.jpg" alt="觀看 32 秒遊玩宣傳片，飛越鏡湖、探索三座秘殿、迎戰潮汐魟。"></a>
-</p>
 
 ## 失落的一刻
 
@@ -116,6 +118,8 @@
 </p>
 
 循著羽翼和蝶形路牌尋找金冠鳳凰與琉光鳳蝶。按 **K** 或從暫停選單進入拍照模式，調整鏡頭後存成 PNG。圖鑑會記下拍攝進度，照片留在你的裝置上。
+
+想寄一張山谷風景給朋友？在拍照模式選「**明信片**」，就能存下印有地名和星盤的版本。
 
 </details>
 

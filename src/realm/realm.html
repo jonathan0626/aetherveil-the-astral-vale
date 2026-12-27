@@ -8,7 +8,7 @@
       name="description"
       content="Summon a starwhale, battle guardians and fly between islands in AETHERVEIL · The Astral Vale, a fantasy action RPG for desktop and mobile browsers."
     />
-    <title>AETHERVEIL · The Astral Vale</title>
+    <title>AETHERVEIL · The Astral Vale | Open-world browser RPG · 星穹秘境</title>
     <link rel="license" href="./LICENSE.txt" />
     <link rel="canonical" href="https://jonathan0626.github.io/aetherveil-the-astral-vale/" />
     <meta name="author" content="Jonathan Peng" />
@@ -21,6 +21,29 @@
     <meta property="og:image:height" content="640" />
     <meta property="og:image:alt" content="AETHERVEIL by Jonathan Peng. A moonlit citadel lights up Mirrorlake beneath an aurora." />
     <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "AETHERVEIL · The Astral Vale",
+        "alternateName": "AETHERVEIL · 星穹秘境",
+        "url": "https://jonathan0626.github.io/aetherveil-the-astral-vale/",
+        "image": "https://jonathan0626.github.io/aetherveil-the-astral-vale/social.jpg",
+        "author": { "@type": "Person", "name": "Jonathan Peng", "url": "https://github.com/jonathan0626" },
+        "description": "Explore a moonlit valley by broom, befriend seven spirits and challenge six guardians in a fantasy role-playing game for desktop and mobile browsers.",
+        "inLanguage": ["en", "zh-Hant"],
+        "genre": ["Fantasy", "Action RPG"],
+        "gamePlatform": "Web browser",
+        "isAccessibleForFree": true,
+        "trailer": {
+          "@type": "VideoObject",
+          "name": "AETHERVEIL · Gameplay trailer",
+          "url": "https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html",
+          "thumbnailUrl": "https://jonathan0626.github.io/aetherveil-the-astral-vale/film.jpg",
+          "contentUrl": "https://jonathan0626.github.io/aetherveil-the-astral-vale/aetherveil.mp4"
+        }
+      }
+    </script>
     <link rel="icon" href="./icon.svg" />
     <link rel="stylesheet" href="./realm.css" />
     <script type="module" src="./realm.js"></script>
@@ -66,9 +89,14 @@
       <svg><use href="#star" /></svg><span id="place" data-i="vale">The Astral Vale</span>
       <div id="loadProgress"><i></i></div>
       <small id="loadLabel"></small>
-      <p id="failure" hidden>WebGL 2 · <a href="./index.html" data-i="reload"></a><br>
-        <a id="lightQuest" href="./spirits.html"></a> · <a id="lightFilm" href="./trailer.html"></a>
-      </p>
+      <p id="failure" hidden>WebGL 2 · <a href="./index.html" data-i="reload">Reload</a></p>
+      <div id="shortcuts" role="navigation" aria-label="AETHERVEIL">
+        <a id="lightQuest" href="./spirits.html">Meet a spirit</a>
+        <a id="lightFilm" href="./trailer.html">Watch the trailer</a>
+      </div>
+      <noscript>Enable JavaScript to play. 請啟用 JavaScript 來遊玩。<br>
+        <a href="./spirit-lumen-zh.html">星伴圖鑑</a> · <a href="./spirit-lumen.html">Spirit guide</a>
+      </noscript>
     </section>
     <nav id="prefs" hidden>
       <button id="time" data-tip="time">

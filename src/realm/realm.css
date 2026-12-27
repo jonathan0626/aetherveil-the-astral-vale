@@ -152,6 +152,24 @@ canvas {
 #failure a {
   color: var(--gold);
 }
+#shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.6em;
+  font: 650 14px Nunito, 'Microsoft JhengHei', sans-serif;
+  letter-spacing: .04em;
+  color: #d1dcef;
+}
+#shortcuts a {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: #d7ac6266;
+}
+#shortcuts a:is(:hover, :focus-visible) { color: var(--gold) }
+body[data-mode='transfer'] #shortcuts { display: none }
+#loading noscript { font: 16px/1.6 sans-serif; letter-spacing: 0 }
 #shade {
   pointer-events: none;
   background:

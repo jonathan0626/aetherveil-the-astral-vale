@@ -6,19 +6,23 @@
 </p>
 
 <p align="center">
-  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en"><img width="202" src="./docs/play.svg" alt="Play in English"></a><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="202" src="./docs/call-en.svg" alt="Play a melody"></a><br>
-  <sub><a href="./README.zh-TW.md">繁體中文</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh">中文版遊戲</a>　·　WebGL 2　·　No sign-in</sub>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en"><img width="202" src="./docs/play.svg" alt="Play in English"></a><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en"><img width="202" src="./docs/meet-en.svg" alt="Find your spirit"></a><br>
+  <sub><a href="./README.zh-TW.md">繁體中文</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh">中文版遊戲</a>　·　Three.js open-world RPG　·　No sign-in</sub>
 </p>
 
-**AETHERVEIL · The Astral Vale** is an open-world fantasy RPG by Jonathan Peng, built with Three.js. Befriend a drake, learn the calls of the valley’s guardians and fly beyond the ridge by broom.
+**AETHERVEIL · The Astral Vale** is a fantasy RPG by Jonathan Peng. Follow the lantern moth to Mirrorlake Bridge, find your first broom and cast Resonance between the banners to meet a drake.
 
-[Watch the gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Ideas & artwork](#ideas-and-artwork) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+<p align="center">
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Watch the 32-second gameplay trailer. Fly across Mirrorlake, explore the hidden halls and duel a manta."></a>
+</p>
 
-## A voyage in three choices
+[32-second gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Ideas & artwork](#ideas-and-artwork) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
+
+## Who will cross the lake with you?
 
 <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en"><img width="100%" src="./docs/spirits.jpg" alt="Which spirit sails with you? Flora, Rime and Lumen in their final forms. Open the paper boat story."></a>
 
-[Launch a paper boat](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en) to meet one of seven spirits. Share your ending with a friend or follow the clue to find your companion in the game. The story runs without WebGL.
+[Launch a paper boat](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en) and make three choices to reveal a shareable spirit card. Or start with [Lumen](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirit-lumen.html) and browse all seven encounters. No WebGL required.
 
 **Which spirit should lead the highland duet?** [Tell us your pick and what their call would sound like.](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)
 
@@ -26,13 +30,11 @@
 
 <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="100%" src="./docs/starwhale.jpg" alt="A starwhale swims beneath the aurora towards three crystal chimes. Open the playable scene."></a>
 
-[Play the three crystals](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en) and watch a starwhale swim closer. Choose **New melody**, play five notes and send the link to a friend. They can call the whale with your tune.
+<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="202" src="./docs/call-en.svg" alt="Play a melody"></a>
+
+Play the three crystals and watch a starwhale swim closer. Choose **New melody**, play five notes and send the link to a friend. They can call the whale with your tune.
 
 Prefer the long way? In the full game, open **Map → Sites → Starbay** and follow the whale-tail lamps southwest. [Trail and controls](./docs/guide.md#starwhale-bay)
-
-<p align="center">
-  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Watch the 32-second gameplay trailer. Fly across Mirrorlake, explore the hidden halls and duel a manta."></a>
-</p>
 
 ## The Missing Hour
 
@@ -116,6 +118,8 @@ Just past the twin banners on Mirrorlake Bridge, open the chest for your first b
 </p>
 
 Follow the feather and butterfly signs to find the Crownfire phoenix and Glasswing. Press **K** or open Photo mode from the pause menu. Frame the animal and save a PNG. Your journal remembers the encounter and the photo stays on your device.
+
+Choose **Postcard** in Photo mode to send a friend a view of the Vale stamped with its place name and compass.
 
 </details>
 

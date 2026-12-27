@@ -81,6 +81,8 @@ Press **P** or tap pause to open the guide. Switch tabs without leaving the page
 
 Open **B → Hero** to inspect your gear. In [**Photo mode**](./starbound.jpg) (**K**), freeze a midair turn, pick one of four film looks and press **S** to save a PNG without the controls.
 
+Choose **Postcard** to preview a separate print with the Vale’s compass and the nearest place name. Download the PNG, or use **Share** on devices that support sending files. No save data is attached. Use the regular **Save PNG** for the wildlife journal.
+
 <p align="center">
   <a href="./starling.jpg"><img width="49%" src="./starling.jpg" alt="Starling wearing Tideguard in the interactive character viewer"></a>
   <a href="./on-foot.jpg"><img width="49%" src="./on-foot.jpg" alt="Walking to the palace in third person with health and armor visible"></a>
