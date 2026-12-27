@@ -160,6 +160,7 @@ export function createAudio() {
       archivist: [127, 370, 930, 0.27],
       fox: [213, 660, 1460, 0.16],
       owl: [142, 410, 850, 0.26],
+      hare: [285, 735, 1940, 0.135],
     }[actor]
     if (!profile) return
     stopPreview()

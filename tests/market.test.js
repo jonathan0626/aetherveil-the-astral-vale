@@ -103,14 +103,14 @@ test('purchases charge once and never debit a full bag or an invalid item', () =
   assert.equal(purchase(s, 'other'), false)
   assert.equal(s.progress.coins, 500)
   for (const { id, cost } of wares) {
-    const potions = id === 'tonic' || id === 'elixir'
-    const bag = potions ? s.stock : s.progress
-    bag[id] = (potions ? 99 : 9999) - 1
+    const material = id === 'shard' || id === 'core'
+    const bag = material ? s.progress : s.stock
+    bag[id] = (material ? 9999 : 99) - 1
     const before = s.progress.coins
     assert.ok(purchase(s, id))
     assert.equal(purchase(s, id), false)
     assert.equal(s.progress.coins, before - cost)
-    assert.equal(bag[id], potions ? 99 : 9999)
+    assert.equal(bag[id], material ? 9999 : 99)
   }
 })
 test('defeat takes only a fraction of carried gold and current-level progress', () => {

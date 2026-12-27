@@ -13,6 +13,10 @@ const paints = {
   sun: ['#fffdea', '#ffed93', '#f7ab2c', '#a64518'],
   berry: ['#ffb397', '#ff5061', '#da113b', '#820f47'],
   amber: ['#fff8a1', '#ffb626', '#f25a13', '#b12519'],
+  pink: ['#fffcea', '#ffb8e9', '#eb6ac6', '#792f89'],
+  jade: ['#f3ff9f', '#8cdd88', '#2ba780', '#0b555b'],
+  iris: ['#fffff0', '#e8c0ff', '#996af8', '#462693'],
+  opal: ['#ffffff', '#eaffff', '#8fe2ff', '#7479cc', '#e3b9ff'],
 }
 function gradient(key, prefix) {
   const stops = paints[key]
@@ -20,7 +24,7 @@ function gradient(key, prefix) {
     .map((color, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${color}"/>`)
     .join('')
   const id = prefix + key
-  if (['sun', 'berry', 'amber'].includes(key))
+  if (['sun', 'berry', 'amber', 'pink', 'opal'].includes(key))
     return `<radialGradient id="${id}" cx="38%" cy="32%" r="72%">${ramp}</radialGradient>`
   return `<linearGradient id="${id}" x2="84%" y2="100%">${ramp}</linearGradient>`
 }
@@ -198,6 +202,55 @@ function potion(attack) {
   )
 }
 
+function dew() {
+  return (
+    path('M32 4C30 14 12 28 12 40a20 20 0 1 0 40 0C52 28 34 14 32 4Z', '@pink', frost, 1.6) +
+    path('M32 24C15 25 13 49 31 53Q43 54 47 42Q38 50 29 42Q21 33 32 24Z', gold, cream, 1.2) +
+    star(37, 33, 9, '#fff') +
+    line('M30 17L24 24 M46 48L42 53', '#fff', 2.2) +
+    star(14, 20, 5) + star(51, 14, 4, frost)
+  )
+}
+
+function mint() {
+  return (
+    line('M41 33C62 17 65 46 42 45', gold, 4) +
+    path('M9 27Q9 47 22 51V55H38V51Q51 47 51 27Z', '@tide', gold, 1.8) +
+    line('M11 37Q29 44 49 37 M19 49H41', gold, 1.6) +
+    '<ellipse cx="30" cy="27" rx="21" ry="6" fill="@jade" stroke="#ffedb4" stroke-width="2"/>' +
+    path('M31 28Q25 7 47 5Q48 22 31 28Z M29 27Q12 25 12 12Q29 11 29 27Z', '@jade', '#d0ffba') +
+    line('M21 18L31 28L41 13', '#edffca', 1.3) +
+    line('M8 55Q32 63 53 55', gold, 2.5) +
+    star(30, 40, 7) + star(22, 6, 4) + star(52, 20, 3, frost)
+  )
+}
+
+function prism() {
+  const rune = path('M32 4L41 20L32 44L23 20Z', '@iris', frost, 1.3) +
+    path('M32 4L35 20H23Z M35 20L32 44L41 20Z', '#88edff') +
+    path('M35 20H29L32 44Z', '#f8e7ff')
+  return (
+    [0,120,240].map((a) => `<g transform="rotate(${a} 32 34)">${rune}</g>`).join('') +
+    '<circle cx="32" cy="34" r="19" fill="none" stroke="@gold" stroke-width="1.7"/>' +
+    star(32, 34, 13, gold) + star(32, 34, 9, '#fff') +
+    star(12, 17, 5) + star(51, 10, 3, frost) + star(32, 56, 5)
+  )
+}
+
+function pearl() {
+  return (
+    '<circle cx="32" cy="28" r="19" fill="@opal" stroke="#f2faff" stroke-width="1.8"/>' +
+    path('M32 25C22 14 15 26 32 38C49 26 42 14 32 25Z', '@pink', '#fff', 1.5) +
+    pair(
+      path('M32 53Q6 51 5 24Q14 38 24 40L18 33Q27 37 32 49Z', '@velvet', gold, 1.7) +
+        line('M9 33Q15 44 28 47', silver, 1.6),
+    ) +
+    path('M32 42L38 51L32 60L26 51Z', gold, cream) +
+    path('M32 46L35 51L32 56L29 51Z', '@tide') +
+    star(19, 15, 7, '#fff') + star(51, 11, 4) + star(10, 48, 3)
+  )
+}
+
 function chest() {
   return (
     path('M5 23Q7 12 17 11L46 7Q55 6 59 17L61 47L46 56L7 51Z', '@velvet', gold, 1.8) +
@@ -227,6 +280,10 @@ const illustrations = {
   none: cloak(),
   tonic: potion(false),
   elixir: potion(true),
+  dew: dew(),
+  mint: mint(),
+  prism: prism(),
+  pearl: pearl(),
   chest: chest(),
 }
 

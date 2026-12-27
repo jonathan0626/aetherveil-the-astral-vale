@@ -223,13 +223,14 @@ body[data-mode='pack'] #panel {
   text-shadow: none;
 }
 #vials {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 16px;
 }
 #vials button {
   justify-content: flex-start;
-  flex: 1;
+  min-width: 0;
   gap: 10px;
   padding: 11px 10px;
   border: 1px solid #8caad757;
@@ -239,13 +240,31 @@ body[data-mode='pack'] #panel {
   color: #ffebc9;
   font-size: 15px;
 }
+#vials [data-supply='dew'] { --glint: #fa96ca; }
+#vials [data-supply='mint'] { --glint: #72e4bb; }
+#vials [data-supply='prism'] { --glint: #a9a0ff; }
+#vials [data-supply='pearl'] { --glint: #9be4ff; }
+#vials button:enabled {
+  border-color: color-mix(in srgb, var(--glint, #efc888) 44%, transparent);
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--glint, #efc888) 12%, transparent), transparent 72%),
+    #07152bb5;
+}
+#vials button:enabled:is(:focus-visible, :hover) {
+  border-color: var(--glint, #efc888);
+}
 #vials small {
   display: block;
   color: #bbcadc;
   font-size: 13px;
+  word-break: keep-all;
 }
 #vials span {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  text-wrap: balance;
 }
 #vials kbd {
   font: 700 13px Nunito;
@@ -420,6 +439,16 @@ body[data-mode='map'] #tabs button {
   }
   #vials small {
     font-size: 12px;
+  }
+  #vials:has(> button:nth-child(3)) button {
+    flex-direction: row;
+    padding: 8px 4px;
+    text-align: left;
+  }
+  #pack #vials:has(> button:nth-child(3)) .item-art {
+    flex: none;
+    width: 32px;
+    height: 32px;
   }
   #vials kbd {
     display: none;

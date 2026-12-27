@@ -88,17 +88,21 @@ test('dialogue stays separate from the world, stops pending syllables and obeys 
   audio.dialogue('guide')
   assert.equal(sources.length, 0)
   audio.pause(true)
-  for (const id of ['healer', 'guide', 'archivist', 'owl', 'fox']) {
+  const voices = ['healer', 'guide', 'archivist', 'owl', 'fox', 'hare']
+  const cadences = new Set()
+  for (const id of voices) {
     const start = sources.length
     audio.dialogue(id, 0)
     assert.equal(sources.length, start + 10)
     assert.ok(sources.slice(0, start).every((note) => note.end <= 0.011))
     assert.ok(sources.slice(start).every((note) => note.end < 1 && note.end > note.at))
+    cadences.add(sources[start + 3].at)
   }
+  assert.equal(cadences.size, voices.length)
   audio.setEnabled(false)
   assert.ok(sources.every((note) => note.end <= 0.011))
   audio.dialogue('fox')
-  assert.equal(sources.length, 50)
+  assert.equal(sources.length, voices.length * 10)
   audio.setEnabled(true)
   audio.dialogue('guide', 1)
   audio.pause(false)

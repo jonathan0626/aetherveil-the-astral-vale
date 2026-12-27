@@ -46,12 +46,16 @@ test('selling back every purchase cannot create stock or gold, even after loadin
     },
   }
   const s = readJournal(storage, 'zh')
-  s.progress.coins = 2 * (10 + 22 + 32 + 115)
+  s.progress.coins = 2 * (10 + 22 + 26 + 12 + 32 + 115 + 44 + 58)
   const goods = [
     ['tonic', 'herb'],
     ['elixir', 'herb'],
+    ['dew', 'herb'],
+    ['mint', 'herb'],
     ['shard', 'gem'],
     ['core', 'gem'],
+    ['prism', 'gem'],
+    ['pearl', 'gem'],
   ]
   for (const [id, stall] of goods) assert.ok(purchase(s, id, stall, 2))
   assert.equal(s.progress.coins, 0)
@@ -63,10 +67,35 @@ test('selling back every purchase cannot create stock or gold, even after loadin
   }
   assert.ok(saveJournal(storage, loaded))
   const after = readJournal(storage, 'zh')
-  assert.equal(after.progress.coins, 2 * (5 + 11 + 16 + 57))
+  assert.equal(after.progress.coins, 2 * (5 + 11 + 13 + 6 + 16 + 57 + 22 + 29))
   for (const [id, stall] of goods) {
     assert.equal(quote(after, id, stall, 'sell').reason, 'stock')
     assert.equal(sell(after, id, stall), false)
+  }
+})
+
+test('old journals can add new supplies without treating corrupt inventory as empty', () => {
+  for (const [id, stall] of [
+    ['dew', 'herb'],
+    ['mint', 'herb'],
+    ['prism', 'gem'],
+    ['pearl', 'gem'],
+  ]) {
+    const s = player()
+    const before = structuredClone(s)
+    assert.equal(quote(s, id, stall).owned, 0)
+    assert.equal(sell(s, id, stall), false)
+    assert.deepEqual(s, before)
+    assert.ok(purchase(s, id, stall, 2))
+    assert.equal(s.stock[id], 2)
+    for (const stock of [null, false, 0, [], '3', { [id]: null }, { [id]: undefined }, { [id]: 100 }]) {
+      const bad = { stock, progress: { coins: 200 } }
+      const copy = structuredClone(bad)
+      assert.equal(quote(bad, id, stall).reason, 'invalid')
+      assert.equal(purchase(bad, id, stall), false)
+      assert.equal(sell(bad, id, stall), false)
+      assert.deepEqual(bad, copy)
+    }
   }
 })
 

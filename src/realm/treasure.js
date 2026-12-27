@@ -1,5 +1,6 @@
 import { gates, surface } from './valley.js'
 import { rarityColor } from './rarity.js'
+import { activeId, awake, earn, levels } from './bond.js'
 
 export const slots = {
   armor: ['none', 'vest', 'aegis'],
@@ -16,6 +17,10 @@ export const items = {
   phoenix: ['Phoenix', '鳳凰掃帚'],
   tonic: ['Healing tonic', '生命藥水'],
   elixir: ['Ember elixir', '熾焰藥水'],
+  dew: ['Moon dew', '月露'],
+  mint: ['Mint tea', '薄荷茶'],
+  prism: ['Spell prism', '折光石'],
+  pearl: ['Bond pearl', '星伴珍珠'],
 }
 export const bonuses = {
   vest: 8,
@@ -27,6 +32,18 @@ export const bonuses = {
   duration: 25,
 }
 export const reach = 5.5
+export const tonicRecovery = 5
+export const prismRecovery = 30
+export const pearlXp = 15
+export const suppliesInfo = {
+  dew: ['Full heal · Shares tonic cooldown', '回滿生命 · 與生命藥水共用冷卻'],
+  mint: ['Restore all stamina', '回滿體力'],
+  prism: [
+    `Refresh attack spells · ${prismRecovery}s cooldown`,
+    `重置攻擊法術冷卻 · 每 ${prismRecovery} 秒一次`,
+  ],
+  pearl: [`Active companion +${pearlXp} XP`, `出戰星伴 +${pearlXp} XP`],
+}
 
 // Stock is fixed by tier. Revisiting a save cannot reroll a chest.
 const supplies = {
@@ -128,10 +145,12 @@ export function readPack(data, victories) {
             ? 'phoenix'
             : null
   }
-  const stock = {}
-  for (const id of ['tonic', 'elixir']) {
+  // Keep the two quick slots in every pack. Other goods only occupy a
+  // slot once collected, including in journeys predating the market.
+  const stock = { tonic: 0, elixir: 0 }
+  for (const id of ['tonic', 'elixir', ...Object.keys(suppliesInfo)]) {
     const count = data?.stock?.[id]
-    stock[id] = Number.isSafeInteger(count) && count > 0 ? Math.min(count, 99) : 0
+    if (Number.isSafeInteger(count) && count >= 0) stock[id] = Math.min(count, 99)
   }
   return { opened, gear, stock, legacyAegis }
 }
@@ -169,23 +188,56 @@ export function restock(settings, gate) {
   return true
 }
 // Battle time stops in menus. A pause must not shorten the recovery window.
-export const tonicRecovery = 5
 const fighting = (battle) => !battle.won && (battle.active || battle.hunter)
 export function tonicDelay(battle) {
   if (!fighting(battle)) return 0
   const left = (battle.tonicReadyAt ?? 0) - (battle.time ?? 0)
   return left > 1e-6 ? left : 0
 }
-export function drink(settings, battle, id) {
-  if (!battle.hp || !settings.stock[id]) return false
-  if (id === 'tonic' && battle.hp < 100 && !tonicDelay(battle)) {
-    battle.hp = Math.min(100, battle.hp + bonuses.tonic)
+const attackSpells = ['frost', 'arc', 'pulse']
+
+// The bag and the commit step use the same checks. A number is the
+// remaining cooldown in seconds, based on simulation time, never wall time.
+export function supplyBlock(settings, battle, id, stamina) {
+  const count = settings.stock?.[id]
+  if (!Number.isSafeInteger(count) || count <= 0 || count > 99) return 'empty'
+  if (!(battle.hp > 0)) return 'defeated'
+  switch (id) {
+    case 'tonic':
+    case 'dew':
+      return tonicDelay(battle) || (battle.hp >= 100 ? 'health' : null)
+    case 'elixir':
+      return battle.power || null
+    case 'mint':
+      return stamina?.value < 100 ? null : 'stamina'
+    case 'prism': {
+      const delay = (battle.prismReadyAt ?? 0) - (battle.time ?? 0)
+      if (delay > 1e-6) return delay
+      return attackSpells.some((spell) => battle.cooldown?.[spell] > 0) ? null : 'ready'
+    }
+    case 'pearl':
+      if (!settings.roster || !awake(settings)) return 'asleep'
+      return settings.roster.xp[activeId(settings)] < levels.at(-1) ? null : 'max'
+    default:
+      return 'unknown'
+  }
+}
+
+export function useSupply(settings, battle, id, stamina) {
+  if (supplyBlock(settings, battle, id, stamina)) return false
+  if (id === 'tonic' || id === 'dew') {
+    battle.hp = id === 'dew' ? 100 : Math.min(100, battle.hp + bonuses.tonic)
     if (fighting(battle)) battle.tonicReadyAt = (battle.time ?? 0) + tonicRecovery
-  } else if (id === 'elixir' && !battle.power) battle.power = bonuses.duration
-  else return false
+  } else if (id === 'elixir') battle.power = bonuses.duration
+  else if (id === 'mint') stamina.reset()
+  else if (id === 'prism') {
+    for (const spell of attackSpells) battle.cooldown[spell] = 0
+    battle.prismReadyAt = (battle.time ?? 0) + prismRecovery
+  } else if (id === 'pearl' && !earn(settings, pearlXp)) return false
   settings.stock[id]--
   return true
 }
+export { useSupply as drink }
 export const powerBonus = (gear, power) =>
   (gear?.wand === 'moon' ? bonuses.wand : 0) + (power > 0 ? bonuses.elixir : 0)
 export const gateFor = (c) => gates.find((g) => g.id === c.gate)

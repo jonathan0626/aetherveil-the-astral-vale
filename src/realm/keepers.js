@@ -2,7 +2,7 @@ import * as T from 'three'
 import { keeperMaterial, addFinishes } from './keeper-art.js'
 import { assembleStatic } from './static-batch.js'
 import { clamp, ease, village } from './valley.js'
-import { stalls } from './market-stalls.js'
+import { hosts } from './journey.js'
 
 const tawny = 0xe67529,
   rust = 0xa43a20,
@@ -90,7 +90,7 @@ function eyes(head, tools, owl) {
   return finish(head, 'Eyes')
 }
 
-function owlKeeper(root, tools) {
+function owlKeeper(root, tools, eyeLevel) {
   const { lathe, put, form, hoop, bead, cone, finish } = tools
   lathe(0x783e26, 0, 0, 0, [
     [0.03, 0.35],
@@ -206,11 +206,11 @@ function owlKeeper(root, tools) {
   form(gold, 0, 0, 0.438, 0.045, 0.011, 0.012)
   put(cone, amber, 0, -0.095, 0.405, 0.064, 0.166, 0.059, PI, 0.15)
   put(bead, gold, 0, 0.223, 0.25, 0.051, 0.077, 0.028)
-  const head = finish(body, 'Innkeeper · blue owl', 1.365)
+  const head = finish(body, 'Innkeeper · blue owl', eyeLevel)
   return { head, body, eyes: eyes(head, tools, true) }
 }
 
-function foxKeeper(root, tools) {
+function foxKeeper(root, tools, eyeLevel) {
   const { form, put, finish, lathe, bead, cone } = tools
   const boot = 0x593034
   for (const s of sides) {
@@ -342,7 +342,7 @@ function foxKeeper(root, tools) {
       0.024,
     )
   form(amber, -0.303, 0.151, 0.236, 0.034, 0.034, 0.024)
-  const head = finish(body, 'Apothecary · red fox', 1.202)
+  const head = finish(body, 'Apothecary · red fox', eyeLevel)
   form(rust, 0.032, 0.02, -0.068, 0.093, 0.124, 0.2, 0, 0.25)
   form(tawny, 0.217, 0.028, -0.216, 0.203, 0.134, 0.14, 0.34, 0, 0.53)
   form(tawny, 0.388, 0.148, -0.218, 0.147, 0.213, 0.142, -0.65)
@@ -353,7 +353,7 @@ function foxKeeper(root, tools) {
 
 // The jeweller leans on the counter. The robe, sleeves and paws are one
 // silhouette, with just two separate pivots for the ears/loupe and eyes.
-function lapidary(root, tools) {
+function lapidary(root, tools, eyeLevel) {
   const { form, put, lathe, finish, hoop, bead } = tools
   const pearl = 0xfff4e2,
     blush = 0xe8c3b4,
@@ -421,7 +421,7 @@ function lapidary(root, tools) {
   put(hoop, gold, 0.152, 0, 0.384, 0.124, 0.124, 0.124)
   form(brass, 0.275, 0.01, 0.275, 0.014, 0.012, 0.111)
   put(bead, gold, 0.264, -0.064, 0.38, 0.024, 0.024, 0.02)
-  const head = finish(body, 'Lapidary · moon hare', 1.574)
+  const head = finish(body, 'Lapidary · moon hare', eyeLevel)
   return { body, head, eyes: eyes(head, tools, false) }
 }
 
@@ -435,7 +435,11 @@ export function keepers(scene, texture, low = false) {
     opacity: 0.82,
   })
   const solids = []
-  function character(make, x, z, facing) {
+  const figures = { owl: owlKeeper, fox: foxKeeper, hare: lapidary }
+  function character(host) {
+    const { id, x, z } = host
+    const make = figures[id]
+    const facing = (host.facing * PI) / 2
     const root = new T.Group()
     root.position.set(x, village.y, z)
     root.rotation.y = facing
@@ -447,16 +451,11 @@ export function keepers(scene, texture, low = false) {
       root.add(spot)
     }
     solids.push({ x, z, r: 0.44, top: village.y + (make === lapidary ? 2.42 : 1.76) })
-    return { root, x, z, facing, ...make(root, tools) }
+    return { root, id, x, z, facing, ...make(root, tools, host.eyeLevel) }
   }
-  const gems = stalls.find((s) => s.id === 'gem')
-  const cast = [
-    character(owlKeeper, 79.6, 164, -PI / 2),
-    character(foxKeeper, 58.5, 160.7, PI / 2),
-    character(lapidary, village.x + gems.x - 1.32, village.z + gems.z, PI / 2),
-  ]
-  function update(time, p) {
-    for (const { root, x, z, facing, body, head, eyes, tail } of cast) {
+  const cast = hosts.map(character)
+  function update(time, p, visitor) {
+    for (const { root, id, x, z, facing, body, head, eyes, tail } of cast) {
       const dx = p.x - x,
         dz = p.z - z,
         d = Math.hypot(dx, dz, p.y - village.y)
@@ -467,17 +466,28 @@ export function keepers(scene, texture, low = false) {
       const angle = Math.atan2(dx, dz) - facing
       const turn = Math.atan2(sin(angle), cos(angle))
       const focus = notice * (1 - ease(1.6, 2.38, Math.abs(turn)))
-      const lift = Math.atan2(p.y - village.y + 0.346, Math.max(0.6, d))
+      const speaking = visitor?.speaker === id
+      const lift = speaking
+        ? Math.atan2(p.y - village.y - head.position.y, Math.abs(dx))
+        : Math.atan2(p.y - village.y + 0.346, Math.max(0.6, d))
+      // One short gesture per spoken reply. The jeweller tips her loupe,
+      // Rowan bows over his glasses, and Fennel flicks the white brush.
+      const owl = id === 'owl'
+      const age = speaking && visitor.reply ? visitor.replyAge : 1
+      const pulse = age < 1 ? sin(PI * clamp(age / (owl ? 0.87 : 0.62), 0, 1)) ** 2 : 0
+      const accent = visitor?.reply === 'quiet' ? 0.4 : 1
+      const nod = pulse * accent * (owl ? 0.19 : 0.093)
+      const tilt = pulse * accent * (id === 'hare' ? 0.17 : -0.072)
       body.scale.y = 1 + 0.009 * sin(t * 3.36)
       head.rotation.set(
-        -clamp(lift, -0.34, 0.37) * focus + 0.028 * sin(t * 2.3),
+        -clamp(lift, -0.34, 0.37) * focus + 0.028 * sin(t * 2.3) + nod,
         clamp(turn, -1.08, 1.08) * focus + 0.145 * (1 - focus) * sin(t * 1.15),
-        0.056 * sin(t * 1.96),
+        0.056 * sin(t * 1.96) + tilt,
         'YXZ',
       )
       const phase = (t + 0.11 * sin(t * 2)) % (tail ? 3.38 : 4.18)
       eyes.scale.y = 0.046 + 0.954 * ease(0, 0.105, Math.abs(phase - 1.01))
-      if (tail) tail.rotation.z = 0.113 * sin(t * 2.8) + 0.14 * focus * sin(t * 5)
+      if (tail) tail.rotation.z = 0.113 * sin(t * 2.8) + 0.14 * focus * sin(t * 5) + pulse * 0.26
     }
   }
   return { solids, update }

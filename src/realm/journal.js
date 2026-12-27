@@ -1,5 +1,6 @@
 import { readChronicle } from './chronicle.js'
 import { readPrelude } from './first-light.js'
+import { readFavors } from './market-favors.js'
 import { readHour, dark } from './daylight.js'
 import { readHalls } from './hall-quests.js'
 import { readLesson } from './lessons.js'
@@ -53,7 +54,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   for (const id of voices) if (!places.has(id)) voices.delete(id)
   const roster = readRoster(data?.roster, { friends, victories })
   const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
-  return {
+  const settings = {
     ...readPrelude(data),
     ...readHalls(data),
     ...readChronicle(data?.chronicle, signals),
@@ -85,6 +86,8 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     night: dark(readHour(data)),
     quality: ['high', 'low'].includes(data?.quality) ? data.quality : 'auto',
   }
+  readFavors(settings, data?.favors)
+  return settings
 }
 export function encodeJournal(settings) {
   // Only journals with victories need the migration marker. Renaming a

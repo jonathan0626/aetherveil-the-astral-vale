@@ -1,5 +1,6 @@
 import { lookout } from './bay-score.js'
 import { conversationView } from './court-camera.js'
+import { marketCamera } from './market-camera.js'
 import { duskAt } from './daylight.js'
 import { familiar } from './familiar.js'
 import { awake, formOf } from './bond.js'
@@ -109,6 +110,7 @@ export function observer(engine, settings, p) {
   const wake = traces(scene, tex)
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   const boom = cameraBoom({ blocked: (x, y, z) => engine.cameraBlocked(p, x, y, z) }, motion)
+  const atCounter = marketCamera()
   let lastReply,
     replyTime = 0
   let dusk = duskAt(settings.hour),
@@ -257,7 +259,11 @@ export function observer(engine, settings, p) {
     converse(dt, spot, reply) {
       if (motion) clock += dt
       rider.root.visible = false
-      const { eye, yaw, pitch, fov } = conversationView(spot, innerWidth / innerHeight)
+      const aspect = innerWidth / innerHeight
+      const { eye, yaw, pitch, fov } = p.court
+        ? conversationView(spot, aspect)
+        : atCounter(spot, aspect)
+      if (!p.court) friend.update(p, dt, clock, true)
       if (motion && reply) {
         if (reply !== lastReply) replyTime = clock
         eye.speaker = spot.id

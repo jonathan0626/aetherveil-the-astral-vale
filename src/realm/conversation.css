@@ -21,11 +21,23 @@
   box-shadow: 0 18px 70px #03071666;
   backdrop-filter: blur(10px);
 }
-#panel.inConversation:has([data-actor='healer'], [data-actor='fox']) {
+#panel.inConversation:has([data-actor='healer']) {
   --glow: #89f0d7;
 }
-#panel.inConversation:has([data-actor='archivist'], [data-actor='owl']) {
+#panel.inConversation:has([data-actor='archivist']) {
   --glow: #eab3fa;
+}
+#panel.inConversation:has([data-actor='fox']) {
+  --glow: #ffb79c;
+  --metal: #ffdc9b;
+}
+#panel.inConversation:has([data-actor='hare']) {
+  --glow: #7af3e0;
+  --metal: #cbf7f4;
+}
+#panel.inConversation:has([data-actor='owl']) {
+  --glow: #b5bbff;
+  --metal: #ffdf9c;
 }
 #panel.inConversation::backdrop {
   background:
@@ -91,6 +103,21 @@
 }
 #panel.inConversation #speakerSeal circle {
   stroke: var(--glow);
+}
+/* Two leaves, a cut stone and a moon mirror the signs across the square.
+   Keep the outer compass and rings common to all speakers. */
+#panel.inConversation :is([data-actor='fox'], [data-actor='hare'], [data-actor='owl']) #speakerSeal path:last-child {
+  fill: var(--glow);
+  stroke: #0b2439;
+}
+#panel.inConversation [data-actor='fox'] #speakerSeal path:last-child {
+  d: path('M40 53Q21 51 24 31Q42 36 40 53ZM40 53Q39 33 56 27Q58 48 40 53Z');
+}
+#panel.inConversation [data-actor='hare'] #speakerSeal path:last-child {
+  d: path('M23 36 31 27H49L57 36 40 55ZM23 36H57M31 27 40 55 49 27M34 36 40 27 46 36');
+}
+#panel.inConversation [data-actor='owl'] #speakerSeal path:last-child {
+  d: path('M47 25A16 16 0 1 0 54 49A14 14 0 0 1 47 25Z');
 }
 #panel.inConversation #courtRole {
   margin-left: 75px;

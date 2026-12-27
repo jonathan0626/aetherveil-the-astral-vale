@@ -12,7 +12,9 @@ export const stalls = [
       'Hunt for gold or sell spare supplies.',
       '狩獵或出售多餘的補給品，都能換取金幣。',
     ],
-    goods: ['tonic', 'elixir'],
+    goods: ['tonic', 'elixir', 'dew', 'mint'],
+    keeper: 'fox',
+    talk: ['Talk to Fennel', '和茴香交談'],
   },
   {
     id: 'gem',
@@ -25,6 +27,8 @@ export const stalls = [
       'Check your materials below before upgrading.',
       '下方可查看強化所需素材與持有數量。',
     ],
-    goods: ['shard', 'core'],
+    goods: ['shard', 'core', 'prism', 'pearl'],
+    keeper: 'hare',
+    talk: ['Talk to Mica', '和雲母交談'],
   },
 ]

@@ -1,5 +1,9 @@
 import { stalls } from './market-stalls.js'
-import { bonuses, items } from './treasure.js'
+import { bonuses, items, suppliesInfo } from './treasure.js'
+
+function supply(id, cost) {
+  return { id, cost, label: items[id], description: suppliesInfo[id] }
+}
 
 export const wares = [
   {
@@ -17,6 +21,8 @@ export const wares = [
       `${bonuses.duration} 秒內傷害增加 ${bonuses.elixir}%`,
     ],
   },
+  supply('dew', 26),
+  supply('mint', 12),
   {
     id: 'shard',
     cost: 32,
@@ -29,21 +35,30 @@ export const wares = [
     label: ['Astral core', '晶核'],
     description: ['High-rank upgrades', '用於高階裝備強化'],
   },
+  supply('prism', 44),
+  supply('pearl', 58),
 ]
 
 // Match readPack and readProgress so a saved trade survives loading without
 // clipping either side of the exchange.
 const purseLimit = 999999
 const batchLimit = 99
-export const isPotion = (id) => id === 'tonic' || id === 'elixir'
-const inventory = (s, id) => (isPotion(id) ? s?.stock : s?.progress)
+export const isMaterial = (id) => id === 'shard' || id === 'core'
+const inventory = (s, id) => (isMaterial(id) ? s?.progress : s?.stock)
 const within = (n, limit) => Number.isSafeInteger(n) && n >= 0 && n <= limit
 
 export function quote(s, id, stallId, mode = 'buy', quantity = 1) {
   const item = wares.find((w) => w.id === id)
   const coins = s?.progress?.coins
-  const capacity = isPotion(id) ? 99 : 9999
-  const owned = item && inventory(s, id)?.[id]
+  const capacity = isMaterial(id) ? 9999 : 99
+  const bag = inventory(s, id)
+  // New supplies are optional in old journals. Only an absent slot is empty,
+  // never a malformed count or a missing inventory.
+  let owned
+  if (item && bag && typeof bag === 'object' && !Array.isArray(bag)) {
+    if (Object.hasOwn(bag, id)) owned = bag[id]
+    else if (Object.hasOwn(suppliesInfo, id)) owned = 0
+  }
   if (
     !item ||
     (mode !== 'buy' && mode !== 'sell') ||

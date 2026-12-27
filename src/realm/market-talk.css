@@ -1,0 +1,112 @@
+#marketReplies {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+#marketReplies > small {
+  font-size: 14px;
+  color: var(--glow);
+  text-align: left;
+  padding: 3px 0;
+}
+#panel #marketReplies button,
+#favorBook > div > * {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  width: 100%;
+  padding: 9px 13px;
+  border: 1px solid #aacdeb38;
+  border-radius: 2px 11px;
+  background: linear-gradient(100deg, #4371a22b, #4371a20c);
+  font: 650 15px/1.38 Nunito, sans-serif;
+  color: #f6f3ed;
+  text-align: left;
+  box-shadow: none;
+}
+#panel #marketReplies [data-reply='back'],
+#panel #marketReplies [data-reply='shop'] {
+  background: none;
+  color: #c4d9f2;
+  border-color: transparent;
+  justify-content: center;
+  min-height: 41px;
+}
+#panel #marketReplies [data-reply='favor'],
+#panel #marketReplies [data-reply='take'] {
+  border-color: #f1c88263;
+  color: #ffe2a5;
+  background: linear-gradient(100deg, #ac774632, #957b490a);
+}
+#marketReplies [data-reply='favor']::before,
+#marketReplies [data-reply='take']::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  flex: none;
+  rotate: 45deg;
+  border: 1px solid;
+  outline: 1px solid #ffc57878;
+  outline-offset: 2px;
+  margin: 0 5px 0 2px;
+}
+#marketReplies [data-stage='ready']::before {
+  background: var(--glow);
+  box-shadow: 0 0 12px var(--glow);
+}
+#marketReplies button small {
+  text-wrap: balance;
+  font-size: 13px;
+  color: var(--glow);
+  margin-left: auto;
+  text-align: right;
+  font-weight: 600;
+}
+#marketReplies button[data-reply='claim'] span {
+  min-width: 4.8em;
+}
+#marketReplies .item-art {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+#marketReplies button:is([data-reply='back'], [data-reply='shop'])::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  rotate: 45deg;
+  border: solid currentColor;
+  border-width: 0 0 1px 1px;
+}
+#panel #marketReplies button:is(:hover,:focus-visible):enabled,
+#favorBook button:is(:hover,:focus-visible) {
+  border-color: #ffdf9f;
+  background-color: #b4965d33;
+}
+#favorBook {
+  border-block: 1px solid #ffe19c45;
+}
+#favorBook summary {
+  padding: 11px 4px;
+  text-align: left;
+  font: 650 14px/1.5 Nunito, sans-serif;
+  color: var(--gold);
+  cursor: pointer;
+}
+#favorBook > div > * {
+  border: none;
+  font-size: 14px;
+  margin-bottom: 5px;
+  padding-inline: 9px;
+}
+#favorBook strong { color: var(--gold); min-width: 3.5em; }
+#favorBook button:after { content: '›'; color: var(--gold); margin-left: auto; }
+#favorBook > div > div { color: #8fe8ce; }
+@media (max-height: 600px), (max-width: 420px) {
+  #marketReplies { gap: 5px; margin-bottom: 6px; }
+  #panel #marketReplies button { font-size: 14px; padding: 6px 10px; gap: 7px; }
+  #marketReplies .item-art { width: 30px; height: 30px; }
+  #marketReplies button small { font-size: 12px; }
+}
