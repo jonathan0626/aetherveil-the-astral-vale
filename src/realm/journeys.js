@@ -1,9 +1,11 @@
 import { courtSpawn } from './checkpoint.js'
-import { encodeJournal } from './journal.js'
+import { encodeJournal, readJournal } from './journal.js'
 
 // Slot 01 keeps the original key, including saves from before the tutorial.
 const keys = [1, 2, 3].map((number) => 'magic-park:vale:' + number)
 const selected = 'magic-park:vale:active'
+const preferenceKey = 'magic-park:vale:preferences'
+const preferences = ({ quality, zh, sound, hour }) => ({ quality, zh, sound, hour })
 
 export function journeyName(text) {
   if (typeof text !== 'string') return ''
@@ -63,14 +65,33 @@ export function journeys(storage) {
   const unchanged = (entry) =>
     entries && keys.includes(entry?.key) && storage.getItem(entry.key) === entry.raw
 
-  function write(entry, data) {
+  function readSettings(language) {
+    // Start from the same revision as the slot metadata. A legacy journey,
+    // even one without a position, takes precedence over the title defaults.
+    let raw = revision
+    if (raw === null) {
+      try {
+        const stored = storage.getItem(preferenceKey)
+        if (stored) raw = JSON.stringify(preferences(decode(stored)))
+      } catch {}
+    }
+    return readJournal({ getItem: () => raw }, language)
+  }
+
+  function write(entry, data, allowPreviewLoss = true) {
     try {
       if (!unchanged(entry) || (entry.key === current && entry.raw !== revision)) return false
       let next = encodeJournal(data)
       try {
         storage.setItem(entry.key, next)
       } catch (error) {
-        if (!data.preview || error?.name !== 'QuotaExceededError' || !unchanged(entry)) return false
+        if (
+          !allowPreviewLoss ||
+          !data.preview ||
+          error?.name !== 'QuotaExceededError' ||
+          !unchanged(entry)
+        )
+          return false
         next = encodeJournal({ ...data, preview: undefined })
         storage.setItem(entry.key, next)
       }
@@ -97,6 +118,25 @@ export function journeys(storage) {
         savedAt: Date.now(),
       },
     )
+  }
+
+  function savePreferences(settings) {
+    const entry = { key: current, raw: revision }
+    const prefs = preferences(settings)
+    if (revision != null) {
+      // Changing a title option does not count as another gameplay save.
+      // Preserve the most recent checkpoint, name, snapshot and timestamp.
+      return write(entry, { ...decode(revision), ...prefs, night: settings.night }, false)
+    }
+    // Browsing the title before starting a game must not occupy slot 01.
+    try {
+      if (!unchanged(entry)) return false
+      const next = JSON.stringify(prefs)
+      storage.setItem(preferenceKey, next)
+      return storage.getItem(preferenceKey) === next
+    } catch {
+      return false
+    }
   }
 
   function rename(entry, text) {
@@ -154,6 +194,8 @@ export function journeys(storage) {
   return {
     current,
     list,
+    readSettings,
+    savePreferences,
     save,
     rename,
     select,

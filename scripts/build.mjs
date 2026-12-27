@@ -23,7 +23,7 @@ const result = await build({
   minify: true,
   target: 'es2022',
   legalComments: 'eof',
-  loader: { '.woff2': 'file', '.webp': 'file' },
+  loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'dataurl' },
   assetNames: '[name]-[hash]',
   logLevel: 'info',
 })

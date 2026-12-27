@@ -18,6 +18,7 @@
 @import './whale-desk.css';
 @import './mini-map.css';
 @import './conversation.css';
+@import './title.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
@@ -122,27 +123,6 @@ canvas {
   width: 100%;
   height: 100%;
 }
-#loading {
-  background: radial-gradient(#192441, var(--ink));
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 22px;
-  font: 400 30px var(--serif);
-  letter-spacing: 0.12em;
-}
-#loading svg {
-  width: 50px;
-  height: 50px;
-  color: var(--gold);
-  animation: breathe 2.1s ease-in-out infinite;
-}
-@keyframes breathe {
-  50% {
-    transform: rotate(90deg) scale(0.7);
-    opacity: 0.5;
-  }
-}
 #failure {
   font:
     600 16px Nunito,
@@ -189,17 +169,6 @@ body[data-mode='map'] #shade,
 body[data-mode='paused'] #shade {
   opacity: 0;
 }
-#title {
-  position: fixed;
-  top: 49%;
-  left: 5vw;
-  width: min(40vw, 71vh);
-  transform: translateY(-50%);
-  text-align: center;
-  text-shadow: 0 2px 10px #0008;
-  animation: show 0.9s ease-out;
-  --unit: min(1vw, 1.76vh);
-}
 @keyframes show {
   from {
     opacity: 0;
@@ -208,47 +177,10 @@ body[data-mode='paused'] #shade {
     opacity: 1;
   }
 }
-#crest {
-  width: 54%;
-  margin: 0 auto calc(0.9 * var(--unit));
-  height: auto;
-  color: #ffe6ab;
-  stroke-width: 0.88;
-  filter: drop-shadow(0 0 6px #f3bb6e66);
-}
 h1,
 h2 {
   margin: 0;
   font: 440 28px var(--serif);
-}
-h1 {
-  font-size: calc(5.18 * var(--unit));
-  white-space: nowrap;
-  font-weight: 470;
-  letter-spacing: 0.055em;
-  padding-left: 0.055em;
-  line-height: 1.23;
-  color: #fff2ca;
-  background: linear-gradient(#fff9eb 19%, #fff3d6 50%, #dda85d 84%, #ffda8a);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 1px #58381a) drop-shadow(0 4px 10px #060a1add);
-  text-shadow: none;
-}
-#subtitle {
-  font: 500 clamp(12px, 1.22 * var(--unit), 23px) var(--serif);
-  text-transform: uppercase;
-  color: var(--gold);
-  letter-spacing: 0.36em;
-  padding-left: 0.36em;
-  margin: calc(0.78 * var(--unit)) 0 calc(4.25 * var(--unit));
-}
-#subtitle:lang(zh) {
-  font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
-  font-size: clamp(16px, 1.65 * var(--unit), 28px);
-  letter-spacing: 0.62em;
-  padding-left: 0.62em;
 }
 .primary {
   font-size: clamp(16px, 1.35vw, 23px);
@@ -281,41 +213,6 @@ h1 {
 .primary:active {
   filter: brightness(0.94);
   box-shadow: inset 0 2px 5px #54340d66;
-}
-#journeySlot {
-  display: flex;
-  margin: 2px auto 0;
-  color: #ffdf9b;
-  font-size: clamp(13px, 1.2vw, 17px);
-  min-height: 38px;
-  padding: 0 12px;
-  text-shadow: 0 1px 4px #080a19;
-}
-#journeySlot svg {
-  width: 16px;
-}
-#journeySlot:hover { color: white }
-@media (orientation: landscape) and (max-height: 420px) {
-  #title .links { margin-top: 8px }
-  #journeySlot { min-height: 30px }
-}
-#enter {
-  width: 70%;
-  height: clamp(44px, 4vw, 73px);
-}
-.links {
-  margin-top: clamp(18px, 2.1vw, 35px);
-  display: flex;
-  justify-content: center;
-  gap: clamp(22px, 3vw, 55px);
-  font-size: clamp(14px, 1.13vw, 22px);
-  color: #fff7e6;
-}
-.links > * {
-  min-height: 44px;
-}
-.links svg {
-  color: var(--gold);
 }
 nav {
   position: absolute;
@@ -610,28 +507,8 @@ body[data-mode='map'] dialog {
   border-radius: 3px;
 }
 @media (max-aspect-ratio: 1/1) {
-  #title {
-    --unit: min(2.18vw, 1.1dvh);
-    width: 100%;
-    top: auto;
-    left: 0;
-    bottom: max(var(--bottom), 7dvh);
-    transform: none;
-  }
   #shade {
     background: linear-gradient(0deg, #040a1c 0%, #091127e0 23%, #0e193c78 40%, transparent 62%);
-  }
-  #crest {
-    width: calc(22 * var(--unit));
-  }
-  h1 {
-    font-size: calc(5.6 * var(--unit));
-  }
-  #enter {
-    width: clamp(230px, 62vw, 350px);
-  }
-  #subtitle {
-    margin: 9px 0 4dvh;
   }
   #compass {
     width: 37vw;
@@ -653,31 +530,6 @@ body[data-mode='map'] dialog {
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  #title {
-    top: 54%;
-    left: 4vw;
-    width: 45vw;
-  }
-  #crest {
-    width: 42%;
-  }
-  h1 {
-    font-size: min(5.8vw, 12vh);
-  }
-  #subtitle {
-    font-size: 12px;
-    margin: 4px auto 5.4vh;
-  }
-  #enter {
-    min-height: 37px;
-    height: 38px;
-    font-size: 15px;
-  }
-  .links {
-    margin-top: 10px;
-    gap: 17px;
-    font-size: 13px;
-  }
   #prefs {
     left: auto;
     right: var(--right);
@@ -1014,31 +866,11 @@ body {
 }
 
 /* Waystones and combat */
-#loading {
-  z-index: 6;
-  background: radial-gradient(ellipse at 50% 48%, #1a314d 0%, #0c172c 46%, #050b18);
-  gap: 18px;
-  text-align: center;
-}
-#loadProgress {
-  width: min(244px, 66vw);
-  height: 2px;
-  background: #ffe3a032;
-}
-#loadProgress i,
 .bar i {
   display: block;
   height: 100%;
   transform-origin: left;
   background: linear-gradient(90deg, #c08743, #ffeeaf);
-}
-#loadLabel {
-  font:
-    600 14px Nunito,
-    'Microsoft JhengHei',
-    sans-serif;
-  color: #f9ddb0;
-  letter-spacing: 0.08em;
 }
 #casting #frost {
   --accent: #aaf4ff;
