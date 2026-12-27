@@ -6,6 +6,8 @@ import { serve } from './serve.mjs'
 
 // Drive the real WebGL bundle at a known simulation cadence, independent of
 // the speed of software rasterisation on CI. No debug hooks in the game.
+const route = process.argv[2] ?? 'all'
+assert.ok(['desktop', 'touch', 'all'].includes(route), 'Expected desktop, touch or all')
 const local = process.env.DEMO_URL ? null : await serve()
 const url = local?.url ?? process.env.DEMO_URL
 const browser = await chromium.launch({
@@ -178,7 +180,8 @@ async function checkNotices(page) {
     )
   }
 }
-try {
+const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
+async function desktopJourney() {
   const page = await open(false)
   await checkNotices(page)
   await click(page, 'help')
@@ -193,7 +196,6 @@ try {
   await page.keyboard.press('Enter')
   assert.equal(await page.getAttribute('body', 'data-mode'), 'play')
   await step(page, 1, true)
-  const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
   await visible(page, 'activate')
   await visible(page, 'lesson')
   await checkFieldTools(page)
@@ -563,6 +565,9 @@ try {
   )
   await page.close()
   console.log('Walking, guidance, ascent, chase view, atlas, sky and resume passed.')
+}
+
+async function touchJourney() {
   const phone = await open(true)
   await phone.tap('#help')
   await phone.tap('#spellsTab')
@@ -1321,8 +1326,13 @@ try {
   assert.equal(await phone.evaluate(() => JSON.stringify(localStorage)), original)
   console.log('Paper boat, bilingual spirit card and unmodified save slots passed.')
   await phone.close()
-  assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')
+}
+
+try {
+  if (route !== 'touch') await desktopJourney()
+  if (route !== 'desktop') await touchJourney()
+  assert.deepEqual(errors, [])
 } finally {
   await browser.close()
   local?.server.close()
