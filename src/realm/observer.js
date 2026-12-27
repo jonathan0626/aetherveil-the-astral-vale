@@ -8,6 +8,15 @@ import { createWand } from './wand.js'
 import { guidingLight } from './guide.js'
 import { traces } from './traces.js'
 import { mix, clamp, ease } from './valley.js'
+import { frostveil } from './signals.js'
+
+// A portrait lens at the seal otherwise cuts both forewings off. Widen
+// gradually along the aisle, without turning the player or changing aim.
+export function cloisterLens(eye, aspect, aim) {
+  if (aspect >= 0.72 || aim >= 1 || Math.abs(eye.x - frostveil.x) >= 16) return 0
+  const r = Math.hypot(eye.x - frostveil.x, eye.z - frostveil.z, eye.y - frostveil.y - 1.6)
+  return (1 - ease(3, 16, r)) * (1 - ease(0.43, 0.72, aspect)) * 26 * (1 - aim)
+}
 
 export function cycleView(p) {
   const chase = p.third && !p.front
@@ -212,7 +221,8 @@ export function observer(engine, settings, p) {
       view.eye,
       view.yaw,
       view.pitch,
-      (portrait ? 73 : 61) - aim * 19 + (motion ? lens * (1 - aim) + 5 * Math.abs(roll) : 0),
+      (portrait ? 73 + cloisterLens(view.eye, aspect, aim) : 61) -
+        aim * 19 + (motion ? lens * (1 - aim) + 5 * Math.abs(roll) : 0),
       motion ? bank * 0.12 - roll * 0.21 : 0,
       view.distance,
     )

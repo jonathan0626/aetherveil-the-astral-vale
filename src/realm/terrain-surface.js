@@ -168,7 +168,11 @@ export function groundMaterial(tex, low) {
         vec2 terrainUv = (position.xz + position.y * vec2(.49,.36)) * .25;
         float east=smoothstep(716.,880.,position.x)*(1.-smoothstep(185.,306.,abs(position.z-32.)));
         float south=1.-smoothstep(.83,1.55,length((position.xz-vec2(58.,1030.))/vec2(190.,126.)));
-        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east,south);
+        // Opposite hemispheres share a signed channel. Match snowCover()
+        // on the CPU without a new texture fetch or geometry attribute.
+        float frost=smoothstep(724.,933.,length(position.xz))
+          *smoothstep(220.,412.,-position.x)*smoothstep(254.,449.,-position.z);
+        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east,south-frost);
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(terrainUv, 1.)).xy;
         #endif
@@ -207,7 +211,8 @@ export function groundMaterial(tex, low) {
         float edge = hill.x + (small.g-.5)*.63 + (large.b-.5)*2.42;
         float track = 1.-smoothstep(1.37,2.23,edge);
         float waterline = 1.-smoothstep(.65,2.15,altitude);
-        float fen=shelfUv.w*(1.-smoothstep(46.19,47.38,altitude));
+        float south=max(0.,shelfUv.w);
+        float fen=south*(1.-smoothstep(46.19,47.38,altitude));
         float damp=max(fen,waterline);
         float wet=max(1.-smoothstep(.09,1.1,altitude),fen*(1.-smoothstep(46.,46.72,altitude)));
         float scree = max(face,max(track,waterline));
@@ -258,11 +263,24 @@ export function groundMaterial(tex, low) {
         float leaves=smoothstep(.21,.89,groundCover.r)*drift;
         vec3 leaf=mix(vec3(.037,.062,.018),vec3(.45,.36,.076),groundCover.g);
         vec3 copper=mix(vec3(.25,.031,.008),vec3(.97,.49,.058),groundCover.g);
-        leaf=mix(leaf,mix(vec3(.36,.063,.133),vec3(.91,.46,.47),groundCover.g),shelfUv.w);
+        leaf=mix(leaf,mix(vec3(.36,.063,.133),vec3(.91,.46,.47),groundCover.g),south);
         diffuseColor.rgb*=1.-.49*groundCover.b*drift;
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(leaf,copper,shelfUv.z),leaves);
         float shelf=smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient));
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.59,.65,.72)*(.80+.4*grit.g),shelf);
+        // Frostveil. Wind leaves fine granular snow on the lee side of
+        // each bank. Glacial slate shows through in cracks and worn ruts.
+        float ice=0.;
+        if (shelfUv.w<0.) {
+          float crust=smoothstep(.31,.67,pattern+.17*gritValue-.23*rut);
+          float powder=1.-smoothstep(.32,.91,gradient+.23*split-.21*crust);
+          float scour=sod*(.96-.44*crust)+.24*split;
+          vec3 slate=stone*vec3(.59,1.02,1.39)+vec3(.035,.096,.151);
+          vec3 frost=mix(vec3(.39,.57,.74),vec3(.84,.92,.98),crust)*(.86+.29*small.r);
+          vec3 snow=mix(slate,frost,powder*max(0.,1.-scour));
+          diffuseColor.rgb=mix(diffuseColor.rgb,snow,-shelfUv.w);
+          ice=-shelfUv.w*max(1.-powder,track*(1.-crust));
+        }
         diffuseColor.rgb *= (1. - hill.w)*(.99-.13*wet);
         float packedRock=slab*track*split;
         float relief=(small.r + fibers*moss*.56+gravel*track*.27 + leaves*.24 - (vein+split)*face*.22 - packedRock*.29)*(1.-.44*shelf)*(1.-.77*puddle);
@@ -271,7 +289,7 @@ export function groundMaterial(tex, low) {
         .replace(
           '#include <roughnessmap_fragment>',
           `
-        float roughnessFactor = mix(.94-.23*track*rut-.13*face,.19+.31*small.g,max(wet,puddle));
+        float roughnessFactor = mix(.94-.23*track*rut-.13*face,.19+.31*small.g,max(max(wet,puddle),ice));
       `,
         )
     // All detail comes from the four filtered samples above, on both

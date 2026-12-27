@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 1208
+export const radius = 1328
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -247,6 +247,19 @@ export const skyline = [
     hue: 0xff98ab,
     entry: 14,
     pitch: 0.203,
+  },
+  {
+    id: 'frostveil',
+    padHeight: 0.058,
+    en: 'Frostveil Cloister',
+    short: 'Frostveil',
+    zh: '霜蝶迴廊',
+    x: -770,
+    z: -992,
+    y: 87,
+    hue: 0x97edff,
+    entry: 20,
+    pitch: 0.2,
   },
 ]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
@@ -519,6 +532,12 @@ export function marshRadius(x, z) {
   return Math.hypot((x - 58) / 190, (z - 1030) / 126)
 }
 
+// Share the snowline with the ground colour and conifer placement.
+export function snowCover(x, z, dist) {
+  if (x >= -220 || z >= -254 || dist < 724) return 0
+  return ease(724, 933, dist) * ease(220, 412, -x) * ease(254, 449, -z)
+}
+
 // Bucket each outer landmark once, including the entire blended shoulder.
 // Preserve the original layering order where two shoulders overlap.
 const terrainCell = (n) => cellCount + Math.floor(n / cellSize)
@@ -619,6 +638,16 @@ export function heightAt(x, z) {
         9 * ease(897, 913, line)
       h = mix(h, shelf, coast)
     }
+    // High cirques carved along two diagonal moraines. Keep the hanging
+    // valley between them below the sightline from the last approach.
+    const snow = snowCover(x, z, dist)
+    if (snow) {
+      const bend = 0.8 * x - 0.6 * z + 18 * ridge
+      const spine = 1 - ease(5, 76, Math.abs(Math.abs(bend) - 149))
+      const rise = 59 + 25 * ease(768, 1195, dist)
+      // Even at peak noise the crown leaves five metres below the broom ceiling.
+      h = mix(h, rise + 6 * ridge + 2 * detail + spine * (15 + 3 * ridge), snow)
+    }
     if (local) {
       for (const site of local.meadows) {
         const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
@@ -637,10 +666,13 @@ export function heightAt(x, z) {
   if (x < -39 && x > -240 && z < -196 && z > -406) h = gradeTrail(x, z, h, 0)
   if (x > 179 && x < 372 && z < -39 && z > -290) h = gradeTrail(x, z, h, 1)
   if (dist > 280) h = ridgeHeight(x, z, h)
-  // The outer mountains rise into the wind, below the flight ceiling.
-  if (dist > radius - 50) {
+  // Beyond the old rim, a narrow saddle separates two traversable ridges.
+  // The glacial passes replace the inner ridge in the northwest only.
+  if (dist > 1158) {
     const crown = 74 + 7 * noise(x / 55, z / 55) + 3 * noise(x / 16, z / 16)
-    h = mix(h, crown, ease(radius - 50, radius + 5, dist))
+    const inner =
+      ease(1158, 1213, dist) * (1 - ease(1213, 1260, dist)) * (1 - snowCover(x, z, dist))
+    h = mix(h, crown, Math.max(inner, ease(radius - 50, radius + 5, dist)))
   }
   // Keep courtyards and lintels on a level foundation.
   if (local) {

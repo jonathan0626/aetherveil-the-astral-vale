@@ -16,7 +16,11 @@ function arrive(settings, p) {
   for (const site of waypoints) {
     if (settings.places.has(site.id) || Math.abs(p.y - site.y) > 1.2) continue
     const reach = landmarks.includes(site) ? 14 : padRadius
-    if ((p.x - site.x) ** 2 + (p.z - site.z) ** 2 <= reach * reach) {
+    // A deep forecourt can put the arrival pad beyond the central landmark.
+    // Keep the old discovery radius and let the pad itself count as a visit.
+    const dx = p.x - site.x, dz = p.z - site.z
+    if (dx ** 2 + dz ** 2 <= reach * reach ||
+        (site.entry > reach && dx ** 2 + (dz - site.entry) ** 2 <= padRadius ** 2)) {
       settings.places.add(site.id)
       return site
     }

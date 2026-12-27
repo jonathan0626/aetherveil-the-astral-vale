@@ -257,7 +257,9 @@ for (const low of [true, false]) {
     assert.ok(matched > 1000)
     assert.equal(landings.size, clearings.length)
     assert.ok(horizon < 0.5 * medium)
-    assert.ok(near < 0.9 * tiles.length * (stride - 1) ** 2 * 6)
+    // Bound the extra triangles by the area of a 12 m apron around the disk.
+    // The portion of each rim tile inside the playable circle varies by radius.
+    assert.ok(near < 6 * Math.PI * ((radius + 12) / terrainSpacing(low)) ** 2)
 
     // Move one neighbour inside the horizon cut on each compass bearing.
     // Only that side of the centre tile must retain its full edge fan.

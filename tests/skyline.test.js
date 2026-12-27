@@ -48,7 +48,8 @@ test('skyline roads form a closed, gently graded loop with level arrivals', () =
     const p = newPilot()
     travel(p, site)
     assert.equal(p.y, site.y)
-    assert.equal(skylineNear(p, 15), site)
+    assert.equal(skylineNear(p, site.entry - 0.1), undefined)
+    assert.equal(skylineNear(p, site.entry), site)
     assert.equal(skylineNear(p), undefined)
   }
 })

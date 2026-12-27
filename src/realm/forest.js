@@ -9,7 +9,8 @@ import {
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
 import { terrainFocus } from './frame-budget.js'
-import { prng as generator, skyline, surface, radius, pathDistance } from './valley.js'
+import { skylineTrails, winterPass } from './high-road.js'
+import { prng as generator, skyline, surface, radius, pathDistance, snowCover } from './valley.js'
 
 const tau = 2 * Math.PI
 const up = new T.Vector3(0, 1, 0)
@@ -35,6 +36,17 @@ export function foliage(map, time, glow, range = 0) {
         `
         #include <begin_vertex>
         vec3 branch = (instanceMatrix * vec4(position, 1.)).xyz;
+        #ifdef USE_INSTANCING_COLOR
+          // Snow settles on the outer sprays, leaving dark layered boughs
+          // beside the trunk. Both LODs reuse the conifer draw and texture.
+          vec2 root=-instanceMatrix[3].xz;
+          if (root.x>220. && root.y>254.) {
+            float snow=smoothstep(724.,933.,length(root))
+              *smoothstep(220.,412.,root.x)*smoothstep(254.,449.,root.y);
+            float dust=uv.y*(.36+.64*smoothstep(1.,11.,position.y));
+            vColor.rgb=mix(vColor.rgb,vColor.rgb*vec3(.48,.75,.87)+vec3(.95,1.07,1.21)*dust,snow);
+          }
+        #endif
         float wave = dot(branch.xz,vec2(.38,.29)) + treeTime * 1.54;
         transformed.xz += vec2(.055,.022) * uv.y * uv.y *
           (sin(wave) + .42 * sin(wave * 2.81 + branch.y));
@@ -238,6 +250,7 @@ function meadow(scene, low, heightAt, isClear, time, bedAt) {
       if (x * x + z * z > (radius - 27) ** 2 || (!garden && isClear(x, z, 0.17))) continue
       const y = bedAt ? bedAt(x, z, soil).y : heightAt(x, z)
       const timberline = z < -740 ? 82 : 65
+      if (x < -220 && z < -254 && snowCover(x, z, Math.hypot(x, z)) > 0.55) continue
       const grade = soil.dx * soil.dx + soil.dz * soil.dz
       if (y < 0.5 || grade > (high ? 0.26 : 0.52) || (high && y > timberline)) continue
       const lane = Math.abs(x) < 10 && z > 48 && z < 105
@@ -454,21 +467,23 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const larch = [0xeecc82, 0xc1894e, 0x98b9bd, 0x6a7b99]
   const mist = [0x68b7ac, 0x5c8192, 0xa3cada, 0xd4b38a]
   const bay = skyline.find((site) => site.id === 'starbay')
-  // Keep both older bands populated as the boundary grows. Seed the
-  // new band after the others so returning explorers keep the same groves.
-  for (let i = 0; i < 740; i++) {
+  // Append each new ring after the existing bands.
+  const rings = [879, 966, 1084, 1208, radius]
+  for (let i = 0; i < 260 + 120 * rings.length; i++) {
     const outer = i >= 92
     const rim = i >= 260
     const angle = ((i + randomStand()) * tau) / (rim ? 120 : outer ? 168 : 92)
     const range = rim
-      ? (i < 380 ? 879 : i < 500 ? 966 : i < 620 ? 1084 : radius) - 86 + randomStand() * 33
+      ? rings[Math.floor((i - 260) / 120)] - 86 + randomStand() * 33
       : outer
         ? 628 + randomStand() * 134
         : 535 + randomStand() * 88
     const a = range * Math.cos(angle),
       b = range * Math.sin(angle)
-    const color =
-      rim && b > 838 && Math.abs(a - 58) < 275
+    const frost = snowCover(a, b, range) > 0.42
+    const color = frost
+      ? silver
+      : rim && b > 838 && Math.abs(a - 58) < 275
         ? petal
         : rim && a > 746 && Math.abs(b - 32) < 275
           ? copper
@@ -495,8 +510,8 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
         continue
       const y = surface(x, z)
       if (z > 880 && Math.abs(x - 58) < 230 && y < 46.18) continue
-      if (y > (rim ? 82 : 73) || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.61)
-        continue
+      if (y > (frost ? 93 : rim ? 82 : 73)) continue
+      if (Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.61) continue
       plant(
         x,
         z,
@@ -567,6 +582,31 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   ])
     plant(court.x + dx, court.z + dz, false, size, tint, false, blossom)
   copses.push({ x: court.x, z: court.z, members: blossom, visible: false })
+  // Uneven groups of firs frame the route from the open moraine through
+  // the wooded saddle. Keep the final aisle and the moth silhouette clear.
+  const ice = [0x417991, 0x84abc2, 0x38637d, 0x529596]
+  const firs = generator(4218)
+  for (const line of skylineTrails.filter(winterPass)) {
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = line[i - 1]
+      const dx = line[i][0] - a,
+        dz = line[i][1] - b
+      const step = (i % 2 ? -1 : 1) / Math.hypot(dx, dz)
+      const members = []
+      for (let j = 0; j < 8; j++) {
+        const gap = (j < 5 ? 1 : -1) * (9 + firs() * 12) * step
+        const t = 0.22 + firs() * 0.59
+        const x = a + t * dx - gap * dz,
+          z = b + t * dz + gap * dx
+        if (isClear(x, z, 6)) continue
+        const y = surface(x, z)
+        if (y > 92 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.65) continue
+        if (solids.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 7 ** 2)) continue
+        plant(x, z, true, 0.55 + firs() * 0.82, ice[(j + i) % 4], false, members)
+      }
+      if (members.length) copses.push({ x: a + dx / 2, z: b + dz / 2, members, visible: false })
+    }
+  }
   // Size the instance buffers once. Colliders stay active even for culled stands.
   const coreCount = trees.length
   const capacity = coreCount + copses.reduce((n, stand) => n + stand.members.length, 0)
