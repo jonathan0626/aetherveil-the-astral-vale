@@ -1,12 +1,14 @@
 import * as T from 'three'
 import { finishes } from './citadel-finishes.js'
+import { guildDial } from './market-dial.js'
 import { prng } from './valley.js'
 
-function plate(draw) {
+function plate(draw, size = 512) {
   if (typeof document === 'undefined') return null
   const c = document.createElement('canvas')
-  c.width = c.height = 512
+  c.width = c.height = size
   const g = c.getContext('2d')
+  g.scale(size / 512, size / 512)
   draw(g, prng(419))
   const map = new T.CanvasTexture(c)
   map.wrapS = map.wrapT = T.RepeatWrapping
@@ -139,6 +141,13 @@ function panes(g, rand) {
 export function hamletFinishes(low) {
   const m = finishes(low)
   m.door = new T.MeshBasicMaterial({ map: plate(shopDoor), vertexColors: true, alphaTest: 0.24 })
+  const dial = plate(guildDial, low ? 512 : 1024)
+  m.dial = new T.MeshLambertMaterial({
+    map: dial,
+    emissiveMap: dial,
+    emissive: 0x5d6073,
+    alphaTest: 0.5,
+  })
   const paving = plate(cobbles)
   m.paving = new T.MeshLambertMaterial({
     map: paving,

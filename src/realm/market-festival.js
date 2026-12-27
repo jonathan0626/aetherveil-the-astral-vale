@@ -35,6 +35,12 @@ export function festival({ panel, block, beam, lathe, ground, solid, box, lamp, 
       face(p, u, y, d + 0.1, r * 0.27, 16, 0xffac52, 'glow')
       return
     }
+    if (type === 'moon') {
+      face(p, u, y, d + 0.066, r * 0.69, 20, light, 'glow')
+      face(p, u + r * 0.19, y + r * 0.14, d + 0.074, r * 0.58, 20, tint, 'cloth')
+      face(p, u + r * 0.25, y + r * 0.17, d + 0.094, r * 0.26, 8, light, 'glow', 0.32)
+      return
+    }
     // From across the square each sign is legible by silhouette alone.
     const at = (x, v, w = 0) => p(u + x * r, y + v * r, d + 0.06 + w)
     if (type === 'gem') {
@@ -166,7 +172,59 @@ export function festival({ panel, block, beam, lathe, ground, solid, box, lamp, 
       )
     }
   }
-  for (const u of [-6.56, 0, 6.56]) pier(front(u, 0, 0), u ? 4.93 : 5.93)
+  // Copper wall baskets tuck into the column footprint instead of narrowing
+  // the street. Folded leaves catch the warm spill from the windows.
+  function flowers(p, u, tint) {
+    const [x, y, z] = p(u, 0.66, 0.34)
+    lathe(x, y, z, low ? 8 : 12, [
+      [0, 0.081],
+      [0.108, 0.195, 'brass', gold],
+      [0.391, 0.313, 'wood', chestnut],
+      [0.423, 0.345, 'brass', gold],
+      [0.51, 0.331, 'brass', bronze],
+      [0.524, 0, 'wood', ink],
+    ])
+    for (let i = 0; i < (low ? 12 : 21); i++) {
+      const t = i * 2.39,
+        dx = sin(t),
+        dz = cos(t)
+      const a = p(u + 0.09 * dx, 1.17, 0.36 + 0.107 * dz)
+      const h = 1.3 + 0.11 * sin(2 * t)
+      const b = p(u + 0.38 * dx, h, 0.36 + 0.33 * dz)
+      const tip = p(u + 0.48 * dx, h - 0.32 - 0.17 * cos(t * 3), 0.36 + 0.49 * dz)
+      for (const s of sides) {
+        const edge = p(
+          u + 0.281 * dx + s * 0.097 * dz,
+          h - 0.068,
+          0.36 + 0.279 * dz - s * 0.097 * dx,
+        )
+        panel('cloth', s === 1 ? 0x438268 : 0x379288, a, edge, b)
+        panel('cloth', s === 1 ? 0x2f6557 : 0x70a96a, b, edge, tip)
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const d = (i - 2) * 0.134
+      const h = 1.45 - 0.1 * Math.abs(i - 2) + 0.06 * sin(i * 2.3)
+      const at = (a, b, depth = 0) => p(u + d + a, h + b, 0.63 - 0.92 * d * d + depth)
+      panel('cloth', 0x508960, at(-0.018, -0.21), at(0.016, -0.21), at(0, 0))
+      for (let j = 0; j < 5; j++) {
+        const t = (j * 2 * PI) / 5
+        panel(
+          'glow',
+          i % 2 ? tint : 0xefa744,
+          at(0, 0),
+          at(0.05 * sin(t + 0.67), 0.05 * cos(t + 0.67), 0.02),
+          at(0.09 * sin(t), 0.09 * cos(t)),
+          at(0.05 * sin(t - 0.67), 0.05 * cos(t - 0.67), 0.02),
+        )
+      }
+      face(p, u + d, h, 0.66 - 0.92 * d * d, 0.028, 6, light, 'glow')
+    }
+  }
+  for (const u of [-6.56, 0, 6.56]) {
+    pier(front(u, 0, 0), u ? 4.93 : 5.93)
+    flowers(front, u, u > 0 ? 0xf65772 : 0x73dfcd)
+  }
   for (const s of stalls) {
     const u = -s.z
     arcade(front, u, 3.25, 3.26, 2.06, s.hue)
@@ -176,6 +234,27 @@ export function festival({ panel, block, beam, lathe, ground, solid, box, lamp, 
   // The rosette is mounted ahead of the central post so it stays readable
   // even when the court fills a narrow portrait display.
   crest(front, 0, 4.32, 0.49, 0.74, 'sun')
+  // Two-sided blades at the corners reveal the nearest trade (or the inn)
+  // from either end of the high street, before turning into the square.
+  for (const stall of stalls) {
+    const z = Math.sign(stall.z) * 7.46
+    for (const s of sides) {
+      const x = s * 4.6
+      const p = frame(x, 0, z)
+      beam(p(s * 1.1, 4.19), p(-s * 0.85, 4.19), 0.092, gold, 'brass')
+      beam(p(s * 1.08, 4.92), p(-s * 0.31, 4.19), 0.061)
+      const tint = s === 1 ? 0x283967 : stall.hue
+      panel('cloth', tint, p(-0.55, 2.7), p(0.55, 2.7), p(0.55, 4.19), p(-0.55, 4.19))
+      panel('cloth', tint, p(0, 2.32), p(0.55, 2.7), p(-0.55, 2.7))
+      for (const side of sides) {
+        const f = frame(x, 0, z, side === 1 ? 0 : PI)
+        crest(f, 0, 3.38, 0.032, 0.396, s === 1 ? 'moon' : stall.id)
+        beam(p(side * 0.511, 4.15), p(side * 0.511, 2.724), 0.035, gold, 'brass')
+        beam(p(side * 0.511, 2.724), p(0, 2.38), 0.035, gold, 'brass')
+      }
+      box(p, 0, 0, 1.1, 0.12, 2.58, 4.23)
+    }
+  }
   for (const sign of sides) {
     lamp(front(sign * 0.48, 2.91, 0.55), 0.66)
     beam(front(0, 3.68, 0.29), front(sign * 0.48, 3.1, 0.55), 0.039, gold, 'brass')
@@ -222,7 +301,10 @@ export function festival({ panel, block, beam, lathe, ground, solid, box, lamp, 
   // completely clear for pedestrians and the roof open for broom arrivals.
   for (const dir of sides) {
     const p = frame(0, 0, dir * 24.5, dir === 1 ? 0 : PI)
-    for (const s of sides) pier(p(4.05 * s, 0, 0), 5.06, 1.18)
+    for (const s of sides) {
+      pier(p(4.05 * s, 0, 0), 5.06, 1.18)
+      flowers(p, 4.05 * s, 0xf66c92)
+    }
     arcade(p, 0, 4.05, 3.85, 2.44, 0x972349)
     for (const side of sides) {
       const f = frame(0, 0, dir * 24.5, side === 1 ? 0 : PI)
@@ -251,49 +333,24 @@ export function festival({ panel, block, beam, lathe, ground, solid, box, lamp, 
         panel('cloth', i % 4 ? 0x862544 : 0x156273, line(i - 0.5), line(i, -0.65), line(i + 0.5))
     }
   }
-  // The rose is inlaid over the raised paving, with the long rays pointing
-  // to the street gates. Keep the cloth border below foot height.
-  for (const s of sides) {
-    block(ground, 'cloth', 0x85263d, 0, 0.04, s * 13.9, 4.21, 0.012, 23.5)
-    for (const i of sides)
-      for (const t of [1.86, 2.02])
-        block(ground, 'brass', gold, i * t, 0.055, s * 13.9, 0.062, 0.01, 23.5)
-    for (let i = 0; i < 16; i++) {
-      const z = s * (3.9 + i * 1.36)
-      for (const x of [1.7, -1.7]) {
-        panel(
-          'brass',
-          gold,
-          [x, 0.063, z - 0.36],
-          [x - 0.12, 0.063, z],
-          [x, 0.063, z + 0.36],
-          [x + 0.12, 0.063, z],
-        )
-      }
-    }
-  }
-  const rose = frame(-0.88, 0, 0)
-  const point = (i, r, y) => rose(sin((i * PI) / 24) * r, y, cos((i * PI) / 24) * r)
-  for (let i = 0; i < 48; i++) {
-    for (const [a, b, c] of [
-      [0, 2.55, ink],
-      [2.55, 2.61, gold],
-      [2.61, 2.91, i % 2 ? 0xa55639 : 0x643244],
-      [2.91, 3, gold],
-    ]) {
+  // The inlay bridges all four runners. Use one cutout quad rather than
+  // hundreds of triangles for the enamel, and keep the aisles walkable.
+  for (const s of sides) block(ground, 'cloth', 0x992643, 0, 0.04, s * 14.2, 4.2, 0.012, 22.8)
+  for (const { x, z, hue } of stalls) {
+    const path = frame(0, 0, 0, Math.atan2(x + 2.4, z))
+    block(path, 'cloth', hue, 0, 0.044, 5, 2.02, 0.016, 4.1)
+    block(path, 'brass', gold, 0, 0.047, 7.024, 2.02, 0.024, 0.055)
+    for (let i = -18; i <= 18; i++) {
+      const u = i * 0.054
       panel(
-        'brass',
-        c,
-        point(i, a, 0.072),
-        point(i, b, 0.072),
-        point(i + 1, b, 0.072),
-        point(i + 1, a, 0.072),
+        'cloth',
+        i % 2 ? 0xf9da9f : gold,
+        path(u - 0.02, 0.058, 7.04),
+        path(u, 0.05, 7.17 + 0.027 * cos(i * 1.7)),
+        path(u + 0.02, 0.058, 7.04),
       )
     }
   }
-  for (let i = 0; i < 48; i += 3) {
-    const tip = point(i, i % 6 ? 1.59 : 2.49, 0.08)
-    for (const s of sides)
-      panel('cloth', s > 0 ? gold : light, point(0, 0, 0.08), tip, point(i + s * 1.5, 0.69, 0.08))
-  }
+  const r = 3.9
+  panel('dial', 0xffffff, [-r, 0.078, r], [r, 0.078, r], [r, 0.078, -r], [-r, 0.078, -r])
 }

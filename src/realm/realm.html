@@ -425,11 +425,49 @@
           <button id="saveNow" hidden data-i="saveNow"></button>
         </footer>
       </section>
-      <section id="shop" hidden>
-        <header><div><small id="marketName"></small><h2 id="marketTitle"></h2></div>
-          <strong id="purse"></strong></header>
+      <section id="shop" aria-labelledby="marketTitle" hidden>
+        <header>
+          <div class="marketSign" aria-hidden="true"></div>
+          <div><small id="marketName"></small><h2 id="marketTitle"></h2></div>
+          <strong id="purse"></strong>
+        </header>
+        <div class="marketBar">
+          <div id="stalls" role="group"></div>
+          <div id="tradeModes" role="group">
+            <button data-mode="buy" aria-controls="wares"></button>
+            <button data-mode="sell" aria-controls="wares"></button>
+          </div>
+        </div>
+        <template id="marketRow">
+          <div>
+            <span class="tradeArt" aria-hidden="true"></span>
+            <div class="tradeItem">
+              <strong class="tradeName"></strong>
+              <small class="tradeEffect"></small>
+              <small><span class="owned"></span><span class="unit"></span></small>
+            </div>
+            <div class="tradeCount">
+              <button class="less">−</button>
+              <span class="quantity"></span>
+              <button class="more">+</button>
+              <button class="maximum"></button>
+            </div>
+            <button class="tradeAction"><span></span><b class="tradeTotal"></b></button>
+          </div>
+        </template>
         <div id="wares"></div>
-        <p id="tradeStatus" role="status"></p>
+        <div id="tradeStatus">
+          <span id="tradeMessage" role="status" aria-atomic="true"></span>
+          <button id="cancelTrade" hidden></button>
+        </div>
+        <footer>
+          <button id="meetFennel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a3 3 0 013 3v8a3 3 0 01-3 3H9l-5 4v-4a3 3 0 01-2-3V7a3 3 0 013-3Z M7 9h10M7 13h6"/></svg>
+            <span></span>
+          </button>
+          <button id="forgePlan"><span></span><small></small></button>
+          <button id="marketBag"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M14 6l6 6-6 6"/></svg></button>
+        </footer>
       </section>
       <section id="pack" hidden>
         <header>
@@ -504,6 +542,10 @@
             <button type="button" id="askLyra" aria-expanded="false" aria-controls="hallRoutes"><svg aria-hidden="true"><use href="#map"/></svg><span></span></button>
             <div id="hallRoutes" hidden></div>
           </div>
+          <button type="button" id="innRest" hidden>
+            <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M20 3A13 13 0 1 0 29 20A12 12 0 0 1 20 3ZM22 9l1.4 3.6L27 14l-3.6 1.4L22 19l-1.4-3.6L17 14l3.6-1.4Z"/></svg>
+            <span><strong></strong><small></small></span>
+          </button>
           <button class="primary" id="accept"></button>
         </div>
         <div id="talePanel" hidden>

@@ -184,14 +184,20 @@ Field chests offer a tonic, two tonics or a tonic and an elixir, depending on ti
 
 <a href="./lamplight-market.jpg"><img width="100%" src="./lamplight-market.jpg" alt="The potion and crystal stalls at Lamplight market"></a>
 
-Follow the swaying lanterns and pennants to the west side of the square. Look for potion bottles beneath the red canopy and cut crystals beneath the teal one. Land in the square outside combat and press **E** or tap the prompt. The nearest stall opens first. Switch between **Potions** and **Crystals** without leaving the shop.
+On foot, the minimap becomes a street plan. Follow the red runner to Fennel’s Remedies or the teal one to Starlight Gems. The inn is across the square. Outside combat, face a stall and press **E** or tap its name. If you’re looking down the street, the nearest stall opens.
 
-| Stall | Item | Gold | Use |
-| :--- | :--- | ---: | :--- |
-| Fennel’s Remedies | Healing tonic | 10 | **Z** · Restore up to 50 HP · 5 s cooldown in combat |
-| Fennel’s Remedies | Ember elixir | 22 | **X** · +25% damage for 25 s |
-| Starlight Gems | Star shard | 32 | Upgrade a gear slot at the Forge |
-| Starlight Gems | Astral core | 115 | Upgrade a slot to +3 or higher |
+Use **− / +** or **Max** to fill an order of up to 99. A single purchase is instant. For a larger order or any sale, check the total and remaining gold, then **Confirm** or **Cancel**. Only the four goods below can be sold.
+
+| Stall | Item | Buy | Sell | Use |
+| :--- | :--- | ---: | ---: | :--- |
+| Fennel’s Remedies | Healing tonic | 10 | 5 | **Z** · Restore up to 50 HP · 5 s cooldown in combat |
+| Fennel’s Remedies | Ember elixir | 22 | 11 | **X** · +25% damage for 25 s |
+| Starlight Gems | Star shard | 32 | 16 | Upgrade a gear slot at the Forge |
+| Starlight Gems | Astral core | 115 | 57 | Upgrade a slot to +3 or higher |
+
+**Talk to Fennel** for a lead on Moonveil Falls. At Starlight Gems, tap the equipment name to compare materials owned and required for the next rank. **Open forge** takes you straight to upgrades. **Back to market** returns to your stall.
+
+At the **inn**, speak to Rowan on foot. Outside combat, confirm a stay for 8 gold to wake at 06:00 with full health and stamina. Asking for a clue and using the bed at Starclock Hall are still free.
 
 Clear a gate again after looting its vault for one of each potion. Unused potions carry over between sessions. Temporary effects end on defeat or reload.
 

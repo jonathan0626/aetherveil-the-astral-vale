@@ -31,7 +31,7 @@ import { beastName } from './hunts.js'
 import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
-import { journey, echoes, hostNear, spellbook, canTravel } from './journey.js'
+import { journey, echoes, hosts, hostNear, spellbook, canTravel } from './journey.js'
 import {
   roomVicinity,
   hallQuests,
@@ -69,6 +69,7 @@ import {
 import { drawAtlas, prepareAtlas } from './atlas.js'
 import { wardrobe } from './portrait.js'
 import { market, nearShop, defeatCost } from './market.js'
+import { inn } from './market-inn.js'
 import { syncEvolutionHint } from './evolution-hint.js'
 import { staminaMeter } from './stamina.js'
 import { observer, cycleView } from './observer.js'
@@ -163,11 +164,15 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const previous = { x: 0, y: 0, z: 0, flying: false }
 const quality = settings.quality
 const stamina = staminaMeter(settings)
-const shop = market(settings, () => {
-  field.event('trade')
-  bag.sync(0)
-  audio.cue('star', 3)
-  return save()
+const shop = market(settings, {
+  traded(direction) {
+    if (direction === 'buy') field.event('trade')
+    bag.sync(0)
+    audio.cue('star', 3)
+    return save()
+  },
+  talk: () => talk(hosts.find((host) => host.id === 'fox')),
+  inspect: (forge) => openBag(forge, true),
 })
 const views = saveView(canvas, slots.info.preview)
 let started = false,
@@ -353,6 +358,7 @@ function transition(next, keepPointer = false) {
   show('story', mode === 'story')
   panel.classList.toggle('inConversation', mode === 'story')
   if (mode !== 'story') {
+    lodging.close()
     chamber.close()
     dialogue.clear()
   }
@@ -405,6 +411,21 @@ function followThread() {
     )
 }
 const dialogue = conversation(settings, { save, toggleSound, voice: audio.dialogue })
+const lodging = inn(settings, p, () => hostile(), restUntilDawn)
+function restUntilDawn() {
+  sleepToDawn(settings, duel.state, stamina)
+  begin()
+  if (!reducedMotion.matches)
+    canvas.animate([{ opacity: 0.12 }, { opacity: 1 }], { duration: 880, easing: 'ease-out' })
+  nextPicture = clock
+  const saved = save()
+  audio.cue('star', 3)
+  const message = settings.zh ? '生命與體力已完全恢復' : 'Health and stamina restored'
+  notice(
+    settings.zh ? '06:00 · 晨光初現' : '06:00 · First light',
+    saved ? message : t('unavailable'),
+  )
+}
 let turnToDoor
 function face(target) {
   if (reducedMotion.matches) p.yaw = target
@@ -425,19 +446,7 @@ const chamber = courtUI(p, settings, {
     begin()
     audio.cue('star', 1)
   },
-  sleep() {
-    sleepToDawn(settings, duel.state, stamina)
-    begin()
-    if (!reducedMotion.matches)
-      canvas.animate([{ opacity: 0.12 }, { opacity: 1 }], { duration: 880, easing: 'ease-out' })
-    nextPicture = clock
-    save()
-    audio.cue('star', 3)
-    notice(
-      settings.zh ? '06:00 · 晨光初現' : '06:00 · First light',
-      settings.zh ? '生命與體力已完全恢復' : 'Health and stamina restored',
-    )
-  },
+  sleep: restUntilDawn,
   talk(speaker, ready) {
     transition('story')
     panel.scrollTop = 0
@@ -588,9 +597,26 @@ function closeModal() {
 function toggleBag() {
   if (mode === 'pack') return closeModal()
   if (mode !== 'play') return
-  bag.render()
+  openBag(false, false)
+}
+function openBag(forge, fromMarket) {
+  bag.render(forge)
   transition('pack')
   panel.scrollTop = 0
+  if (!fromMarket) return
+  // bag.render replaces the purse on every visit. Never carry the market
+  // shortcut into the field or allow trading from another location.
+  const back = document.createElement('button')
+  back.id = 'returnMarket'
+  back.textContent = settings.zh ? '‹ 返回市集' : '‹ Back to market'
+  back.onclick = () => {
+    if (mode !== 'pack' || !back.isConnected || !nearShop(p) || hostile()) return
+    transition('shop')
+    shop.resume()
+    panel.scrollTop = 0
+  }
+  $('bagCoins').append(back)
+  $(forge ? 'forgeTab' : 'gearTab').focus({ preventScroll: true })
 }
 function locate(site) {
   field.event('map')
@@ -1054,6 +1080,7 @@ function talk(speaker) {
     $('words').textContent = t(owl && quest.done() ? 'noHint' : speaker.id)
     $('accept').textContent = t(owl ? (quest.done() ? 'back' : 'next') : 'flyToFalls')
     $('accept').onclick = () => follow(owl ? quest.next(p) : falls)
+    if (owl) lodging.offer()
   })
 }
 function follow(point) {

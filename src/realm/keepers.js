@@ -2,6 +2,7 @@ import * as T from 'three'
 import { keeperMaterial, addFinishes } from './keeper-art.js'
 import { assembleStatic } from './static-batch.js'
 import { clamp, ease, village } from './valley.js'
+import { stalls } from './market-stalls.js'
 
 const tawny = 0xe67529,
   rust = 0xa43a20,
@@ -36,7 +37,7 @@ function atelier(low) {
     [0xffbb44, 0x6df7bf],
     [0x151120, dark],
     [powder, blue, navy],
-    [tawny, cream, rust, 0xf4b097],
+    [tawny, cream, rust, 0xf4b097, 0xfff4e2, 0xe8c3b4],
     [brass, gold],
     [teal, leaf, 0x16544d, 0x892f48, 0x593034],
     [0x783e26],
@@ -53,7 +54,8 @@ function atelier(low) {
     parts.push({ g, finish, color: new T.Color(color), matrix: shape.matrix.clone() })
   }
   function form(color, x, y, z, w, h, d, ...angles) {
-    put(low || Math.max(w, h, d) < 0.044 ? oval : ball, color, x, y, z, w, h, d, ...angles)
+    // Keep a rounded silhouette on large ears and faces even on mobile.
+    put(Math.max(w, h, d) < (low ? 0.35 : 0.085) ? oval : ball, color, x, y, z, w, h, d, ...angles)
   }
   function lathe(color, x, y, z, profile, roll = 0, pitch = 0) {
     const g = new T.LatheGeometry(
@@ -106,7 +108,16 @@ function owlKeeper(root, tools) {
       [0.052, 0.382],
     ])
     for (let i = 0; i < 12; i++)
-      form(dark, 0.38 * cos((i * PI) / 6), y + 0.026, 0.38 * sin((i * PI) / 6), 0.014, 0.014, 0.014)
+      put(
+        bead,
+        dark,
+        0.38 * cos((i * PI) / 6),
+        y + 0.026,
+        0.38 * sin((i * PI) / 6),
+        0.014,
+        0.014,
+        0.014,
+      )
   }
   lathe(0x4d2133, 0, 0.59, 0, [
     [0, 0.38],
@@ -235,6 +246,16 @@ function foxKeeper(root, tools) {
   // A corked elixir, a leaf-shaped brooch and two travelling pouches.
   form(gold, 0, 0.913, 0.298, 0.038, 0.05, 0.02)
   put(bead, mint, 0, 0.913, 0.316, 0.022, 0.032, 0.019)
+  // Enamel leaves set into the shawl clasp, echoed in the cuffs.
+  for (const s of sides) {
+    for (let i = 0; i < 3; i++) {
+      const x = s * (0.049 + i * 0.037)
+      const tilt = -s * (0.97 - 0.28 * i)
+      put(bead, gold, x, 0.91 + i * 0.013, 0.28 - x * x, 0.021, 0.039, 0.012, tilt)
+      put(bead, teal, x, 0.91 + i * 0.013, 0.285 - x * x, 0.015, 0.029, 0.012, tilt)
+      put(bead, cream, (0.239 + 0.029 * i) * s, 0.653, 0.213, 0.012, 0.018, 0.009)
+    }
+  }
   form(0x995035, -0.143, 0.539, 0.192, 0.076, 0.094, 0.058)
   form(brass, -0.143, 0.567, 0.248, 0.014, 0.014, 0.014)
   lathe(mint, 0.156, 0.443, 0.196, [
@@ -330,6 +351,80 @@ function foxKeeper(root, tools) {
   return { body, head, eyes: eyes(head, tools, false), tail }
 }
 
+// The jeweller leans on the counter. The robe, sleeves and paws are one
+// silhouette, with just two separate pivots for the ears/loupe and eyes.
+function lapidary(root, tools) {
+  const { form, put, lathe, finish, hoop, bead } = tools
+  const pearl = 0xfff4e2,
+    blush = 0xe8c3b4,
+    amethyst = 0xb881ff
+  lathe(navy, 0, 0, 0, [
+    [0.03, 0.31],
+    [0.12, 0.32],
+    [0.9, 0.23],
+    [1.17, 0.32],
+    [1.31, 0.21],
+    [1.44, 0.14],
+  ])
+  form(navy, 0, 1.309, 0.042, 0.294, 0.085, 0.239)
+  form(brass, 0, 1.275, 0.05, 0.286, 0.042, 0.239)
+  for (const s of sides) {
+    form(teal, s * 0.285, 1.106, 0.195, 0.119, 0.136, 0.303, 0, -0.27)
+    form(brass, s * 0.286, 1.16, 0.421, 0.109, 0.111, 0.033)
+    form(pearl, s * 0.286, 1.195, 0.51, 0.094, 0.073, 0.121)
+    form(teal, s * 0.156, 1.239, 0.218, 0.151, 0.073, 0.075, s * 0.39)
+  }
+  put(bead, gold, 0, 1.191, 0.309, 0.072, 0.081, 0.029)
+  put(bead, amethyst, 0, 1.191, 0.334, 0.05, 0.056, 0.021)
+  const body = finish(root, 'Lapidary · silk mantle')
+
+  form(pearl, 0, 0.009, 0, 0.381, 0.319, 0.308)
+  for (const s of sides) {
+    const tilt = s > 0 ? -0.61 : 0.32
+    const x = s > 0 ? 0.337 : -0.249
+    const y = s > 0 ? 0.454 : 0.498
+    form(pearl, x, y, -0.023, 0.123, 0.381, 0.098, tilt)
+    form(blush, x, y, 0.03, 0.081, 0.309, 0.054, tilt)
+    form(cream, 0.086 * s, -0.131, 0.258, 0.11, 0.082, 0.087)
+    form(blush, 0.242 * s, -0.101, 0.225, 0.047, 0.021, 0.026)
+    form(0x593034, 0.143 * s, 0.129, 0.266, 0.058, 0.015, 0.016, -s * 0.26)
+    form(dark, 0.022 * s, -0.164, 0.335, 0.026, 0.007, 0.006, s * 0.33)
+    for (let i = 0; i < 2; i++) {
+      put(
+        bead,
+        cream,
+        s * 0.293,
+        -0.13 - i * 0.037,
+        0.211,
+        0.14,
+        0.006,
+        0.005,
+        s * (0.13 - i * 0.31),
+      )
+      put(
+        bead,
+        gold,
+        s * (0.062 + i * 0.059),
+        0.222,
+        0.222 - i * 0.019,
+        0.029,
+        0.046 - i * 0.014,
+        0.017,
+        -s * 0.45,
+      )
+    }
+  }
+  put(bead, 0x892f48, 0, -0.1, 0.352, 0.048, 0.034, 0.023)
+  put(bead, brass, 0, 0.244, 0.212, 0.061, 0.093, 0.033)
+  put(bead, amethyst, 0, 0.245, 0.234, 0.038, 0.066, 0.028)
+  // Open brass loupe so no transparent lens is needed over the blinking eye.
+  put(hoop, gold, 0.152, 0, 0.384, 0.124, 0.124, 0.124)
+  form(brass, 0.275, 0.01, 0.275, 0.014, 0.012, 0.111)
+  put(bead, gold, 0.264, -0.064, 0.38, 0.024, 0.024, 0.02)
+  const head = finish(body, 'Lapidary · moon hare', 1.574)
+  return { body, head, eyes: eyes(head, tools, false) }
+}
+
 export function keepers(scene, texture, low = false) {
   const tools = atelier(low)
   const shadow = new T.MeshBasicMaterial({
@@ -345,14 +440,21 @@ export function keepers(scene, texture, low = false) {
     root.position.set(x, village.y, z)
     root.rotation.y = facing
     scene.add(root)
-    const spot = new T.Mesh(new T.PlaneGeometry(1.64, 1.36), shadow)
-    spot.rotation.x = -PI / 2
-    spot.position.y = make === foxKeeper ? 0.046 : 0.078
-    root.add(spot)
-    solids.push({ x, z, r: 0.44, top: village.y + 1.76 })
+    if (make !== lapidary) {
+      const spot = new T.Mesh(new T.PlaneGeometry(1.64, 1.36), shadow)
+      spot.rotation.x = -PI / 2
+      spot.position.y = make === foxKeeper ? 0.046 : 0.078
+      root.add(spot)
+    }
+    solids.push({ x, z, r: 0.44, top: village.y + (make === lapidary ? 2.42 : 1.76) })
     return { root, x, z, facing, ...make(root, tools) }
   }
-  const cast = [character(owlKeeper, 79.6, 164, -PI / 2), character(foxKeeper, 58.5, 160.7, PI / 2)]
+  const gems = stalls.find((s) => s.id === 'gem')
+  const cast = [
+    character(owlKeeper, 79.6, 164, -PI / 2),
+    character(foxKeeper, 58.5, 160.7, PI / 2),
+    character(lapidary, village.x + gems.x - 1.32, village.z + gems.z, PI / 2),
+  ]
   function update(time, p) {
     for (const { root, x, z, facing, body, head, eyes, tail } of cast) {
       const dx = p.x - x,

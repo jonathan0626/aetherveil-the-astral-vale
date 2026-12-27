@@ -1,19 +1,50 @@
+#panel.inConversation #innRest {
+  width: 100%;
+  padding: 11px 16px;
+  margin: 0 0 10px;
+  color: #ffdaa0;
+  text-align: left;
+  border: 1px solid #edc58764;
+  border-radius: 6px;
+  background: linear-gradient(105deg, #51426466, #8c623327);
+}
+#innRest svg {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+#innRest small {
+  display: block;
+  color: #cddbf4;
+  margin-top: 3px;
+  line-height: 1.34;
+}
+#panel.inConversation #innRest.reserved {
+  border-color: #ffe0ac;
+  background: linear-gradient(100deg, #513623ad, #925d24ad);
+}
+#panel.inConversation #innRest:disabled {
+  cursor: default;
+  color: #c8cada;
+  filter: none;
+}
 #panel:has(#shop:not([hidden])) {
-  width: min(650px, 96vw);
+  width: min(724px, 96vw);
+  max-width: 96vw;
   padding: 0;
   border: 1px solid #c9a56d99;
   border-radius: 14px;
   outline: 0;
-  background: radial-gradient(ellipse at 85% 0,#213451,transparent 80%),#101a2d;
+  background: radial-gradient(ellipse at 85% 0, #213451, transparent 80%), #101a2d;
   box-shadow:
     0 24px 90px #030916af,
     0 0 0 3px #0c1323;
   scrollbar-gutter: auto;
 }
 #panel:has(#shop:not([hidden])) #close {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
   border: 1px solid #f7daa775;
   border-radius: 50%;
   font-size: 24px;
@@ -24,15 +55,16 @@
 #shop {
   --inset: clamp(14px, 4vw, 28px);
   --tone: #ffbb97;
-  --shelf: #542537;
+  --shelf: #6c2f38;
   --edge: #f7cb8f36;
-  --wash: #ffc19912;
+  --wash: #fe976b21;
   text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 #shop[data-vendor='gem'] {
   --tone: #89ecea;
   --shelf: #103e54;
-  --wash: #81f6ff11;
+  --wash: #61d1f21c;
 }
 #shop header {
   position: relative;
@@ -42,13 +74,14 @@
   display: grid;
   gap: 9px;
   align-content: center;
-  min-height: 151px;
+  min-height: 164px;
   border-bottom: 1px solid var(--edge);
   background: linear-gradient(110deg, #0a1425 5%, var(--shelf) 72%, #0e1326);
 }
 .marketSign {
   position: absolute;
-  inset: 0 0 0 37%;
+  inset: 0 0 0 34%;
+  mask-image: linear-gradient(90deg, transparent 3%, black 32%);
   z-index: -1;
   pointer-events: none;
 }
@@ -58,7 +91,31 @@
   height: 100%;
   stroke: none;
 }
+#panel:has(#shop:not([hidden])) #close:focus-visible {
+  outline: 1px solid #ffda99;
+  outline-offset: 2px;
+  filter: none;
+}
+#shop header::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid #ebcb8555;
+  border-radius: 8px 8px 0 0;
+  mask-image: linear-gradient(115deg, #000, transparent 56%);
+  pointer-events: none;
+}
+#marketName::after {
+  content: '';
+  width: 48px;
+  height: 1px;
+  background: linear-gradient(90deg, currentColor, transparent);
+}
 #marketName {
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 9px;
   color: var(--tone);
   font-size: 12px;
   font-weight: 750;
@@ -66,50 +123,62 @@
 }
 #marketTitle {
   margin: 5px 0 0;
-  font: 540 clamp(21px, 4.8vw, 30px) / 1.18 var(--serif);
+  font: 560 clamp(22px, 4.6vw, 33px) / 1.18 var(--serif);
   letter-spacing: 0.015em;
   color: #ffecc2;
   text-shadow: 0 2px 9px #160818;
 }
-#purse::before{
-  content:'';
-  display:inline-block;
-  width:.77em;
-  height:.77em;
-  margin-right:.55em;
-  border:1px solid #ffe8a0;
-  border-radius:50%;
-  vertical-align:-.045em;
-  box-shadow:0 1px #975322,0 0 10px #feb74352,inset 0 0 0 2px #8a4b29;
-  background:linear-gradient(130deg,#fcac49,#fff8ba 48%,#da8032 85%);
+#purse,
+.tradeTotal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 850;
+}
+#purse::before,
+.tradeTotal::before {
+  content: '';
+  width: 0.8em;
+  height: 0.8em;
+  border: 1px solid #fff1ba;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 2px #794519b0,
+    inset 0 0 0 2px #9f5b26;
+  background: linear-gradient(130deg, #fcac49, #fff8ba 48%, #da8032 85%);
 }
 #purse {
   color: var(--gold);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
+  font-size: 16px;
 }
-#stalls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.marketBar,
+#shop footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--inset);
+  background: #0b1426;
+  gap: 12px;
+}
+.marketBar {
   border-bottom: 1px solid var(--edge);
-  background: #0a1325;
 }
-#shop header::after{
-  content:'';
-  position:absolute;
-  inset:6px;
-  border:1px solid #ebcb8544;
-  border-radius:8px 8px 0 0;
-  mask-image:linear-gradient(115deg,#000,transparent 49%);
-  pointer-events:none;
+#stalls,
+#tradeModes,
+.tradeCount {
+  display: flex;
+  align-items: center;
 }
 #stalls button {
+  min-height: 60px;
+  min-width: 120px;
+  padding-inline: 13px;
   gap: 8px;
-  min-height: 48px;
-  color: #b4c6df;
-  font-weight: 700;
+  color: #c0cde2;
+  font-weight: 750;
 }
-#stalls button svg {
+#stalls svg,
+#shop footer svg {
   width: 20px;
   height: 20px;
 }
@@ -120,195 +189,467 @@
 #stalls button[aria-pressed='true']::after {
   content: '';
   position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
+  inset: auto 0 0;
   height: 2px;
   background: linear-gradient(90deg, transparent 5%, var(--tone) 38% 62%, transparent 95%);
+}
+#tradeModes,
+.tradeCount {
+  padding: 2px;
+  background: #080f1ed6;
+  border: 1px solid #a9bfd344;
+  border-radius: 9px;
+}
+#tradeModes button {
+  min-width: 86px;
+  min-height: 40px;
+  color: #b9cce5;
+  font-size: 15px;
+  border-radius: 6px;
+}
+#tradeModes button[aria-pressed='true'] {
+  color: #ffdfa1;
+  background: #62452f7a;
+  box-shadow: inset 0 0 0 1px #f9c78880;
+}
+#tradeModes button[data-mode='sell'][aria-pressed='true'] {
+  color: #99f9db;
+  background: #174a4678;
+  box-shadow: inset 0 0 0 1px #99f9db80;
 }
 #shop button:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: -3px;
 }
+#shop button:hover {
+  filter: none;
+}
+#shop button:disabled {
+  cursor: default;
+  filter: none;
+}
 #wares {
   padding: 0 var(--inset);
+  background:
+    radial-gradient(ellipse at 0% 10%, var(--wash), transparent 80%),
+    linear-gradient(145deg, #16243c 12%, #101b31);
 }
 #wares > div {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto 106px;
-  gap: 12px;
+  grid-template-columns: 70px minmax(0, 1fr) auto 134px;
+  gap: 14px;
   align-items: center;
-  padding: 13px 0;
+  padding: 19px 0;
 }
 #wares > div + div {
   border-top: 1px solid var(--edge);
 }
-#wares svg {
-  width: 56px;
-  height: 56px;
-  padding:5px;
-  border-radius:12px;
-  border:1px solid var(--edge);
-  background:radial-gradient(ellipse at center 75%,var(--wash),#0b1323),#101729;
-  box-shadow:inset 0 0 0 3px #090e196e,0 2px 3px #0003;
+.tradeArt {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--wash), #081024 79%);
+  box-shadow:
+    inset 0 0 0 3px #090e196e,
+    0 2px 3px #0003;
 }
-#wares strong {
-  display: block;
-  margin-bottom: 3px;
-  font-size: 17px;
+#wares .tradeArt svg {
+  width: 82%;
+  height: 82%;
+}
+.tradeItem {
+  display: grid;
+  gap: 3px;
+}
+.tradeName {
+  font-size: 18px;
+  line-height: 1.2;
   color: #fff3d5;
 }
-#wares small {
-  color: #bdcce1;
-  line-height: 1.36;
+.tradeItem small,
+#forgePlan small {
+  color: #c0d0e6;
+  line-height: 1.35;
   font-size: 13px;
 }
-#wares > div > small {
-  font-variant-numeric: tabular-nums;
+.owned {
+  color: var(--tone);
 }
-#wares button {
-  font-size: 15px;
-  font-weight: 750;
-  background: linear-gradient(#ffecbc, #dfb271);
-  color: #25182a;
-  border: 1px solid #ffedb3;
-  min-height: 44px;
+.unit::before {
+  content: '·';
+  margin: 0 7px;
+}
+.tradeCount button {
+  min-width: 40px;
+  min-height: 40px;
+  font-size: 21px;
+  line-height: 1;
+  color: #ffdfa7;
   border-radius: 6px;
-  box-shadow: inset 0 0 0 2px #78533269;
 }
-#wares button:focus-visible {
+.tradeCount .quantity {
+  min-width: 29px;
+  text-align: center;
+  font-size: 16px;
+}
+.tradeCount .maximum {
+  font-size: 13px;
+  min-width: 50px;
+  background: #a0bbda16;
+  color: #c1dafa;
+}
+.tradeCount button:enabled:hover {
+  background: #f8d59b27;
+}
+.tradeCount button:disabled {
+  opacity: 0.4;
+}
+#wares .tradeAction {
+  gap: 8px;
+  min-height: 48px;
+  color: #2b1820;
+  font-size: 15px;
+  font-weight: 820;
+  background: linear-gradient(115deg, #daaa65, #fff0bb 50%, #dea760);
+  border: 1px solid #ffeda8;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 2px #77512067,
+    0 3px 6px #0003;
+}
+#shop[data-trade='sell'] .tradeAction:enabled {
+  color: #09272b;
+  border-color: #b6ffe7;
+  background: linear-gradient(112deg, #6ac7bb, #c3f5d9, #74cbbe);
+}
+#wares .tradeAction:enabled:hover {
+  filter: brightness(1.12);
+}
+#wares .tradeAction:focus-visible {
   outline-color: #492a25;
 }
-#wares button:disabled {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 1px;
-  padding: 4px 1px;
-  line-height: 1.15;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  color: #b1c3dc;
+#wares .tradeAction.confirm {
+  outline: 2px solid #fff8d5;
+  outline-offset: 2px;
+  box-shadow:
+    inset 0 0 0 2px #77512067,
+    0 0 20px #fcd19942;
+}
+#wares .tradeAction:disabled {
+  flex-direction: column-reverse;
+  gap: 2px;
+  line-height: 1.1;
+  color: #bcd0e6;
   border-color: #ccdbf030;
   box-shadow: none;
   background: #b4c3e00d;
-  cursor: default;
-  filter: none;
 }
-#wares button:disabled small{
- display:block;
- white-space: normal;
- text-align:center;
- font-weight:500;
- font-size:11px;
- line-height:1.2;
- padding-bottom:1px;
- color:#ffc595;
-}
-#wares button:enabled:hover{filter:brightness(1.1);box-shadow:inset 0 0 0 2px #8c541e88,0 0 17px #fcbe523d}
-#shop.purchased #tradeStatus{
- color:#b7f6da;
- background:linear-gradient(90deg,#0b1525,#163133,#0b1525)
+#wares .tradeAction:disabled span {
+  color: #ffd2ae;
+  font-size: 12px;
+  font-weight: 650;
 }
 #tradeStatus {
-  padding: 12px var(--inset);
   margin: 0;
-  border-top: 1px solid var(--edge);
-  color: #eed4a2;
-  background: #0b1525;
+  padding: 10px var(--inset);
+  color: #d0dbef;
+  border-block: 1px solid var(--edge);
   font-size: 14px;
-  line-height: 1.44;
+  line-height: 1.36;
   text-align: center;
+  text-wrap: balance;
+  background: #10192a;
+}
+#tradeStatus[data-state='preview'],
+#tradeStatus[data-state='confirm'] {
+  color: #ffdf9a;
+  background: linear-gradient(90deg, #10192a, #47312b, #10192a);
+}
+#tradeStatus[data-state='success'] {
+  color: #b7f6da;
+  background: linear-gradient(90deg, #0b1525, #163133, #0b1525);
+}
+#tradeStatus[data-state='warning'] {
+  color: #ffbb9d;
+}
+#shop footer {
+  padding-block: 8px;
+}
+#shop footer button,
+#returnMarket {
+  font-size: 15px;
+  color: #ffe0a7;
+  min-height: 44px;
+  gap: 8px;
+}
+#shop footer button:enabled:hover,
+#returnMarket:hover {
+  color: white;
+}
+#shop #marketBag,
+#returnMarket {
+  padding-inline: 16px;
+  border-radius: 8px;
+  border: 1px solid #ffe3a35c;
+  background: linear-gradient(#f9c26317, #f9c26308);
+}
+#marketBag {
+  flex-shrink: 0;
+}
+#forgePlan {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 2px 10px;
+}
+#forgePlan:enabled span::after {
+  content: ' ⇄';
+  font-weight: 400;
+  color: var(--tone);
+}
+#shop #tradeStatus[data-state='confirm'] {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding-block: 0;
+}
+#cancelTrade {
+  min-height: 40px;
+  flex-shrink: 0;
+  padding: 0 9px;
+  color: #ffecda;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 #bagCoins {
   color: var(--gold);
   font-size: 14px;
   margin: 4px 0;
 }
-@media (max-width: 545px) {
+#returnMarket {
+  margin-inline-start: 16px;
+  min-height: 38px;
+}
+@media (max-width: 694px) {
+  #shop {
+    --inset: 14px;
+  }
+  #wares > div {
+    grid-template-columns: 52px minmax(0, 1fr) auto 118px;
+    gap: 9px;
+  }
+  #stalls button {
+    min-width: 100px;
+  }
+  .tradeCount .maximum {
+    min-width: 43px;
+  }
+  .tradeName {
+    font-size: 16px;
+  }
+  #wares .tradeAction {
+    font-size: 14px;
+  }
+  .tradeItem small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 595px) {
   #shop header {
-    min-height: 121px;
+    min-height: 132px;
     padding-block: 14px;
-    gap: 6px;
+    gap: 9px;
+    padding-left: 20px;
   }
   #shop header > div:not(.marketSign) {
-    width: 51%;
+    width: 44%;
   }
   #marketTitle {
-    font-size: 21px;
+    font-size: 22px;
     text-wrap: balance;
   }
   #marketName {
     font-size: 10px;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.11em;
+  }
+  #marketName::after {
+    display: none;
   }
   #purse {
     font-size: 14px;
   }
   .marketSign {
-    inset: 0 2% -9% 29%;
+    inset: 0 -3% -10% 28%;
   }
   #wares > div {
-    grid-template-columns: 46px 1fr 76px;
-    gap: 2px 9px;
+    grid-template-columns: 54px minmax(0, 1fr) minmax(45%, auto);
+    gap: 10px;
+    padding-block: 14px;
   }
-  #wares > div > small {
-    grid-area: 2 / 2;
+  .tradeItem {
+    grid-column: 2/4;
   }
-  #wares svg {
-    grid-row: 1/3;
-    width: 45px;
-    height: 45px;
+  .tradeCount {
+    grid-column: 1/3;
+    justify-content: space-between;
   }
-  #wares button {
-    padding:2px;
-    grid-area: 1 / 3 / 3;
-    font-size: 13px;
+  #wares .tradeAction {
+    min-height: 46px;
   }
-  #wares strong {
+  .tradeCount .quantity {
+    min-width: 23px;
     font-size: 15px;
   }
-  #wares small {
-    display: block;
-    font-size: 12px;
+  .tradeCount button {
+    min-width: 38px;
   }
-  #tradeStatus {
-    font-size: 13px;
+  #tradeModes button {
+    min-width: 53px;
+    font-size: 14px;
   }
-}
-@media (max-height: 480px) {
-  #shop header {
-    min-height: 82px;
-    padding-block: 9px;
+  .marketBar {
+    padding-left: 6px;
     gap: 4px;
   }
+  #stalls button {
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: 14px;
+    min-height: 55px;
+    gap: 4px;
+  }
+  #tradeStatus {
+    padding-block: 9px;
+    font-size: 13px;
+    min-height: 52px;
+    display: grid;
+    place-items: center;
+  }
+  #shop footer button {
+    font-size: 14px;
+  }
+  #shop #marketBag {
+    padding-inline: 11px;
+  }
+  #shop #forgePlan {
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+  }
+  #forgePlan small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  #shop {
+    --inset: 10px;
+  }
+  #stalls button {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  #stalls svg {
+    width: 15px;
+  }
+  #tradeModes button {
+    min-width: 47px;
+  }
   #marketTitle {
-    font-size: 21px;
+    font-size: 19px;
+  }
+  #wares > div {
+    grid-template-columns: 47px 1fr minmax(41%, auto);
+    gap: 6px;
+  }
+  #wares .tradeAction {
+    font-size: 13px;
+    gap: 5px;
+  }
+  #shop footer {
+    gap: 6px;
+  }
+  #shop #marketBag {
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 625px) {
+  #shop header {
+    min-height: 98px;
+    padding-block: 10px;
+    gap: 6px;
+  }
+  #marketTitle {
+    font-size: clamp(18px, 5.5vw, 21px);
     margin: 0;
   }
   #marketName {
     display: none;
   }
-  #shop .marketSign {
-    inset: 0 8% 0 34%;
-  }
   #stalls button {
-    min-height: 40px;
-    font-size: 14px;
+    min-height: 49px;
   }
   #wares > div {
-    padding: 6px 0;
-  }
-  #wares svg {
-    width: 42px;
-    height: 42px;
-  }
-  #wares button {
-    min-height: 40px;
+    padding-block: 9px;
   }
   #tradeStatus {
-    padding-block: 8px;
+    padding-block: 5px;
+    min-height: 0;
     font-size: 13px;
+  }
+  #shop footer {
+    padding-block: 4px;
+  }
+}
+@media (max-height: 480px) and (min-width: 550px) {
+  #shop header {
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding-block: 8px;
+  }
+  #shop header > div:not(.marketSign) {
+    width: auto;
+  }
+  #shop #forgePlan {
+    display: flex;
+  }
+  #shop .marketSign {
+    inset: 0 8% 0 40%;
+  }
+  #stalls button {
+    min-height: 46px;
+  }
+  #wares > div {
+    grid-template-columns: 46px minmax(0, 1fr) auto 114px;
+    gap: 9px;
+    padding: 4px 0;
+  }
+  .tradeItem {
+    grid-column: auto;
+    gap: 1px;
+  }
+  .tradeCount {
+    grid-column: auto;
+  }
+  .tradeName {
+    font-size: 15px;
+  }
+  #shop footer {
+    padding-block: 2px;
+  }
+  #tradeStatus {
+    display: block;
+    padding-block: 4px;
+  }
+  #panel:has(#shop:not([hidden])) {
+    max-height: 98dvh;
+  }
+  #cancelTrade {
+    min-height: 28px;
   }
 }

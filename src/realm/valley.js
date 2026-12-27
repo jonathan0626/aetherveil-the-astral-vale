@@ -759,7 +759,8 @@ export function travel(p, site) {
     p.y = site.y
     p.z = site.z
     p.yaw = -Math.PI / 2
-    p.pitch = 0.14
+    // Frame both canopies and the two runners from the arrival medallion.
+    p.pitch = 0.02
     return
   }
   // The waterfall chime behind the curtain should be in range on arrival.

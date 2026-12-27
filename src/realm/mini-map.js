@@ -2,6 +2,7 @@ import { atlasHalfSpan, prepareAtlas } from './atlas.js'
 import { bed } from './court-decor.js'
 import { courtResidents } from './court-people.js'
 import { door } from './court.js'
+import { marketPlan, onMarketStreet, streetPilot, streetTarget } from './market-plan.js'
 import { home, sites } from './valley.js'
 
 // North stays at the top, the same as the atlas. Draw in a 144-unit dial
@@ -169,7 +170,10 @@ function drawVale(g, p, settings, target) {
     disk(g, spot.x, spot.y, 4.8, ink, '#a4eadf', 1.4)
     disk(g, spot.x, spot.y, 2, '#b2faec')
   }
-  const spot = mapPoint(p, target, range, true)
+  drawTarget(g, mapPoint(p, target, range, true))
+}
+
+function drawTarget(g, spot) {
   if (!spot) return
   g.save()
   g.translate(spot.x, spot.y)
@@ -183,9 +187,10 @@ function drawVale(g, p, settings, target) {
   g.restore()
 }
 
-function pilot(g, p) {
+function pilot(g, p, street) {
   g.save()
   if (p.court) g.translate(p.x * hallScale, p.z * hallScale)
+  else if (street) g.translate(street.x, street.y)
   g.rotate(p.yaw)
   g.beginPath()
   g.moveTo(0, 0)
@@ -226,6 +231,8 @@ export function createMiniMap({ p, settings, openMap }) {
   }
 
   let plan,
+    market,
+    street = false,
     route,
     indoors,
     zh,
@@ -239,23 +246,25 @@ export function createMiniMap({ p, settings, openMap }) {
     },
     update(dt, target) {
       elapsed += dt
-      if (indoors !== !!p.court || zh !== settings.zh) {
+      const changed = indoors !== !!p.court || zh !== settings.zh
+      // Independent of render FPS. Avoid canvas work entirely while stationary.
+      if (!dirty && !changed && elapsed < 1 / 15) return
+      elapsed = 0
+      const local = onMarketStreet(p, street)
+      if (changed || street !== local) {
         indoors = !!p.court
+        street = local
         zh = settings.zh
         button.disabled = indoors
-        button.title = indoors
-          ? zh
-            ? '星鐘大殿平面圖'
-            : 'Starclock Hall floor plan'
-          : zh
-            ? '開啟世界地圖'
-            : 'Open world map'
+        if (indoors) button.title = zh ? '星鐘大殿平面圖' : 'Starclock Hall floor plan'
+        else {
+          const label = zh ? '開啟世界地圖' : 'Open world map'
+          const district = zh ? '暮燈市集街道圖' : 'Lamplight street plan'
+          button.title = street ? district + ' · ' + label : label
+        }
         button.setAttribute('aria-label', button.title)
         dirty = true
       }
-      // Independent of render FPS. Avoid canvas work entirely while stationary.
-      if (!dirty && elapsed < 1 / 15) return
-      elapsed = 0
       if (
         !dirty &&
         x === p.x &&
@@ -279,9 +288,15 @@ export function createMiniMap({ p, settings, openMap }) {
       flying = p.flying
       found = settings.found.size
       places = settings.places.size
+      let spot
       if (indoors) drawHall(g, (plan ??= hallPlan()), hallDestination(departure), route, p)
-      else drawVale(g, p, settings, target)
-      pilot(g, p)
+      else if (street) {
+        market ??= marketPlan()
+        spot = streetPilot(p)
+        g.drawImage(market, -half, -market.height / 4 - spot.pan, 144, market.height / 2)
+        drawTarget(g, streetTarget(spot, target, rim))
+      } else drawVale(g, p, settings, target)
+      pilot(g, p, spot)
     },
   }
 }
