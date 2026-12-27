@@ -184,7 +184,7 @@ Field chests offer a tonic, two tonics or a tonic and an elixir, depending on ti
 
 <a href="./lamplight-market.jpg"><img width="100%" src="./lamplight-market.jpg" alt="The potion and crystal stalls at Lamplight market"></a>
 
-On foot, the minimap becomes a street plan. Follow the red runner to Fennel’s Remedies or the teal one to Starlight Gems. The inn is across the square. Outside combat, face a stall and press **E** or tap its name. If you’re looking down the street, the nearest stall opens.
+On foot, the minimap becomes a street plan. Follow the red runner to Fennel’s Remedies or the teal one to Starlight Gems. Look for the crescent over the arch across the square to find Rowan’s inn. Outside combat, face a stall and press **E** or tap its name. If you’re looking down the street, the nearest stall opens.
 
 Use **− / +** or **Max** to fill an order of up to 99. A single purchase is instant. For a larger order or any sale, check the total and remaining gold, then **Confirm** or **Cancel**. Only the four goods below can be sold.
 

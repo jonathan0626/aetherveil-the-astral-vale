@@ -52,93 +52,202 @@ export function stockStall(stall, p, { block, lathe, panel, box }, low) {
   }
   block(p, 'glow', gilt, 0, 0.951, 0.119, 4.62, 0.018, 0.01)
 
-  // Gilt piping follows the scalloped canopy, clear of the visitor's face.
-  for (let i = -5; i <= 5; i++) {
-    const x = i * 0.44
-    for (const s of sides) {
-      const corner = x + s * 0.22
-      panel(
-        'cloth',
-        gold,
-        p(x, 2.664, 0.476),
-        p(corner, 2.834, 0.476),
-        p(corner, 2.866, 0.476),
-        p(x, 2.696, 0.476),
-      )
-    }
-    if (i % 2) {
-      lozenge(x, 2.895, 0.481, 0.06, 0.108, gilt)
-      lozenge(x, 2.895, 0.483, 0.03, 0.067, enamel)
-      lozenge(x, 2.652, 0.48, 0.034, 0.069, gem)
-    }
-  }
-
+  // A rose-coloured orb for tonics and an angular, long-necked amber decanter
+  // for elixirs. The bright meniscus and dark edges are part of the shell,
+  // so the bottle reads as glass without a transparent pass or depth sorting.
   function flask(x, y, z, k, red) {
-    const [u, v, w] = p(x, y, z)
-    const tint = red ? 0xfe284c : 0xf48517
-    const feature = k > 1.2
-    lathe(u, v, w, !red || low ? 6 : feature ? 12 : 8, [
-      [0, 0],
-      [0, 0.121 * k, 'wood', dark],
-      [0.058 * k, (red ? 0.161 : 0.151) * k, 'glow', tint, 0.31],
-      ...(feature && red ? [[0.143 * k, 0.197 * k, 'glow', tint, 0.61]] : []),
-      [0.222 * k, 0.19 * k, 'glow', tint, 0.87],
-      [0.24 * k, 0.184 * k, 'glow', red ? 0xff9ea4 : 0xffcf6b],
-      [(red ? 0.343 : 0.378) * k, 0.069 * k, 'glow', red ? 0xa46c77 : 0xcb9869, 0.6],
-      [0.389 * k, 0.066 * k, 'glow', 0xffdbaa, 0.42],
-      [0.422 * k, 0.08 * k, 'glow', 0xe5a247],
-      [0.43 * k, 0.049 * k, 'glow', 0xffe8bd],
-      [0.51 * k, 0.05 * k, 'wood', oak],
-      [0.51 * k, 0, 'wood', 0xf4b27a],
-    ])
-    if (k < 0.91) return
-    // The same seals as the illustrated labels in the shop and bag.
-    const point = (a, b, d = 0.2) => p(x + a * k, y + b * k, z + d * k)
+    const tint = red ? 0xee1945 : 0xee780d
+    const lip = red ? 0xff9390 : 0xffdd72
+    const featured = k > 1 && z > -1
+    const neck = red ? 0.349 : 0.401
+    const point = (a, b, d) => p(x + a * k, y + b * k, z + d * k)
     const seal = (...vertices) => panel('glow', 0xffedbe, ...vertices)
-    if (red) {
-      const left = point(-0.067, 0.167),
-        right = point(0.067, 0.167),
-        cleft = point(0, 0.188)
-      seal(point(0, 0.092), right, cleft, left)
-      seal(left, cleft, point(-0.031, 0.206), point(-0.063, 0.198))
-      seal(cleft, right, point(0.063, 0.198), point(0.031, 0.206))
-    } else {
-      seal(point(0.007, 0.226), point(-0.062, 0.139), point(0.003, 0.139))
-      seal(point(-0.007, 0.089), point(0.056, 0.165), point(-0.007, 0.165))
+    const n = featured ? (low ? 8 : red ? 16 : 12) : low ? 6 : 8
+    // Keep each window reflection on a single face, even at oblique angles.
+    function shimmer(h0, r0, h1, r1) {
+      const a = (-Math.floor(n / 8) * Math.PI * 2) / n
+      const edge = (s, h, r) => {
+        const d = Math.cos(Math.PI / n) * r + 0.002
+        const u = Math.sin(Math.PI / n) * r * s
+        return point(d * Math.sin(a) + u * Math.cos(a), h, d * Math.cos(a) - u * Math.sin(a))
+      }
+      seal(edge(-0.7, h0, r0), edge(0.2, h0, r0), edge(0.31, h1, r1), edge(-0.22, h1, r1))
     }
-    if (!low || feature) {
-      seal(
-        point(-0.137, 0.165, 0.149),
-        point(-0.12, 0.165, 0.164),
-        point(-0.106, 0.23, 0.172),
-        point(-0.134, 0.23, 0.157),
-      )
-      seal(point(-0.128, 0.252, 0.157), point(-0.098, 0.252, 0.171), point(-0.071, 0.316, 0.131))
-      for (const s of sides)
-        seal(
-          point(0, 0.294 - s * 0.007, 0.158),
-          point(0.08 * s, 0.366, 0.09),
-          point(0, 0.294 + s * 0.007, 0.158),
+    if (!featured) {
+      // Small shelf stock shares the two outlines, with fewer radial cuts.
+      lathe(...p(x, y, z), n, [
+        [0, 0.105 * k],
+        [0.064 * k, (red ? 0.164 : 0.187) * k, 'glow', tint, 0.26],
+        [0.205 * k, (red ? 0.182 : 0.151) * k, 'glow', tint, 0.75],
+        [0.221 * k, (red ? 0.179 : 0.146) * k, 'glow', lip],
+        [neck * k, 0.055 * k, 'glow', red ? 0x925468 : 0xae6640, 0.55],
+        [(neck + 0.039) * k, 0.08 * k, 'glow', gold],
+        [(neck + 0.049) * k, 0.048 * k, 'glow', gilt],
+        [(neck + 0.118) * k, 0.052 * k, 'wood', oak],
+        [(neck + 0.118) * k, 0, 'wood', 0xf4b27a],
+      ])
+      if (k > 0.9) {
+        const sash = (a, b) => {
+          const radius = red ? 0.164 + 0.128 * (b - 0.064) : 0.187 - 0.255 * (b - 0.064)
+          return point(a, b, radius * (low ? 1 : Math.cos(Math.PI / n)) + 0.003)
+        }
+        seal(sash(-0.045, 0.138), sash(0, 0.086), sash(0.045, 0.138), sash(0, 0.189))
+      }
+      if (!low) {
+        shimmer(0.135, red ? 0.173 : 0.169, 0.205, red ? 0.182 : 0.151)
+        shimmer(0.221, red ? 0.179 : 0.146, neck, 0.055)
+      }
+      return
+    }
+    const rim = (i, h, r) => {
+      const angle = ((i - 0.5) * Math.PI * 2) / n
+      return point(Math.sin(angle) * r, h, Math.cos(angle) * r)
+    }
+    for (let i = 0; i < n; i++) {
+      const light = 0.19 + 0.81 * Math.cos((i * Math.PI * 2) / n) ** 2
+      let height = 0,
+        radius = 0.098
+      const band = (h, r, color, bottom, top) => {
+        panel(
+          'glow',
+          color,
+          rim(i, height, radius),
+          rim(i + 1, height, radius),
+          rim(i + 1, h, r),
+          rim(i, h, r),
+          1,
+          1,
+          bottom,
+          top,
         )
-      lozenge(x, y + k * 0.285, z + k * 0.163, 0.026 * k, 0.032 * k, gold)
+        height = h
+        radius = r
+      }
+      band(0.023, 0.123, gold, 0.37, light)
+      band(0.077, red ? 0.174 : 0.197, tint, light * 0.17, light * 0.64)
+      band(0.152, red ? 0.195 : 0.185, tint, light * 0.53, light)
+      band(0.213, red ? 0.185 : 0.17, tint, light, light * 0.58)
+      band(0.225, red ? 0.181 : 0.167, lip, 1, 0.72)
+      const glass = red ? 0xa16789 : 0xb7775b
+      band(0.266, red ? 0.158 : 0.154, glass, light * 0.3, 0.71)
+      band(neck - 0.025, 0.081, glass, 0.71, light * 0.32)
+      band(neck, 0.062, glass, light * 0.32, 0.48)
     }
+    lathe(...p(x, y + neck * k, z), n, [
+      [0, 0.062 * k],
+      [0.012 * k, 0.079 * k, 'glow', gold, 0.75],
+      [0.02 * k, 0.077 * k, 'brass', gold],
+      [0.053 * k, 0.077 * k, 'glow', 0xc36936, 0.56],
+      [0.067 * k, 0.088 * k, 'glow', gilt],
+      [0.078 * k, 0.051 * k, 'brass', gold],
+      [0.139 * k, 0.059 * k, 'wood', 0xd28758],
+      [0.146 * k, 0.052 * k, 'wood', 0xffce8d],
+      [0.146 * k, 0, 'wood', 0xd88e53],
+    ])
+    // The same seals as the illustrated labels in the shop and bag.
+    const label = (a, b) => {
+      const r = red ? 0.195 - Math.abs(b - 0.152) * 0.14 : 0.185 - (b - 0.152) * 0.16
+      return point(a, b, r * Math.cos(Math.PI / n) + 0.005)
+    }
+    if (red) {
+      const left = label(-0.06, 0.152),
+        right = label(0.06, 0.152),
+        cleft = label(0, 0.172)
+      seal(label(0, 0.084), right, left)
+      seal(left, right, cleft)
+      seal(left, cleft, label(-0.031, 0.192), label(-0.057, 0.18))
+      seal(cleft, right, label(0.057, 0.18), label(0.031, 0.192))
+    } else {
+      seal(label(0.015, 0.204), label(-0.054, 0.126), label(0.003, 0.126))
+      seal(label(-0.015, 0.071), label(0.054, 0.149), label(-0.003, 0.149))
+    }
+    shimmer(0.152, red ? 0.195 : 0.185, 0.213, red ? 0.185 : 0.17)
+    shimmer(0.266, red ? 0.158 : 0.154, neck - 0.025, 0.081)
+    // A gilt chain dips around the cut-glass neck to a small clasp.
+    for (const side of sides) {
+      const a = point(side * 0.08, neck + 0.015, 0.034)
+      const b = point(side * 0.055, neck - 0.032, 0.102)
+      const c = point(0, 0.274, 0.17)
+      panel('cloth', gilt, a, b, point(side * 0.061, neck - 0.031, 0.103))
+      panel('cloth', gilt, b, point(side * 0.061, neck - 0.031, 0.103), c, point(0, 0.267, 0.17))
+    }
+    lozenge(x, y + k * 0.264, z + k * 0.177, k * 0.032, k * 0.036, gilt)
+    lozenge(x, y + k * 0.264, z + k * 0.179, k * 0.017, k * 0.02, red ? 0xf53559 : 0xff7514)
   }
 
-  // Facet colours vary per face so the crystals keep their cut at night.
+  const facet = (tint, a, b, c, base, top) => panel('glow', tint, a, b, c, null, 1, 1, base, top)
+
+  // Stagger the pavilion and crown cuts. Narrow pale facets capture the
+  // skylight, with deeper reflected colour at the brass setting.
   function crystal(x, y, z, k, lean) {
-    const colours = [0x3d84db, 0x89f9fc, 0x237bcd, 0x3581cd, 0x60e3f9, 0x3675e2]
-    const tip = p(x + lean * k, y + 0.78 * k, z)
+    const featured = k > 1 && z > -1
+    const n = featured && !low ? 10 : 6
+    const aqua = x > 0 && z > -1
+    const colours = aqua
+      ? [0x168999, 0x71ffdf, 0x177471, 0x39bbcd, 0xb0fff7]
+      : [0x2458ba, 0x47c3ff, 0x383caa, 0x3684ee, 0xa2f7ff]
     function edge(i, h, r) {
-      const a = (i * Math.PI) / 3
+      const a = (i * 2 * Math.PI) / n
       return p(x + k * (Math.sin(a) * r + lean * h), y + k * h, z + k * r * Math.cos(a))
     }
-    for (let i = 0; i < 6; i++) {
-      const a = edge(i, 0.53, 0.156),
-        b = edge(i + 1, 0.53, 0.156)
-      panel('glow', colours[i], edge(i, 0, 0.089), edge(i + 1, 0, 0.089), b, a, 1, 1, 0.36, 1)
-      panel('glow', i % 2 ? 0x9bf8ff : 0x50cafa, a, b, tip)
-      if (i === 0 && !low)
-        panel('glow', 0xc3fbff, edge(0, 0.15, 0.111), edge(0, 0.53, 0.168), edge(-0.1, 0.53, 0.168))
+    const tip = edge(0, aqua ? 0.733 : 0.762, 0)
+    const girdle = aqua ? 0.486 : 0.538
+    const shoulder = (i) => edge(i, girdle + (i % 2 ? 0.049 : 0), 0.158)
+    const root = (i) => edge(i - 0.5, featured ? 0.193 : 0.064, featured ? 0.111 : 0.09)
+    const upper = (i) => edge(i - 0.5, 0.639, aqua ? 0.079 : 0.105)
+    for (let i = 0; i < n; i++) {
+      const a = shoulder(i),
+        b = shoulder(i + 1)
+      const c = root(i),
+        d = root(i + 1)
+      facet(colours[i % 2 ? 3 : 0], c, d, a, 0.18, 0.86)
+      // Cut the reflection *into* the facet to avoid coplanar slivers at a distance.
+      const glint = i === 0 || (!low && i === n - 1)
+      const flash = glint ? a.map((value, j) => value + (b[j] - value) * 0.078) : a
+      if (glint) panel('glow', 0xb4fbff, d, flash, a)
+      facet(colours[(i + 1) % 4], d, b, flash, 0.68, 1.12)
+      const crown = featured ? upper(i + 1) : tip
+      if (glint) panel('glow', 0xe3ffff, a, flash, crown)
+      facet(colours[i % 2 ? 1 : 4], flash, b, crown, 0.68, 1.14)
+      if (featured) {
+        facet(colours[i % 2 ? 3 : 1], a, crown, upper(i), 0.65, 1.17)
+        facet(colours[4], upper(i), crown, tip, i % 2 ? 0.5 : 0.83, 1.26)
+      }
+      const r = edge(i - 0.5, 0, 0.064)
+      panel('glow', colours[2], r, edge(i + 0.5, 0, 0.064), d, c, 1, 1, 0.08, 0.47)
+    }
+    if (!featured) {
+      // Low collars catch the small rough shards at their point of contact.
+      if (z > -1 || !low)
+        lathe(...p(x, y, z), 6, [
+          [0, 0.134 * k],
+          [0.037 * k, 0.116 * k, 'glow', 0xd58448, 0.57],
+          [0.052 * k, 0.119 * k, 'glow', gilt],
+          ...(!low ? [[0.055 * k, 0, 'brass', gold]] : []),
+        ])
+      return
+    }
+    const foot = (i, h, r) => {
+      const a = (i * Math.PI * 2) / n
+      return p(x + Math.sin(a) * r * k, y + h * k, z + Math.cos(a) * r * k)
+    }
+    lathe(...p(x, y, z), n, [
+      [0, 0.145 * k],
+      [0.025 * k, 0.154 * k, 'brass', gold],
+      [0.04 * k, 0.116 * k, 'glow', gold, 0.7],
+      [0.077 * k, 0.079 * k, 'wood', dark],
+      [0.094 * k, 0.122 * k, 'brass', gold],
+      [0.117 * k, 0.123 * k, 'glow', gold, 0.8],
+      [0.118 * k, 0, 'brass', gold],
+    ])
+    for (let i = 0; i < n; i += 2) {
+      const a = foot(i - 0.99, 0.109, 0.12),
+        b = foot(i + 0.99, 0.109, 0.12)
+      const ridge = foot(i, 0.147, 0.154)
+      const tip = edge(i, 0.256, 0.134)
+      facet(0xbc7033, a, ridge, tip, 0.48, 1)
+      facet(gilt, ridge, b, tip, 0.61, 1.18)
+      facet(0xd9984d, a, b, ridge, 0.36, 0.72)
     }
   }
 
@@ -152,7 +261,11 @@ export function stockStall(stall, p, { block, lathe, panel, box }, low) {
         b = point(i + 1, 0.154, 0.083)
       const tip = point(i, i % 2 ? 0.18 : i % 4 ? 0.245 : 0.37)
       const next = point(i + 1, (i + 1) % 2 ? 0.18 : (i + 1) % 4 ? 0.245 : 0.37)
-      panel('glow', i % 2 ? 0xff6f17 : 0xb9380c, center, a, b)
+      const brilliant = point(i + 0.5, 0.105, 0.143)
+      const previous = point(i - 0.5, 0.105, 0.143)
+      panel('glow', i % 2 ? 0xffab16 : 0xf26413, a, b, brilliant)
+      panel('glow', i % 2 ? 0xff7f13 : 0xffd551, previous, a, brilliant)
+      facet(i % 2 ? 0xff3350 : 0xb9380c, center, previous, brilliant, 0.32, 1.35)
       panel('glow', i % 2 ? 0xffde86 : 0xb76823, a, tip, next, b)
       if (!low) {
         for (const tilt of [-1, 1]) {
@@ -196,40 +309,43 @@ export function stockStall(stall, p, { block, lathe, panel, box }, low) {
   function bouquet(x, y, z) {
     lathe(...p(x, y, z), 8, [
       [0, 0.13],
+      ...(!low
+        ? [
+            [0.031, 0.147, 'glow', 0xda9b4e],
+            [0.09, 0.141, 'wood', dark],
+          ]
+        : []),
       [0.225, 0.201, 'wood', oak],
       [0.26, 0.214, 'glow', 0xebad5c],
       [0.282, 0.204, 'wood', dark],
       [0.282, 0, 'wood', dark],
     ])
     for (let i = 0; i < (low ? 7 : 13); i++) {
-      const a = i * 2.4
-      const radius = 0.246 + 0.066 * Math.sin(a * 3)
+      const bloom = i % 4 === 0
+      const a = (bloom ? i * 0.48 : i * 2.4) + (x < 0 ? 0.39 : 1.15)
+      const radius = (bloom ? 0.198 : 0.241) + 0.045 * Math.sin(a * 3)
       const dx = radius * Math.cos(a),
         dz = radius * Math.sin(a)
-      const dy = 0.29 + 0.09 * Math.cos(i * 4)
-      leaf(x, y + 0.23, z, dx, dy, dz, 0.079, false)
-      if (i % 4 !== 0) continue
+      const dy = (bloom ? 0.39 : 0.24) + 0.071 * Math.cos(i * 4)
+      leaf(x, y + 0.23, z, dx, dy, dz, bloom ? 0.024 : 0.078, false)
+      if (!bloom) continue
+      const cx = x + dx,
+        cy = y + 0.23 + dy,
+        cz = z + dz
+      const base = p(cx, cy, cz)
       for (let j = 0; j < 5; j++) {
-        const b = (2 * Math.PI * j) / 5
-        const cx = x + dx,
-          cy = y + 0.23 + dy,
-          cz = z + dz
+        const b = (2 * Math.PI * j) / 5 + a
         const petal = (offset, length) =>
           p(
             cx + length * Math.cos(b + offset),
             cy + length * Math.sin(b + offset),
-            cz + 0.15 * length,
+            cz + 0.36 * length - Math.sin(b + offset) * 0.32 * length,
           )
-        panel(
-          'cloth',
-          i % 8 ? 0xff9cad : 0xffefb9,
-          p(cx, cy, cz),
-          petal(-0.52, 0.06),
-          petal(0, 0.093),
-          petal(0.52, 0.06),
-        )
-        if (j === 0) lozenge(cx, cy, cz + 0.015, 0.024, 0.027, gold)
+        const tip = petal(0, 0.093)
+        panel('cloth', i % 8 ? 0xff6994 : 0xffb772, base, petal(-0.52, 0.06), tip)
+        panel('cloth', i % 8 ? 0xff9cad : 0xffefb9, base, tip, petal(0.52, 0.06))
       }
+      lozenge(cx, cy, cz + 0.033, 0.024, 0.027, gold)
     }
   }
 
@@ -257,12 +373,15 @@ export function stockStall(stall, p, { block, lathe, panel, box }, low) {
       lozenge(s * 1.414, 0.465, 0.166, 0.06, 0.104, gilt)
       bouquet(s * 1.676, 1.149, -0.49)
       flask(x, 1.32, -0.5, 1.37, s === 1)
-      flask(s * 0.611, 1.15, -0.474, 0.95, s === 1)
+      flask(s * 0.54, 1.15, -0.474, 0.95, s === 1)
       if (!low) flask(s * 1.313, 1.06, -0.082, 0.64, s === -1)
       for (let row = 0; row < 2; row++) {
         const base = 0.91 + row * 0.96
-        for (let i = 0; i < 3; i++)
-          flask(s * (0.31 + i * 0.568), base, -2.58, [0.94, 1.26, 0.81][i], row === 0)
+        // Offset tall bottles on neighbouring shelves so their profiles stay distinct.
+        const trio = row === 0 ? s < 0 : s > 0
+        const sizes = trio ? [1.22, 0.81, 0.99] : [0.8, 1.18]
+        for (const [i, size] of sizes.entries())
+          flask(s * (0.38 + i * 0.553), base, -2.58, size, row === 0)
       }
       // Drying herbs tied under the valance.
       const u = s * 1.313
@@ -305,9 +424,9 @@ export function stockStall(stall, p, { block, lathe, panel, box }, low) {
           panel('glow', d > 0 ? gem : 0x2263b4, center, end, p(u, y + d * 0.137, 0.462))
         }
       }
-      crystal(x, 1.32, -0.504, 1.13, 0.048 * s)
+      crystal(x, 1.32, -0.504, s < 0 ? 1.14 : 1.06, 0.048 * s)
       crystal(s * 1.48, 1.15, -0.48, 0.86, 0.37 * s)
-      crystal(s * 0.718, 1.15, -0.5, 0.435, -0.24 * s)
+      crystal(s * 0.664, 1.15, -0.5, 0.435, -0.24 * s)
       if (!low) crystal(s * 1.275, 1.06, -0.093, 0.55, 0.11 * s)
     }
   }

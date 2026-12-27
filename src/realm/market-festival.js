@@ -286,9 +286,10 @@ export function festival({ panel, block, beam, lathe, ground, solid, box, lamp, 
       const a = i / steps,
         b = (i + 1) / steps
       for (const [h, k, c] of [
-        [-0.78, 0, 0x902344],
         [-0.78, -0.705, gold],
+        [-0.705, -0.11, 0x902344],
         [-0.11, -0.058, light],
+        [-0.058, 0, 0x902344],
       ]) {
         panel('cloth', c, at(a, h), at(b, h), at(b, k), at(a, k), 1, 1, 0.7, 1.22)
       }

@@ -1,3 +1,6 @@
+import { awning, casing, innArch, windowBox } from './market-trim.js'
+import { lanternGlass } from './market-glass.js'
+import { dressInn } from './inn-joinery.js'
 import { festival } from './market-festival.js'
 import * as T from 'three'
 import { frame, masonry } from './citadel-mesh.js'
@@ -13,7 +16,7 @@ const timber = 0x784537,
   gold = 0xf9bc60,
   bone = 0xfae2b9
 const slate = [0x3c637c, 0xa85440, 0x46716e, 0x594975, 0x903f46]
-const bottles = [0x71ffca, 0xe68dff, 0xffac4e, 0x55eaff]
+const bottles = [0x22625c, 0x913849, 0x99541c]
 
 export function hamlet(scene, texture, site, low) {
   const root = new T.Group()
@@ -71,7 +74,10 @@ export function hamlet(scene, texture, site, low) {
       [-0.42 * u, 0],
       [-0.21 * u, 0.18 * u, 'brass', gold],
       [-0.15 * u, 0.16 * u, 'wood', dark],
-      [0.21 * u, 0.21 * u, 'glow', 0xffd489, 2],
+    ])
+    lanternGlass(panel, x, y, z, u)
+    lathe(x, y, z, 6, [
+      [0.21 * u, 0.21 * u],
       [0.26 * u, 0.254 * u, 'brass', gold],
       [0.39 * u, 0.062 * u, 'wood', dark],
       [0.43 * u, 0, 'brass', gold],
@@ -81,7 +87,7 @@ export function hamlet(scene, texture, site, low) {
   }
 
   function window(p, x, y, z, w, h, shutters = false) {
-    const v = random() < 0.14 ? 0.23 : 1.48
+    const v = !shutters && random() < 0.14 ? 0.28 : 1.04
     lighting.add(p(x, y + h * 0.5, z + 0.14), v * 0.61, true)
     panel(
       'panes',
@@ -90,64 +96,54 @@ export function hamlet(scene, texture, site, low) {
       p(x + w / 2, y, z),
       p(x + w / 2, y + h, z),
       p(x - w / 2, y + h, z),
-      1,
+      0.5,
       1,
       v,
       v,
     )
+    casing(panel, p, x, y, z, w, h)
+    if (!shutters) return
     for (const s of [-1, 1]) {
-      block(p, 'wood', dark, x + (s * (w + 0.09)) / 2, y, z - 0.03, 0.102, h, 0.14)
-      if (shutters) {
-        const u = x + s * (w * 0.5 + 0.26)
-        block(p, 'wood', 0x496669, u, y, z, 0.31, h, 0.075)
-        for (const b of [0.18, h - 0.29])
-          block(p, 'wood', timber, u, y + b, z + 0.045, 0.33, 0.1, 0.051)
-      }
-    }
-    block(p, 'wood', timber, x, y - 0.13, z, w + 0.44, 0.14, 0.34)
-    block(p, 'wood', dark, x, y + h, z, w + 0.38, 0.14, 0.23)
-    if (shutters) {
-      block(p, 'wood', timber, x, y - 0.32, z + 0.19, w + 0.33, 0.27, 0.39, w + 0.42, 0.46)
-      block(p, 'brass', gold, x, y - 0.21, z + 0.19, w + 0.44, 0.038, 0.49)
-      for (let i = 0; i < 16; i++) {
-        const a = i * 2.39
-        const u = x + 0.082 * (i - 7.5),
-          b = y - 0.18,
-          d = z + 0.27
-        const v = u + 0.17 * Math.sin(a),
-          h = b + 0.23 + 0.11 * Math.cos(3 * a),
-          tip = d + 0.23 * Math.cos(a)
+      const u = x + s * (w * 0.5 + 0.26)
+      block(p, 'wood', 0x496669, u, y, z, 0.31, h, 0.075)
+      const at = (a, b, d) => p(u + s * a, y + b, z + d)
+      for (const b of [0.214, h - 0.245]) {
         panel(
           'cloth',
-          i % 2 ? 0x80aa68 : 0x357559,
-          p(u, b, d),
-          p(u + 0.083, b + 0.11, d),
-          p(v, h, tip),
+          0x33232b,
+          at(-0.17, b - 0.048, 0.04),
+          at(0.117, b - 0.026, 0.04),
+          at(0.117, b + 0.026, 0.04),
+          at(-0.17, b + 0.048, 0.04),
         )
-        if (i % 3 === 0) {
-          const petal = i % 2 ? 0xffacb4 : 0xfcd063
+        for (const a of [-0.111, 0.1])
           panel(
-            'cloth',
-            petal,
-            p(v, h - 0.088, tip),
-            p(v + 0.101, h, tip + 0.072),
-            p(v, h + 0.077, tip),
-            p(v - 0.081, h, tip + 0.072),
+            'glow',
+            0xdfa55f,
+            at(a - 0.022, b, 0.044),
+            at(a, b - 0.029, 0.044),
+            at(a + 0.022, b, 0.044),
+            at(a, b + 0.029, 0.044),
           )
-        }
       }
     }
+    block(p, 'wood', timber, x, y - 0.32, z + 0.19, w + 0.33, 0.27, 0.39, w + 0.42, 0.46)
+    block(p, 'brass', gold, x, y - 0.21, z + 0.19, w + 0.44, 0.038, 0.49)
+    windowBox(panel, p, x, y, z, low)
   }
 
   function bottle(p, x, y, z, i) {
     const [u, v, w] = p(x, y, z),
-      k = 0.72 + random() * 0.61
+      k = [1.08, 0.88, 1.24][i]
     lathe(u, v, w, 6, [
       [0, 0.095],
-      [0.21 * k, 0.102, 'glow', bottles[i % 4], 0.76],
-      [0.28 * k, 0.044, 'glow', bottles[i % 4]],
-      [0.41 * k, 0.043, 'brass', gold],
-      [0.42 * k, 0, 'wood', timber],
+      [0.21 * k, 0.102, 'glow', bottles[i], 0.48],
+      [0.26 * k, 0.085, 'glow', bottles[i], 0.78],
+      [0.3 * k, 0.042, 'glow', bottles[i]],
+      [0.4 * k, 0.042, 'glow', bottles[i], 0.62],
+      [0.424 * k, 0.049, 'brass', gold],
+      [0.45 * k, 0.032, 'wood', 0xb47445],
+      [0.45 * k, 0, 'wood', timber],
     ])
   }
 
@@ -172,10 +168,6 @@ export function hamlet(scene, texture, site, low) {
     block(p, 'wood', 0xc98951, 0, 3.93, -d / 2, w, 0.08, d)
     for (const side of [-1, 1]) block(p, 'brass', gold, side * 1.33, 0.067, -3, 0.041, 0.014, 6)
     block(p, 'cloth', 0x833441, 0, 0.068, -3, 2.53, 0.018, 6)
-    for (const x of [-2, -1, 0, 1, 2]) {
-      block(p, 'wood', 0xb47145, x, 0.21, -5.97, 0.73, 0.49, 0.071)
-      block(p, 'brass', gold, x, 0.24, -5.928, 0.036, 0.43, 0.031)
-    }
     for (const side of [-1, 1]) {
       block(p, 'stone', bone, (side * w) / 2, 0, -d / 2, 0.29, 4, d)
       for (const z of [-2.31, -6.63]) {
@@ -185,7 +177,6 @@ export function hamlet(scene, texture, site, low) {
       box(p, (side * w) / 2, -d / 2, 0.32, d, 0, 4)
       box(p, side * (w / 4 + 0.88), 0, w / 2 - 1.76, 0.32, 0, 4)
       block(p, 'wood', dark, side * 1.76, 0, 0, 0.32, 4, 0.51)
-      beam(p(side * 1.76, 2.34, 0.16), p(side * 0.58, 3.83, 0.16), 0.21)
       // Oak table with a copper foot and two long benches.
       const x = side * 3.6
       for (const dx of [-1, 0, 1]) {
@@ -194,7 +185,8 @@ export function hamlet(scene, texture, site, low) {
         block(p, 'wood', timber, x + dx, h, -2.3, dx ? 0.53 : 1.1, 0.13, 2.38)
       }
       box(p, x, -2.3, 2.57, 2.38, 0, 1)
-      for (let i = 0; i < 3; i++) bottle(p, x + 0.19 * (i - 1), 1, -2 + i * 0.34, i + 1)
+      for (let i = 0; i < 3; i++) bottle(p, x + 0.19 * (i - 1), 1, -2 + i * 0.34, i)
+      beam(p(x, 3.98, -2.3), p(x, 3.12, -2.3), 0.047, dark)
       lamp(p(x, 2.6, -2.3), 1.3)
       cask(p, x, -5.7)
       cask(p, x + side * 0.82, -6.48)
@@ -205,19 +197,13 @@ export function hamlet(scene, texture, site, low) {
     block(p, 'wood', dark, 0, 1.06, -6.5, 5.91, 0.13, 1.21)
     block(p, 'brass', gold, 0, 0.84, -5.97, 5.68, 0.057, 0.092)
     box(p, 0, -6.5, 5.9, 1.15, 0, 1.19)
-    for (let j = 0; j < 4; j++) {
-      const y = 0.63 + 0.72 * j
-      block(p, 'wood', dark, 0, y, -d + 0.39, 7, 0.124, 0.56)
-      for (let i = 0; i < 17; i++)
-        if (random() > 0.27) bottle(p, (i - 8) * 0.38, y + 0.13, -d + 0.48, i + j)
-    }
-    for (const x of [-3.47, 0, 3.47]) block(p, 'wood', timber, x, 0.37, -d + 0.46, 0.16, 3.1, 0.49)
+    innArch(p, { panel, block, beam, box }, low)
+    dressInn(p, w, d, { block, panel, beam, lathe }, low)
     for (let i = -2; i <= 2; i++) {
       block(p, 'wood', dark, 0, 3.71, -4.8 + i * 1.84, w, 0.25, 0.24)
       if (i !== 0) {
         beam(p(i, 3.73, -6.32), p(i, 3.18, -6.32), 0.03, gold, 'brass')
         lamp(p(i, 2.91, -6.32), 0.86)
-        bottle(p, i, 1.19, -6.48, i + 2)
       }
     }
   }
@@ -324,24 +310,10 @@ export function hamlet(scene, texture, site, low) {
         block(p, 'wood', dark, side * 2.13, 0, t, 0.161, 3.22, 0.16)
         solid(p(side * 2.13, 0, t), 0.14, 3.22)
       }
-      beam(p(side * 2.13, 3.15, -3), p(side * 2.13, 3.97, -1.58), 0.14)
-      beam(p(side * 2.13, 3.97, -1.58), p(side * 2.13, 3.14, 0.39), 0.14)
       lamp(p(side * 1.91, 2.6, 0.23), 0.9)
     }
-    box(p, 0, -1.42, 4.78, 3.61, 2.98, 3.93)
-    for (let i = 0; i < 11; i++) {
-      const x = (i - 5.5) * 0.44,
-        tint = i % 2 ? bone : hue
-      const edge = (u, h, d) => p(x + u, h, d)
-      for (const [a, b, c, d] of [
-        [3.08, 0.47, 3.99, -1.58],
-        [3.99, -1.58, 3.1, -3.23],
-        [2.83, 0.47, 3.1, 0.47],
-      ]) {
-        panel('cloth', tint, edge(0, a, b), edge(0.44, a, b), edge(0.44, c, d), edge(0, c, d))
-      }
-      panel('cloth', tint, edge(0.22, 2.66, 0.47), edge(0.44, 2.83, 0.47), edge(0, 2.83, 0.47))
-    }
+    box(p, 0, -1.38, 4.84, 3.7, 2.98, 4.07)
+    awning(p, { panel, beam, block }, hue, low)
     stockStall(counter, p, { block, panel, lathe, box }, low)
     cask(p, 1.44, -1.83)
   }
@@ -441,7 +413,14 @@ export function hamlet(scene, texture, site, low) {
   // Swing each halo with its lantern, without rebuilding the glow buffer.
   // At the height of the suspension cable displacement falls to zero.
   const wind = { value: 0 }
-  for (const m of [materials.cloth, materials.wood, materials.brass, materials.glow, light]) {
+  for (const m of [
+    materials.cloth,
+    materials.wood,
+    materials.brass,
+    materials.glow,
+    materials.panes,
+    light,
+  ]) {
     m.onBeforeCompile = (shader) => {
       shader.uniforms.marketTime = wind
       shader.vertexShader =
@@ -466,7 +445,7 @@ export function hamlet(scene, texture, site, low) {
       wind.value = t
       lighting.update(t, dusk)
       light.opacity = 0.66 + 0.29 * dusk + 0.045 * Math.sin(t * 3.2)
-      materials.panes.color.setScalar(1 + dusk * 0.72)
+      materials.panes.color.setScalar(1 + dusk * 0.57)
       materials.glow.color.setScalar(1.18 + 0.15 * Math.sin(t * 4.6))
     },
   }

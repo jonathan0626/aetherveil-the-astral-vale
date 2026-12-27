@@ -55,13 +55,13 @@ function atlas(low, sources, walls) {
   return map
 }
 
-const lighting = `
+const lighting = (metal) => `
   vec3 p=vLane;
   vec4 pool=texture2D(lamps,p.xz/64.+.5);
   vec3 ember=vec3(1.,.457,.149)*lampPower;
   float ground=1.-smoothstep(.1,1.38,p.y);
   float occlusion=1.-ground*(.6*pool.a+.12);
-  float beam=pool.r*(1.-smoothstep(2.8,6.8,p.y));
+  float beam=pool.r*(1.-smoothstep(2.8,6.8,p.y))*${metal ? '0.26' : '1.0'};
   outgoingLight+=ember*beam*(.054+diffuseColor.rgb*1.28);
 `
 
@@ -98,6 +98,31 @@ const timber = `
     float grain=texture2D(grainMap,p.xz*vec2(.14,1.21)).r;
     outgoingLight*=vec3(1.19,1.35,1.24)*(.82+.29*grain+.08*sin(71.*board)-.52*gap+.29*bevel);
   }
+`
+
+// Follow the seam spacing of the awnings, including the return over the
+// ridge. The two bands of piping run on the fabric itself at every fold.
+const brocade = `
+  if(p.x< -8.45 && p.x> -12.24 && p.y>2.64 && p.y<4.1 && abs(abs(p.z)-3.3)<2.43) {
+    float seam=abs(fract((abs(p.z)-3.3)/.44)-.5)*.44;
+    float width=max(.0015, fwidth(seam));
+    float thread=texture2D(grainMap,vec2(p.z*1.7,(p.y-p.x)*2.3)).r;
+    float pleat=smoothstep(.0,.12,seam);
+    outgoingLight *= (.68+.36*pleat)*(.88+.24*thread);
+    float piping = min(abs(seam-.026),abs(abs(p.y-3.101)-.025));
+    float trim = 1.-smoothstep(.003,.005+width,piping);
+    outgoingLight += vec3(.62,.34,.086)*trim*smoothstep(.03,.19,gl_FragCoord.w)*(.52+.45*thread);
+  }
+`
+
+// The lamp atlas is also the light source for the brass. The reflected
+// oblique highlight is broad to keep the tiny mouldings stable in motion.
+const brass = `
+  vec3 view = normalize(cameraPosition-(marketOrigin+p));
+  vec3 n = inverseTransformDirection(normal,viewMatrix);
+  float edge = 1.-abs(dot(n,view));
+  float band = smoothstep(.28,.86,reflect(-view,n).y);
+  outgoingLight += diffuseColor.rgb*vec3(.81,.57,.36)*(.063+.34*band+.28*edge*edge);
 `
 
 const runner = `
@@ -152,7 +177,15 @@ export function lightMarket(materials, site, low) {
     const lamps = atlas(low, sources, walls)
     const grainMap = erosion()
     const origin = new T.Vector3(site.x, site.y, site.z)
-    const passes = { paving: wetStone, stone: '', door: '', wood: timber, cloth: runner, dial: '' }
+    const passes = {
+      paving: wetStone,
+      stone: '',
+      door: '',
+      wood: timber,
+      cloth: low ? runner : runner + brocade,
+      dial: '',
+    }
+    if (!low) passes.brass = brass
     for (const [name, detail] of Object.entries(passes)) {
       const m = materials[name]
       const previous = m.onBeforeCompile
@@ -181,7 +214,7 @@ export function lightMarket(materials, site, low) {
           shader.fragmentShader.replace(
             '#include <opaque_fragment>',
             `
-          ${lighting}
+          ${lighting(name === 'brass')}
           ${detail}
           outgoingLight*=occlusion;
           #include <opaque_fragment>
