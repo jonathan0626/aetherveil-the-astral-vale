@@ -182,7 +182,7 @@ export function workshop(settings, battle, { save, locate, cue }) {
     }
     $('upgrades').append(b)
   }
-  function reset() {
+  function reset(open = false) {
     const m = meter(s.xp)
     $('journeyLevel').innerHTML =
       '<strong>Lv. ' + m.level + '</strong><span><i></i></span>' + xpText(m)
@@ -190,7 +190,7 @@ export function workshop(settings, battle, { save, locate, cue }) {
       'scaleX(' + (m.needed ? m.earned / m.needed : 1) + ')'
     selected =
       regions.find((g) => g.id === (s.crest || s.owned.at(-1))) || battle.active || regions[0]
-    page(false)
+    page(open)
   }
   return { reset, totals }
 }

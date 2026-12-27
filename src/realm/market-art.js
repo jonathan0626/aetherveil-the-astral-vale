@@ -54,7 +54,7 @@ function gem(x, y, k, angle) {
 }
 
 function sun() {
-  return `<g transform="translate(243 76)">
+  return `<g transform="translate(284 94) scale(.74)">
     <path d="M-24 15A29 29 0 0 0 24 15L12 42H-12Z" fill="url(#stall-gilt)"/>
     <circle r="34" stroke="#d79345" stroke-width="2" fill="#11254c"/>
     <ellipse rx="46" ry="13" transform="rotate(-29)" fill="none" stroke="#ffd492"/>
@@ -68,25 +68,81 @@ function sun() {
   </g>`
 }
 
+// Painted into the sign only while a shop is open. Shared with the two
+// different still lifes so the jeweller and Fennel sit behind the counter.
+function merchant(fox) {
+  const paw = (x) => `<g transform="translate(${x} 119)">
+    <ellipse cy="4" rx="12" ry="3.5" fill="#230f23" opacity=".6"/>
+    <path d="M-10 2C-10-11 10-11 10 2Q6 8 0 5Q-7 8-10 2Z" fill="#fff1d1" stroke="#c7906b"/>
+    <path d="M-3 0L-3 5M3 0L3 5" fill="none" stroke="#ca9567"/>
+  </g>`
+  const fur = fox ? '#df732e' : '#dddbef'
+  const light = fox ? '#ffca7d' : '#fffbea'
+  const shade = fox ? '#833644' : '#9288b1'
+  const coat = fox ? '#257566' : '#523673'
+  const eyes = fox ? '#45c692' : '#76cbff'
+  const side = (sign) => `<g transform="scale(${sign} 1)">
+    ${
+      fox
+        ? `<path d="M12-19Q26-41 40-41Q46-25 35-5" fill="url(#ear)" stroke="${light}"/>
+         <path d="M19-16Q27-30 37-35Q37-18 31-12L29-17L26-12Z" fill="#743040"/>
+         <path d="M21-15L28-24L28-20L34-26L31-15Z" fill="#ffdab0"/>`
+        : `<path d="M8-16C10-46 19-67 27-62C36-58 28-30 21-14Z" fill="url(#ear)" stroke="#fff5de"/>
+         <path d="M13-18Q20-60 25-56Q31-51 18-16Z" fill="#da8c98"/>`
+    }
+    <path d="M2 29L27 23Q48 33 55 69H0Z" fill="${coat}"/>
+    <path d="M0 37L26 20L39 36L8 57L-1 44Z" fill="#132738" stroke="#fcce80"/>
+    <path d="M3 41Q18 34 26 28M12 49L32 36" fill="none" stroke="#e6b358"/>
+  </g>`
+  const eye = (x) => `<g transform="translate(${x} 2)">
+    <path d="M-8-9Q0-16 7-10" fill="none" stroke="${shade}" stroke-width="2" stroke-linecap="round"/>
+    <ellipse ry="9" rx="7.5" fill="#16182b"/>
+    <path d="M-6 3Q0 8 6 3Q0 13-6 3" fill="${eyes}"/>
+    <circle cx="-2.5" cy="-4" r="2.65" fill="white"/><circle cx="3" cy=".4" r="1" fill="#bcfffc"/>
+  </g>`
+  return `<g transform="translate(210 ${fox ? 58 : 70}) scale(${fox ? 1.08 : 0.91})">
+    <defs>
+      <radialGradient id="fur" cx=".42" cy=".22" r=".75"><stop stop-color="${light}"/><stop offset=".66" stop-color="${fur}"/><stop offset="1" stop-color="${shade}"/></radialGradient>
+      <linearGradient id="ear" x2="0" y2="1"><stop stop-color="${fox ? '#592738' : '#fffaef'}"/><stop offset=".6" stop-color="${fur}"/><stop offset="1" stop-color="${shade}"/></linearGradient>
+    </defs>
+    ${side(-1) + side(1)}
+    <circle cy="44" r="8" stroke="#ffd878" stroke-width="2" fill="${fox ? '#298374' : '#9142c6'}"/>
+    ${gleam(0, 44, 0.78)}
+    <path d="M-35 1Q-35-21-10-25L-14-29L-3-27L3-32L4-28L13-30L10-25Q35-21 35 1L41 8L35 9L40 15Q24 32 0 32Q-24 32-40 15L-35 9L-41 8Z" fill="url(#fur)" stroke="${light}" stroke-width="1.1"/>
+    <path d="M-38 8Q-30 3-23 9Q-18 15-10 12Q0 5 10 12Q18 15 23 9Q30 3 38 8L34 10L39 14Q27 31 0 31Q-27 31-39 14L-34 10Z" fill="#fff0d1"/>
+    ${eye(-15) + eye(15)}
+    <path d="M-5 11Q0 9 5 11Q0 19-5 11" fill="${fox ? '#241831' : '#b55b73'}"/>
+    <path d="M-7 17Q-4 21 0 15Q4 21 7 17" fill="none" stroke="#813e39" stroke-width="1.2" stroke-linecap="round"/>
+    ${
+      fox
+        ? `<path d="M-23-12Q-48-12-45-25Q-28-27-23-12M-25-14Q-32-38-21-36Q-15-26-25-14" fill="#518956" stroke="#d7ed8b"/>
+        <g transform="translate(-24 -18)"><path d="M0-2C-10-16-11-1-4 0C-17 5-5 10 0 4C5 16 12 6 6 2C17-3 6-9 3-3Q4-14-2-10Z" fill="#ffdcb8"/><circle r="3.5" fill="#f29926"/></g>`
+        : `<path d="M28 3Q52 23 34 42" fill="none" stroke="#ffbf67" stroke-width="1.65" stroke-dasharray="2 1"/>
+        <circle cx="15" cy="2" r="13" fill="#a7fbff" fill-opacity=".12" stroke="#6c3d3b" stroke-width="4"/>
+        <circle cx="15" cy="2" r="13" stroke="url(#stall-gilt)" stroke-width="2.8"/>
+        <path d="M14 11L22-6L25-4L19 10Z" fill="white" opacity=".47"/>`
+    }
+  </g><path d="M138 119H278V136H138Z" fill="url(#stall-shade)"/>
+  <path d="M139 119H278" stroke="#ffc68d" opacity=".6"/>
+  ${paw(186) + paw(234)}`
+}
+
 export function storefront(id) {
   const herbShop = id === 'herb'
   const stuff = herbShop
-    ? herb(104, 30, -18) +
-      herb(324, 16, 20) +
-      herb(133, 4, 21) +
-      flask(124, 124, 0.6, false) +
-      flask(284, 119, 1.14, false) +
-      flask(203, 126, 1.36, true) +
-      flask(246, 133, 0.71, false) +
-      flask(328, 132, 0.75, true)
-    : gem(301, 114, 1.03, 16) +
-      gem(311, 117, 0.74, 39) +
-      gem(286, 118, 0.64, -11) +
+    ? herb(115, 17, -12) +
+      herb(291, 22, 23) +
+      merchant(true) +
+      flask(124, 122, 1.19, true) +
+      flask(161, 133, 0.69, false) +
+      flask(278, 122, 1.05, false) +
+      flask(311, 132, 0.68, true)
+    : merchant(false) +
+      gem(326, 126, 0.53, 24) +
       sun() +
-      gem(162, 124, 0.84, -24) +
-      gem(170, 130, 1.24, 3) +
-      gem(184, 131, 0.71, 22) +
-      gem(123, 127, 0.48, -40)
+      gem(117, 122, 0.78, -20) +
+      gem(141, 126, 1.14, 5) +
+      gem(157, 130, 0.64, 20)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 144" preserveAspectRatio="xMaxYMid meet" fill="none" stroke="none" focusable="false">
     <defs>
       <linearGradient id="stall-gilt"><stop stop-color="#8f4a28"/><stop offset=".35" stop-color="#fff6a1"/><stop offset="1" stop-color="#bc6a32"/></linearGradient>
@@ -105,7 +161,7 @@ export function storefront(id) {
       <path d="M56 120H375V144H56Z" fill="url(#stall-shade)"/>
       <path d="M57 120H375M93 139H375" stroke="#ffc68d" opacity=".49"/>
       ${stuff}
-      ${gleam(144, 30, 1) + gleam(276, 36, 0.9) + gleam(309, 98, 0.68) + gleam(222, 31, 1.2) + gleam(107, 64, 0.51)}
+      ${gleam(144, 30, 1) + gleam(276, 36, 0.9) + gleam(314, 84, 0.68) + gleam(86, 85, 1.2) + gleam(107, 64, 0.51)}
     </g>
   </svg>`
 }

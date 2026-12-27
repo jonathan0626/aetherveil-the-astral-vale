@@ -9,8 +9,8 @@ export const stalls = [
     name: ['Fennel’s Remedies', '茴香藥鋪'],
     label: ['Potions', '藥水'],
     tip: [
-      'Earn gold from hunts. Drink potions from your bag.',
-      '狩獵可賺取金幣，買到的藥水可在背包使用。',
+      'Hunt for gold or sell spare supplies.',
+      '狩獵或出售多餘的補給品，都能換取金幣。',
     ],
     goods: ['tonic', 'elixir'],
   },
@@ -22,8 +22,8 @@ export const stalls = [
     name: ['Starlight Gems', '星光寶石坊'],
     label: ['Crystals', '晶石'],
     tip: [
-      'Open the Forge in your bag to upgrade equipment.',
-      '打開背包的「強化工坊」，用星砂和晶核升級裝備。',
+      'Check your materials below before upgrading.',
+      '下方可查看強化所需素材與持有數量。',
     ],
     goods: ['shard', 'core'],
   },

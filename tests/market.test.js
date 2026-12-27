@@ -38,6 +38,18 @@ test('each specialist has a distinct inventory and a clear approach to the count
   }
 })
 
+test('aiming across the plaza selects the sign, but nearby counters take priority', () => {
+  const [herb, gem] = stalls
+  const aim = (offset) => Math.atan2(gem.x, -offset)
+  assert.equal(stallAt({ ...village, yaw: aim(gem.z) }), gem)
+  assert.equal(stallAt({ ...village, yaw: aim(herb.z) }), herb)
+  assert.equal(stallAt({ ...village, yaw: aim(0.1) }), herb)
+  assert.equal(stallAt({ ...village, z: village.z + 2, yaw: 0 }), gem)
+  assert.equal(stallAt({
+    ...village, x: village.x - 6.5, z: village.z + gem.z, yaw: Math.atan2(-2.5, 6.6),
+  }), gem)
+})
+
 test('stale stall requests and malformed balances cannot spend gold or mint stock', () => {
   const s = readJournal(null, 'en')
   s.progress.coins = 500

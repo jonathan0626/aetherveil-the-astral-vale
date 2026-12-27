@@ -397,23 +397,51 @@ export function hamlet(scene, texture, site, low) {
     for (let i = -3; i <= 3; i++) {
       const [x, y] = wire(i * 1.41)
       lamp([x, y - 0.284, z], 0.69)
-      if (i < 3)
-        panel(
-          'cloth',
-          slate[(i + 3) % 5],
-          [x + 0.35, y - 0.02, z],
-          [x + 0.7, y - 0.65, z],
-          [x + 1.07, wire(x + 1.07)[1], z],
-        )
+      if (i === 3) continue
+      // Broad forked pennants carry the colours of the stalls down the lane.
+      const loom = (u, v, dz = 0) => [x + u, wire(x + u)[1] - v, z + dz]
+      const tint = stalls[(i + 3) % stalls.length].hue
+      panel('cloth', tint, loom(0.35, 0), loom(0.35, 0.55), loom(1.06, 0.55), loom(1.06, 0))
+      for (const s of [-1, 1]) {
+        const u = 0.705 + s * 0.355
+        panel('cloth', tint, loom(u, 0.55), loom(u, 0.86), loom(0.705, 0.55))
+        for (const dz of [-0.016, 0.016]) {
+          panel(
+            'cloth',
+            gold,
+            loom(u, 0.72, dz),
+            loom(u, 0.78, dz),
+            loom(0.705, 0.48, dz),
+            loom(0.705, 0.42, dz),
+          )
+          panel(
+            'cloth',
+            bone,
+            loom(0.705, 0.13, dz),
+            loom(0.705 + s * 0.07, 0.26, dz),
+            loom(0.705, 0.38, dz),
+          )
+        }
+      }
     }
   }
   festival({ panel, block, beam, lathe, ground, solid, box, lamp, low })
   build(root)
   for (const m of root.children) m.name = m.name.replace('Citadel', 'Market')
-  // Only the lanterns and pennants in the open street swing. At the height
-  // of the suspension cable displacement falls to zero.
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(lights, 3))
+  const light = new T.PointsMaterial({
+    map: texture,
+    size: 2.37,
+    color: 0xffa548,
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  })
+  // Swing each halo with its lantern, without rebuilding the glow buffer.
+  // At the height of the suspension cable displacement falls to zero.
   const wind = { value: 0 }
-  for (const m of [materials.cloth, materials.wood, materials.brass, materials.glow]) {
+  for (const m of [materials.cloth, materials.wood, materials.brass, materials.glow, light]) {
     m.onBeforeCompile = (shader) => {
       shader.uniforms.marketTime = wind
       shader.vertexShader =
@@ -430,17 +458,6 @@ export function hamlet(scene, texture, site, low) {
     }
   }
   lighting.build(lintels)
-  const g = new T.BufferGeometry()
-  const points = new T.Float32BufferAttribute(lights, 3)
-  g.setAttribute('position', points)
-  const light = new T.PointsMaterial({
-    map: texture,
-    size: 2.37,
-    color: 0xffa548,
-    transparent: true,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-  })
   root.add(new T.Points(g, light))
   return {
     solids,
@@ -451,11 +468,6 @@ export function hamlet(scene, texture, site, low) {
       light.opacity = 0.66 + 0.29 * dusk + 0.045 * Math.sin(t * 3.2)
       materials.panes.color.setScalar(1 + dusk * 0.72)
       materials.glow.color.setScalar(1.18 + 0.15 * Math.sin(t * 4.6))
-      for (let i = 0; i < points.count; i++) {
-        points.setX(i, lights[3 * i] + 0.063 * Math.sin(t * 2 + i))
-        points.setY(i, lights[3 * i + 1] + 0.056 * Math.cos(t * 3.7 + i))
-      }
-      points.needsUpdate = true
     },
   }
 }

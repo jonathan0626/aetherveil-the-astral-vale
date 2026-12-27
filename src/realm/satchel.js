@@ -169,8 +169,8 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
     }
     smith.totals()
   }
-  function render() {
-    smith.reset()
+  function render(forge = false) {
+    smith.reset(forge)
     $('bagCoins').textContent = '✦ ' + settings.progress.coins + tr(' gold', ' 金幣')
     const scan = $('findLoot')
     scan.innerHTML = itemArt('chest') + '<span>' + opened.size + ' / ' + chests.length + '</span>'

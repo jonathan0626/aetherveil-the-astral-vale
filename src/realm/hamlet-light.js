@@ -101,6 +101,29 @@ const timber = `
 `
 
 const runner = `
+  // The high street and two shorter runners share the same woven selvage.
+  // Inverse-rotate the side paths about the dial. Keep the central ribbon
+  // subdued under the reticle and fade the fine stitchwork at grazing angles.
+  if(p.y>.045 && p.y<.063 && p.x>-7. && p.x<2.11) {
+    vec2 uv = abs(p.xz);
+    bool aisle = p.y < .055;
+    if(!aisle) uv = abs(mat2(1.,2.,-2.,1.)*uv)*.4472136;
+    float u = (aisle ? 2.1 : 1.01) - uv.x;
+    float v = abs(fract(uv.y*1.25)-.5)*.8;
+    float diamond = abs(u-.296)+v*.64;
+    float thread = abs(abs(u-.296)-.193);
+    float inset = min(abs(u-.046),abs(u-.544));
+    float braid = 1.-smoothstep(.011,.027,min(inset,min(abs(diamond-.151),thread*.53)));
+    float grain=texture2D(grainMap,p.xz*1.34).r;
+    float fleck=1.-smoothstep(.029,.064,diamond);
+    vec2 star=vec2(uv.x,abs(fract((uv.y-.46)*.25)-.5)*4.);
+    float ray = min(star.x,star.y)*3.8 + max(star.x,star.y);
+    float silk = 1.-smoothstep(.018,.048,abs(ray-.51));
+    float detail = smoothstep(.025,.152,gl_FragCoord.w);
+    outgoingLight *= .78+.47*grain-.45*step(.1,u)*step(u,.48);
+    outgoingLight += vec3(1.,.568,.183)*(.22+.42*beam)*(.74+.45*grain)
+                    *(detail*(braid+.16*silk)+fleck+.18*(1.-detail)*exp(-17.*abs(u-.29)));
+  }
   // Copper and flax threads stitched into the existing burgundy runner.
   if(p.y<.1 && p.x>8.42) {
     float u=abs(p.z);
@@ -129,7 +152,7 @@ export function lightMarket(materials, site, low) {
     const lamps = atlas(low, sources, walls)
     const grainMap = erosion()
     const origin = new T.Vector3(site.x, site.y, site.z)
-    const passes = { paving: wetStone, stone: '', door: '', wood: timber, cloth: runner }
+    const passes = { paving: wetStone, stone: '', door: '', wood: timber, cloth: runner, dial: '' }
     for (const [name, detail] of Object.entries(passes)) {
       const m = materials[name]
       const previous = m.onBeforeCompile
