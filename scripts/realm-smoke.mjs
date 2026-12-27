@@ -6,6 +6,8 @@ import { serve } from './serve.mjs'
 
 // Drive the real WebGL bundle at a known simulation cadence, independent of
 // the speed of software rasterisation on CI. No debug hooks in the game.
+const route = process.argv[2] ?? 'all'
+assert.ok(['desktop', 'touch', 'all'].includes(route), 'Expected desktop, touch or all')
 const local = process.env.DEMO_URL ? null : await serve()
 const url = local?.url ?? process.env.DEMO_URL
 const browser = await chromium.launch({
@@ -178,7 +180,8 @@ async function checkNotices(page) {
     )
   }
 }
-try {
+const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
+async function desktopJourney() {
   const page = await open(false)
   await checkNotices(page)
   await click(page, 'help')
@@ -193,7 +196,6 @@ try {
   await page.keyboard.press('Enter')
   assert.equal(await page.getAttribute('body', 'data-mode'), 'play')
   await step(page, 1, true)
-  const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
   await visible(page, 'activate')
   await visible(page, 'lesson')
   await checkFieldTools(page)
@@ -563,6 +565,9 @@ try {
   )
   await page.close()
   console.log('Walking, guidance, ascent, chase view, atlas, sky and resume passed.')
+}
+
+async function touchJourney() {
   const phone = await open(true)
   await phone.tap('#help')
   await phone.tap('#spellsTab')
@@ -1016,19 +1021,33 @@ try {
     phone.locator('#wares [data-buy]').evaluateAll((rows) => rows.map((row) => row.dataset.buy))
   const sign = phone.locator('#shop .marketSign svg')
   assert.equal(await phone.textContent('#marketTitle'), '茴香藥鋪')
-  assert.deepEqual(await goods(), ['tonic', 'elixir'])
+  assert.deepEqual(await goods(), ['tonic', 'elixir', 'dew', 'mint'])
   assert.ok(await sign.isVisible())
   const bottles = await sign.innerHTML()
   await phone.tap('[data-stall=gem]')
   assert.equal(await phone.textContent('#marketTitle'), '星光寶石坊')
-  assert.deepEqual(await goods(), ['shard', 'core'])
+  assert.deepEqual(await goods(), ['shard', 'core', 'prism', 'pearl'])
   assert.ok(await sign.isVisible())
   assert.notEqual(await sign.innerHTML(), bottles)
   assert.ok(await phone.locator('[data-buy=shard]').isDisabled())
+  await phone.tap('#meetFennel')
+  await phone.tap('#nextLine')
+  assert.equal(await phone.textContent('#speakerName'), '雲母')
+  await step(phone, 1, true)
+  await phone.tap('#marketReplies [data-reply=ask]')
+  assert.match(await phone.textContent('#words'), /星砂/)
+  await phone.tap('#marketReplies [data-reply=back]')
+  await phone.tap('#marketReplies [data-reply=favor]')
+  assert.equal((await journal(phone)).favors, undefined)
+  await phone.tap('#marketReplies [data-reply=take]')
+  assert.equal((await journal(phone)).favors.hare, 'open')
+  await phone.tap('#marketReplies [data-reply=back]')
+  await phone.tap('#marketReplies [data-reply=shop]')
+  assert.equal(await phone.textContent('#marketTitle'), '星光寶石坊')
   await phone.tap('#marketBag')
   assert.equal(await phone.getAttribute('#forgeTab', 'aria-pressed'), 'true')
   await phone.tap('#returnMarket')
-  assert.deepEqual(await goods(), ['shard', 'core'])
+  assert.deepEqual(await goods(), ['shard', 'core', 'prism', 'pearl'])
   await phone.tap('[data-stall=herb]')
   await phone.tap('[data-good=tonic] .maximum')
   await phone.tap('[data-buy=tonic]')
@@ -1307,8 +1326,13 @@ try {
   assert.equal(await phone.evaluate(() => JSON.stringify(localStorage)), original)
   console.log('Paper boat, bilingual spirit card and unmodified save slots passed.')
   await phone.close()
-  assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')
+}
+
+try {
+  if (route !== 'touch') await desktopJourney()
+  if (route !== 'desktop') await touchJourney()
+  assert.deepEqual(errors, [])
 } finally {
   await browser.close()
   local?.server.close()

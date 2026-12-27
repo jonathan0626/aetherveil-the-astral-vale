@@ -13,7 +13,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    # Software WebGL exercises the desktop and touch journeys on hosted runners.
+    # Give each software WebGL journey its own runner and time budget.
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [desktop, touch]
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -24,11 +28,12 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+        if: matrix.route == 'desktop'
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run smoke
+      - run: npm run smoke -- ${{ matrix.route }}
       - name: Package the tested site
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: matrix.route == 'desktop' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist

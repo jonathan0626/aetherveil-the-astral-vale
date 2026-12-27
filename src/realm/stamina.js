@@ -92,6 +92,9 @@ export function staminaMeter(settings) {
   render()
   return {
     localize,
+    get value() {
+      return pool.value
+    },
     update(p, input, dt, rolling) {
       pool.update(p, input, dt, rolling)
       render()

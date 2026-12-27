@@ -97,11 +97,11 @@ test('midair Starstep neither flies beyond the valley nor tunnels into a suspend
   almost(under.z, 66)
 })
 
-test('both Lamplight hosts can be approached from the square without crossing a counter', () => {
+test('all Lamplight hosts can be approached from the square without crossing a counter', () => {
   const villageModel = hamlet(new Scene(), null, village, true)
   const world = obstacles(villageModel.solids, villageModel.lintels)
   assert.equal(hostNear(village), undefined)
-  assert.deepEqual(new Set(hosts.map((s) => s.id)), new Set(['owl', 'fox']))
+  assert.deepEqual(new Set(hosts.map((s) => s.id)), new Set(['owl', 'fox', 'hare']))
   for (const host of hosts) {
     const p = { ...newPilot(), x: village.x, y: village.y, z: host.z }
     p.yaw = (Math.sign(host.x - p.x) * Math.PI) / 2

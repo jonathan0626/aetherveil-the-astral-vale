@@ -392,7 +392,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       orrery.update(time, pilot)
     }
     whale(time, camera.position)
-    locals.update(time, camera.position)
+    locals.update(time, camera.position, pilot)
     if (joined) connection.render(interior.scene, dusk, time)
     else light.render(scene, camera, sun, dusk, time)
   }

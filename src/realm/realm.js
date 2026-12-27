@@ -63,13 +63,13 @@ import {
   village,
   seals,
   home,
-  falls,
   surface,
 } from './valley.js'
 import { drawAtlas, prepareAtlas } from './atlas.js'
 import { wardrobe } from './portrait.js'
 import { market, nearShop, defeatCost } from './market.js'
 import { inn } from './market-inn.js'
+import { marketTalk } from './market-talk.js'
 import { syncEvolutionHint } from './evolution-hint.js'
 import { staminaMeter } from './stamina.js'
 import { observer, cycleView } from './observer.js'
@@ -171,7 +171,9 @@ const shop = market(settings, {
     audio.cue('star', 3)
     return save()
   },
-  talk: () => talk(hosts.find((host) => host.id === 'fox')),
+  talk: (id) => {
+    if (mode === 'shop' && nearShop(p) && !hostile()) talk(hosts.find((host) => host.id === id))
+  },
   inspect: (forge) => openBag(forge, true),
 })
 const views = saveView(canvas, slots.info.preview)
@@ -358,7 +360,7 @@ function transition(next, keepPointer = false) {
   show('story', mode === 'story')
   panel.classList.toggle('inConversation', mode === 'story')
   if (mode !== 'story') {
-    lodging.close()
+    neighbors.close()
     chamber.close()
     dialogue.clear()
   }
@@ -412,6 +414,18 @@ function followThread() {
 }
 const dialogue = conversation(settings, { save, toggleSound, voice: audio.dialogue })
 const lodging = inn(settings, p, () => hostile(), restUntilDawn)
+const neighbors = marketTalk(settings, {
+  lodging, save, follow, voice: audio.dialogue,
+  next: () => quest.next(p),
+  trade: returnToMarket,
+  forge: () => openBag(true, true),
+  paid(speaker) {
+    if (tracked === speaker) tracked = null
+    bag.sync(0)
+    audio.cue('star', 3)
+    return save()
+  },
+})
 function restUntilDawn() {
   sleepToDawn(settings, duel.state, stamina)
   begin()
@@ -523,7 +537,7 @@ function switchCourt(enter, pose, crossing = false) {
   nextPicture = nextSave = clock
 }
 function begin() {
-  if (mode === 'story') lastCast = -1
+  if (mode === 'story' || mode === 'shop' || mode === 'pack') lastCast = -1
   const arrival = atTitle()
   started = true
   if (arrival && !restored && firstPose?.court === true) {
@@ -599,6 +613,12 @@ function toggleBag() {
   if (mode !== 'play') return
   openBag(false, false)
 }
+function returnToMarket() {
+  if (!nearShop(p) || hostile()) return
+  transition('shop')
+  shop.resume()
+  panel.scrollTop = 0
+}
 function openBag(forge, fromMarket) {
   bag.render(forge)
   transition('pack')
@@ -610,10 +630,7 @@ function openBag(forge, fromMarket) {
   back.id = 'returnMarket'
   back.textContent = settings.zh ? '‹ 返回市集' : '‹ Back to market'
   back.onclick = () => {
-    if (mode !== 'pack' || !back.isConnected || !nearShop(p) || hostile()) return
-    transition('shop')
-    shop.resume()
-    panel.scrollTop = 0
+    if (mode === 'pack' && back.isConnected) returnToMarket()
   }
   $('bagCoins').append(back)
   $(forge ? 'forgeTab' : 'gearTab').focus({ preventScroll: true })
@@ -995,10 +1012,10 @@ function cast() {
     audio.cue(chest.legendary ? 'finish' : 'star', 3)
     return
   }
-  const speaker = hostNear(p)
-  if (nearShop(p) && !hostile() && (!speaker || speaker.id === 'fox')) {
-    shop.open(p)
+  const speaker = innkeeper()
+  if (nearShop(p) && !hostile() && !speaker) {
     transition('shop')
+    shop.open(p)
     panel.scrollTop = 0
     return
   }
@@ -1044,6 +1061,7 @@ function book(battle = false) {
   spellPages(spells, settings, t, input.touch)
   const showThread = !fromTitle && !!settings.chronicle && !!nextThread(settings)
   show('threadMark', showThread)
+  neighbors.ledger(fromTitle)
   if (showThread)
     $('threadMark').textContent = taleTitle[+settings.zh] + '   ·   ' + objective(settings)
   $('lost').textContent = t('spellIntro') + '  ·  ' + settings.chimes.size + ' / ' + echoes.length
@@ -1070,18 +1088,17 @@ function book(battle = false) {
   transition('book')
   panel.scrollTop = 0
 }
+// Stall keepers are reached from their own counters. The inn has a
+// separate doorway so the square's trade radius never steals the prompt.
+function innkeeper() {
+  if (!p.onGround || p.flying || p.landing || hostile()) return
+  const host = hostNear(p)
+  return host?.id === 'owl' ? host : undefined
+}
 function talk(speaker) {
-  $('speakerName').textContent = name(speaker)
-  const owl = speaker.id === 'owl'
   transition('story')
   panel.scrollTop = 0
-  $('accept').onclick = null
-  dialogue.start(speaker.id, () => {
-    $('words').textContent = t(owl && quest.done() ? 'noHint' : speaker.id)
-    $('accept').textContent = t(owl ? (quest.done() ? 'back' : 'next') : 'flyToFalls')
-    $('accept').onclick = () => follow(owl ? quest.next(p) : falls)
-    if (owl) lodging.offer()
-  })
+  neighbors.open(speaker, dialogue)
 }
 function follow(point) {
   begin()
@@ -1749,11 +1766,11 @@ function compass(guidance) {
     )
   } else display('goal', t('free'))
   const nearby = seals[inReach(p)]
-  const speaker = hostNear(p)
+  const speaker = innkeeper()
   const cache = nearbyChest(p, settings)
   const offer = cache && !locked(cache, settings)
   const visitor = nearbyDen(settings, p, 4.8)
-  const trading = nearShop(p) && !hostile() && (!speaker || speaker.id === 'fox')
+  const trading = nearShop(p) && !hostile() && !speaker
   const stop = hostile() ? null : stopAt(settings, p)
   if (rooms.cursor >= 0 && (stop !== organ || field.battle || hunt.equipped)) rooms.cancel()
   const playing = rooms.cursor >= 0
@@ -1872,13 +1889,13 @@ function frame(now) {
     }
     return
   }
-  if (mode === 'story' && p.court && chamber.speaker) {
+  if (mode === 'story' && (chamber.speaker || neighbors.speaker)) {
     // Keep the speaker breathing while the simulation and the clock are paused.
     if (!last || now - last >= (engine.low ? 1000 / 20 : 1000 / 30)) {
       player.converse(
         last ? clamp((now - last) * 0.001, 0, 0.1) : 0,
-        chamber.speaker,
-        chamber.reaction || dialogue.reaction,
+        chamber.speaker || neighbors.speaker,
+        chamber.reaction || neighbors.reaction || dialogue.reaction,
       )
       last = now
     }
@@ -2067,6 +2084,7 @@ function prepare(now) {
         localize()
       }
       bag = satchel(settings, duel.state, {
+        stamina,
         save() {
           localize()
           return save()

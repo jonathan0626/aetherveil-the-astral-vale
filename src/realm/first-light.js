@@ -3,7 +3,7 @@ import { surface } from './valley.js'
 // A prelude to lesson zero, not an extra lesson index. Existing saves can
 // keep their lesson numbers even if the player never met a resident.
 export function readPrelude(data) {
-  const met = ['guide', 'healer', 'archivist', 'owl', 'fox'].filter(
+  const met = ['guide', 'healer', 'archivist', 'owl', 'fox', 'hare'].filter(
     (id) => Array.isArray(data?.met) && data.met.includes(id),
   )
   const result = met.length ? { met } : {}
@@ -91,6 +91,12 @@ export const greetings = {
     [
       'Smell that? Moon mint. It grows where the waterfall catches the light.',
       '聞到了嗎？是月薄荷。只有瀑布濺起月光的地方才長得出來。',
+    ],
+  ],
+  hare: [
+    [
+      'Hold this up to the lantern. See that little moon inside? It took me three nights to cut it.',
+      '舉高一點，對著燈看。瞧見裡頭那彎月亮了嗎？我磨了三個晚上呢。',
     ],
   ],
   owl: [

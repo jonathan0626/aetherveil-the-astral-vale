@@ -1,5 +1,6 @@
 import { workshop } from './forge.js'
 import { itemArt } from './item-art.js'
+import { activeId, levels, spirits } from './bond.js'
 import { markGear, rarityColor, rarityName } from './rarity.js'
 import {
   bonuses,
@@ -10,20 +11,24 @@ import {
   hasGear,
   locked,
   gateFor,
-  drink,
+  useSupply,
+  suppliesInfo,
+  supplyBlock,
+  pearlXp,
   tonicDelay,
   tonicRecovery,
   equip,
 } from './treasure.js'
 
 const $ = (id) => document.getElementById(id)
-export function satchel(settings, battle, { save, locate, cue, close }) {
+export function satchel(settings, battle, { save, locate, cue, close, stamina }) {
   const smith = workshop(settings, battle, { save, locate, cue })
   const { gear, stock, opened } = settings
   const tr = (en, zh) => (settings.zh ? zh : en)
   const label = (id) => tr(...items[id])
   const potions = ['tonic', 'elixir']
   const text = {
+    ...suppliesInfo,
     none: ['A cloak embroidered with the night sky.', '繡著夏夜星座的旅行斗篷。'],
     oak: ['Freeze, shatter with lightning, or parry.', '霜凍定身，閃電碎冰，護盾反擊。'],
     reed: ['Bound with reeds from Mirrorlake.', '以鏡湖畔的蘆葦紮成。'],
@@ -51,7 +56,7 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
   const key = (id) => (id === 'tonic' ? 'Z' : 'X')
   for (const id of potions) $(id).insertAdjacentHTML('afterbegin', itemArt(id))
   const countdown = (id, seconds) =>
-    (id === 'tonic' ? tr('Cooldown', '冷卻中') : tr('Active', '生效中')) + ' · ' + seconds + 's'
+    (id === 'elixir' ? tr('Active', '生效中') : tr('Cooldown', '冷卻中')) + ' · ' + seconds + 's'
   function sync(dt) {
     if (fade > 0 && (fade -= dt) <= 0) $('haul').hidden = true
     const timer = Math.ceil(battle.power)
@@ -119,13 +124,51 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
     )
     sync(0)
   }
+  function effect(id) {
+    if (id !== 'pearl') return tr(...text[id])
+    const friend = spirits.find((s) => s.id === activeId(settings))
+    const amount = Math.min(pearlXp, levels.at(-1) - settings.roster.xp[friend.id])
+    return tr(friend.en, friend.zh) + ' +' + amount + ' XP'
+  }
   function sip(id, fromBag = false) {
-    if (!drink(settings, battle, id)) return
+    if (supplyBlock(settings, battle, id, stamina)) return
+    const detail = effect(id)
+    if (!useSupply(settings, battle, id, stamina)) return
     const ok = save()
     if (fromBag) close()
     sync(0)
     cue('star', id === 'tonic' ? 2 : 4)
-    notify(id, label(id), ok ? tr(...text[id]) : tr('Session only', '進度僅保留到本次遊戲結束'))
+    notify(id, label(id), ok ? detail : tr('Session only', '進度僅保留到本次遊戲結束'))
+  }
+  function supplyButton(id) {
+    const el = document.createElement('button')
+    // A running timer is still useful after the last quick-slot dose.
+    const active = id === 'elixir' ? battle.power : id === 'tonic' ? tonicDelay(battle) : 0
+    const blocked = active || supplyBlock(settings, battle, id, stamina)
+    const reasons = {
+      health: tr('Full health', '生命值已滿'),
+      stamina: tr('Full stamina', '體力已滿'),
+      ready: tr('Attack spells ready', '攻擊法術皆已就緒'),
+      asleep: tr('Bring a companion', '請先召喚星伴'),
+      max: tr('Companion at max level', '星伴等級已滿'),
+      defeated: tr('Defeated', '已倒下'),
+    }
+    const info =
+      typeof blocked === 'number'
+        ? countdown(id, Math.ceil(blocked))
+        : reasons[blocked] || effect(id)
+    el.dataset.supply = id
+    el.innerHTML =
+      itemArt(id) +
+      '<span>' + label(id) + ' ×' + stock[id] + '<small>' + info + '</small></span>' +
+      (potions.includes(id) ? '<kbd>' + key(id) + '</kbd>' : '')
+    el.disabled = !!blocked
+    el.title = tr(...text[id])
+    el.onclick = () => {
+      if (!el.isConnected || $('pack').hidden || $('vials').hidden) return
+      sip(id, true)
+    }
+    return el
   }
   function inspect(id) {
     chosen = id
@@ -209,33 +252,8 @@ export function satchel(settings, battle, { save, locate, cue, close }) {
         return el
       }),
     )
-    $('vials').replaceChildren(
-      ...potions.map((id) => {
-        const el = document.createElement('button')
-        const seconds = Math.ceil(id === 'elixir' ? battle.power : tonicDelay(battle))
-        const live = seconds > 0
-        const full = id === 'tonic' && battle.hp >= 100
-        const info = live
-          ? countdown(id, seconds)
-          : full
-            ? tr('Full health', '生命值已滿')
-            : tr(...text[id])
-        el.innerHTML =
-          itemArt(id) +
-          '<span>' +
-          label(id) +
-          ' ×' +
-          stock[id] +
-          '<small>' +
-          info +
-          '</small></span><kbd>' +
-          key(id) +
-          '</kbd>'
-        el.disabled = live || full || !stock[id]
-        el.onclick = () => sip(id, true)
-        return el
-      }),
-    )
+    const extras = Object.keys(suppliesInfo).filter((id) => stock[id] > 0)
+    $('vials').replaceChildren(...[...potions, ...extras].map(supplyButton))
     inspect(chosen)
   }
   return {

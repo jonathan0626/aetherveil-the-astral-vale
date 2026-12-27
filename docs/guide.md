@@ -186,18 +186,26 @@ Field chests offer a tonic, two tonics or a tonic and an elixir, depending on ti
 
 On foot, the minimap becomes a street plan. Follow the red runner to Fennel’s Remedies or the teal one to Starlight Gems. Look for the crescent over the arch across the square to find Rowan’s inn. Outside combat, face a stall and press **E** or tap its name. If you’re looking down the street, the nearest stall opens.
 
-Use **− / +** or **Max** to fill an order of up to 99. A single purchase is instant. For a larger order or any sale, check the total and remaining gold, then **Confirm** or **Cancel**. Only the four goods below can be sold.
+Use **− / +** or **Max** to fill an order of up to 99. A single purchase is instant. For a larger order or any sale, check the total and remaining gold, then **Confirm** or **Cancel**. You can sell all eight goods below. Open your **bag** to use supplies.
 
 | Stall | Item | Buy | Sell | Use |
 | :--- | :--- | ---: | ---: | :--- |
 | Fennel’s Remedies | Healing tonic | 10 | 5 | **Z** · Restore up to 50 HP · 5 s cooldown in combat |
 | Fennel’s Remedies | Ember elixir | 22 | 11 | **X** · +25% damage for 25 s |
+| Fennel’s Remedies | Moon dew | 26 | 13 | Full heal, shares the tonic cooldown in combat |
+| Fennel’s Remedies | Mint tea | 12 | 6 | Restore all stamina |
 | Starlight Gems | Star shard | 32 | 16 | Upgrade a gear slot at the Forge |
 | Starlight Gems | Astral core | 115 | 57 | Upgrade a slot to +3 or higher |
+| Starlight Gems | Spell prism | 44 | 22 | Refresh all three attack spells once every 30 s |
+| Starlight Gems | Bond pearl | 58 | 29 | Grant up to 15 XP to your active companion |
 
-**Talk to Fennel** for a lead on Moonveil Falls. At Starlight Gems, tap the equipment name to compare materials owned and required for the next rank. **Open forge** takes you straight to upgrades. **Back to market** returns to your stall.
+**Lamplight favors** · Talk to a keeper at either counter or visit Rowan at the inn. Read the request and choose whether to accept. Open Lamplight in your spellbook to track a destination. Earlier visits and upgrades count. Return to each keeper and pick one of two gifts. If your bag is full, make space and come back.
 
-At the **inn**, speak to Rowan on foot. Outside combat, confirm a stay for 8 gold to wake at 06:00 with full health and stamina. Asking for a clue and using the bed at Starclock Hall are still free.
+- **Fennel** wants news of the moon mint. Land at Moonveil Falls and report back.
+- **Mica** wants to see your handiwork. Upgrade any gear at the forge. Tap the equipment name at Starlight Gems to compare materials owned and required for the next rank.
+- **Rowan** misses the sound of the High Street lantern. Cast Resonance north of the square and walk into the blue light to collect its chime.
+
+At the **inn**, speak to Rowan on foot outside combat. Rooms cost 8 gold, or **4 gold** after you collect all three gifts on that journey. Confirm a stay to wake at 06:00 with full health and stamina. Asking for a clue and using the bed at Starclock Hall are still free.
 
 Clear a gate again after looting its vault for one of each potion. Unused potions carry over between sessions. Temporary effects end on defeat or reload.
 

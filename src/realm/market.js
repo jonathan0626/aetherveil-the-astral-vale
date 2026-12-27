@@ -4,7 +4,7 @@ import { village } from './valley.js'
 import { meter, price } from './progression.js'
 import { stalls } from './market-stalls.js'
 import { storefront, tradeSeal } from './market-art.js'
-import { wares, quote, purchase, sell, isPotion } from './market-trade.js'
+import { wares, quote, purchase, sell, isMaterial } from './market-trade.js'
 
 export { wares, purchase }
 
@@ -58,7 +58,10 @@ export function market(settings, { traded, inspect, talk }) {
   const shop = $('shop')
   const counter = $('stalls')
   const modes = $('tradeModes')
-  let current, mode, pending, planned
+  const list = $('wares')
+  const keeper = $('meetFennel')
+  const bag = $('marketBag')
+  let current, mode, pending, planned, returnTo
   const switches = stalls.map((stall) => {
     const button = document.createElement('button')
     button.dataset.stall = stall.id
@@ -75,14 +78,39 @@ export function market(settings, { traded, inspect, talk }) {
       if (mode === button.dataset.mode) return
       mode = button.dataset.mode
       offer()
+      list.scrollTop = 0
     }
   }
-  $('marketBag').onclick = () => inspect(current.id === 'gem')
-  $('meetFennel').onclick = talk
+  keeper.onclick = () => {
+    if (shop.hidden) return
+    returnTo = keeper
+    talk(current.keeper)
+  }
   $('cancelTrade').onclick = () => {
-    if (!pending) return
+    if (shop.hidden || !pending) return
+    const { id } = pending
     offer()
-    modes.querySelector('[aria-pressed=true]').focus({ preventScroll: true })
+    focusRow(id)
+  }
+
+  function focusRow(id) {
+    const next = list.querySelector('[data-' + mode + '="' + id + '"]')
+    const focus = next.disabled ? modes.querySelector('[aria-pressed=true]') : next
+    focus.focus({ preventScroll: true })
+    if (focus === next) next.scrollIntoView({ block: 'nearest' })
+  }
+
+  // A gem can be a consumable or a forge material. Put the relevant tab
+  // within reach after the purchase, without opening another menu for them.
+  function shortcut(forge) {
+    bag.firstElementChild.textContent = forge
+      ? say('Open forge', '強化工坊')
+      : say('Open bag', '打開背包')
+    bag.onclick = () => {
+      if (shop.hidden) return
+      returnTo = bag
+      inspect(forge)
+    }
   }
 
   function visit(stall) {
@@ -99,14 +127,10 @@ export function market(settings, { traded, inspect, talk }) {
     modes.setAttribute('aria-label', say('Trade', '交易方式'))
     modes.firstElementChild.textContent = say('Buy', '購買')
     modes.lastElementChild.textContent = say('Sell', '出售')
-    const gem = stall.id === 'gem'
-    $('meetFennel').hidden = gem
-    $('meetFennel').lastElementChild.textContent = say('Talk to Fennel', '和茴香交談')
-    $('marketBag').firstElementChild.textContent = gem
-      ? say('Open forge', '強化工坊')
-      : say('Open bag', '打開背包')
+    keeper.lastElementChild.textContent = say(...stall.talk)
     planned = 'wand'
     offer()
+    list.scrollTop = 0
   }
 
   function status(text, type = '') {
@@ -149,7 +173,7 @@ export function market(settings, { traded, inspect, talk }) {
     }
   }
 
-  function offer(message, saved) {
+  function offer(message, saved, forge = current.id === 'gem') {
     pending = null
     $('purse').textContent = gold(settings.progress.coins)
     shop.dataset.trade = mode
@@ -164,7 +188,8 @@ export function market(settings, { traded, inspect, talk }) {
           )
     if (message && !saved) status(message + say(' · Session only', ' · 僅本次有效'), 'warning')
     else status(message || tip, message ? 'success' : '')
-    $('wares').replaceChildren(...current.goods.map(rowFor))
+    list.replaceChildren(...current.goods.map(rowFor))
+    shortcut(forge)
     plan()
   }
 
@@ -181,7 +206,7 @@ export function market(settings, { traded, inspect, talk }) {
     const more = part('more')
     const max = part('maximum')
     row.dataset.good = id
-    part('tradeArt').innerHTML = isPotion(id) ? itemArt(id) : huntArt(id)
+    part('tradeArt').innerHTML = isMaterial(id) ? huntArt(id) : itemArt(id)
     part('tradeName').textContent = label
     part('tradeEffect').textContent = say(...item.description)
     less.setAttribute('aria-label', say('Remove one ', '減少一件') + label)
@@ -199,7 +224,7 @@ export function market(settings, { traded, inspect, talk }) {
       part('owned').textContent = say('Owned ', '持有 ') + q.owned
       part('unit').textContent = say(q.unit + ' gold each', '單價 ' + q.unit + ' 金幣')
       action.disabled = !q.ok
-      const confirm = pending === refresh
+      const confirm = pending?.refresh === refresh
       action.classList.toggle('confirm', confirm)
       action.firstElementChild.textContent = confirm ? say('Confirm', '確認') : verb
       part('tradeTotal').textContent = q.total.toLocaleString('en-US')
@@ -245,7 +270,7 @@ export function market(settings, { traded, inspect, talk }) {
     function cancelPending() {
       const previous = pending
       pending = null
-      previous?.()
+      previous?.refresh()
     }
     function adjust(delta) {
       if (shop.hidden || !row.isConnected) return
@@ -261,9 +286,9 @@ export function market(settings, { traded, inspect, talk }) {
       if (shop.hidden || !row.isConnected) return
       const q = refresh()
       if (!q.ok) return offer()
-      if (pending !== refresh && (!buying || count > 1)) {
+      if (pending?.refresh !== refresh && (!buying || count > 1)) {
         cancelPending()
-        pending = refresh
+        pending = { id, refresh }
         preview()
         return
       }
@@ -279,10 +304,9 @@ export function market(settings, { traded, inspect, talk }) {
           (buying ? '−' : '+') +
           gold(q.total),
         ok,
+        buying ? isMaterial(id) : current.id === 'gem',
       )
-      const next = $('wares').querySelector('[data-' + mode + '="' + id + '"]')
-      const focus = next.disabled ? modes.querySelector('[aria-pressed=true]') : next
-      focus.focus({ preventScroll: true })
+      focusRow(id)
     }
     refresh()
     return row
@@ -292,11 +316,12 @@ export function market(settings, { traded, inspect, talk }) {
     prompt: (p) => say(...stallAt(p).name),
     open(p) {
       mode = 'buy'
+      returnTo = null
       visit(stallAt(p))
     },
     resume() {
       offer()
-      $('marketBag').focus({ preventScroll: true })
+      returnTo?.focus({ preventScroll: true })
     },
   }
 }

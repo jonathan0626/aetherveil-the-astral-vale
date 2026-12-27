@@ -1,9 +1,27 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { firstDeparture, meet, nextLight, readPrelude } from '../src/realm/first-light.js'
+import { firstDeparture, greetings, meet, nextLight, readPrelude } from '../src/realm/first-light.js'
+import { hosts } from '../src/realm/journey.js'
 import { gateOpening, crossThreshold, crossesCourtDoor } from '../src/realm/threshold.js'
 import { chests } from '../src/realm/treasure.js'
 import { readJournal, encodeJournal } from '../src/realm/journal.js'
+
+test('merchant greetings persist separately from wild companions and the prologue', () => {
+  const state = { departure: 'meet' }
+  for (const { id } of hosts) {
+    assert.ok(greetings[id].length)
+    for (const [en, zh] of greetings[id]) {
+      assert.match(en, /[a-z]/)
+      assert.match(zh, /[\u4e00-\u9fff]/)
+    }
+    meet(state, id)
+    meet(state, id)
+  }
+  const loaded = readJournal({ getItem: () => encodeJournal(state) }, 'zh')
+  assert.deepEqual(loaded.met, hosts.map((host) => host.id))
+  assert.equal(loaded.departure, 'meet')
+  assert.equal(loaded.friends.size, 0)
+})
 
 test('only a completed conversation with Lyra starts the prologue and persists per slot', () => {
   const state = { departure: 'meet', lesson: 0 }

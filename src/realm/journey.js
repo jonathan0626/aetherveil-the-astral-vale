@@ -1,4 +1,5 @@
 import { village, falls, landmarks, surface, radius, home, seals, gates } from './valley.js'
+import { stalls } from './market-stalls.js'
 
 const waypoints = [...landmarks, ...gates]
 export const padRadius = 3.4
@@ -30,9 +31,22 @@ function arrive(settings, p) {
 
 export const spellbook = { blink: 2.4, bloom: 6, nova: 3.8 }
 export const attunedBlink = 0.42
+const gems = stalls.find((s) => s.id === 'gem')
+// A visitor can approach the same spot the storyteller frames and the
+// renderer populates. Mica leans over her counter, unlike Fennel outside it.
 export const hosts = [
-  { id: 'owl', x: 79.6, y: village.y, z: 164, zh: '旅店主人・梟爺', en: 'Rowan the innkeeper' },
-  { id: 'fox', x: 58.5, y: village.y, z: 160.7, zh: '藥草師・茴香', en: 'Fennel the herbalist' },
+  {
+    id: 'owl', x: 79.6, y: village.y, z: 164, facing: -1, eyeLevel: 1.365,
+    zh: '旅店主人・梟爺', en: 'Rowan the innkeeper',
+  },
+  {
+    id: 'fox', x: 58.5, y: village.y, z: 160.7, facing: 1, eyeLevel: 1.202,
+    zh: '藥草師・茴香', en: 'Fennel the herbalist',
+  },
+  {
+    id: 'hare', x: village.x + gems.x - 1.32, y: village.y, z: village.z + gems.z,
+    facing: 1, eyeLevel: 1.574, zh: '寶石匠・雲母', en: 'Mica the jeweller',
+  },
 ]
 export const echoes = [
   ['bridge', 0, 66, '長橋的雙旗之間', 'The twin banners'],
