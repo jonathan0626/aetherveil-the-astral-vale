@@ -15,6 +15,74 @@ import {
 } from '../src/realm/valley.js'
 const clearings = [...havens, ...sanctuaries, ...halls, ...skyline]
 
+function checkHorizon(scene, tiles, stride) {
+  const patches = scene.children.slice(tiles.length)
+  const paired = distantGrid(stride - 1, 8, 15)
+  const byOrigin = new Map()
+  for (const tile of tiles) {
+    const p = tile.geometry.attributes.position
+    byOrigin.set(p.getX(0) + ',' + p.getZ(0), tile)
+  }
+  // Every suppressed draw must occur exactly once in a live patch, including
+  // tiles straddling negative coordinates. Compare against pre-baked shade.
+  const missing = new Set(tiles.filter((tile) => !tile.visible))
+  assert.ok(missing.size > tiles.length / 2)
+  let checkedShade = false
+  for (const patch of patches) {
+    if (!patch.visible) continue
+    const { attributes, index } = patch.geometry
+    const p = attributes.position
+    assert.ok(index.count >= 2 * paired.length && index.count <= 9 * paired.length)
+    for (let start = 0; start < index.count; start += paired.length) {
+      const first = index.getX(start)
+      const key = p.getX(first) + ',' + p.getZ(first)
+      const tile = byOrigin.get(key)
+      assert.ok(missing.delete(tile))
+      assert.equal(tile.material, patch.material)
+      assert.equal(tile.receiveShadow, patch.receiveShadow)
+      assert.equal(tile.renderOrder, patch.renderOrder)
+      assert.deepEqual([...tile.geometry.index.array], paired)
+      if (key !== '-648,648') continue
+      checkedShade = true
+      assert.ok(attributes.trail.getZ(first) > 0.5)
+      for (const [name, attr] of Object.entries(attributes)) {
+        const source = tile.geometry.attributes[name]
+        assert.equal(attr.normalized, source.normalized)
+        assert.equal(attr.isFloat16BufferAttribute, source.isFloat16BufferAttribute)
+        assert.equal(attr.array.constructor, source.array.constructor)
+        for (let j = 0; j < paired.length; j++) {
+          const k = index.getX(start + j)
+          for (let c = 0; c < 3; c++)
+            assert.equal(attr.array[k * 3 + c], source.array[paired[j] * 3 + c])
+        }
+      }
+    }
+  }
+  assert.ok(checkedShade)
+  assert.equal(missing.size, 0)
+
+  // A reflected view can see an entirely different subset. Returning to the
+  // main camera must restore its range even without moving the player.
+  const patch = patches.find((m) => m.visible && m.geometry.index.count === 9 * paired.length)
+  const { position } = patch.geometry.attributes
+  const eye = new PerspectiveCamera(15, 1, 0.05, farPlane)
+  eye.position.set(position.getX(0) + 108, 160, position.getZ(0) + 108)
+  eye.rotation.x = -Math.PI / 2
+  eye.updateMatrixWorld()
+  const away = eye.clone()
+  away.rotation.x = Math.PI / 2
+  away.updateMatrixWorld()
+  for (const camera of [eye, away, eye]) {
+    patch.onBeforeRender(null, scene, camera)
+    const { start, count } = patch.geometry.drawRange
+    if (camera === away) assert.equal(count, 0)
+    else {
+      assert.equal(start, paired.length * 4)
+      assert.equal(count, paired.length)
+    }
+  }
+}
+
 // Cancel opposite half-edges, including the neighbour expected on each
 // side. A T-junction or a missing triangle leaves unmatched half-edges.
 for (const n of [34, 48]) {
@@ -99,10 +167,13 @@ for (const low of [true, false]) {
       horizon = 0
     // Moving the player updates every neighbour's index, including tiles
     // which we have not yet drawn. Capture the near buffers before moving.
-    const original = scene.children.map((mesh) => mesh.geometry.index)
+    // The first camera update appends compact horizon meshes. Only the
+    // original terrain grids have all four levels of detail.
+    const tiles = scene.children.slice()
+    const original = tiles.map((mesh) => mesh.geometry.index)
     const camera = new PerspectiveCamera(80, 1, 0.05, farPlane)
     camera.rotation.x = -Math.PI / 2
-    for (const [i, mesh] of scene.children.entries()) {
+    for (const [i, mesh] of tiles.entries()) {
       const { attributes, drawRange } = mesh.geometry
       const index = original[i]
       const { position, color, normal, trail } = attributes
@@ -186,7 +257,7 @@ for (const low of [true, false]) {
     assert.ok(matched > 1000)
     assert.equal(landings.size, clearings.length)
     assert.ok(horizon < 0.5 * medium)
-    assert.ok(near < 0.9 * scene.children.length * (stride - 1) ** 2 * 6)
+    assert.ok(near < 0.9 * tiles.length * (stride - 1) ** 2 * 6)
 
     // Move one neighbour inside the horizon cut on each compass bearing.
     // Only that side of the centre tile must retain its full edge fan.
@@ -206,6 +277,8 @@ for (const low of [true, false]) {
       return center.geometry.drawRange.count
     }
     const detail = range(36)
+    assert.ok(center.visible)
+    checkHorizon(scene, tiles, stride)
     const next = 36 + (low ? 125 : 164)
     assert.ok(range(next) < detail)
     camera.fov = 39
@@ -224,7 +297,10 @@ for (const low of [true, false]) {
     )
     center.onBeforeRender(null, scene, camera)
     assert.ok(center.geometry.drawRange.count < ridge)
+    assert.ok(!center.visible)
     assert.equal(range(36), detail)
+    assert.ok(center.visible)
+    checkHorizon(scene, tiles, stride)
     for (const [dx, dz, bit] of [
       [-1, 0, 1],
       [0, 1, 2],
@@ -235,6 +311,7 @@ for (const low of [true, false]) {
       land.update({ x: 36 + dx * distance, z: 36 + dz * distance })
       const expected = distantGrid(stride - 1, 8, 15 ^ bit)
       assert.deepEqual([...center.geometry.index.array], expected)
+      assert.ok(center.visible)
     }
   })
 

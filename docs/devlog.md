@@ -8,6 +8,23 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## One lake, two cameras · 遠景與倒影
+
+[Meet Lumen](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirit-lumen.html) · [星伴圖鑑](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirit-lumen-zh.html)
+
+From Mirrorlake Bridge, a distant hill can cost more draw calls than the castle. Each tiny terrain tile used to submit its own geometry, sometimes twice when the water reflected it.
+
+Up to nine distant tiles now share one draw. A patch splits back into individual tiles as soon as one edge needs more detail. The lake and main camera each choose their own visible range. The height field, trail shading and fine borders stay the same.
+
+| Terrain only · 64 views per tier | Draws per view | Triangles per view | Extra geometry buffers |
+| --- | ---: | ---: | ---: |
+| Low | 282 → 127 | 28,912 → 29,225 | 0.86 MB |
+| High | 282 → 134 | 57,737 → 58,148 | 1.30 MB |
+
+Run `node scripts/sample-terrain.mjs` after `npm ci` to compare the same camera positions with and without batching. The figures count submitted terrain geometry. Frame time depends on the device and the rest of the scene.
+
+從湖光長橋看遠山時，主鏡頭和湖面倒影都要繪製地形。現在遠方最多九塊地形合併繪製，靠近時會在需要細節之前拆開。代價是少量額外記憶體與邊緣三角形。表格只計算地形，不代表整體幀率。
+
 ## Lotusmere Pavilion · The southern shallows
 
 [![The tiled pavilion and the plank walk across the southern marsh](./lotusmere.jpg)](./lotusmere.jpg)

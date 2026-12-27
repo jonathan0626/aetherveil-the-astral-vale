@@ -97,8 +97,12 @@ const step = (page, n = 1, test = false) =>
 const click = (page, id) => page.locator('#' + id).dispatchEvent('click')
 async function load(page) {
   let steps = 0
+  // The terrain builder yields as often as every 16 survey rows on a slow
+  // CPU. Batch only the loading callbacks, stopping at the first title frame.
   while ((await page.getAttribute('body', 'data-mode')) === 'loading' && steps++ < 40)
-    await step(page)
+    await page.evaluate(() => {
+      for (let i = 0; i < 10 && document.body.dataset.mode === 'loading'; i++) window.draw(1)
+    })
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
   await step(page, 1, true)
 }
@@ -437,6 +441,17 @@ try {
   assert.match(png.suggestedFilename(), /^AETHERVEIL-\d+\.png$/)
   assert.equal(await png.failure(), null)
   await png.delete()
+  await click(page, 'photoPostcard')
+  await visible(page, 'photoCard')
+  await page.waitForSelector('#photoDownload:enabled')
+  const postcard = page.waitForEvent('download', { timeout: 15000 })
+  await click(page, 'photoDownload')
+  const print = await postcard
+  assert.match(print.suggestedFilename(), /^AETHERVEIL-postcard-\d+\.png$/)
+  assert.equal(await print.failure(), null)
+  await print.delete()
+  await click(page, 'photoBack')
+  await visible(page, 'photoSave')
   await page.keyboard.press('k')
   assert.equal(await page.getAttribute('body', 'data-mode'), 'play')
   await page.keyboard.press('v')
@@ -1197,6 +1212,17 @@ try {
   await visible(phone, 'bayCopy')
   assert.equal(await phone.evaluate(() => JSON.stringify(localStorage)), original)
   console.log('Starwhale Bay, an English melody link and independent saves passed.')
+  await phone.goto(new URL('spirits.html?lang=zh', url).href)
+  for (const n of [0, 0, 1]) await phone.locator('#choices button').nth(n).tap()
+  await phone.waitForURL('**/spirit-lumen-zh.html')
+  assert.equal(await phone.textContent('#name'), '流光')
+  await phone.locator('#portrait').evaluate((img) => img.decode())
+  await visible(phone, 'play')
+  await phone.tap('#language')
+  await phone.waitForURL('**/spirit-lumen.html')
+  assert.equal(await phone.textContent('#name'), 'Lumen')
+  assert.equal(await phone.evaluate(() => JSON.stringify(localStorage)), original)
+  console.log('Paper boat, bilingual spirit card and unmodified save slots passed.')
   await phone.close()
   assert.deepEqual(errors, [])
   console.log('Portrait, Chinese UI, saved seals, fast travel and landscape passed.')

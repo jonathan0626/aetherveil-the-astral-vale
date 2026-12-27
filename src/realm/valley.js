@@ -518,18 +518,61 @@ function box(x, z, w, h) {
 export function marshRadius(x, z) {
   return Math.hypot((x - 58) / 190, (z - 1030) / 126)
 }
+
+// Bucket each outer landmark once, including the entire blended shoulder.
+// Preserve the original layering order where two shoulders overlap.
+const terrainCell = (n) => cellCount + Math.floor(n / cellSize)
+const terrainGrid = []
+const meadowEdge = 122
+function indexTerrain(layer, feature, edge) {
+  for (let i = terrainCell(feature.x - edge); i <= terrainCell(feature.x + edge); i++) {
+    const column = (terrainGrid[i] ??= [])
+    for (let j = terrainCell(feature.z - edge); j <= terrainCell(feature.z + edge); j++) {
+      const cell = (column[j] ??= { meadows: [], foundations: [] })
+      cell[layer].push(feature)
+    }
+  }
+}
+function indexFoundations(sites, minDistance, flat, edge) {
+  for (const { x, y, z, clear } of sites) {
+    const outer = edge ?? clear + 26
+    indexTerrain('foundations', { x, y, z, minDistance, flat: flat ?? clear, outer }, outer)
+  }
+}
+for (const site of uplands) indexTerrain('meadows', site, meadowEdge)
+indexFoundations(skyline, 640, 35, 77)
+indexFoundations(halls, 515, 35, 80)
+indexFoundations(districts, 432, 35, 63)
+indexFoundations(retreats, 218)
+
+function levelGround(x, z, h, site, flat, edge) {
+  const dx = x - site.x,
+    dz = z - site.z
+  // Keep the final mix even at full weight so these calculations round
+  // identically for terrain vertices, collision probes and saved positions.
+  const weight = dx * dx + dz * dz >= edge * edge ? 1 : ease(flat, edge, Math.hypot(dx, dz))
+  return mix(site.y, h, weight)
+}
 export function heightAt(x, z) {
   const dist = Math.hypot(x, z)
-  const basin = Math.hypot(x / 70, z / 46) + noise(0.04 * x, 0.04 * z) * 0.077
+  // Beyond this radius even the lowest shoreline noise saturates both
+  // basin blends. Most of the world never needs this extra noise layer.
+  const basin =
+    dist >= 70 * (1.3 + 0.077)
+      ? 1.3
+      : Math.hypot(x / 70, z / 46) + noise(0.04 * x, 0.04 * z) * 0.077
   let h = -5 + (9 + 1.7 * noise(x / 40, z / 40)) * ease(0.81, 1.17, basin)
-  const highlands = ease(80, 216, dist)
-  h += highlands * (14 + 12 * noise(x / 56, z / 56) + 7 * noise(x / 26, z / 26))
-  h +=
-    (2.1 * noise(x / 18, z / 18) +
-      0.42 * noise(x / 5.4, z / 5.4) +
-      0.11 * noise(x / 1.8, z / 1.8)) *
-    ease(0.9, 1.3, basin)
+  if (dist > 80)
+    h += ease(80, 216, dist) * (14 + 12 * noise(x / 56, z / 56) + 7 * noise(x / 26, z / 26))
+  if (basin > 0.9)
+    h +=
+      (2.1 * noise(x / 18, z / 18) +
+        0.42 * noise(x / 5.4, z / 5.4) +
+        0.11 * noise(x / 1.8, z / 1.8)) *
+      ease(0.9, 1.3, basin)
+  let local
   if (dist > 190) {
+    local = terrainGrid[terrainCell(x)]?.[terrainCell(z)]
     // The old backdrop is now traversable. Break its ridge into highland
     // saddles and low, gently undulating plateaus with level landing sites.
     const ridge = noise(x / 24, z / 24)
@@ -576,15 +619,17 @@ export function heightAt(x, z) {
         9 * ease(897, 913, line)
       h = mix(h, shelf, coast)
     }
-    for (const site of uplands) {
-      const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
-      if (r2 >= 122 ** 2) continue
-      const d = Math.sqrt(r2)
-      const meadow =
-        site.y +
-        ease(site.species ? 14 : 24, site.species ? 42 : 46, d) *
-          (1.92 * ridge + 0.69 * detail + 0.17 * noise(x / 3, z / 3))
-      h = mix(h, meadow, (1 - ease(49, 122, d)) * ease(190, 236, dist))
+    if (local) {
+      for (const site of local.meadows) {
+        const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
+        if (r2 >= meadowEdge ** 2) continue
+        const d = Math.sqrt(r2)
+        const meadow =
+          site.y +
+          ease(site.species ? 14 : 24, site.species ? 42 : 46, d) *
+            (1.92 * ridge + 0.69 * detail + 0.17 * noise(x / 3, z / 3))
+        h = mix(h, meadow, (1 - ease(49, meadowEdge, d)) * ease(190, 236, dist))
+      }
     }
   }
   h = mix(4.96, h, ease(0, 8, box(x, z - 77, 6, 24)))
@@ -598,38 +643,17 @@ export function heightAt(x, z) {
     h = mix(h, crown, ease(radius - 50, radius + 5, dist))
   }
   // Keep courtyards and lintels on a level foundation.
-  if (dist > 640) {
-    for (const site of skyline) {
+  if (local) {
+    for (const site of local.foundations) {
+      if (dist <= site.minDistance) continue
       const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
-      if (d2 < 77 ** 2) h = mix(site.y, h, ease(35, 77, Math.sqrt(d2)))
-    }
-  }
-  if (dist > 515) {
-    for (const hall of halls) {
-      const d2 = (x - hall.x) ** 2 + (z - hall.z) ** 2
-      if (d2 < 80 ** 2) h = mix(hall.y, h, ease(35, 80, Math.sqrt(d2)))
-    }
-  }
-  if (dist > 432) {
-    for (const site of districts) {
-      const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
-      if (d2 < 63 ** 2) h = mix(site.y, h, ease(35, 63, Math.sqrt(d2)))
-    }
-  }
-  if (dist > 218) {
-    for (const site of retreats) {
-      const d2 = (x - site.x) ** 2 + (z - site.z) ** 2
-      if (d2 < (site.clear + 26) ** 2)
-        h = mix(site.y, h, ease(site.clear, site.clear + 26, Math.sqrt(d2)))
+      if (d2 < site.outer ** 2) h = mix(site.y, h, ease(site.flat, site.outer, Math.sqrt(d2)))
     }
   }
   if (dist > 230) return h
-  for (let i = 1; i < seals.length; i++) {
-    const s = seals[i]
-    h = mix(s.y, h, ease(13, 40, Math.hypot(x - s.x, z - s.z)))
-  }
-  h = mix(village.y, h, ease(31, 47, Math.hypot(x - village.x, z - village.z)))
-  h = mix(falls.y, h, ease(23, 39, Math.hypot(x - falls.x, z - falls.z)))
+  for (let i = 1; i < seals.length; i++) h = levelGround(x, z, h, seals[i], 13, 40)
+  h = levelGround(x, z, h, village, 31, 47)
+  h = levelGround(x, z, h, falls, 23, 39)
   for (let i = 1; i < gates.length; i++) {
     const g = gates[i]
     const d2 = (x - g.x) ** 2 + (z - g.z + 12) ** 2

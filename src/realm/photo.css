@@ -16,6 +16,9 @@ body[data-mode='photo'] #shade {
   overflow: hidden;
   touch-action: none;
 }
+#photoEditor {
+  height: 100%;
+}
 #photoPad {
   width: 100%;
   height: 100%;
@@ -50,7 +53,8 @@ body[data-mode='photo'] #shade {
     0 2px 8px #000,
     0 0 4px #0008;
 }
-#photoTitle {
+#photoTitle,
+#photoCaption {
   display: block;
   font: 650 clamp(18px, 2.2vw, 27px) var(--serif);
 }
@@ -65,7 +69,9 @@ body[data-mode='photo'] #shade {
   border-radius: 100px;
   color: #fff5d9;
 }
-#photo header button {
+#photo header button,
+#photoPostcard,
+#photoPreview button {
   background: var(--panel);
   border: 1px solid var(--edge);
 }
@@ -131,14 +137,51 @@ body[data-mode='photo'] #shade {
   width: 47px;
   font-variant-numeric: tabular-nums;
 }
-#photo #photoSave {
+#photoPostcard,
+#photoPreview button {
+  padding-inline: 14px;
+  gap: 7px;
+}
+#photo #photoSave,
+#photo #photoDownload {
   background: linear-gradient(110deg, #ffecbf, #f3be78);
   color: #24192b;
   font-weight: 850;
   padding-inline: 18px;
 }
-#photoSave:disabled {
+#photo button:disabled {
   opacity: 0.68;
+  cursor: wait;
+}
+#photoPreview {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  justify-items: center;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+  gap: clamp(6px, 1.6vh, 22px);
+  background: radial-gradient(ellipse at 50% 36%, #243856, #080e20 82%);
+  color: #fff1d3;
+}
+#photoCard {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#photoNote {
+  text-align: center;
+  color: #d6dfed;
+  font-variant-numeric: tabular-nums;
+}
+#photoPreview div {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+}
+#photoPreview button {
+  white-space: nowrap;
 }
 #photoStatus:not(:empty) {
   position: absolute;
@@ -151,7 +194,7 @@ body[data-mode='photo'] #shade {
   pointer-events: none;
   font-size: 14px;
 }
-@media (max-width: 730px) {
+@media (max-width: 950px) {
   #photoBar {
     font-size: 13px;
     gap: 10px;
@@ -162,15 +205,17 @@ body[data-mode='photo'] #shade {
   #photoFilms button::before {
     display: none;
   }
-  #photo #photoSave {
-    padding-inline: 13px;
+  #photo #photoSave,
+  #photoPostcard {
+    padding-inline: 11px;
+    gap: 6px;
   }
 }
-@media (max-width: 570px) {
+@media (max-width: 700px) {
   #photoBar {
-    width: min(360px, 94vw);
+    width: min(420px, 94vw);
     flex-wrap: wrap;
-    gap: 6px 12px;
+    gap: 6px;
     border-radius: 28px;
   }
   #photoFilms {
@@ -180,11 +225,31 @@ body[data-mode='photo'] #shade {
     flex: 1;
   }
   #photoBar label {
-    margin-left: 12px;
+    margin-inline: 8px 2px;
+    min-width: 0;
   }
   #photoZoom {
-    width: 70px;
+    width: 44px;
     flex: auto;
+  }
+}
+@media (max-width: 420px) {
+  #photoPreview div {
+    gap: 6px;
+    font-size: 13px;
+  }
+  #photoPreview button,
+  #photo #photoDownload {
+    padding-inline: 10px;
+  }
+  #photoPreview svg,
+  #photoBar svg {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  #photoRatio {
+    display: none;
   }
 }
 @media (max-height: 480px) {

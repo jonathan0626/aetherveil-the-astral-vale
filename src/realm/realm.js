@@ -1982,10 +1982,16 @@ function prepare(now) {
   try {
     if (mode !== 'loading') return
     if (!engine) {
-      const result = builder.next()
+      // Keep the progress indicator moving during terrain work. A faster
+      // device can finish multiple strips without paying a frame per strip.
+      const deadline = performance.now() + 12
+      let result
+      do {
+        result = builder.next()
+      } while (!result.done && performance.now() < deadline)
       if (result.done) engine = result.value
       loading(
-        result.done ? 0.89 : result.value,
+        result.done ? 0.9 : result.value,
         engine ? 'warming' : result.value < 0.51 ? 'building' : 'preparing',
       )
     } else if (!player) {
@@ -2024,7 +2030,7 @@ function prepare(now) {
         close: closeModal,
       })
       bag.sync(0)
-      loading(0.91, 'warming')
+      loading(0.93, 'warming')
     } else if (!input) {
       if (restored && !engine.buffer(p, true))
         return void (frameId = requestAnimationFrame(prepare))

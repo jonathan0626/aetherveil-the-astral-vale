@@ -1,4 +1,5 @@
 import { framedSubject, recordPhoto } from './field-photos.js'
+import { drawPostcard, postcardPlace, postcardShare } from './postcard.js'
 import { Vector3 } from 'three'
 import { clamp } from './valley.js'
 
@@ -16,25 +17,47 @@ const cameraIcon = icon(
   'M2 6h5l2-3h6l2 3h5v14H2ZM16.5 13a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M18 9h1',
 )
 
+function download(blob, prefix) {
+  const anchor = document.createElement('a')
+  const url = URL.createObjectURL(blob)
+  anchor.href = url
+  anchor.download = prefix + Date.now() + '.png'
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+
 export function photoMode(engine, settings, close, saveJournal) {
   const panel = document.createElement('dialog')
   panel.id = 'photo'
   panel.setAttribute('aria-labelledby', 'photoTitle')
   panel.innerHTML = `
-    <canvas id="photoPad" tabindex="0" autofocus></canvas>
-    <div id="photoLines" hidden></div>
-    <header>
-      <div><strong id="photoTitle"></strong><small id="photoHint"></small></div>
-      <button id="photoGrid">${icon('M3 3h18v18H3ZM9 3v18m6 0V3M3 9h18m0 6H3')}</button>
-      <button id="photoReset">${icon('M4 4v6h6M4 10a8.5 8.5 0 1 1 .5 6')}</button>
-      <button id="photoClose">${icon('M5 5l14 14M5 19 19 5')}</button>
-    </header>
-    <div id="photoBar">
-      <div id="photoFilms">${films.map((_, i) => `<button data-film="${i}"></button>`).join('')}</div>
-      <label><input id="photoZoom" type="range" min="80" max="300" step="1"><output id="photoRatio" for="photoZoom"></output></label>
-      <button id="photoSave">${cameraIcon}<span></span></button>
+    <div id="photoEditor">
+      <canvas id="photoPad" tabindex="0" autofocus></canvas>
+      <div id="photoLines" hidden></div>
+      <header>
+        <div><strong id="photoTitle"></strong><small id="photoHint"></small></div>
+        <button id="photoGrid">${icon('M3 3h18v18H3ZM9 3v18m6 0V3M3 9h18m0 6H3')}</button>
+        <button id="photoReset">${icon('M4 4v6h6M4 10a8.5 8.5 0 1 1 .5 6')}</button>
+        <button id="photoClose">${icon('M5 5l14 14M5 19 19 5')}</button>
+      </header>
+      <div id="photoBar">
+        <div id="photoFilms">${films.map((_, i) => `<button data-film="${i}"></button>`).join('')}</div>
+        <label><input id="photoZoom" type="range" min="80" max="300" step="1"><output id="photoRatio" for="photoZoom"></output></label>
+        <button id="photoPostcard">${icon('M2 4h20v16H2ZM12 7v10m3-8h4m-4 4h3M2 16l4-5 3 4 3-3M7 8h.1')}<span></span></button>
+        <button id="photoSave">${cameraIcon}<span></span></button>
+      </div>
+      <span id="photoStatus" role="status"></span>
     </div>
-    <span id="photoStatus" role="status"></span>`
+    <div id="photoPreview" hidden>
+      <strong id="photoCaption"></strong>
+      <canvas id="photoCard" width="1" height="1" role="img"></canvas>
+      <small id="photoNote" role="status"></small>
+      <div>
+        <button id="photoBack">${icon('M20 12H4l7-7M4 12l7 7')}<span></span></button>
+        <button id="photoDownload">${icon('M12 3v12l5-5M12 15l-5-5M3 15v5h18v-5')}<span></span></button>
+        <button id="photoShare">${icon('M12 15V2M7 7l5-5 5 5M7 10H4v11h16V10h-3')}<span></span></button>
+      </div>
+    </div>`
   document.body.append(panel)
   const $ = (id) => panel.querySelector('#photo' + id)
   const filmButtons = [...panel.querySelectorAll('[data-film]')]
@@ -42,6 +65,9 @@ export function photoMode(engine, settings, close, saveJournal) {
     ctx = pad.getContext('2d', { alpha: false })
   const source = engine.renderer.domElement
   const zoom = $('Zoom')
+  const preview = $('Preview'),
+    card = $('Card')
+  let postcard
   const touches = new Map()
   const pivot = new Vector3(),
     offset = new Vector3(),
@@ -80,8 +106,8 @@ export function photoMode(engine, settings, close, saveJournal) {
     setZoom(100)
   }
   function draw() {
-    if (!panel.open || (!dirty && pad.width === source.width && pad.height === source.height))
-      return
+    if (postcard || !panel.open) return
+    if (!dirty && pad.width === source.width && pad.height === source.height) return
     dirty = false
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     let arm = 0
@@ -150,6 +176,11 @@ export function photoMode(engine, settings, close, saveJournal) {
       if ($(key).tagName === 'BUTTON') $(key).title = label
     }
     filmButtons.forEach((b, i) => (b.textContent = films[i][+settings.zh]))
+    $('Postcard').querySelector('span').textContent = t('Postcard', '明信片')
+    $('Back').querySelector('span').textContent = t('Back', '返回')
+    $('Download').querySelector('span').textContent = t('Save PNG', '儲存 PNG')
+    $('Share').querySelector('span').textContent = t('Share', '分享')
+    $('Caption').textContent = t('Postcard from the Vale', '星穹明信片')
     $('Save').querySelector('span').textContent = t('Save PNG', '儲存 PNG')
     $('Status').textContent = ''
     panel.showModal()
@@ -157,11 +188,69 @@ export function photoMode(engine, settings, close, saveJournal) {
   }
   function leave() {
     panel.close()
+    back()
     engine.photoQuality(false)
     touches.clear()
     clearTimeout(message)
     pad.width = pad.height = 1
     camera = null
+  }
+  function back() {
+    if (!postcard) return
+    postcard = null
+    card.width = card.height = 1
+    preview.hidden = true
+    $('Editor').hidden = false
+    panel.setAttribute('aria-labelledby', 'photoTitle')
+    if (panel.open) $('Postcard').focus()
+  }
+  $('Back').onclick = back
+  $('Postcard').onclick = () => {
+    draw()
+    const place = postcardPlace(camera.position, engine.inCourt, settings.zh)
+    // A previous encoder or share sheet may complete after reopening.
+    const current = {}
+    postcard = current
+    $('Editor').hidden = true
+    preview.hidden = false
+    panel.setAttribute('aria-labelledby', 'photoCaption')
+    card.setAttribute('aria-label', 'AETHERVEIL · ' + place)
+    $('Download').disabled = true
+    $('Share').hidden = true
+    $('Back').focus()
+    $('Note').textContent = t('Preparing postcard…', '正在製作明信片…')
+    function finish(blob) {
+      if (current !== postcard) return
+      if (!blob) {
+        $('Note').textContent = t('Could not create postcard', '無法製作明信片')
+        return
+      }
+      current.png = blob
+      current.data = postcardShare(navigator, blob, place, settings.zh)
+      $('Download').disabled = false
+      $('Share').hidden = !current.data
+      $('Share').disabled = false
+      $('Note').textContent = 'PNG · ' + card.width + ' × ' + card.height
+    }
+    try {
+      drawPostcard(card, pad, place)
+      card.toBlob(finish, 'image/png')
+    } catch {
+      finish(null)
+    }
+  }
+  $('Download').onclick = () => download(postcard.png, 'AETHERVEIL-postcard-')
+  $('Share').onclick = async () => {
+    const current = postcard
+    $('Share').disabled = true
+    try {
+      await navigator.share(current.data)
+    } catch (error) {
+      if (error.name !== 'AbortError' && current === postcard)
+        $('Note').textContent = t('Sharing unavailable. Save the PNG instead.', '無法分享，請儲存 PNG。')
+    } finally {
+      if (current === postcard) $('Share').disabled = false
+    }
   }
   function save() {
     if ($('Save').disabled) return
@@ -170,14 +259,7 @@ export function photoMode(engine, settings, close, saveJournal) {
     $('Save').disabled = true
     function finish(blob) {
       $('Save').disabled = false
-      if (blob) {
-        const anchor = document.createElement('a')
-        const url = URL.createObjectURL(blob)
-        anchor.href = url
-        anchor.download = 'AETHERVEIL-' + Date.now() + '.png'
-        anchor.click()
-        setTimeout(() => URL.revokeObjectURL(url), 30000)
-      }
+      if (blob) download(blob, 'AETHERVEIL-')
       const recorded = blob && recordPhoto(settings, framed)
       const stored = recorded && saveJournal()
       if (!panel.open) return
@@ -210,10 +292,12 @@ export function photoMode(engine, settings, close, saveJournal) {
   }
   panel.oncancel = (e) => {
     e.preventDefault()
-    close()
+    if (postcard) back()
+    else close()
   }
   panel.onkeydown = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return
+    if (postcard && e.code !== 'KeyK') return
     if (e.code === 'KeyK' || e.key === 'Escape') {
       if (!e.repeat) close()
     } else if (e.code === 'KeyS') {

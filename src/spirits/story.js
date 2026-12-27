@@ -134,3 +134,8 @@ export function matchSpirit(answers) {
   const [shore, gift, farewell] = answers
   return crossings[shore][gift][farewell]
 }
+
+export function encounterPage(id, zh) {
+  if (!Object.hasOwn(encounters, id)) throw new RangeError('Unknown spirit')
+  return 'spirit-' + id + (zh ? '-zh' : '') + '.html'
+}
