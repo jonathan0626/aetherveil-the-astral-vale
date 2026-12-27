@@ -87,6 +87,12 @@ async function open(touch) {
     (await page.getAttribute('html', 'lang')) === 'zh-Hant' ? '星穹秘境' : 'The Astral Vale'
   assert.equal(await page.textContent('#title h1'), 'AETHERVEIL')
   assert.equal(await page.textContent('#subtitle'), subtitle)
+  for (const button of ['enter', 'journeySlot', 'read', 'help']) {
+    await visible(page, button)
+    assert.ok((await page.locator('#' + button).boundingBox()).height >= 44)
+  }
+  assert.match(await page.textContent('#journeyNumber'), /01$/)
+  assert.ok(await page.innerText('#journeyName'))
   assert.equal(await page.title(), 'AETHERVEIL · ' + subtitle)
   assert.equal(await page.locator('#classic').count(), 0)
   assert.equal(await page.locator('#casting button').count(), 11)
@@ -160,7 +166,14 @@ try {
   await click(page, 'help')
   await visible(page, 'resume')
   await click(page, 'close')
-  await click(page, 'enter')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'help')
+  await page.locator('#read').press('Enter')
+  assert.equal(await page.getAttribute('body', 'data-mode'), 'book')
+  await click(page, 'close')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'read')
+  await page.evaluate(() => document.activeElement.blur())
+  await page.keyboard.press('Enter')
+  assert.equal(await page.getAttribute('body', 'data-mode'), 'play')
   await step(page, 1, true)
   const journal = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('magic-park:vale:1')))
   await visible(page, 'activate')
@@ -812,6 +825,7 @@ try {
     )
   }
   await switchJourney(2)
+  assert.equal(await phone.textContent('#journeyNumber'), '存檔 02')
   assert.equal(await phone.innerText('#journeyName'), '星月之旅 2')
   await phone.tap('#enter')
   await step(phone, 1, true)

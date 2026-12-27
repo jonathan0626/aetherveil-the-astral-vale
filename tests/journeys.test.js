@@ -7,6 +7,7 @@ const first = 'magic-park:vale:1'
 const second = 'magic-park:vale:2'
 const third = 'magic-park:vale:3'
 const active = 'magic-park:vale:active'
+const preferences = 'magic-park:vale:preferences'
 
 function memory(seed = {}) {
   const data = new Map(Object.entries(seed))
@@ -16,6 +17,112 @@ function memory(seed = {}) {
     removeItem: (key) => data.delete(key),
   }
 }
+
+test('title options survive a reload without claiming a journey or persisting gameplay', () => {
+  const storage = memory()
+  const slots = journeys(storage)
+  const settings = slots.readSettings('en')
+  assert.deepEqual(settings, readJournal(storage, 'en'))
+  const options = { zh: true, sound: false, quality: 'low', hour: 21 }
+  Object.assign(settings, options)
+  settings.opened.add('landing')
+  settings.progress.xp = 90
+  assert.ok(slots.savePreferences(settings))
+  assert.deepEqual(JSON.parse(storage.getItem(preferences)), options)
+  assert.equal(storage.getItem(active), null)
+  const reopened = journeys(storage)
+  assert.ok(reopened.list().every((row) => row.raw === null))
+  const fresh = reopened.readSettings('en')
+  assert.equal(fresh.night, true)
+  assert.equal(fresh.zh, true)
+  assert.equal(fresh.sound, false)
+  assert.equal(fresh.quality, 'low')
+  assert.equal(fresh.opened.size + fresh.progress.xp, 0)
+  assert.ok(reopened.select(reopened.list()[1], fresh, 'First flight'))
+  assert.equal(storage.getItem(first), null)
+  assert.equal(journeys(storage).current, second)
+})
+
+test('title defaults cannot inject progress and never replace a legacy save', () => {
+  const storage = memory({
+    [preferences]: JSON.stringify({
+      zh: true,
+      sound: false,
+      hour: 88,
+      quality: 'ultra',
+      opened: ['landing'],
+      found: ['grove'],
+    }),
+  })
+  const fresh = journeys(storage).readSettings('en')
+  assert.equal(fresh.zh, true)
+  assert.equal(fresh.quality, 'auto')
+  assert.equal(fresh.hour, 9)
+  assert.equal(fresh.opened.size + fresh.found.size, 0)
+  storage.setItem(first, JSON.stringify({ quality: 'high', found: ['grove'] }))
+  const legacy = journeys(storage)
+  const state = legacy.readSettings('en')
+  assert.equal(state.zh, false)
+  assert.equal(state.sound, true)
+  assert.equal(state.quality, 'high')
+  assert.ok(legacy.savePreferences({ ...state, sound: false }))
+  assert.equal(legacy.info.position, undefined)
+  assert.deepEqual(JSON.parse(storage.getItem(first)).found, ['grove'])
+})
+
+test('a title change after returning home keeps the latest pose and renamed journey', () => {
+  const storage = memory({ [second]: JSON.stringify({ position: { x: 1, y: 2, z: 3 } }) })
+  const slots = journeys(storage)
+  const settings = slots.readSettings('en')
+  const pose = { x: -770, y: 87, z: -986, yaw: 0.5, pitch: 0.1 }
+  assert.ok(slots.save(settings, pose, 'data:image/jpeg;base64,WA=='))
+  assert.ok(slots.rename(slots.list()[1], 'Frostveil'))
+  const snapshot = JSON.parse(storage.getItem(second))
+  const options = { zh: true, sound: false, quality: 'high', hour: 21, night: true }
+  assert.ok(slots.savePreferences({ ...settings, ...options }))
+  assert.deepEqual(JSON.parse(storage.getItem(second)), { ...snapshot, ...options })
+  assert.deepEqual(journeys(storage).info.position, pose)
+  assert.equal(slots.info.name, 'Frostveil')
+  assert.equal(storage.getItem(first), null)
+  assert.equal(storage.getItem(preferences), null)
+})
+
+test('blocked preferences and conflicting tabs cannot clobber another journey', () => {
+  for (const storage of [
+    undefined,
+    { ...memory(), getItem: denied },
+    { ...memory(), setItem: denied },
+  ]) {
+    const slots = journeys(storage)
+    const state = slots.readSettings('zh-TW')
+    assert.equal(state.zh, true)
+    assert.equal(slots.savePreferences(state), false)
+  }
+  const storage = memory()
+  const empty = journeys(storage)
+  storage.setItem(first, '{"lesson":1}')
+  const occupied = journeys(storage)
+  storage.setItem(first, '{"lesson":6}')
+  for (const stale of [empty, occupied]) {
+    assert.equal(stale.savePreferences(stale.readSettings('en')), false)
+  }
+  assert.equal(storage.getItem(first), '{"lesson":6}')
+})
+
+test('changing title preferences cannot evict the last snapshot when storage is full', () => {
+  const raw = JSON.stringify({ name: 'Aurora', preview: 'data:image/jpeg;base64,WA==' })
+  const storage = memory({ [first]: raw })
+  const set = storage.setItem
+  storage.setItem = (key, value) => {
+    if (value.length > raw.length && JSON.parse(value).preview) {
+      throw new DOMException('Full', 'QuotaExceededError')
+    }
+    set(key, value)
+  }
+  const slots = journeys(storage)
+  assert.equal(slots.savePreferences({ ...slots.readSettings('en'), zh: true }), false)
+  assert.equal(storage.getItem(first), raw)
+})
 
 test('three fixed slots honor the selected save, then the first occupied slot, then slot one', () => {
   const storage = memory()

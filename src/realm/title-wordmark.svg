@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1046 148">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#fff1be"/>
+      <stop offset=".25" stop-color="#fffbed"/>
+      <stop offset=".49" stop-color="#fff3cf"/>
+      <stop offset=".54" stop-color="#f6d99b"/>
+      <stop offset=".77" stop-color="#edc078"/>
+      <stop offset=".92" stop-color="#ffe8a3"/>
+      <stop offset="1" stop-color="#ad7544"/>
+    </linearGradient>
+    <path id="e" d="M0 28H77L80 50H78Q73 34 58 34H26V71H52Q62 71 65 58H67V90H65Q63 77 52 77H26V108Q26 116 33 116H57Q75 116 83 96H85L79 122H0V120Q12 119 12 109V41Q12 31 0 30Z"/>
+    <g id="letters" fill-rule="evenodd">
+      <!-- High apex, open crossbar with a small compass cut -->
+      <path d="M2 122V120Q12 119 18 107L65 5H67L114 108Q119 119 131 120V122H83V120Q98 119 93 107L82 82H37L26 107Q21 119 36 120V122ZM40 76H79L60 32Z"/>
+      <path d="M59 67L71 79L59 91L47 79ZM59 73L54 79L59 85L64 79Z"/>
+      <use xlink:href="#e" x="141"/>
+      <path d="M238 24Q245 28 259 28H313Q327 28 334 24L336 52H334Q329 34 315 34H293V108Q293 119 307 120V122H265V120Q279 119 279 108V34H257Q243 34 238 52H236Z"/>
+      <path d="M345 28H385V30Q372 31 372 42V71H423V42Q423 31 410 30V28H450V30Q437 31 437 42V108Q437 119 450 120V122H410V120Q423 119 423 108V77H372V108Q372 119 385 120V122H345V120Q358 119 358 108V42Q358 31 345 30Z"/>
+      <use xlink:href="#e" x="464"/>
+      <path d="M562 28H605C656 28 653 69 621 78C639 103 653 122 678 128V130C634 129 624 100 605 80H589V109Q589 119 602 120V122H562V120Q575 119 575 109V41Q575 31 562 30ZM589 34V75H602C634 75 634 34 603 34Z"/>
+      <path d="M651 28H697V30Q682 31 687 43L718 112L748 43Q753 31 738 30V28H775V30Q762 31 756 44L713 143H711L666 43Q661 31 651 30Z"/>
+      <use xlink:href="#e" x="783"/>
+      <path d="M882 28H924V30Q910 31 910 42V108Q910 119 924 120V122H882V120Q896 119 896 108V42Q896 31 882 30Z"/>
+      <path d="M941 28H984V30Q969 31 969 42V108Q969 116 981 116H1005Q1030 116 1041 89H1043L1034 122H941V120Q955 119 955 108V42Q955 31 941 30Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#letters" y="3" fill="#6d4526" stroke="#2e1c1e" stroke-width="2"/>
+  <use xlink:href="#letters" fill="url(#metal)" stroke="#fff0bc" stroke-width=".85"/>
+  <path d="M59 74L63 79L59 84L55 79Z" fill="#a4faff"/>
+</svg>

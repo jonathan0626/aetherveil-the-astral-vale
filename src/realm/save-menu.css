@@ -1,14 +1,3 @@
-#journeyName {
-  display: block;
-  margin: 14px auto -6px;
-  width: 85%;
-  color: var(--gold);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  font-size: clamp(13px, 1.2vw, 18px);
-}
-
 /* Keep the actual 288 × 180 snapshots close to native size on a wide screen. */
 body[data-mode='saves'] #panel {
   --gutter: clamp(14px, 2.7vw, 32px);
@@ -462,7 +451,6 @@ body[data-mode='saves'] #panel:has(#slotPicker[hidden]) {
   #saveList .slotInfo strong { font-size: 17px }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  #journeyName { margin: 10px auto -8px; font-size: 12px }
   body[data-mode='saves'] #panel { --gutter: 12px }
   body[data-mode='saves'] #panel #close {
     top: 2px;

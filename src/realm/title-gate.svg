@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 90" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#ffeda4"/><stop offset=".23" stop-color="#d5a760"/><stop offset=".5" stop-color="#fffcdc"/><stop offset=".76" stop-color="#ac7641"/><stop offset="1" stop-color="#efc98c"/>
+    </linearGradient>
+    <radialGradient id="face" cy=".25" r=".65">
+      <stop stop-color="#fff6d1"/><stop offset=".64" stop-color="#f9d890"/><stop offset="1" stop-color="#be803c"/>
+    </radialGradient>
+    <path id="plate" d="M3 45L23 23V17L34 6H466L477 17V23L497 45L477 67V73L466 84H34L23 73V67Z"/>
+    <g id="tip">
+      <path d="M6 45L26 24H32L48 45L32 66H26Z" fill="#674426"/>
+      <path d="M7 45L27 26L42 45L27 64Z" fill="#15263d" stroke="#ffe4a1" stroke-width="2"/>
+      <path d="M14 45L27 32L36 45L27 58Z" fill="#3c93ad"/>
+      <path d="M14 45L27 32V45L27 58L36 45Z" fill="#7de6f4"/>
+      <path d="M27 34L29 43L37 45L29 47L27 56L25 47L16 45L25 43Z" fill="#fffbe3"/>
+      <path d="M34 15H109L73 17H36L31 22L42 9H194L177 12H41ZM34 75H109L73 73H36L31 68L42 81H194L177 78H41Z" fill="#fff0b3"/>
+      <path d="M38 19L55 45L38 71M62 39L66 45L62 51L58 45Z" fill="none" stroke="#825122" stroke-width="1.25"/>
+      <path d="M49 45L53 40L57 45L53 50Z" fill="#fff3c0"/>
+    </g>
+  </defs>
+  <use xlink:href="#plate" fill="#101828" stroke="url(#brass)" stroke-width="2"/>
+  <use xlink:href="#plate" transform="translate(6 4.5) scale(.976 .90)" fill="url(#face)" stroke="#ffefba" stroke-width="2"/>
+  <path d="M21 45L41 15H459L479 45L459 75H41Z" fill="none" stroke="#895127" stroke-opacity=".67"/>
+  <path d="M75 18H425M75 72H425" stroke="#fff9d0" opacity=".64"/>
+  <use xlink:href="#tip"/><use xlink:href="#tip" transform="translate(500) scale(-1 1)"/>
+</svg>

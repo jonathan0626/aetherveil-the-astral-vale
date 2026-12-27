@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 460 154">
+  <defs>
+    <linearGradient id="gold" x2=".18" y2="1">
+      <stop stop-color="#fff6cd"/><stop offset=".32" stop-color="#f6cc81"/>
+      <stop offset=".52" stop-color="#fff8d5"/><stop offset=".79" stop-color="#bc8040"/><stop offset="1" stop-color="#ffe3a3"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".29" y2="1">
+      <stop stop-color="#d6ffff"/><stop offset=".23" stop-color="#5bdde8"/><stop offset=".58" stop-color="#1b639d"/><stop offset="1" stop-color="#222b5c"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#e9ffff"/><stop offset=".26" stop-color="#6ff2fc"/><stop offset=".6" stop-color="#0096ed" stop-opacity=".5"/><stop offset="1" stop-color="#065bf8" stop-opacity="0"/>
+    </radialGradient>
+    <path id="spark" d="M0-13L2-2L10 0L2 2L0 13L-2 2L-10 0L-2-2Z"/>
+    <g id="wing">
+      <path d="M5 40Q70 47 112 70T185 78M45 72H168M84 114Q140 127 198 88" fill="none" stroke="#d4ad71" stroke-width=".95"/>
+      <path d="M29 28C95 43 124 79 188 66Q172 98 131 90Q140 99 155 100Q110 110 87 82L110 85Q81 77 66 60L86 65Q56 52 29 28Z" fill="url(#gold)"/>
+      <path d="M54 39C100 58 132 81 183 68C151 90 99 66 54 39ZM78 65C108 76 142 83 169 80Q123 99 78 65ZM96 86Q122 94 141 100Q115 102 96 86Z" fill="#11254d"/>
+      <path d="M71 48Q137 82 177 71Q140 88 71 48ZM89 70Q121 83 155 83Q121 91 89 70Z" fill="url(#glass)"/>
+      <path d="M183 70Q148 102 112 112Q172 111 195 78Z" fill="url(#gold)"/>
+      <path d="M185 75Q156 100 131 108Q164 104 190 79Z" fill="url(#glass)"/>
+      <path d="M190 88Q174 120 149 122Q181 128 199 95Z" fill="url(#gold)"/>
+      <path d="M188 98Q178 115 161 120Q181 118 193 98Z" fill="#1f5078"/>
+      <path d="M124 24L145 44L184 32L178 58" fill="none" stroke="#d2b98a" stroke-width=".85"/>
+      <g fill="#ffefba"><circle cx="124" cy="24" r="2.1"/><circle cx="184" cy="32" r="2.4"/>
+        <use xlink:href="#spark" transform="translate(145 44) scale(.74)"/>
+        <use xlink:href="#spark" transform="translate(44 72) scale(.95)"/>
+        <use xlink:href="#spark" transform="translate(95 116) scale(.55)"/>
+        <circle cx="76" cy="95" r="1.85"/><circle cx="154" cy="136" r="1.5"/>
+      </g>
+    </g>
+    <g id="facet">
+      <path fill="#fff4c5" d="M0 0V-64L-9-12L-35 0Z"/>
+      <path fill="#cc9150" d="M0 0V-64L9-12L35 0Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#wing"/>
+  <use xlink:href="#wing" transform="translate(460) scale(-1 1)"/>
+  <g transform="translate(230 75)">
+    <g stroke="url(#gold)" fill="none">
+      <circle r="56" stroke-width="1.2"/>
+      <circle r="50" stroke-width="3" stroke-dasharray="1.25 5.295"/>
+      <circle r="45" fill="#101e3c" stroke-width="2"/>
+      <path stroke-width="1.4" d="M-67 0Q-14-10 0-72Q14-10 67 0Q14 10 0 72Q-14 10-67 0ZM-33-33Q0-19 33-33Q19 0 33 33Q0 19-33 33Q-19 0-33-33Z"/>
+      <circle r="30"/>
+    </g>
+    <circle r="49" fill="url(#halo)"/>
+    <g fill="#fff0bd">
+      <use xlink:href="#spark" x="-56"/><use xlink:href="#spark" x="56"/>
+      <path d="M-34-38L-10-11L-7-6Z M34-38L10-11L7-6Z M-34 38L-10 11L-7 6Z M34 38L10 11L7 6Z"/>
+    </g>
+    <use xlink:href="#facet"/><use xlink:href="#facet" transform="rotate(180)"/>
+    <path d="M0-30L11-10L34 0L11 10L0 30L-11 10L-34 0L-11-10Z" fill="#103452" stroke="#ffedb0" stroke-width="2"/>
+    <path d="M0-25L9-7L29 0L9 7L0 25L-9 7L-29 0L-9-7Z" fill="url(#glass)"/>
+    <path d="M0-25L9-7L29 0H0ZM0 25L-9 7L-29 0H0Z" fill="#72ffe9" fill-opacity=".65"/>
+    <use xlink:href="#spark" transform="scale(1.46)" fill="white"/>
+  </g>
+</svg>

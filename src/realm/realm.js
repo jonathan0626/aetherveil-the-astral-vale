@@ -81,7 +81,6 @@ import { journeys } from './journeys.js'
 import { saveMenu } from './save-menu.js'
 import { saveView } from './save-view.js'
 import { checkpoint, courtSpawn, checkpointSite, restoreCheckpoint } from './checkpoint.js'
-import { readJournal } from './journal.js'
 import { headingStrip, placeMarker, relativeAngle } from './bearings.js'
 
 const $ = (id) => document.getElementById(id)
@@ -92,7 +91,7 @@ try {
   storage = localStorage
 } catch {}
 const slots = journeys(storage)
-const settings = readJournal(storage, navigator.language, slots.current)
+const settings = slots.readSettings(navigator.language)
 setHour(settings, readHour(settings))
 let savedHour = settings.hour,
   lastMinute = -1
@@ -177,7 +176,7 @@ let started = false,
   nextPicture = 0
 function save() {
   syncEvolutionHint(settings)
-  const position = started ? checkpoint(p) : firstPose
+  const position = started ? checkpoint(p) : (slots.info.position ?? firstPose)
   const saved = slots.save(settings, position ?? undefined, started ? views.image : undefined)
   nextSave = clock + 5
   if (saved && mode === 'title') slotLabel()
@@ -186,6 +185,9 @@ function save() {
     pages.sync()
   }
   return saved
+}
+function savePreferences() {
+  return started ? save() : slots.savePreferences(settings)
 }
 function moved() {
   const last = slots.info.position
@@ -253,10 +255,13 @@ function notice(title, detail = '', length = 3) {
 }
 function slotLabel() {
   const row = slots.list()?.find((entry) => entry.key === slots.current)
-  $('enter').textContent =
-    row?.raw != null ? t('continueSlot') + ' · ' + String(row.number).padStart(2, '0') : t('enter')
-  $('journeyName').textContent = slots.info.name
-  show('journeyName', !!slots.info.name)
+  const resume = row?.raw != null
+  $('enterLabel').textContent = t(resume ? 'continueSlot' : 'enter')
+  show('journeyDetail', resume)
+  if (!resume) return
+  const number = String(row.number).padStart(2, '0')
+  $('journeyNumber').textContent = (settings.zh ? '存檔 ' : 'Slot ') + number
+  $('journeyName').textContent = slots.info.name || name(checkpointSite(slots.info.position) || home)
 }
 function localize() {
   for (const [id, url, en, zh] of [
@@ -294,7 +299,7 @@ function toggleSound() {
   audio.unlock()
   audio.cue('choose')
   press('sound', settings.sound)
-  save()
+  savePreferences()
 }
 const pages = fieldbook(settings, {
   audio,
@@ -537,15 +542,17 @@ function begin() {
   }
 }
 // Preserve the point of entry across chapter changes and companion previews.
-function enterFolio() {
+let titleOpener
+function enterFolio(opener) {
   if (!folioModes.includes(mode) && mode !== 'den') {
     fromTitle = mode === 'title'
+    if (fromTitle) titleOpener = opener
     $('quality').value = quality
     pages.reset()
   }
 }
 function openManual() {
-  enterFolio()
+  enterFolio('help')
   field.manual()
   for (const id of ['takePhoto', 'returnHome', 'pauseSaves']) show(id, !fromTitle)
   $('takePhoto').textContent = t('cameraMode')
@@ -573,8 +580,10 @@ function closeModal() {
     $(fromPause ? 'pauseSaves' : 'journeySlot').focus()
     return
   }
-  if (mode === 'guide' || (folioModes.includes(mode) && fromTitle)) transition('title')
-  else begin()
+  if (mode === 'guide' || (folioModes.includes(mode) && fromTitle)) {
+    transition('title')
+    $(titleOpener || 'enter').focus({ preventScroll: true })
+  } else begin()
 }
 function toggleBag() {
   if (mode === 'pack') return closeModal()
@@ -1002,7 +1011,7 @@ function cast() {
   }
 }
 function book(battle = false) {
-  enterFolio()
+  enterFolio('read')
   press('fieldPage', !battle)
   press('battlePage', battle)
   const spells = Object.keys(battle ? battleSpells : spellbook)
@@ -1205,7 +1214,7 @@ function progress(dt) {
 function sky() {
   setHour(settings, settings.night ? 7 : 21)
   press('time', settings.night)
-  save()
+  savePreferences()
 }
 let ignoreBolt = false
 const hostile = () => !!((duel.state.active && !duel.state.won) || duel.state.hunter)
@@ -1265,7 +1274,7 @@ function dodge() {
 }
 function loading(progress, label) {
   $('loadProgress').firstElementChild.style.transform = 'scaleX(' + progress + ')'
-  $('loadLabel').textContent = t(label)
+  display('loadLabel', t(label))
 }
 // Arrival grace leaves a short opportunity to change a mistaken destination.
 const travelBlocked = () => !!settings.departure || (hostile() && duel.state.grace <= 0)
@@ -1385,6 +1394,10 @@ function wire() {
     swap: swapKit,
     skip: () => !p.court && field.event('skip'),
     closeKey: (key) => {
+      if (mode === 'title' && document.activeElement === document.body) {
+        if (key === 'Enter' || key === 'NumpadEnter') begin()
+        return
+      }
       if (!folioModes.includes(mode) || document.activeElement === $('quality')) return
       const destination = {
         KeyG: 'book',
@@ -1510,7 +1523,7 @@ function wire() {
       history.replaceState(null, '', url)
     }
     localize()
-    save()
+    savePreferences()
   })
   click('sound', toggleSound)
   click('time', sky)
@@ -1600,7 +1613,7 @@ function wire() {
       return
     }
     settings.quality = $('quality').value
-    if (save()) location.reload()
+    if (savePreferences()) location.reload()
     else {
       settings.quality = quality
       $('quality').value = quality
