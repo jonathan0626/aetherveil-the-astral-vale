@@ -46,9 +46,6 @@
 #stamina.low i {
   background: currentColor;
 }
-body.touch[data-mode='play'] #prefs {
-  margin-top: 17px;
-}
 @media (orientation: portrait), (max-width: 710px), (max-height: 480px) {
   #stamina {
     height: 13px;
@@ -61,8 +58,5 @@ body.touch[data-mode='play'] #prefs {
   }
   #stamina span {
     display: none;
-  }
-  body.touch[data-mode='play'] #prefs {
-    margin-top: 15px;
   }
 }

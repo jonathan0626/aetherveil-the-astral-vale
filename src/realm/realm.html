@@ -192,24 +192,24 @@
         <button id="trailShortcut" hidden data-tip="openTrails"></button>
         <span id="chimeHint" hidden></span>
       </div>
-      <nav>
-        <button id="openBag" data-tip="bag">
+      <nav id="fieldTools">
+        <button id="openBag" aria-keyshortcuts="B" data-tip="bag">
           <svg viewBox="0 0 24 24">
             <path
               d="M9 5V4a3 3 0 0 1 6 0v1M4 11a8 7 0 0 1 16 0v8q0 3-3 3H7q-3 0-3-3zm0 0q8 5 16 0M7 21v-4h10v4M12 12v3"
             /></svg
           ><small>B</small>
         </button>
-        <button id="openMap" data-tip="map">
-          <svg><use href="#map" /></svg>
+        <button id="openMap" aria-keyshortcuts="M" data-tip="map">
+          <svg><use href="#map" /></svg><small>M</small>
         </button>
-        <button id="pauseGame" data-tip="pause">
-          <svg><use href="#pause" /></svg>
+        <button id="pauseGame" aria-keyshortcuts="P" data-tip="pause">
+          <svg><use href="#pause" /></svg><small>P</small>
         </button>
       </nav>
       <div id="quick">
-        <button id="tonic" hidden><small>Z</small><b></b></button>
-        <button id="elixir" hidden><small>X</small><b></b></button>
+        <button id="tonic" aria-keyshortcuts="Z" hidden><small>Z</small><b></b></button>
+        <button id="elixir" aria-keyshortcuts="X" hidden><small>X</small><b></b></button>
       </div>
 
       <div id="huntLoot" role="status" hidden></div>

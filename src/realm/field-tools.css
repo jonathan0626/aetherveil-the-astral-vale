@@ -1,0 +1,326 @@
+/* Keep shortcuts and counts inside their own targets. A missing potion
+   leaves its slot empty instead of shifting the neighbouring one. */
+#hud {
+  --tool-width: 208px;
+  --tool-height: 54px;
+  --tool-gap: 8px;
+  --tool-face: linear-gradient(115deg, #152940f5, #0b172def 58%, #101e33f5);
+  --tool-brass: #ebce8d91;
+}
+#fieldTools,
+#quick {
+  display: grid;
+  position: absolute;
+  right: var(--right);
+  width: var(--tool-width);
+  filter: drop-shadow(0 3px 5px #0308123d);
+}
+#fieldTools {
+  top: var(--top);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  padding: 4px;
+  height: var(--tool-height);
+  border-radius: 6px 16px;
+  border: 1px solid var(--tool-brass);
+  background: radial-gradient(100% 100% at 50% -35%, #4d839c4d, transparent), var(--tool-face);
+  box-shadow:
+    inset 0 0 0 2px #061022,
+    inset 0 0 0 3px #e1c38d30;
+}
+#fieldTools button,
+#quick button {
+  background: none;
+  color: #fff1ca;
+  gap: 7px;
+  height: 100%;
+  min-width: 0;
+  border: none;
+  border-radius: 5px 11px;
+  box-shadow: none;
+  text-shadow: none;
+}
+#fieldTools button + button:before {
+  content: '';
+  position: absolute;
+  width: 1px;
+  left: 0;
+  height: 63%;
+  background: linear-gradient(transparent, #ebce8d87 32% 68%, transparent);
+}
+#fieldTools svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.65;
+  filter: drop-shadow(0 1px 1px #020812ac);
+}
+#fieldTools small,
+#quick small {
+  font:
+    800 11px/18px Nunito,
+    sans-serif;
+  width: 19px;
+  color: #e4eaf5;
+  border-radius: 4px;
+  background: #080f1eba;
+  box-shadow:
+    inset 0 0 0 1px #e5d8ae55,
+    0 1px 1px #0308189e;
+}
+#fieldTools .awaiting::after {
+  width: 6px;
+  height: 6px;
+  right: 2px;
+  top: 3px;
+  background: #ffc569;
+  box-shadow:
+    0 0 0 2px #141c31,
+    0 0 6px #ffa54eaa;
+}
+#quick {
+  top: calc(var(--top) + var(--tool-height) + 8px);
+  grid-template-columns: 1fr 1fr;
+  gap: var(--tool-gap);
+}
+#quick #tonic {
+  --vial: #ff94a4;
+  grid-column: 1;
+}
+#quick #elixir {
+  --vial: #ffc576;
+  grid-column: 2;
+}
+#quick button {
+  position: relative;
+  height: 44px;
+  gap: 5px;
+  border: 1px solid var(--tool-brass);
+  background:
+    radial-gradient(
+      ellipse at 20% 120%,
+      color-mix(in srgb, var(--vial) 22%, transparent),
+      transparent 83%
+    ),
+    var(--tool-face);
+  box-shadow: inset 0 0 0 2px #07112782;
+}
+#quick .item-art {
+  width: 29px;
+  height: 29px;
+}
+#quick small {
+  margin-left: 2px;
+}
+#quick b {
+  font:
+    850 14px Nunito,
+    sans-serif;
+  color: #ffedd0;
+  min-width: 1.3em;
+  font-variant-numeric: tabular-nums;
+}
+#quick button:disabled {
+  cursor: default;
+}
+#quick button:disabled:not(.powered) {
+  border-color: #bccdeb59;
+}
+#quick button:disabled:not(.powered) .item-art {
+  opacity: 0.72;
+}
+#quick button.powered {
+  border-color: var(--vial);
+}
+#quick button.powered b {
+  color: var(--vial);
+}
+#quick button.powered:after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  inset-inline: 9px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--vial);
+  transform: scaleX(var(--remaining));
+  transform-origin: left;
+}
+#fieldTools button:hover,
+#fieldTools button:focus-visible,
+#quick button:hover {
+  filter: none;
+}
+@media (hover: hover) {
+  #fieldTools button:hover,
+  #quick button:enabled:hover {
+    background-color: #314666;
+    color: white;
+    box-shadow: inset 0 0 0 1px #fee2a980;
+    filter: brightness(1.14);
+  }
+}
+#fieldTools button:active,
+#quick button:enabled:active {
+  filter: brightness(0.86);
+}
+#fieldTools button:focus-visible,
+#quick button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+/* Both menu and potions share the same outside edges. */
+.touch #hud {
+  --tool-width: 148px;
+  --tool-gap: 6px;
+}
+.touch #fieldTools small,
+.touch #quick small {
+  display: none;
+}
+@media (max-width: 910px), (max-height: 540px) {
+  #hud {
+    --tool-width: 178px;
+    --tool-height: 48px;
+    --tool-gap: 5px;
+  }
+  #fieldTools button {
+    gap: 4px;
+  }
+  #quick button {
+    gap: 3px;
+    height: 40px;
+  }
+  #quick .item-art {
+    width: 25px;
+    height: 25px;
+  }
+  #quick small {
+    margin: 0;
+  }
+  #quick b {
+    font-size: 13px;
+  }
+  #fieldTools {
+    padding: 2px;
+  }
+}
+@media (max-width: 700px) {
+  #hud,
+  .touch #hud {
+    --tool-width: 138px;
+    --tool-height: 50px;
+    --tool-gap: 5px;
+  }
+  #fieldTools small,
+  #quick small {
+    display: none;
+  }
+  #fieldTools {
+    padding: 2px;
+  }
+  #quick button {
+    height: 44px;
+  }
+  #quick b {
+    font-size: 13px;
+  }
+  #quick .item-art {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (max-width: 370px), (max-width: 670px) and (orientation: landscape) {
+  #hud,
+  .touch #hud {
+    --tool-width: 126px;
+    --tool-height: 46px;
+    --tool-gap: 4px;
+  }
+  #fieldTools svg {
+    width: 19px;
+    height: 19px;
+  }
+  #quick button {
+    height: 40px;
+  }
+  #quick .item-art {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media (max-width: 700px) {
+  #hud #compass {
+    left: calc(var(--left) + min(22vw, 124px) + 8px);
+    right: calc(var(--right) + var(--tool-width) + 9px);
+    width: auto;
+    transform: none;
+  }
+  #hud #goal {
+    margin-inline: 0;
+  }
+  #hud #bearing b {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #hud,
+  .touch #hud {
+    --tool-height: 44px;
+  }
+  #quick {
+    top: calc(var(--top) + var(--tool-height) + 5px);
+  }
+  #quick button {
+    height: 40px;
+  }
+}
+
+/* Reserve the same space on either side of the tutorial, even when a
+   potion runs out. The central instruction shouldn't move during combat. */
+@media (orientation: landscape) {
+  body #hud:not(.trackingWild) #lesson:not([hidden]) {
+    --side: max(var(--tool-width), min(22vw, 150px));
+    max-width: calc(100% - 2 * (var(--side) + max(var(--left), var(--right)) + 9px));
+  }
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  .touch #hud #casting {
+    left: 48.5%;
+  }
+}
+
+/* Touch settings stay in one row between health and the first lesson. */
+body.touch[data-mode='play'] #prefs {
+  display: flex;
+  gap: 4px;
+  left: var(--left);
+  right: auto;
+  bottom: auto;
+  top: calc(var(--top) + 142px);
+}
+body.touch[data-mode='play'] #prefs button {
+  background: #09172bd1;
+  border-radius: 5px 11px;
+  color: #ffe5ab;
+}
+body.touch[data-mode='play'] #time[aria-pressed='true'] {
+  background: #213e5bde;
+  color: #d4f1ff;
+}
+@media (orientation: portrait), (max-width: 710px) {
+  body.touch[data-mode='play'] #prefs {
+    top: calc(var(--top) + 104px);
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  body.touch[data-mode='play'] #prefs {
+    top: calc(var(--top) + 86px);
+  }
+}
+@media (orientation: landscape) and (max-height: 375px) {
+  body.touch[data-mode='play'] #prefs button {
+    min-width: 38px;
+    height: 38px;
+  }
+}

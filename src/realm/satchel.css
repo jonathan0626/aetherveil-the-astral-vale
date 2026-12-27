@@ -1,54 +1,3 @@
-#openBag small,
-#quick small,
-#quick b {
-  position: absolute;
-  font-size: 11px;
-  line-height: 16px;
-  min-width: 16px;
-  border-radius: 4px;
-  background: #081124ed;
-  color: #fff0d0;
-  bottom: -3px;
-  right: -2px;
-  font-variant-numeric: tabular-nums;
-}
-#quick {
-  position: absolute;
-  right: var(--right);
-  top: calc(var(--top) + 54px);
-  display: flex;
-  gap: 10px;
-}
-#quick button {
-  background: #091427bf;
-  border: 1px solid var(--edge);
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-}
-#quick small {
-  left: -1px;
-  right: auto;
-}
-#quick .item-art {
-  width: 31px;
-  height: 31px;
-}
-#quick button:disabled .item-art {
-  opacity: 0.62;
-}
-#quick button.powered {
-  box-shadow: 0 0 13px #ff9f3c88;
-  border-color: #ffcc61;
-}
-#quick button.powered .item-art {
-  opacity: 1;
-}
-#quick .powered b {
-  color: #ffce74;
-}
-.touch #openBag small,
-.touch #quick small,
 .touch #vials kbd {
   display: none;
 }
@@ -360,16 +309,6 @@ body[data-mode='map'] #tabs button {
   font-size: clamp(12px, 1.4vw, 14px);
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  #hud nav #openBag {
-    position: absolute;
-    right: 0;
-    top: 51px;
-  }
-  #quick {
-    top: calc(var(--top) + 104px);
-    flex-direction: column;
-    gap: 7px;
-  }
   #haul {
     top: 28%;
     padding: 9px 17px;
@@ -561,14 +500,6 @@ body[data-mode='map'] #tabs button {
     font-size: 12px;
     margin-top: 6px;
   }
-  #quick {
-    gap: 6px;
-    top: calc(var(--top) + 47px);
-  }
-  #quick button {
-    width: 40px;
-    height: 40px;
-  }
   #haul {
     top: 26%;
     padding-block: 3px;
@@ -592,27 +523,6 @@ body[data-mode='map'] #tabs button {
     min-height: 30px;
   }
 }
-@media (max-width: 670px) and (orientation: landscape) {
-  #hud nav {
-    gap: 5px;
-  }
-  #hud nav button {
-    min-width: 38px;
-    height: 38px;
-  }
-  #quick {
-    top: calc(var(--top) + 43px);
-  }
-  #quick button {
-    width: 36px;
-    height: 36px;
-  }
-  #quick .item-art {
-    width: 25px;
-    height: 25px;
-  }
-}
-
 @media (min-height: 701px) and (orientation: landscape) {
   #atlas.hunting #chart {
     max-width: calc(94dvh - 323px);
