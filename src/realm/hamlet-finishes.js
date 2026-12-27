@@ -1,14 +1,16 @@
+import { marketGlass } from './market-glass.js'
 import * as T from 'three'
 import { finishes } from './citadel-finishes.js'
 import { guildDial } from './market-dial.js'
 import { prng } from './valley.js'
 
-function plate(draw, size = 512) {
+function plate(draw, size = 512, columns = 1) {
   if (typeof document === 'undefined') return null
   const c = document.createElement('canvas')
-  c.width = c.height = size
+  c.width = size * columns
+  c.height = size
   const g = c.getContext('2d')
-  g.scale(size / 512, size / 512)
+  g.scale(c.width / 512, c.height / 512)
   draw(g, prng(419))
   const map = new T.CanvasTexture(c)
   map.wrapS = map.wrapT = T.RepeatWrapping
@@ -112,32 +114,6 @@ function oak(g, rand) {
   }
 }
 
-function panes(g, rand) {
-  const glow = g.createRadialGradient(260, 320, 8, 260, 320, 328)
-  glow.addColorStop(0, '#fffee5')
-  glow.addColorStop(0.68, '#ffbc62')
-  glow.addColorStop(1, '#b54a26')
-  g.fillStyle = glow
-  g.fillRect(0, 0, 512, 512)
-  for (let j = 0; j < 11; j++)
-    for (let i = -1; i <= 5; i++) {
-      g.beginPath()
-      g.moveTo(96 * i + 48 * (j % 2), j * 62 - 124)
-      g.lineTo(96 * i + 48 * (j % 2) + 48, j * 62 - 62)
-      g.lineTo(96 * i + 48 * (j % 2), j * 62)
-      g.lineTo(96 * i + 48 * (j % 2) - 48, j * 62 - 62)
-      g.closePath()
-      g.fillStyle = rand() < 0.3 ? '#fff3a929' : '#80292717'
-      g.fill()
-      g.lineWidth = 4
-      g.strokeStyle = '#693c23'
-      g.stroke()
-    }
-  g.fillStyle = '#281517'
-  for (const x of [0, 246, 492]) g.fillRect(x, 0, 20, 512)
-  for (const y of [0, 143, 494]) g.fillRect(0, y, 512, 18)
-}
-
 export function hamletFinishes(low) {
   const m = finishes(low)
   m.door = new T.MeshBasicMaterial({ map: plate(shopDoor), vertexColors: true, alphaTest: 0.24 })
@@ -156,7 +132,11 @@ export function hamletFinishes(low) {
     bumpScale: 0.012,
   })
   m.wood = new T.MeshLambertMaterial({ map: plate(oak), vertexColors: true })
-  m.panes = new T.MeshBasicMaterial({ map: plate(panes), vertexColors: true, side: T.DoubleSide })
+  m.panes = new T.MeshBasicMaterial({
+    map: plate(marketGlass, low ? 256 : 512, 2),
+    vertexColors: true,
+    side: T.DoubleSide,
+  })
   m.shingles = new T.MeshLambertMaterial({
     map: m.roof.map,
     vertexColors: true,

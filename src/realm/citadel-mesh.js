@@ -20,16 +20,17 @@ export function masonry(materials) {
     g.uv.push(u, v)
     g.rgb.push(color.r * brightness, color.g * brightness, color.b * brightness)
   }
-  function panel(mat, tint, a, b, c, d, u = 1, v = 1, base = 1, top = 1) {
+  // The U interval can select one tile from a shared material atlas.
+  function panel(mat, tint, a, b, c, d, u = 1, v = 1, base = 1, top = 1, uStart = 0) {
     const g = group(mat)
     const n = g.xyz.length / 3
     color.set(tint)
-    vertex(g, a, 0, 0, base)
+    vertex(g, a, uStart, 0, base)
     vertex(g, b, u, 0, base)
     vertex(g, c, u, v, top)
     g.ids.push(n, n + 1, n + 2)
     if (d) {
-      vertex(g, d, 0, v, top)
+      vertex(g, d, uStart, v, top)
       g.ids.push(n, n + 2, n + 3)
     }
   }
