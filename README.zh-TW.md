@@ -18,6 +18,12 @@
 
 [32 秒遊玩預告](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) · [玩家手冊](./docs/guide.zh-TW.md) · [點子與美術提案](#分享你的想法) · [開發誌](./docs/devlog.md) · [下載](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
+## 雪山深處的霜蝶迴廊
+
+<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh"><img width="100%" src="./docs/frostveil.jpg" alt="極光映照雪山，霜蝶在兩排彩窗之間展翅。"></a>
+
+沿著霜蝶燈飛往西北雪山。抵達[霜蝶迴廊](./docs/guide.zh-TW.md#霜蝶迴廊)後，在拱門前收起掃帚，循著地面的微光尋找兩枚翼印。
+
 ## 紙船奇遇 · 誰會陪你渡湖？
 
 <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=zh"><img width="100%" src="./docs/spirits.jpg" alt="誰會和你一起啟航？花梨、凜羽與流光的第三階形態。點圖開始紙船奇遇。"></a>

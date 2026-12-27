@@ -12,7 +12,8 @@ const FUR = 0,
   HORN = 1,
   FIRE = 2,
   IRIS = 3,
-  CAVITY = 5
+  CAVITY = 5,
+  ICE = 8
 const dark = 0x111221,
   bone = 0xffeacd
 const coats = {
@@ -25,9 +26,9 @@ const coats = {
     stone: 0x5effbb,
   },
   frost: {
-    pelt: 0x7694af,
-    back: 0x2a4461,
-    collar: 0x415970,
+    pelt: 0x62809e,
+    back: 0x192d49,
+    collar: 0x334e6b,
     bib: 0xe7f7ff,
     guard: 0xa4daff,
     stone: 0x81eaff,
@@ -184,11 +185,60 @@ function surface(low) {
   return { sweep, thorn, stone, geometry, geometryCount: () => indices.length }
 }
 
+// Two overlapping locks split behind the jaw. A dark root, a silver edge
+// and a single ice vane carry the same profile at both viewing distances.
+function winterRuff({ sweep }, s, low) {
+  const { collar, bib, guard, pelt, back } = coats.frost
+  sweep(
+    HEAD,
+    bib,
+    [
+      [s * 0.164, 1.465, 1.19, 0.059],
+      [s * 0.232, 1.412, 1.044, 0.107, 0.137],
+      [s * 0.302, 1.303, 0.886, 0.114, 0.157],
+      [s * 0.363, 1.198, 0.788, 0.071, 0.1, guard],
+      [s * 0.404, 1.026, 0.723, 0.002],
+    ],
+    low ? 6 : 10,
+    FUR,
+    (i, v, x, c) => (i < 4 && v < -0.48 ? collar : c),
+  )
+  sweep(
+    HEAD,
+    pelt,
+    [
+      [s * 0.16, 1.563, 1.166, 0.057],
+      [s * 0.253, 1.54, 1.005, 0.109, 0.097],
+      [s * 0.32, 1.482, 0.827, 0.11, 0.132],
+      [s * 0.403, 1.435, 0.657, 0.086, 0.115, guard],
+      [s * 0.454, 1.434, 0.494, 0.046, 0.071, guard],
+      [s * 0.53, 1.487, 0.353, 0.002, 0.002, bib],
+    ],
+    low ? 7 : 12,
+    FUR,
+    (i, v, x, c) => (i < 4 && v < -0.32 ? back : v > 0.28 ? bib : c),
+  )
+  sweep(
+    HEAD,
+    collar,
+    [
+      [s * 0.257, 1.51, 0.91, 0.063, 0.079],
+      [s * 0.324, 1.596, 0.762, 0.085, 0.108, guard],
+      [s * 0.421, 1.672, 0.591, 0.049, 0.071, guard],
+      [s * 0.48, 1.826, 0.405, 0.002, 0.002, bib],
+    ],
+    5,
+    ICE,
+    (_, v, x, c) => (v > 0.45 ? pelt : c),
+  )
+}
+
 export function groundBeast(species, low) {
   const api = surface(low)
   if (!Object.hasOwn(coats, species)) return groundRelic(api, species, low)
   const { sweep, thorn, stone, geometry, geometryCount } = api
   const stag = species === 'briar',
+    wolf = species === 'frost',
     hound = species === 'ember',
     lynx = species === 'crown',
     ram = species === 'storm',
@@ -217,11 +267,18 @@ export function groundBeast(species, low) {
     ],
     low ? 12 : 20,
     FUR,
-    (_, v) => (v > 0.73 ? back : v < -0.67 ? bib : pelt),
+    (i, v) => {
+      if (wolf) {
+        // A tapered saddle above the ribs, paler over the tucked abdomen.
+        const edge = i === 4 ? 0.54 : i < 3 || i > 5 ? 0.17 : 0.37
+        if (v > edge) return v > 0.85 ? back : collar
+        if (v < -0.47) return bib
+      }
+      return v > 0.73 ? back : v < -0.67 ? bib : pelt
+    },
   )
 
   // A swept throat and full breast taper into the spine behind the ears.
-  const wolf = species === 'frost'
   const size = stag ? 0.239 : ram ? 0.396 : lynx ? 0.294 : hound ? 0.359 : 0.341
   sweep(
     HEAD,
@@ -294,6 +351,8 @@ export function groundBeast(species, low) {
         [0.348, 1.197, -2.058, 0.002, 0.002, hound ? 0xffbe6c : bib],
       ],
       low ? 8 : 14,
+      FUR,
+      wolf ? (i, v, x, c) => (i > 5 ? bib : v < -0.32 ? back : v > 0.4 ? guard : c) : null,
     )
   }
   // Scapulae transition to elbows. The hind legs have higher forward
@@ -336,6 +395,14 @@ export function groundBeast(species, low) {
           [x, 0.066, z + (k ? -0.085 : 0.046), r, r, sock],
         ],
         low ? 7 : 12,
+        FUR,
+        wolf
+          ? (i, v, dx, c) => {
+              if (i > 8) return c
+              if (v > 0.3 && i > 3) return guard
+              return dx * side > 0.45 && i < (k ? 4 : 6) ? collar : pelt
+            }
+          : null,
       )
       const toeZ = z + (k ? -0.082 : 0.062)
       if (hoofed) {
@@ -353,6 +420,14 @@ export function groundBeast(species, low) {
             low ? 6 : 9,
             HORN,
           )
+      } else if (wolf) {
+        // A broad metacarpal pad remains when the individual toes drop out.
+        sweep(limb, sock, [
+          [x, 0.076, toeZ - r, 0.002],
+          [x, 0.088, toeZ, 0.102, 0.084],
+          [x, 0.071, toeZ + 0.082, 0.125, 0.07],
+          [x, 0.049, toeZ + 0.168, 0.002],
+        ])
       } else
         sweep(limb, sock, [
           [x, 0.084, toeZ - r, 0.008],
@@ -382,7 +457,14 @@ export function groundBeast(species, low) {
     ],
     low ? 12 : 20,
     FUR,
-    (i, v, x, c) => (v < -0.43 ? bib : v > 0.79 && i < 6 ? back : c),
+    (i, v, x, c) => {
+      if (wolf && i < 7) {
+        if (v < -0.12) return bib
+        if (Math.abs(x) < 0.16 && i > 1) return guard
+        if (i < 6 && (v > 0.56 || i > 3)) return back
+      }
+      return v < -0.43 ? bib : v > 0.79 && i < 6 ? back : c
+    },
   )
   const tip = hoofed ? head - 0.099 : head
   sweep(
@@ -496,13 +578,22 @@ export function groundBeast(species, low) {
       [
         [s * 0.118, head + 0.103, 1.064, 0.078, 0.053],
         [s * (hoofed ? 0.297 : 0.213), head + (hoofed ? 0.13 : 0.193), 1.031, 0.119, 0.082, pelt],
-        [ex * 0.877, ey - (hoofed ? 0.01 : 0.111), 0.982, 0.069, 0.047],
+        [
+          ex * (wolf ? 0.81 : 0.877),
+          ey - (hoofed ? 0.01 : 0.111),
+          0.982,
+          0.069,
+          wolf ? 0.028 : 0.047,
+        ],
         [ex, ey, 0.92, 0.001],
       ],
       low ? 7 : 12,
       FUR,
-      (_, v, x, c) =>
-        (hoofed ? s * x : -v) > 0.63 ? collar : (hoofed ? s * x : -v) > 0.15 ? guard : c,
+      (_, v, x, c) => {
+        if (wolf) return -v > 0.7 ? dark : -v > 0.12 ? guard : c
+        const inner = hoofed ? s * x : -v
+        return inner > 0.63 ? collar : inner > 0.15 ? guard : c
+      },
     )
     if (lynx)
       thorn(
@@ -592,18 +683,19 @@ export function groundBeast(species, low) {
         ],
         low ? 7 : 11,
       )
+    } else if (wolf) {
+      winterRuff(api, s, low)
     } else {
-      // Broad swept sideburns, with longer guard hair on the winter coat.
       sweep(
         HEAD,
         pelt,
         [
           [s * 0.186, head + 0.015, 1.157, 0.069],
           [s * 0.252, head + 0.029, 1.017, 0.107, 0.128],
-          [s * 0.305, head - 0.019, 0.821, 0.121, 0.154, wolf ? guard : collar],
-          [s * 0.352, head - 0.067, 0.607, 0.104, 0.128, wolf ? guard : collar],
-          [s * 0.417, head - 0.064, 0.39, 0.067, 0.091, wolf ? bib : guard],
-          [s * 0.493, head + 0.032, 0.13, 0.002, 0.002, wolf ? bib : guard],
+          [s * 0.305, head - 0.019, 0.821, 0.121, 0.154, collar],
+          [s * 0.352, head - 0.067, 0.607, 0.104, 0.128, collar],
+          [s * 0.417, head - 0.064, 0.39, 0.067, 0.091, guard],
+          [s * 0.493, head + 0.032, 0.13, 0.002, 0.002, guard],
         ],
         low ? 7 : 12,
       )
@@ -624,8 +716,53 @@ export function groundBeast(species, low) {
   }
   // Small features are last so the distant draw range can end here.
   const coarse = geometryCount()
+  if (wolf) {
+    // A narrow shard pressed into the white blaze above the eyes.
+    sweep(
+      HEAD,
+      guard,
+      [
+        [0, 1.765, 1.191, 0.001],
+        [0, 1.702, 1.276, 0.048, 0.03],
+        [0, 1.646, 1.314, 0.026, 0.02],
+        [0, 1.575, 1.327, 0.002],
+      ],
+      4,
+      ICE,
+    )
+  }
   for (const s of [-1, 1]) {
     const socket = s * cheek * 0.635
+    if (wolf) {
+      // Tapered locks follow the breast and the tail's own moving joints.
+      thorn(
+        HEAD,
+        bib,
+        [s * 0.13, 1.273, 1.007],
+        [s * 0.192, 1.059, 0.979],
+        [s * 0.166, 0.819, 0.882],
+        0.107,
+      )
+      thorn(
+        TAIL,
+        guard,
+        [0.072 + s * 0.096, 0.856, -1.548],
+        [0.147 + s * 0.153, 0.882, -1.724],
+        [0.227 + s * 0.183, 1.004, -1.926],
+        0.076,
+      )
+      sweep(
+        HEAD,
+        guard,
+        [
+          [s * 0.232, 1.479, 1.118, 0.057, 0.074],
+          [s * 0.336, 1.414, 0.943, 0.069, 0.099],
+          [s * 0.409, 1.361, 0.776, 0.056, 0.085, bib],
+          [s * 0.514, 1.271, 0.617, 0.002],
+        ],
+        low ? 5 : 9,
+      )
+    }
     thorn(
       HEAD,
       guard,
@@ -653,14 +790,27 @@ export function groundBeast(species, low) {
         [s * 0.13, tip - 0.111 + i * 0.012, muzzle - 0.057],
         0.009,
       )
-    thorn(
-      HEAD,
-      guard,
-      [s * 0.106, head + 0.102, 1.269],
-      [s * 0.176, head + 0.154, 1.219],
-      [s * 0.223, head + 0.173, 1.042],
-      0.023,
-    )
+    if (wolf)
+      sweep(
+        HEAD,
+        guard,
+        [
+          [s * 0.097, head + 0.091, 1.314, 0.002],
+          [s * 0.146, head + 0.125, 1.286, 0.02, 0.019],
+          [s * 0.2, head + 0.153, 1.223, 0.013, 0.013],
+          [s * 0.223, head + 0.173, 1.109, 0.002],
+        ],
+        low ? 4 : 7,
+      )
+    else
+      thorn(
+        HEAD,
+        guard,
+        [s * 0.106, head + 0.102, 1.269],
+        [s * 0.176, head + 0.154, 1.219],
+        [s * 0.223, head + 0.173, 1.042],
+        0.023,
+      )
   }
   for (const side of [-1, 1]) {
     for (let k = 0; k < 2; k++) {
@@ -680,6 +830,24 @@ export function groundBeast(species, low) {
             0.022,
             HORN,
           )
+      } else if (wolf) {
+        // Four toes in a shallow arch. The two central claws reach further
+        // than the outer pair and all four flex with the same pastern.
+        for (const digit of [-1.5, -0.5, 0.5, 1.5]) {
+          const xt = x + digit * 0.061
+          const outer = Math.abs(digit) > 1
+          const base = toeZ + (outer ? 0.104 : 0.133)
+          stone(limb, bib, xt, 0.061, base, 0.044, 0.057, 0.073, FUR)
+          thorn(
+            limb,
+            collar,
+            [xt, 0.07, base + 0.039],
+            [xt, 0.054, base + 0.065],
+            [xt + digit * 0.005, 0.015, base + 0.087],
+            0.017,
+            HORN,
+          )
+        }
       } else
         for (const claw of [-1, 0, 1]) {
           const xt = x + claw * r * 0.72

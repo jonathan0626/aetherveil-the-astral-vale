@@ -199,7 +199,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley now extends **1,208 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley now extends **1,328 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -208,6 +208,12 @@ The valley now extends **1,208 m** from its center. Follow the **4.8 km outer lo
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Frostveil Cloister
+
+Open **M → Sites → Frostveil → Track**. Three trails climb into the northwest snowfields. Follow the moth lamps to the south arch and land at the travel pad or within 14 m of the center to unlock the return trip.
+
+Walk down the aisle out of combat. Step on both glowing wings in either order, then stand on the central seal and press **E** or tap **Wake the aurora moth**. Look up as the floor turns gold. Each journey remembers which wings you found, even if you leave halfway through.
 
 ### Lotusmere Pavilion
 

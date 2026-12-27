@@ -1,5 +1,7 @@
 import { skyport } from './skyport.js'
 import { lotusmere } from './lotusmere.js'
+import { frostveil } from './frostveil.js'
+import { frostInlay } from './frost-inlay.js'
 import { sunfall } from './sunfall.js'
 import { starbay } from './starbay.js'
 import { carillon } from './carillon.js'
@@ -120,6 +122,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   const outposts = []
   const photoSubjects = []
   const special = {
+    frostveil,
     lotusmere,
     sunfall,
     starbay,
@@ -212,6 +215,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     return !pending
   }
   const pads = waystones(scene, settings)
+  const wings = frostInlay(scene, low, settings)
   const pool = secretPool(scene, low)
   const orrery = secretOrrery(scene, low)
   const wind = rimWind(scene, low)
@@ -381,6 +385,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     if (districts[1].active) grotto.update(time, dusk)
     updateOutposts(time, camera.position)
     pads(time, camera.position)
+    wings(time, camera.position)
     wind.update(time, camera.position)
     if (pilot && !inside) {
       pool.update(time, pilot)

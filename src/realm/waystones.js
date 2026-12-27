@@ -50,7 +50,8 @@ export function waystones(scene, settings) {
     const pad = new T.Mesh(disk, m)
     const arrival = newPilot()
     travel(arrival, site)
-    pad.position.set(arrival.x, arrival.y + 0.042, arrival.z)
+    const lift = site.padHeight ? site.padHeight + 0.022 : 0.042
+    pad.position.set(arrival.x, arrival.y + lift, arrival.z)
     pad.rotation.x = -Math.PI / 2
     scene.add(pad)
     return { pad, site }

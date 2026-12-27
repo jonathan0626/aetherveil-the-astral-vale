@@ -46,6 +46,9 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   for (const id of awakened) if (!places.has(id)) awakened.delete(id)
   const signals = known(skyline, 'signals')
   for (const id of signals) if (!places.has(id)) signals.delete(id)
+  const wings = places.has('frostveil') && !signals.has('frostveil') && [1, 2, 3].includes(data?.wings)
+    ? data.wings
+    : 0
   const voices = known(havens, 'voices')
   for (const id of voices) if (!places.has(id)) voices.delete(id)
   const roster = readRoster(data?.roster, { friends, victories })
@@ -72,6 +75,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     places,
     ...(photos.size ? { photos } : {}),
     ...(signals.size ? { signals } : {}),
+    ...(wings ? { wings } : {}),
     ...(voices.size ? { voices } : {}),
     ...(awakened.size ? { awakened } : {}),
     victories,

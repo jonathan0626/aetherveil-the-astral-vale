@@ -1545,7 +1545,7 @@ body[data-mode='portrait'] #shade {
 #destinations .outerSite[aria-pressed=true] {
   box-shadow:inset 0 -2px var(--region);
 }
-/* Travel atlas with a full-width row for the final unpaired landmark.
+/* Travel atlas with an evenly spaced final pair of landmarks.
    Keep the chart square and reserve the bottom row for the selected route. */
 #panel:has(#atlas:not([hidden]) #atlasSites[aria-pressed='true']) {
   --atlas-pad: clamp(12px, min(2.6dvh, 3.7vw), 26px);
@@ -1560,7 +1560,6 @@ body[data-mode='portrait'] #shade {
   grid-template-rows: auto 1fr auto;
   --atlas-gap: clamp(6px, 1.4dvh, 14px);
   gap: var(--atlas-gap) clamp(12px, 2vw, 28px);
-  --site-columns: 3;
   --site-height: clamp(27px, 5.1dvh, 43px);
 }
 #atlas:not(.spirits, .hunting, .challenges) #chart {
@@ -1584,12 +1583,13 @@ body[data-mode='portrait'] #shade {
   padding-right: 54px;
 }
 #atlas:not(.spirits, .hunting, .challenges) #destinations {
-  grid-template-columns: repeat(var(--site-columns), minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 2px 6px;
   align-self: stretch;
 }
 #atlas:not(.spirits, .hunting, .challenges) #destinations button {
+  grid-column: span 2;
   min-height: var(--site-height);
   padding: 0 1px;
   line-height: 1.12;
@@ -1598,6 +1598,10 @@ body[data-mode='portrait'] #shade {
 }
 #atlas:not(.spirits, .hunting, .challenges) #destinations button:last-child:nth-child(3n+1) {
   grid-column: 1 / -1;
+}
+#atlas:not(.spirits, .hunting, .challenges) #destinations button:nth-last-child(2):nth-child(3n+1),
+#atlas:not(.spirits, .hunting, .challenges) #destinations button:last-child:nth-child(3n+2) {
+  grid-column: span 3;
 }
 #atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline) {
   color: var(--region);
@@ -1624,7 +1628,6 @@ body[data-mode='portrait'] #shade {
 @media (max-height: 560px), (max-width: 719px) {
   #atlas:not(.spirits, .hunting, .challenges) {
     grid-template-columns: min(47%, 81dvh, max(36%, 100% - 292px)) minmax(0, 1fr);
-    --site-columns: 3;
     --site-height: clamp(20px, 6.2dvh, 40px);
   }
 }

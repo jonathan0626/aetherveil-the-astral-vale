@@ -26,6 +26,7 @@ const skirt = -28
 const tileSize = 72
 const edge = radius + 30
 const pigments = {
+  frostveil: 0x45728d,
   lotusmere: 0x30595a,
   sunfall: 0xb97e3d,
   starbay: 0x2c6477,
@@ -48,6 +49,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  frostveil: 0x94bedc,
   lotusmere: 0x749862,
   sunfall: 0x749455,
   starbay: 0x8bc2b8,

@@ -3,6 +3,7 @@ import { rarityColor } from './rarity.js'
 import { chests } from './treasure.js'
 import {
   heightAt,
+  snowCover,
   isClear,
   radius,
   marshRadius,
@@ -109,15 +110,23 @@ function relief(g) {
   for (let k = 0; k < n * n; k++) {
     const x = ((k % n) + 0.5) * step - half,
       z = (Math.floor(k / n) + 0.5) * step - half
-    const h = (heights[k] = heightAt(x, z))
-    const slope = k < n ? 0 : 2 * h - heights[k - 1] - heights[k - n]
-    const shade = clamp(0.46 * slope, -1, 1)
+    heights[k] = heightAt(x, z)
+  }
+  for (let k = 0; k < n * n; k++) {
+    const x = ((k % n) + 0.5) * step - half,
+      z = (Math.floor(k / n) + 0.5) * step - half
+    const h = heights[k]
+    // Light broad slopes instead of turning individual elevation samples
+    // into bright and dark speckles on the small travel chart.
+    const slope = k < n || k >= n * (n - 1) ? 0 :
+      heights[k + 1] + heights[k + n] - heights[k - 1] - heights[k - n]
+    const shade = clamp(0.054 * slope, -1, 1)
     const high = clamp((h - 12) * 0.035, 0, 1)
-    const hatch = Math.abs((h % 3.5) - 1.75) < 0.16 ? 7 : 0
-    const grain = hatch + random() * 9 + 8 * noise(x / 34, z / 34)
-    pixels.data[4 * k] = 20 + 33 * high + 26 * shade + grain
-    pixels.data[4 * k + 1] = 65 + 10 * high + 39 * shade + grain
-    pixels.data[4 * k + 2] = 72 + 12 * high + 29 * shade + grain
+    const snow = snowCover(x, z, Math.hypot(x, z))
+    const grain = random() * 4 + 7 * noise(x / 78, z / 78)
+    pixels.data[4 * k] = 14 + 20 * high + 18 * shade + grain + 31 * snow
+    pixels.data[4 * k + 1] = 63 - 7 * high + 24 * shade + grain + 51 * snow
+    pixels.data[4 * k + 2] = 69 + 7 * high + 22 * shade + grain + 77 * snow
     if (z > 880 && h < 46.05 && marshRadius(x, z) < 1.16) {
       pixels.data[4 * k] = 18
       pixels.data[4 * k + 1] = 114 + grain
@@ -196,7 +205,7 @@ function lake(g) {
 function etchings(g) {
   const rand = prng(701)
   const marks = []
-  for (let i = 0; i < 800; i++) {
+  for (let i = 0; i < 440; i++) {
     const a = rand() * tau,
       r = 65 + rand() * (radius - 85),
       [x, y] = polar(a, r)
@@ -313,8 +322,8 @@ function etchings(g) {
 
 function roads(g) {
   for (const path of tracks) {
-    shape(g, path, null, '#192527', 4.8)
-    shape(g, path, null, '#9d8051', 2.2)
+    shape(g, path, null, '#101826', 8)
+    shape(g, path, null, '#bd9b5c', 4.6)
     g.setLineDash([2.2, 3.9])
     shape(g, path, null, '#ffe0a0', 1.5)
     g.setLineDash([])
@@ -506,6 +515,24 @@ function landmarks(g) {
           ink,
           2,
         )
+      } else if (site.id === 'frostveil') {
+        for (const side of [-1, 1]) {
+          g.save()
+          g.scale(side, 1)
+          g.beginPath()
+          g.moveTo(0, -4)
+          g.bezierCurveTo(10, -26, 35, -33, 44, -33)
+          g.quadraticCurveTo(43, -1, 22, 3)
+          g.quadraticCurveTo(40, 17, 19, 37)
+          g.quadraticCurveTo(20, 14, 3, 9)
+          g.closePath()
+          paint(g, color, ink, 3.4)
+          disk(g, 24, -12, 7, ink, gold, 2)
+          star(g, 24, -12, 4, ivory)
+          shape(g, [[3, 2], [13, -5], [19, 1]], null, '#317388', 2)
+          g.restore()
+        }
+        shape(g, [[0, -16], [5, 1], [0, 21], [-5, 1]], gold, ink, 2.5)
       } else if (site.id === 'lotusmere') {
         for (const side of [-1, 1]) {
           shape(
@@ -1192,15 +1219,19 @@ function background() {
   return canvas
 }
 
-function marker(g, site, found, target) {
+function marker(g, site, found, target, compact) {
   const lit = found || site.id === 'home'
   const hue = lit ? '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0') : '#a4b6ca'
   g.save()
   g.translate(site.x, site.z)
+  if (target) {
+    const magnify = compact ? 3.1 : 2.05
+    g.scale(magnify, magnify)
+  } else if (compact) g.scale(1.42, 1.42)
   if (lit) disk(g, 0, 0, 32, light(g, 0, 0, 32, hue + 'cb', hue + '00'))
   if (target) {
-    disk(g, 0, 0, 21, ink + '71', ivory, 1.5)
-    for (let i = 0; i < 4; i++) star(g, ...polar((tau * i) / 4, 21), 4, ivory)
+    disk(g, 0, 0, 22, '#643f22', gold, 2.6)
+    for (let i = 0; i < 4; i++) star(g, ...polar((tau * i) / 4, 22), 6, ivory)
   }
   disk(g, 0, 0, 16, ink, lit ? gold : hue, 1.8)
   disk(g, 0, 0, 12, lit ? hue : '#102337', hue, 1.24)
@@ -1286,6 +1317,7 @@ function label(g, site, zh) {
     starbay: [-640, 566],
     sunfall: [936, 100],
     lotusmere: [174, 1116],
+    frostveil: [-671, -998],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'
@@ -1460,8 +1492,14 @@ export function drawAtlas(
     }
     g.restore()
   }
-  for (const site of sites) marker(g, site, found.has(site.id), site.id === target?.id)
-  for (const site of sites) label(g, site, zh)
+  // Full names are always in the buttons. On a small dial the old labels
+  // shrank to two pixels, masking junctions and making the active pin disappear.
+  const compact = (canvas.clientWidth || 1200) < 400
+  for (const site of sites) {
+    if (site !== target) marker(g, site, found.has(site.id), false, compact)
+    if (!compact) label(g, site, zh)
+  }
+  if (sites.includes(target)) marker(g, target, found.has(target.id), true, compact)
   if (pursuit) {
     const { x, z } = pursuit
     disk(g, x, z, 10, ink, '#ffde9f', 1)

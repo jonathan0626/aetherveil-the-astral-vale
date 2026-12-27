@@ -8,6 +8,20 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## Frostveil Cloister · 霜蝶迴廊
+
+![A close view of the aurora moth and the stained-glass aisle](./aurora-moth.jpg)
+
+The first clue is visible from a broom. Three trails converge on a row of stained-glass windows in the northwest snowfields. On foot, the pattern in the glass repeats under your boots. Step on both wings to wake the moth.
+
+- The valley radius grew from 1,208 m to 1,328 m. The new paths cover 2.27 km, marked by 69 moth lamps.
+- From a distance, the arches and glass keep their silhouette. Up close, the moth moves its wings independently and the floor lights up one seal at a time. The inlay loads within 96 m.
+- On a narrow phone, the first-person view widens gradually near the seal so the wings fit on screen. Aiming returns the lens to its usual range.
+
+從空中看，西北雪山的三條小徑在彩窗前會合。落地後，窗上的蝶翼紋樣又出現在腳下。沿著迴廊踏亮兩枚翼印，就能喚醒霜蝶。
+
+山谷半徑從 1,208 公尺擴至 1,328 公尺，新山徑共 2.27 公里，沿途設有 69 盞霜蝶燈。遠處保留拱門與彩窗的輪廓，靠近至 96 公尺內才載入地面鑲紋。手機直向遊玩時，走近蝶印會逐漸拉廣第一人稱視野，瞄準時則回到原本的視角。
+
 ## One lake, two cameras · 遠景與倒影
 
 [Meet Lumen](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirit-lumen.html) · [星伴圖鑑](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirit-lumen-zh.html)

@@ -41,6 +41,9 @@ const routes = [
   ['ember', 950, 29, 0, 4],
   ['briar', 26, 1103, 0, 3.5],
   ['briar', 26, 1115, 0, 3.5],
+  // The pair ranges along the east wall, out of reach of the entry and seals.
+  ['frost', -739, -998, 0, 3.6],
+  ['frost', -739, -986, 0, 3.6],
 ]
 
 const recovery = 1.36

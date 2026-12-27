@@ -169,6 +169,10 @@ const steps = [982, 70, 62],
   junction = [906, 78, 61]
 const moonGate = [58, 1151, 46.5],
   lotus = [58, 1110, 46]
+const snowGate = [-770, -942, 87]
+export function winterPass(line) {
+  return line.at(-1) === snowGate
+}
 const circle = [
   port,
   [544, -465, 64],
@@ -424,6 +428,50 @@ export const skylineTrails = [
     moonGate,
   ],
   [moonGate, lotus],
+  // Follow the western moraine, the wooded saddle or the high glacial
+  // ridge. All three routes meet on the south axis of the cloister.
+  [
+    [-674, -258, 60],
+    [-728, -308, 63],
+    [-787, -340, 61],
+    [-825, -407, 68],
+    [-889, -431, 73],
+    [-934, -501, 78],
+    [-894, -556, 73],
+    [-930, -624, 69],
+    [-899, -704, 78],
+    [-911, -761, 82],
+    [-873, -810, 78],
+    [-865, -892, 84],
+    [-829, -925, 87],
+    snowGate,
+  ],
+  [
+    [-544, -461, 62],
+    [-603, -490, 66],
+    [-620, -556, 73],
+    [-679, -598, 69],
+    [-722, -658, 77],
+    [-704, -711, 81],
+    [-746, -754, 80],
+    [-775, -820, 85],
+    [-752, -878, 83],
+    snowGate,
+  ],
+  [
+    [-273, -638, 63],
+    [-311, -704, 69],
+    [-386, -733, 76],
+    [-399, -786, 73],
+    [-445, -828, 80],
+    [-439, -888, 86],
+    [-501, -938, 93],
+    [-557, -913, 90],
+    [-625, -960, 82],
+    [-703, -930, 86],
+    snowGate,
+  ],
+  [snowGate, [-770, -992, 87]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

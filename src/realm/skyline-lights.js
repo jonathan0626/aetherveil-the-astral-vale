@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { skylineTrails } from './high-road.js'
+import { skylineTrails, winterPass } from './high-road.js'
 import { halls, landmarks, pathDistance, retreats, skyline, surface } from './valley.js'
 import { assembleStatic } from './static-batch.js'
 
@@ -12,7 +12,10 @@ export function ridgeMarkers() {
   const marks = []
   const spacing = 31
   const lotus = skyline.find((s) => s.id === 'lotusmere')
+  const frost = skyline.find((s) => s.id === 'frostveil')
   for (const line of skylineTrails) {
+    // The three winter forks carry the same emblem from the first turn.
+    const icePass = winterPass(line)
     let ahead = spacing / 2,
       shoulder = 2.94
     for (let n = 1; n < line.length; n++) {
@@ -34,8 +37,9 @@ export function ridgeMarkers() {
         shoulder *= -1
         // The shore trail starts at the south rim, well before the
         // water garden becomes the nearest landmark in a straight line.
-        const site =
-          mark.z > 648 && mark.x > -246 && mark.x < 230
+        const site = icePass
+          ? frost
+          : mark.z > 648 && mark.x > -246 && mark.x < 230
             ? lotus
             : skyline.reduce((a, b) => (dist2(a, mark) < dist2(b, mark) ? a : b))
         marks.push({ ...mark, y: surface(mark.x, mark.z), yaw: Math.atan2(dx, dz), id: site.id })
@@ -133,6 +137,17 @@ function lantern(site, low) {
         )
     }
     place(body, drop, brass, 1.966, 0, 0.069, 0.111, 0.069)
+  } else if (site.id === 'frostveil') {
+    // Back-to-back panes catch the light from either approach. Slightly
+    // thicker glass than brass leaves a narrow rim around the two wings.
+    place(body, drop, brass, 1.61, 0, 0.069, 0.327, 0.071)
+    for (const sign of [-1, 1]) {
+      place(body, drop, brass, 1.765, sign * 0.216, 0.154, 0.358, 0.051, 0, -sign * 0.84)
+      place(glass, drop, site.hue, 1.765, sign * 0.216, 0.123, 0.308, 0.082, 0, -sign * 0.84)
+      place(body, drop, bronze, 1.495, sign * 0.173, 0.121, 0.231, 0.061, 0, sign * 0.94)
+      place(glass, drop, 0xcba4ff, 1.495, sign * 0.173, 0.096, 0.199, 0.098, 0, sign * 0.94)
+      if (!low) place(body, drop, brass, 1.944, sign * 0.069, 0.016, 0.144, 0.011, 0, -sign * 0.48)
+    }
   } else if (site.id === 'lotusmere') {
     place(glass, drop, site.hue, 1.66, 0, 0.179, 0.355, 0.179)
     for (let i = 0; i < 5; i++) {
@@ -266,7 +281,7 @@ export function skylineLights(scene, low) {
       scene.add(mesh)
       return mesh
     }
-    return { positions, frame: batch(body, metal), bulb: batch(glass, lens) }
+    return { positions, frame: batch(body, metal), bulb: batch(glass, lens), nearest: Infinity }
   })
   const previous = { x: Infinity, z: Infinity }
   const transform = new T.Matrix4()
@@ -276,7 +291,26 @@ export function skylineLights(scene, low) {
     if (dist2(eye, previous) < 9 ** 2) return
     previous.x = eye.x
     previous.z = eye.z
-    for (const { positions, frame, bulb } of lamps) {
+    // Only the closest two sets of emblems need geometry at a fork. Bias
+    // the previous pair slightly so crossing their bisector doesn't flicker.
+    let first, second
+    for (const lamp of lamps) {
+      let d = Infinity
+      for (const mark of lamp.positions) d = Math.min(d, dist2(mark, eye))
+      lamp.nearest = Math.sqrt(d) - (lamp.frame.visible ? 6 : 0)
+      if (d > range ** 2) continue
+      if (!first || lamp.nearest < first.nearest) {
+        second = first
+        first = lamp
+      } else if (!second || lamp.nearest < second.nearest) second = lamp
+    }
+    for (const lamp of lamps) {
+      const { positions, frame, bulb } = lamp
+      if (lamp !== first && lamp !== second) {
+        frame.visible = bulb.visible = false
+        frame.count = bulb.count = 0
+        continue
+      }
       let count = 0
       for (const mark of positions) {
         if (dist2(mark, eye) > range ** 2) continue

@@ -3,7 +3,7 @@ import { crossesCourtDoor, crossThreshold, slideAtGate } from './threshold.js'
 import { nextThread } from './chronicle.js'
 import { objective, title as taleTitle } from './bell-scenes.js'
 import { whaleDesk } from './whale-desk.js'
-import { signalName, ringSignal, skylineNear, trailCount } from './signals.js'
+import { signalName, ringSignal, skylineNear, trailCount, frostveil, traceWing, frostHint } from './signals.js'
 import { courtUI } from './court-ui.js'
 import { conversation } from './conversation.js'
 import { createMiniMap } from './mini-map.js'
@@ -899,6 +899,15 @@ function cast() {
         4,
       )
     }
+    if (signal.site === frostveil) {
+      const ok = save()
+      audio.cue('finish', 3)
+      return notice(
+        settings.zh ? '霜蝶迴廊 · 極光展翼' : 'Frostveil · Wings of light',
+        ok ? (settings.zh ? '抬頭看，霜蝶醒了' : 'Look up. The aurora moth has awakened.') : t('unavailable'),
+        3.5,
+      )
+    }
     if (signal.site.id === 'sunfall') {
       const ok = save()
       return notice(
@@ -1178,6 +1187,10 @@ function progress(dt) {
               : name(note),
     )
     if (ok && bond?.up) levelNotice(bond)
+  }
+  if (!hostile() && traceWing(settings, p)) {
+    audio.cue('ring', settings.wings === 3 ? 3 : 1)
+    if (!save()) notice(t('unavailable'))
   }
   trialProgress()
   for (const [k, end] of Object.entries(quest.ready)) {
@@ -1658,6 +1671,17 @@ function trackingHint() {
   }
   return ''
 }
+function skylineTip(site) {
+  const { zh, signals } = settings
+  if (site === frostveil) return hostile() ? '' : frostHint(settings, p)
+  if (!signals?.has(site.id)) return signalName(settings, site) + ' · ' + distance(site) + ' m'
+  if (site === bay) return zh ? '星鯨已回應' : 'The whale answered'
+  if (site === abbey) return objective(settings)
+  if (site.id === 'lotusmere') return zh ? '祈願燈已放飛' : 'Wish lanterns released'
+  if (site.id === 'sunfall') return zh ? '日輪已甦醒' : 'Sun wheel awakened'
+  return (zh ? '天際巡禮' : 'Skyline trail') + ' · ' + trailCount(settings) + ' / 3'
+}
+
 function compass(guidance) {
   bearings(p.yaw)
   const lessonGoal =
@@ -1713,7 +1737,8 @@ function compass(guidance) {
     }
   }
   const beacon =
-    outer && !hostile() && (outer === bay || !settings.signals?.has(outer.id)) && skylineNear(p)
+    outer && !hostile() && (outer === bay || !settings.signals?.has(outer.id)) &&
+    (outer !== frostveil || settings.wings === 3) && skylineNear(p, outer === frostveil ? 2.1 : 4.2)
   const prompt =
     beacon === bay && settings.signals?.has(bay.id)
       ? settings.zh
@@ -1741,26 +1766,7 @@ function compass(guidance) {
           ? '穿過南門進入星鐘大殿'
           : 'Walk through to Starclock Hall'
         : outer && !beacon
-          ? settings.signals?.has(outer.id)
-            ? outer === bay
-              ? settings.zh
-                ? '星鯨已回應'
-                : 'The whale answered'
-              : outer.id === 'lotusmere'
-                ? settings.zh
-                  ? '祈願燈已放飛'
-                  : 'Wish lanterns released'
-                : outer.id === 'sunfall'
-                  ? settings.zh
-                    ? '日輪已甦醒'
-                    : 'Sun wheel awakened'
-                  : outer === abbey
-                    ? objective(settings)
-                    : (settings.zh ? '天際巡禮' : 'Skyline trail') +
-                      ' · ' +
-                      trailCount(settings) +
-                      ' / 3'
-            : signalName(settings, outer) + ' · ' + distance(outer) + ' m'
+          ? skylineTip(outer)
           : playing
             ? ''
             : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()

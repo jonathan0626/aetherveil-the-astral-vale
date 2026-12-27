@@ -18,6 +18,12 @@
 
 [32-second gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Ideas & artwork](#ideas-and-artwork) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
+## A flight to Frostveil
+
+<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en"><img width="100%" src="./docs/frostveil.jpg" alt="The aurora moth unfolds its wings between the stained-glass windows of Frostveil Cloister."></a>
+
+Follow the moth lamps into the northwest mountains. Two wings lie hidden in the floor of [Frostveil Cloister](./docs/guide.md#frostveil-cloister). Leave your broom at the arch and follow the light.
+
 ## Who will cross the lake with you?
 
 <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en"><img width="100%" src="./docs/spirits.jpg" alt="Which spirit sails with you? Flora, Rime and Lumen in their final forms. Open the paper boat story."></a>
