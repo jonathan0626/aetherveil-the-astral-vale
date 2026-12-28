@@ -6,6 +6,10 @@ export const voices = {
   fox: {
     name: ['Fennel', '茴香'],
     role: ['Herbalist', '藥草師'],
+    harvest: [
+      'I know that scent! Put the moon mint on the cloth. I’ll fetch my copper pot.',
+      '這股清香……是月瀑的薄荷！先擱在那塊布上，我去拿小銅壺。',
+    ],
     day: [
       'Mind the drying rack. One sneeze and we’ll both smell of mint till supper.',
       '晾草架旁可別打噴嚏，咱倆會一路香到晚飯時。',
@@ -37,8 +41,8 @@ export const voices = {
       ]
     },
     request: [
-      'Is the moon mint still in bloom? Land at Moonveil Falls to the northwest and tell me.',
-      '西北邊的月薄荷還開著嗎？去月瀑洞窟落地瞧瞧，回來告訴我吧。',
+      'Is the moon mint still in bloom? Land at Moonveil Falls and tell me. By the stepping stones, I gather leaves by day and flowers at night.',
+      '西北邊的月薄荷還開著嗎？去月瀑洞窟落地瞧瞧，回來告訴我吧。石徑旁那一叢，白天採葉，夜裡摘花。',
     ],
     proof: ['Land at Moonveil Falls', '在月瀑洞窟落地'],
     thanks: [

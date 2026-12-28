@@ -314,10 +314,10 @@ export function market(settings, { traded, inspect, talk }) {
 
   return {
     prompt: (p) => say(...stallAt(p).name),
-    open(p) {
+    open(p, keeperId) {
       mode = 'buy'
       returnTo = null
-      visit(stallAt(p))
+      visit(stalls.find((stall) => stall.keeper === keeperId) ?? stallAt(p))
     },
     resume() {
       offer()

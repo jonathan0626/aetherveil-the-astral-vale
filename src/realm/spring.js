@@ -3,6 +3,7 @@ import { assembleStatic } from './static-batch.js'
 import { prng } from './valley.js'
 import { currents, watercourse } from './spring-water.js'
 import { undergrowth } from './spring-garden.js'
+import { moonMintGarden } from './moon-mint.js'
 
 const tau = 2 * Math.PI
 
@@ -344,6 +345,7 @@ export function spring(scene, texture, site, low) {
   const flow = currents()
   const cascades = watercourse(group, texture, low, time, twilight, flow)
   const plants = undergrowth(group, texture, low, time, crowns, { add, stone, lights, solid })
+  const mint = moonMintGarden(group, low, time, twilight, { add, stone, rocks })
   for (const [parts, mat] of [
     [stone, basalt(flow)],
     [
@@ -364,7 +366,9 @@ export function spring(scene, texture, site, low) {
   return {
     solids,
     lintels,
-    update(t, dusk = 0) {
+    update(t, dusk = 0, camera = group.position, active = true) {
+      mint(camera)
+      if (!active) return
       time.value = t
       twilight.value = dusk
       cascades(t)

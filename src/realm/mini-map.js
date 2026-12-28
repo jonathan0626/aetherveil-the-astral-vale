@@ -2,7 +2,18 @@ import { atlasHalfSpan, prepareAtlas } from './atlas.js'
 import { bed } from './court-decor.js'
 import { courtResidents } from './court-people.js'
 import { door } from './court.js'
-import { marketPlan, onMarketStreet, streetPilot, streetTarget } from './market-plan.js'
+import { hasCutting } from './mint-site.js'
+import {
+  favorColors,
+  favorGlyph,
+  marketPlan,
+  marketSigns,
+  onMarketStreet,
+  streetBadge,
+  streetPilot,
+  streetSign,
+  streetTarget,
+} from './market-plan.js'
 import { home, sites } from './valley.js'
 
 // North stays at the top, the same as the atlas. Draw in a 144-unit dial
@@ -187,6 +198,65 @@ function drawTarget(g, spot) {
   g.restore()
 }
 
+function drawStreet(g, sheet, spot, target, badges) {
+  g.drawImage(sheet, -half, -sheet.height / 4 - spot.pan, 144, sheet.height / 2)
+  // A full-size tracking diamond would hide the goods and the entrance.
+  // Instead, bracket that keeper's sign, with gaps between adjacent signs.
+  const focus = marketSigns.find((sign) => sign.host === target)
+  if (focus) {
+    const { x, y } = streetSign(focus, spot)
+    disk(g, x, y, 8.5, null, brass, 2.4)
+    for (let a = Math.PI / 4; a < tau; a += Math.PI / 2) {
+      g.beginPath()
+      g.arc(x, y, 12.4, a - 0.27, a + 0.27)
+      g.lineWidth = 4
+      g.strokeStyle = ink
+      g.stroke()
+      g.lineWidth = 2.3
+      g.strokeStyle = pearl
+      g.stroke()
+    }
+  }
+  const pin = focus ? null : streetTarget(spot, target, rim)
+  drawTarget(g, pin)
+  for (let i = 0; i < marketSigns.length; i++) {
+    const mark = badges[i]
+    if (mark === ' ') continue
+    const badge = streetBadge(marketSigns[i], spot, pin)
+    if (!badge) continue
+    const { x, y } = badge
+    disk(g, x, y, 7.5, favorColors[mark], ink, 1.8)
+    g.strokeStyle = ink
+    g.lineWidth = 2.4
+    g.beginPath()
+    if (mark === '!') {
+      g.moveTo(x, y - 4)
+      g.lineTo(x, y + 0.5)
+      g.stroke()
+      disk(g, x, y + 3.9, 1.3, ink)
+    } else {
+      g.moveTo(x - 3.6, y)
+      g.lineTo(x - 1, y + 2.7)
+      g.lineTo(x + 3.8, y - 2.7)
+      g.stroke()
+    }
+  }
+}
+
+function streetLabel(zh, badges, brewing) {
+  const list = []
+  for (let i = 0; i < marketSigns.length; i++) {
+    const host = marketSigns[i].host
+    if (badges[i] === '!') list.push(zh ? host.zh + ' 有委託' : host.en + ' has a favor')
+    if (badges[i] === '✓') {
+      if (host.id === 'fox' && brewing)
+        list.push(zh ? host.zh + ' 可調製補給' : host.en + ' can brew your harvest')
+      else list.push(zh ? host.zh + ' 可領謝禮' : host.en + ' has a gift ready')
+    }
+  }
+  return list.join(zh ? '。' : '. ')
+}
+
 function pilot(g, p, street) {
   g.save()
   if (p.court) g.translate(p.x * hallScale, p.z * hallScale)
@@ -238,7 +308,7 @@ export function createMiniMap({ p, settings, openMap }) {
     zh,
     elapsed = 0,
     dirty = true
-  let x, z, yaw, tx, tz, departure, flying, found, places
+  let x, z, yaw, tx, tz, departure, flying, found, places, badges, brewing
   return {
     trace(points) {
       route = points
@@ -251,7 +321,16 @@ export function createMiniMap({ p, settings, openMap }) {
       if (!dirty && !changed && elapsed < 1 / 15) return
       elapsed = 0
       const local = onMarketStreet(p, street)
-      if (changed || street !== local) {
+      // Talking or forging can change a favor without moving the player.
+      // Only invalidate the dial when the visible marks actually change.
+      let marks = ''
+      if (local) {
+        for (const sign of marketSigns) marks += favorGlyph(settings, sign.host.id) || ' '
+      }
+      const harvest = local && hasCutting(settings)
+      if (changed || street !== local || badges !== marks || brewing !== harvest) {
+        badges = marks
+        brewing = harvest
         indoors = !!p.court
         street = local
         zh = settings.zh
@@ -259,10 +338,11 @@ export function createMiniMap({ p, settings, openMap }) {
         if (indoors) button.title = zh ? '星鐘大殿平面圖' : 'Starclock Hall floor plan'
         else {
           const label = zh ? '開啟世界地圖' : 'Open world map'
-          const district = zh ? '暮燈市集街道圖' : 'Lamplight street plan'
-          button.title = street ? district + ' · ' + label : label
+          const district = zh ? '開啟暮燈市集街道圖' : 'Open Lamplight street plan'
+          button.title = street ? district : label
         }
-        button.setAttribute('aria-label', button.title)
+        const hints = street && streetLabel(zh, badges, brewing)
+        button.setAttribute('aria-label', hints ? button.title + ' · ' + hints : button.title)
         dirty = true
       }
       if (
@@ -293,8 +373,7 @@ export function createMiniMap({ p, settings, openMap }) {
       else if (street) {
         market ??= marketPlan()
         spot = streetPilot(p)
-        g.drawImage(market, -half, -market.height / 4 - spot.pan, 144, market.height / 2)
-        drawTarget(g, streetTarget(spot, target, rim))
+        drawStreet(g, market, spot, target, badges)
       } else drawVale(g, p, settings, target)
       pilot(g, p, spot)
     },

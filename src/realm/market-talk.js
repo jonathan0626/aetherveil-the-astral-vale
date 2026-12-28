@@ -4,6 +4,7 @@ import { items } from './treasure.js'
 import { wares } from './market-trade.js'
 import { itemArt } from './item-art.js'
 import { voices } from './market-lines.js'
+import { harvests, hasCutting, canBrew, brew, moonMint } from './mint-site.js'
 import {
   favors, keepers, favorPhase, completed, takeFavor, claimFavor, canClaim,
 } from './market-favors.js'
@@ -71,8 +72,13 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   }
   function guide(id) {
     if (id === 'hare') action(tr('Open the forge', '前往強化工坊'), forge)
-    else if (id === 'fox') action(tr('Track Moonveil Falls', '追蹤月瀑洞窟'), () => follow(falls))
-    else {
+    else if (id === 'fox') {
+      const point = s.places.has(falls.id) && !s.mintBed?.[s.night ? 'flower' : 'leaf'] ? moonMint : falls
+      const label = point === moonMint
+        ? tr('Find moon mint', '尋找月薄荷')
+        : tr('Track Moonveil Falls', '追蹤月瀑洞窟')
+      action(label, () => follow(point))
+    } else {
       const point = favorPhase(s, id) === 'active' ? lantern : next()
       action(
         !point ? tr('Take leave', '道別') : tr('Track · ', '追蹤 · ') + (s.zh ? point.zh : point.en),
@@ -131,8 +137,27 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   }
   function menu(returning = false) {
     const id = speaker.id, v = voices[id], phase = favorPhase(s, id)
-    const greeting = phase === 'done' ? v.after : s.night ? v.night : v.day
+    const greeting = id === 'fox' && hasCutting(s)
+      ? v.harvest
+      : phase === 'done' ? v.after : s.night ? v.night : v.day
     line(greeting, returning ? 'quiet' : null)
+    if (id === 'fox') {
+      for (const cutting of harvests) {
+        if (s.mintBed?.[cutting.id] !== 'picked') continue
+        const label = tr(...items[cutting.item])
+        const room = canBrew(s, cutting)
+        const button = choice('brew', tr('Brew · ', '調製 · ') + label, () => {
+          if (!brew(s, cutting)) return menu(true)
+          const ok = paid(speaker)
+          line(cutting.line, 'joy')
+          mark(tr('Received · ', '已收下 · ') + label + ' ×1' + (ok ? '' : tr(' · Session only', ' · 僅本次有效')))
+          back()
+        }, room ? tr(...cutting.name) : tr('Bag full', '背包空間不足'))
+        button.disabled = !room
+        button.dataset.cutting = cutting.id
+        button.insertAdjacentHTML('afterbegin', itemArt(cutting.item))
+      }
+    }
     if (phase !== 'done') {
       const label = {
         offer: tr('Favor', '委託'),
@@ -143,6 +168,10 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
     }
     choice('ask', tr(...v.question), () => {
       line(v.answer(s))
+      if (id === 'fox') mark(tr(
+        'Bring a leaf by day for tea or a night bloom for moon dew. One of each per journey.',
+        '帶回白天採的葉子能泡茶，夜裡摘的花能釀月露。每趟旅程各一份。',
+      ))
       back()
       guide(id)
     })

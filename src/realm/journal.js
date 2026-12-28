@@ -1,6 +1,7 @@
 import { readChronicle } from './chronicle.js'
 import { readPrelude } from './first-light.js'
 import { readFavors } from './market-favors.js'
+import { readMint } from './mint-site.js'
 import { readHour, dark } from './daylight.js'
 import { readHalls } from './hall-quests.js'
 import { readLesson } from './lessons.js'
@@ -87,6 +88,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     quality: ['high', 'low'].includes(data?.quality) ? data.quality : 'auto',
   }
   readFavors(settings, data?.favors)
+  readMint(settings, data?.mintBed)
   return settings
 }
 export function encodeJournal(settings) {
