@@ -174,6 +174,12 @@ const postGate = [1050, -865, 79]
 const fenGate = [-1170, 1042, 55]
 const orchardGate = [1250, 1178, 68]
 const terraceFork = [923, 202, 65]
+const moraine = [-439, -888, 86]
+const abbeyFork = [288, -650, 69]
+const moonrise = [120, -1755, 104]
+export function moonsailRoad(line) {
+  return line.at(-1) === moonrise
+}
 export function orchardRoad(line) {
   return line.at(-1) === orchardGate
 }
@@ -261,7 +267,7 @@ const circle = [
   [112, -675, 65],
   [171, -691, 69],
   [230, -661, 71],
-  [288, -650, 69],
+  abbeyFork,
   [325, -600, 66],
   [388, -594, 62],
   [421, -539, 67],
@@ -478,7 +484,7 @@ export const skylineTrails = [
     [-386, -733, 76],
     [-399, -786, 73],
     [-445, -828, 80],
-    [-439, -888, 86],
+    moraine,
     [-501, -938, 93],
     [-557, -913, 90],
     [-625, -960, 82],
@@ -605,6 +611,54 @@ export const skylineTrails = [
     orchardGate,
   ],
   [orchardGate, [1250, 1130, 68]],
+  // Follow the west wall of the gorge from the glacial moraine, or
+  // climb through the silver birches from the abbey's eastern fork.
+  [
+    moraine,
+    [-391, -943, 90],
+    [-332, -954, 87],
+    [-269, -1001, 83],
+    [-246, -1067, 80],
+    [-201, -1117, 81],
+    [-123, -1144, 83],
+    [-75, -1192, 80],
+    [-98, -1261, 84],
+    [-161, -1314, 87],
+    [-156, -1382, 90],
+    [-98, -1413, 91],
+    [-65, -1482, 88],
+    [-79, -1542, 91],
+    [-33, -1607, 96],
+    [25, -1633, 99],
+    [36, -1698, 102],
+    [70, -1740, 104],
+    moonrise,
+  ],
+  [
+    abbeyFork,
+    [317, -709, 66],
+    [326, -774, 65],
+    [279, -829, 67],
+    [283, -899, 70],
+    [339, -953, 73],
+    [412, -966, 72],
+    [457, -1013, 76],
+    [439, -1086, 80],
+    [391, -1134, 83],
+    [327, -1149, 81],
+    [289, -1203, 79],
+    [309, -1275, 83],
+    [380, -1317, 86],
+    [391, -1385, 91],
+    [361, -1455, 89],
+    [294, -1499, 87],
+    [264, -1558, 92],
+    [281, -1622, 97],
+    [251, -1684, 101],
+    [194, -1731, 104],
+    moonrise,
+  ],
+  [moonrise, [120, -1810, 104]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

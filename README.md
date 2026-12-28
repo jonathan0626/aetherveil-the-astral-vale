@@ -77,7 +77,7 @@ Light the mooring beacons at **Zephyr Anchorage**, ring the bronze bell at **Tid
 
 New journeys begin beneath the great clock. Walk up to Lyra, hear her out and choose **Follow the moth**. At the south doors, press **E** or tap **Open the south doors**. Follow the light down the courtyard steps and across the lake.
 
-[First steps](./docs/guide.md#first-steps) · [Lamplight market](./docs/guide.md#lamplight-market) · [Amberwind Orchard](./docs/guide.md#amberwind-orchard) · [The reed whistle](./docs/guide.md#mistbell-fen) · [A letter for Dawnwing](./docs/guide.md#dawnwing-post) · [Wand combos](./docs/guide.md#wand-combos)
+[First steps](./docs/guide.md#first-steps) · [Lamplight market](./docs/guide.md#lamplight-market) · [Moonsail Observatory](./docs/guide.md#moonsail-observatory) · [Amberwind Orchard](./docs/guide.md#amberwind-orchard) · [The reed whistle](./docs/guide.md#mistbell-fen) · [A letter for Dawnwing](./docs/guide.md#dawnwing-post) · [Wand combos](./docs/guide.md#wand-combos)
 
 ## Three hidden halls
 

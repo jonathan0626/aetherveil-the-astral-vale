@@ -77,7 +77,7 @@
 
 新旅程從巨鐘下方開始。走近黎菈，聽她說完後選「**跟著星蛾去南門**」。抵達門前，按 **E** 或點「推開南門」，循著星光走下前庭石階，沿橋渡湖。
 
-[認識王庭住民](./docs/guide.zh-TW.md#新手導引) · [暮燈市集](./docs/guide.zh-TW.md#暮燈市集) · [琥珀果園](./docs/guide.zh-TW.md#琥珀果園) · [蘆哨與鹿鳴](./docs/guide.zh-TW.md#霧鈴澤) · [寄往晨翼的家書](./docs/guide.zh-TW.md#晨翼驛站) · [魔杖連招](./docs/guide.zh-TW.md#魔杖連招)
+[認識王庭住民](./docs/guide.zh-TW.md#新手導引) · [暮燈市集](./docs/guide.zh-TW.md#暮燈市集) · [月帆天文台](./docs/guide.zh-TW.md#月帆天文台) · [琥珀果園](./docs/guide.zh-TW.md#琥珀果園) · [蘆哨與鹿鳴](./docs/guide.zh-TW.md#霧鈴澤) · [寄往晨翼的家書](./docs/guide.zh-TW.md#晨翼驛站) · [魔杖連招](./docs/guide.zh-TW.md#魔杖連招)
 
 ## 山徑盡頭的三座秘殿
 

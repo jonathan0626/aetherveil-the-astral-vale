@@ -2,6 +2,7 @@ import { sunpost, falls, village, mistfen } from './valley.js'
 import { claimFen } from './fen-watch.js'
 import { echoes } from './journey.js'
 import { shift } from './street-life.js'
+import { lumaStory, skyRumor } from './luma-story.js'
 import { orchardTalk, juniperOrchard } from './orchard-story.js'
 import { postage, received, pay, acceptLetter, addSeal, postText } from './dawn-mail.js'
 
@@ -85,6 +86,7 @@ function smallTalk(a, s) {
 }
 
 export function streetStory(a, s, ui) {
+  if (a.id === 'luma') return lumaStory(a, s, ui)
   if (a.id === 'bram') return orchardTalk(a, s, ui)
   const { line, mark, back, choice, action, tr, save, follow, leave } = ui
   if (a.id === 'reed') {
@@ -178,6 +180,7 @@ export function streetStory(a, s, ui) {
     return
   }
   line(smallTalk(a, s))
+  if (a.id === 'pip') skyRumor(s, ui)
   if (a.id === 'juniper') juniperOrchard(a, s, ui)
   const route = () => action(tr('Track Dawnwing Post', '帶路至晨翼驛站'), () => follow(sunpost))
   const detail = () => {

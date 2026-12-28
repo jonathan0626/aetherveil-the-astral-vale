@@ -5,11 +5,11 @@
   --glow: #92ddff;
   --metal: #ffe2a3;
   --sky: var(--glow);
-  --head: 112px;
+  --head: 122px;
   --tool: 41px;
   --edge-gap: 10px;
-  --seal: 70px;
-  width: min(554px, 48vw);
+  --seal: 74px;
+  width: min(568px, 49vw);
   margin: auto max(5.5vw, env(safe-area-inset-right)) max(8dvh, env(safe-area-inset-bottom)) auto;
   max-height: 88dvh;
   text-align: left;
@@ -20,10 +20,10 @@
   scrollbar-color: #b29160 #091421;
   color: #fff7e7;
   background:
-    radial-gradient(ellipse at 12% 0, #1e344d, transparent 75%),
-    linear-gradient(135deg, #0b1a2afa, #070e1cf5);
-  border: 1px solid #ddbe80b3;
-  border-radius: 18px 5px;
+    radial-gradient(ellipse at 12% 0, #233953, transparent 70%),
+    linear-gradient(135deg, #0d1a2bfc, #080f1cf7);
+  border: 1px solid #dfbf81cc;
+  border-radius: 5px 19px;
   box-shadow:
     0 15px 65px #03071585,
     inset 0 0 0 4px #091525,
@@ -67,11 +67,16 @@
   overflow: hidden;
   background:
     radial-gradient(ellipse at 75% 100%, #67809e99, transparent 62%),
-    linear-gradient(100deg, #172d46, #0c1a31 80%);
+    radial-gradient(
+      ellipse at 10% 120%,
+      color-mix(in srgb, var(--glow) 24%, transparent),
+      transparent 54%
+    ),
+    linear-gradient(100deg, #1c324d, #0a1834 90%);
   box-shadow:
     inset 0 0 0 4px #09152559,
     inset 0 0 0 5px #ffe5ab2d;
-  border-radius: 16px 4px 0 0;
+  border-radius: 4px 18px 0 0;
 }
 #panel.inConversation #talkSky.night {
   --sky: #7a8ee7;
@@ -82,7 +87,7 @@
   stroke: none;
   fill: none;
   display: block;
-  mask-image: linear-gradient(90deg, transparent 12%, #000 62%);
+  mask-image: linear-gradient(90deg, transparent 20%, #000 62%);
 }
 #talkSky .window {
   fill: #ffe39d;
@@ -382,17 +387,19 @@
     #taleChoices button[data-reply],
     #marketReplies button
   ) {
-  background: linear-gradient(100deg, #527fa936, #577fab12);
+  background: linear-gradient(108deg, #37587a88, #29476241 64%, #40679128);
   border: 1px solid #a9c7e143;
   color: #eff7ff;
-  border-radius: 4px 11px;
+  border-radius: 9px 3px;
   min-height: 48px;
   font:
     680 15px/1.42 Nunito,
     sans-serif;
-  padding: 10px 13px;
+  padding: 9px 15px 9px 12px;
   gap: 11px;
-  box-shadow: inset 2px 0 #addef05c;
+  box-shadow:
+    inset 0 1px #d1f6ff15,
+    0 3px 5px #02081933;
   justify-content: flex-start;
   text-align: left;
 }
@@ -403,13 +410,16 @@
     [data-reply='deliver'],
     [data-reply='favor'],
     [data-reply='claim'],
+    [data-reply='name'],
     [data-reply='brew']
   ),
 #panel.inConversation #askTale {
-  background: linear-gradient(103deg, #c18c4130, #ce914711);
+  background: linear-gradient(105deg, #92683977, #8a633f37 65%, #bf844720);
   border-color: #ffc37b63;
   color: #ffe4ad;
-  box-shadow: inset 2px 0 #f5c7829e;
+  box-shadow:
+    inset 0 1px #f5c7822b,
+    0 3px 6px #05091459;
 }
 #panel.inConversation #marketReplies button:is([data-reply='back'], [data-reply='shop']) {
   min-height: 42px;
@@ -431,9 +441,10 @@
   line-height: 1.4;
 }
 #panel.inConversation #marketReplies .replyIcon {
-  width: 21px;
-  height: 21px;
-  stroke-width: 1.55;
+  width: 29px;
+  height: 29px;
+  padding: 4px;
+  stroke-width: 1.7;
   flex-shrink: 0;
   color: var(--glow);
 }
@@ -456,6 +467,186 @@
 #panel.inConversation :is(button, ol):focus-visible {
   outline: 2px solid #f8d998;
   outline-offset: 2px;
+}
+#panel.inConversation:has([data-actor='luma']) {
+  --glow: #9feaf4;
+  --sky: #9f98fc;
+  --metal: #ffdda1;
+}
+#panel.inConversation [data-actor='luma'] #speakerSeal path:last-child {
+  d: path(
+    'M46 22A18 18 0 1 0 57 49A16 16 0 0 1 46 22ZM48 27L50 33L56 35L50 37L48 43L46 37L40 35L46 33Z'
+  );
+  fill: var(--glow);
+  stroke: #0a1d37;
+}
+#panel.inConversation #talkPlace {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #e6f1fc;
+  text-shadow:
+    0 1px 3px #071121,
+    0 1px 6px #061127;
+  font:
+    650 13px/1.4 Nunito,
+    sans-serif;
+  margin-top: 6px;
+}
+#panel.inConversation #talkPlace svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.8;
+  color: var(--glow);
+}
+#talkPlace time {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+#talkPlace time:before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  transform: rotate(45deg);
+  background: var(--metal);
+  margin: 0 9px 0 5px;
+}
+#panel.inConversation #talkHead:after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: calc(var(--seal) / 2 - 6px);
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  background: var(--metal);
+  box-shadow:
+    0 0 0 2px #162237,
+    0 0 0 3px #ddc08082;
+}
+#panel.inConversation #story:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  bottom: 5px;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: 58%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--metal), transparent);
+}
+#panel.inConversation #story:before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  bottom: 4px;
+  left: 50%;
+  margin-left: -2px;
+  transform: rotate(45deg);
+  width: 4px;
+  height: 4px;
+  background: var(--metal);
+  box-shadow:
+    0 0 0 2px #172133,
+    0 0 0 3px #e1c6897a;
+  z-index: 1;
+}
+#panel.inConversation
+  #marketReplies
+  button:not([data-reply='back'], [data-reply='shop'])
+  .replyIcon {
+  color: inherit;
+  filter: drop-shadow(0 0 6px #ffd18f40);
+}
+#panel.inConversation #marketReplies > small {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--glow);
+  font:
+    700 14px/1.55 Nunito,
+    sans-serif;
+  margin: 0 0 3px;
+}
+#panel.inConversation #marketReplies > small:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  min-width: 12px;
+  background: linear-gradient(90deg, currentColor, transparent);
+  opacity: 0.38;
+}
+#panel.inConversation #marketReplies [data-reply='back'] small {
+  color: #b2c6db;
+  font-variant-numeric: tabular-nums;
+}
+#panel.inConversation #talkHistory li {
+  padding-left: 14px;
+  border-left: 1px solid #8ab9e56b;
+}
+#panel.inConversation #talkHistory li[data-who='you'] {
+  padding: 0 14px;
+  border-left: none;
+  border-right: 1px solid #fad89669;
+}
+#panel.inConversation #talkHistory li small {
+  margin-bottom: 2px;
+}
+#talkSky .nightStreak {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #talkSky .nightStreak {
+    animation: starCross 5.8s ease-out infinite;
+  }
+  @keyframes starCross {
+    0% {
+      opacity: 0;
+      transform: translate(84px, -15px);
+    }
+    9% {
+      opacity: 0.84;
+    }
+    28%,
+    100% {
+      opacity: 0;
+      transform: translate(-112px, 23px);
+    }
+  }
+  #panel.inConversation :is(#marketReplies, #taleChoices) button {
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+}
+@media (min-width: 660px) {
+  body:not(.touch)
+    #panel.inConversation
+    #story
+    :is(#marketReplies, #taleChoices)
+    button[data-shortcut]:after {
+    content: attr(data-shortcut);
+    display: grid;
+    place-items: center;
+    color: inherit;
+    opacity: 0.8;
+    border: 1px solid #e9d6b15c;
+    border-radius: 4px;
+    background: #03091b52;
+    box-shadow: 0 2px #0002;
+    width: 21px;
+    height: 22px;
+    font:
+      750 13px/1 Nunito,
+      sans-serif;
+    flex: none;
+    rotate: none;
+    margin: 0 0 0 2px;
+  }
 }
 #panel.inConversation #historyTitle {
   font-size: 25px;
@@ -522,7 +713,7 @@
 }
 @media (max-height: 650px), (max-width: 860px) {
   #panel.inConversation {
-    --head: 88px;
+    --head: 98px;
     --seal: 52px;
     --tool: 38px;
     --edge-gap: 6px;
@@ -563,8 +754,9 @@
     font-size: 12px;
   }
   #panel.inConversation #marketReplies .replyIcon {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
+    padding: 3px;
   }
   #panel.inConversation #talePanel header {
     padding-right: calc(3 * var(--tool) + 6px);
@@ -592,7 +784,7 @@
 @media (max-height: 530px) and (min-aspect-ratio: 11/10) {
   #panel.inConversation {
     --gutter: 15px;
-    --head: 72px;
+    --head: 75px;
     --tool: 36px;
     --seal: 46px;
     width: min(52vw, 470px);
@@ -618,5 +810,32 @@
   }
   #panel.inConversation #askTale {
     margin-bottom: 6px;
+  }
+}
+
+@media (max-height: 650px), (max-width: 860px) {
+  #panel.inConversation #talkPlace {
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  #panel.inConversation #talkSky svg {
+    mask-image: linear-gradient(90deg, transparent 24%, #000 78%);
+  }
+  #panel.inConversation #marketReplies > small {
+    font-size: 13px;
+  }
+  #panel.inConversation #courtRole {
+    max-width: calc(100% - var(--tool) * 3 - 6px);
+  }
+}
+@media (max-width: 365px), (max-height: 530px) and (min-aspect-ratio: 11/10) {
+  #panel.inConversation #talkPlace {
+    display: none;
+  }
+  #panel.inConversation #talkSky svg {
+    mask-image: linear-gradient(90deg, transparent 40%, #000 86%);
+  }
+  #panel.inConversation #marketReplies button {
+    gap: 6px;
   }
 }

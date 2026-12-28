@@ -1,6 +1,8 @@
 // Tiny woodcuts live inside the dialogue header. All paths are local,
 // and the scene is built only when someone starts a new conversation.
 const paths = {
+  stars: 'M12 1L14 9 22 12 14 14 12 22 10 14 2 12 10 9ZM5 2V7M2.5 4.5H7.5M19 17V22M16.5 19.5H21.5',
+  name: 'M5 18C3 13 9 4 21 2C18 12 14 18 5 18ZM3 22L15 9M12 14L16 14M9 14V10',
   back: 'M10 5 3 12l7 7M3 12h11q6 0 6 6',
   shop: 'M3 10l2-6h14l2 6q-2 5-6 1-3 4-6 0-4 4-6-1ZM5 13v7h14v-7m-9 7v-5h4v5',
   ask: 'M5 16Q2 14 2 10.5a9.9 7.5 0 1 1 10 7.5H9l-5 3ZM8 9h8m-8 4h5',
@@ -33,6 +35,16 @@ function place(art, x, y, k = 1) {
   return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' + art + '</g>'
 }
 function skyline(id) {
+  if (id === 'luma')
+    return (
+      place(turret, 433, 99, 0.92) +
+      place(fir, 307, 108, 0.86) +
+      '<path d="M308 103V78H322V70H330A32 32 0 0 1 394 70H406V78H419V105Z"/>' +
+      '<path d="M359 43L391 23L398 30L364 54Z"/>' +
+      '<path class="window" fill="none" d="M337 73H389M320 85v8M329 85v8M339 85v8M387 85v8M398 85v8M408 85v8M358 58v7M365 58v7"/>' +
+      '<path fill="none" stroke="#9bcfea" opacity=".65" d="M330 69H395M361 40Q380 51 380 68M361 40Q344 51 344 68"/>' +
+      place(fir, 459, 97, 1.2)
+    )
   if (id === 'bram')
     return (
       place(fruitTree, 304, 101, 0.8) +
@@ -91,7 +103,9 @@ export function landscape(id, night) {
       '"/>'
   return `<svg viewBox="0 0 530 114" preserveAspectRatio="xMaxYMax slice" focusable="false">
     <defs><radialGradient id="talkHaze"><stop stop-color="var(--sky)" stop-opacity=".84"/><stop offset="1" stop-color="var(--sky)" stop-opacity="0"/></radialGradient></defs>
-    <ellipse cx="390" cy="82" rx="156" ry="90" fill="url(#talkHaze)"/>
+    <ellipse cx="390" cy="82" rx="186" ry="98" fill="url(#talkHaze)"/>
+    <path d="M208 76Q267 7 311 20T424 13T535 23C468 41 453 34 389 40S307 5 208 76Z" fill="var(--glow)" opacity=".13"/>
+    <g class="nightStreak" fill="#fffbda"><path d="M340 15l73-14-72 16Z"/><circle cx="340" cy="16" r="1.6"/></g>
     <g opacity=".84" fill="#ffebbd">${stars}
       <path d="M290 27l1 4 4 1-4 1-1 4-1-4-4-1 4-1ZM247 68l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
       ${night ? '<path d="M286 23a17 17 0 1 0 19 22 14 14 0 0 1-19-22Z"/>' : '<circle cx="286" cy="42" r="16"/>'}

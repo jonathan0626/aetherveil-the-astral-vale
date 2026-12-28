@@ -9,8 +9,18 @@ import {
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
 import { terrainFocus } from './frame-budget.js'
-import { fenRoad, orchardRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
-import { prng as generator, skyline, surface, radius, pathDistance, snowCover, orchardCover } from './valley.js'
+import { fenRoad, moonsailRoad, orchardRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
+import {
+  prng as generator,
+  skyline,
+  surface,
+  radius,
+  pathDistance,
+  snowCover,
+  orchardCover,
+  moonCover,
+  moonsail,
+} from './valley.js'
 
 const tau = 2 * Math.PI
 const up = new T.Vector3(0, 1, 0)
@@ -51,6 +61,14 @@ export function foliage(map, time, glow, range = 0) {
         transformed.xz += vec2(.055,.022) * uv.y * uv.y *
           (sin(wave) + .42 * sin(wave * 2.81 + branch.y));
         if (meadowRange > 0.) {
+          #ifdef USE_COLOR
+          // Cold moonflowers in the same two grass and flower draws.
+          if (instanceMatrix[3].z < -923.) {
+            float moon=smoothstep(923.,1092.,-instanceMatrix[3].z)
+              *(1.-smoothstep(255.,435.,abs(instanceMatrix[3].x-120.)));
+            vColor.rgb *= mix(vec3(1.),vec3(.31,.95,1.61),moon);
+          }
+          #endif
           float d = distance(cameraPosition, instanceMatrix[3].xyz);
           transformed *= 1. - smoothstep(meadowRange * .57, meadowRange, d);
         }
@@ -266,16 +284,21 @@ function meadow(scene, low, heightAt, isClear, time, bedAt) {
     for (let i = 0; i < density; i++) {
       const x = (ix + rand()) * edge,
         z = (iz + rand()) * edge
-      const garden = z > 35 && z < 64 && Math.abs(x - 982) > 3 && Math.abs(x - 982) < 17
+      // Moonflowers flank the southern approach, leaving the meridian,
+      // landing pad and all of Luma's work stations clear.
+      const dx = Math.abs(x - moonsail.x), dz = z - moonsail.z
+      const verges = dz > 24 && dz < 49 && dx > 3.7 && dx < 13 + 0.4 * (dz - 24)
+      const garden = verges || (z > 35 && z < 64 && Math.abs(x - 982) > 3 && Math.abs(x - 982) < 17)
       if (x * x + z * z > (radius - 27) ** 2 || (!garden && isClear(x, z, 0.17))) continue
       const y = bedAt ? bedAt(x, z, soil).y : heightAt(x, z)
-      const timberline = z < -740 ? 82 : 65
+      const moon = moonCover(x, z) > 0.5
+      const timberline = moon ? 108 : z < -740 ? 82 : 65
       if (x < -220 && z < -254 && snowCover(x, z, Math.hypot(x, z)) > 0.55) continue
       const grade = soil.dx * soil.dx + soil.dz * soil.dz
       if (y < 0.5 || grade > (high ? 0.26 : 0.52) || (high && y > timberline)) continue
       const lane = Math.abs(x) < 10 && z > 48 && z < 105
       const swath = Math.sin(x * 1.22 - z * 0.37) + Math.sin(z * 0.71)
-      const flowering = swath + rand() * 1.3 > (lane ? 0.85 : 1.81)
+      const flowering = swath + rand() * 1.3 > (lane || verges ? 0.85 : moon ? 1.28 : 1.81)
       const size = (flowering ? 0.91 : 0.69) * (0.69 + 0.87 * rand())
       dummy.position.set(x, y - 0.095, z)
       // Align the base of each card with the slope but let the tips
@@ -397,6 +420,25 @@ function clearance(material, gap, low = false) {
   return material
 }
 
+// A birch's horizontal lenticels use the same bark plate turned sideways.
+// Tint existing vertices instead of allocating another instance buffer.
+function bark(map) {
+  const material = new T.MeshLambertMaterial({ map, vertexColors: true })
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <color_vertex>',
+      `#include <color_vertex>
+       vec2 base=instanceMatrix[3].xz;
+       if(base.y < -923. && abs(base.x-120.) < 435.) {
+         float silver=smoothstep(923.,1092.,-base.y)*(1.-smoothstep(255.,435.,abs(base.x-120.)));
+         vColor.rgb*=mix(vec3(1.),vec3(2.38,5.1,8.1),silver);
+         if(silver>.5) vMapUv=vMapUv.yx*vec2(.76,1.35);
+       }`,
+    )
+  }
+  return material
+}
+
 export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const time = { value: 0 }
   const random = generator(8821)
@@ -487,9 +529,10 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const larch = [0xeecc82, 0xc1894e, 0x98b9bd, 0x6a7b99]
   const mist = [0x68b7ac, 0x5c8192, 0xa3cada, 0xd4b38a]
   const autumn = [0xdc7434, 0xffc469, 0xa9a74d, 0xae4227]
+  const birch = [0x668ec5, 0x9ed2df, 0x849ad1, 0xc7dfed]
   const bay = skyline.find((site) => site.id === 'starbay')
   // Append each new ring after the existing bands.
-  const rings = [879, 966, 1084, 1208, 1328, 1464, 1624, radius]
+  const rings = [879, 966, 1084, 1208, 1328, 1464, 1624, 1782, radius]
   for (let i = 0; i < 260 + 120 * rings.length; i++) {
     const outer = i >= 92
     const rim = i >= 260
@@ -503,6 +546,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
       b = range * Math.sin(angle)
     const frost = snowCover(a, b, range) > 0.42
     const harvest = orchardCover(a, b, range) > 0.47
+    const moon = moonCover(a, b) > 0.5
     const color = frost
       ? silver
       : rim && b > 838 && Math.abs(a - 58) < 275
@@ -532,17 +576,11 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
         continue
       const y = surface(x, z)
       if (z > 880 && Math.abs(x - 58) < 230 && y < 46.18) continue
-      if (y > (frost ? 93 : rim ? 82 : 73)) continue
+      if (y > (moon ? 106 : frost ? 93 : rim ? 82 : 73)) continue
       if (Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.61) continue
-      plant(
-        x,
-        z,
-        harvest ? j === 0 : (color !== copper && color !== petal) || j % 3 === 0,
-        0.7 + randomStand() * 0.61,
-        (harvest ? autumn : color)[(i + j) % 4],
-        false,
-        members,
-      )
+      const pine = harvest ? j === 0 : (color !== copper && color !== petal) || j % 3 === 0
+      const palette = moon ? birch : harvest ? autumn : color
+      plant(x, z, !moon && pine, 0.7 + randomStand() * 0.61, palette[(i + j) % 4], false, members)
     }
     if (members.length) copses.push({ x: a, z: b, members, visible: false })
   }
@@ -613,12 +651,14 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const cedars = generator(10604)
   const alders = generator(9174)
   const mapleseed = generator(42641)
+  const saplings = generator(52007)
   for (const line of skylineTrails) {
     const postal = postRoad(line)
     const basin = fenRoad(line)
     const fruit = orchardRoad(line)
-    if (!postal && !basin && !fruit && !winterPass(line)) continue
-    const randomBank = fruit ? mapleseed : basin ? alders : postal ? cedars : firs
+    const moon = moonsailRoad(line)
+    if (!postal && !basin && !fruit && !moon && !winterPass(line)) continue
+    const randomBank = moon ? saplings : fruit ? mapleseed : basin ? alders : postal ? cedars : firs
     for (let i = 1; i < line.length; i++) {
       const [a, b] = line[i - 1]
       const dx = line[i][0] - a,
@@ -632,11 +672,24 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
           z = b + t * dz + gap * dx
         if (isClear(x, z, 6)) continue
         const y = surface(x, z)
-        if (y > 92 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.65) continue
+        if (y > (moon ? 106 : 92)) continue
+        if (Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.65) continue
         if (solids.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 7 ** 2)) continue
         // A lower, broad canopy takes over as the trail descends into the fen.
-        const pine = fruit ? y > 73 && j % 2 === 0 : basin ? y > 64 : !postal || (j + i) % 3 === 0
-        const palette = fruit ? autumn : basin ? (pine ? mist : jade) : postal ? (pine ? fern : copper) : ice
+        let pine = true, palette = ice
+        if (moon) {
+          pine = z > -1040
+          palette = birch
+        } else if (fruit) {
+          pine = y > 73 && j % 2 === 0
+          palette = autumn
+        } else if (basin) {
+          pine = y > 64
+          palette = pine ? mist : jade
+        } else if (postal) {
+          pine = (j + i) % 3 === 0
+          palette = pine ? fern : copper
+        }
         plant(x, z, pine, 0.55 + randomBank() * 0.82, palette[(j + i) % 4], false, members)
       }
       if (members.length) copses.push({ x: a + dx / 2, z: b + dz / 2, members, visible: false })
@@ -648,10 +701,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const coreCount = trees.length
   const capacity = coreCount + standCapacity(copses, exitRange)
   const gap = { value: 0.5 }
-  const wood = clearance(
-    new T.MeshLambertMaterial({ map: barkPlate(random), vertexColors: true }),
-    gap,
-  )
+  const wood = clearance(bark(barkPlate(random)), gap)
   const groups = [broadleaf, conifer].map((build, i) => {
     const make = i ? firPlate : crownPlate
     const crown = clearance(foliage(make(random, low), time, i ? 0.09 : 0.194), gap, low)

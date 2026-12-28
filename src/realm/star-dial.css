@@ -1,0 +1,142 @@
+#panel:has(#starDial:not([hidden])) {
+  width: min(720px, 95vw);
+  padding: clamp(22px, 3vw, 34px);
+  text-align: left;
+  background: radial-gradient(ellipse at 15% 50%, #194372, #0c1d38 43%, #070f20 90%);
+  border-radius: 20px 5px;
+}
+#starDial {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr;
+  gap: clamp(18px, 2.8vw, 34px);
+  align-items: center;
+}
+#panel .skyWheel {
+  width: 100%;
+  height: auto;
+  display: block;
+  fill: none;
+  stroke: none;
+  filter: drop-shadow(0 0 16px #70cbff2a);
+}
+#starDial .turns {
+  transform-origin: 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #starDial .turns {
+    transition: transform 0.26s ease-out;
+  }
+}
+.dialDesk > small {
+  font-size: 12px;
+  color: #97def6;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+#panel #dialTitle {
+  font: 530 clamp(22px, 2.65vw, 32px) / 1.2 var(--serif);
+  color: #ffdf9f;
+  margin: 6px 0;
+}
+.dialDesk > p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #f4f2eb;
+  margin: 9px 0 15px;
+}
+.wheelRows > div {
+  display: grid;
+  grid-template-columns: 46px 1fr 46px;
+  align-items: center;
+  background: #8bd7f50f;
+  border: 1px solid #aacae52b;
+  border-radius: 7px;
+  margin: 6px 0;
+}
+.wheelRows button {
+  font: 500 29px/1 var(--serif);
+  min-height: 44px;
+  color: inherit;
+}
+.wheelRows button:is(:hover, :focus-visible) {
+  background: #ddefff21;
+  border-radius: 6px;
+}
+.wheelRows span {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.wheelRows .aligned {
+  border-color: currentColor;
+}
+#panel #sendSignal {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 46px;
+  border-radius: 8px 3px;
+}
+#panel #sendSignal:disabled {
+  background: #102945;
+  color: #e2ddce;
+  box-shadow: none;
+  border: 1px solid #dbb36d55;
+  opacity: 1;
+}
+@media (max-width: 595px) and (max-aspect-ratio: 11/10) {
+  #starDial {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    text-align: center;
+  }
+  #starDial .dialFace {
+    margin: auto;
+    width: min(29dvh, 72vw);
+  }
+  #panel #dialTitle {
+    margin: 3px 0;
+    font-size: 23px;
+  }
+  .dialDesk > small {
+    display: none;
+  }
+  .dialDesk > p {
+    margin: 6px 0;
+    font-size: 14px;
+  }
+  #panel #sendSignal {
+    margin-top: 3px;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 11/10) {
+  #panel:has(#starDial:not([hidden])) {
+    padding: 15px 24px;
+  }
+  #starDial {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 16px;
+  }
+  #starDial .dialFace {
+    width: min(77dvh, 38vw);
+    margin: auto;
+  }
+  .dialDesk > small {
+    display: none;
+  }
+  #panel #dialTitle {
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  .dialDesk > p {
+    font-size: 13px;
+    margin: 3px 0;
+  }
+  .wheelRows button {
+    min-height: 38px;
+  }
+  #panel #sendSignal {
+    margin: 0;
+    min-height: 39px;
+    padding: 4px;
+  }
+}

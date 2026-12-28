@@ -8,10 +8,10 @@ function compact(indices) {
 
 // Keep short strips around the central lake, where both the main view and
 // the reflection frequently cross LOD thresholds. Past the ninth tile the
-// outer valley fits into four wider bands on each side of the axis.
+// outer valley fits into three wider bands on each side of the axis.
 export function horizonBand(position, size) {
   const cell = Math.floor(Math.abs(position) / size)
-  const band = cell < 9 ? Math.floor(cell / 3) : 3 + Math.floor((cell - 9) / 4)
+  const band = cell < 9 ? Math.floor(cell / 3) : 3 + Math.floor((cell - 9) / 6)
   return position < 0 ? -1 - band : band
 }
 
@@ -25,7 +25,7 @@ export function batchHorizon(scene, grid, size, coarse, inView) {
     const key =
       tile.horizonMask === 15
         ? horizonBand(tile.x, size) + ',' + horizonBand(tile.z, size)
-        : Math.floor((Math.atan2(tile.z, tile.x) * 16) / Math.PI)
+        : Math.floor((Math.atan2(tile.z, tile.x) * 12) / Math.PI)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(tile)
   }
@@ -33,6 +33,9 @@ export function batchHorizon(scene, grid, size, coarse, inView) {
     if (tiles.length < 2) continue
     const rim = tiles[0].horizonMask !== 15
     if (rim) tiles.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x))
+    // A serpentine walk keeps consecutive tile ranges spatially close,
+    // including at row ends, for frustum cuts and partial LOD transitions.
+    else tiles.sort((a, b) => a.x - b.x || (Math.floor(a.x / size) & 1 ? a.z - b.z : b.z - a.z))
     const first = tiles[0].mesh
     const geometry = new T.BufferGeometry()
     const slices = tiles.map((tile) =>
@@ -78,27 +81,45 @@ export function batchHorizon(scene, grid, size, coarse, inView) {
     patch.receiveShadow = first.receiveShadow
     patch.renderOrder = first.renderOrder
     patch.visible = false
+    let from = 0,
+      to = 0
     // Cull against each camera separately without rewriting index buffers.
     // Keep a single conservative range, including any gaps within it.
     patch.onBeforeRender = (_, __, camera) => {
-      let start = 0,
-        end = tiles.length
+      let start = from,
+        end = to
       while (start < end && !inView(camera, tiles[start].mesh.geometry.boundingBox)) start++
       while (end > start && !inView(camera, tiles[end - 1].mesh.geometry.boundingBox)) end--
       geometry.setDrawRange(starts[start], starts[end] - starts[start])
     }
     scene.add(patch)
 
-    // Never batch a seam in transition. One member leaving the horizon
-    // restores every original tile in this patch before either camera draws.
-    let ready = 0
-    function pairedChanged(paired) {
-      ready += paired ? 1 : -1
-      const active = ready === tiles.length
-      if (active === patch.visible) return
-      patch.visible = active
-      for (const tile of tiles) tile.mesh.visible = !active
+    // Crossing a seam used to retire a whole patch. Keep the longest
+    // contiguous run of fully paired cells in one draw and return the
+    // remaining cells to the ordinary LOD pass. Only LOD transitions
+    // revisit this short array. Neither camera ever uploads a new index.
+    const ready = new Uint8Array(tiles.length)
+    for (let i = 0; i < tiles.length; i++) {
+      tiles[i].pairedChanged = (paired) => {
+        ready[i] = +paired
+        let first = 0,
+          last = 0,
+          run = 0
+        for (let j = 0; j < ready.length; j++) {
+          if (!ready[j]) run = j + 1
+          else if (j + 1 - run > last - first) {
+            first = run
+            last = j + 1
+          }
+        }
+        if (last - first < 2) first = last = 0
+        if (from === first && to === last) return
+        for (let j = from; j < to; j++) tiles[j].mesh.visible = true
+        from = first
+        to = last
+        patch.visible = to > from
+        for (let j = from; j < to; j++) tiles[j].mesh.visible = false
+      }
     }
-    for (const tile of tiles) tile.pairedChanged = pairedChanged
   }
 }

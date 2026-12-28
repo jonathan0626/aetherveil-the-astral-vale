@@ -5,6 +5,8 @@ import {
   heightAt,
   fenCover,
   mistfen,
+  moonsail,
+  moonCover,
   orchard,
   orchardCover,
   snowCover,
@@ -133,6 +135,12 @@ function relief(g) {
     pixels.data[4 * k] = 14 + 20 * high + 18 * shade + grain + 31 * snow
     pixels.data[4 * k + 1] = 63 - 7 * high + 24 * shade + grain + 51 * snow
     pixels.data[4 * k + 2] = 69 + 7 * high + 22 * shade + grain + 77 * snow
+    if (z < -923) {
+      const veil = moonCover(x, z)
+      pixels.data[4 * k] += 12 * veil
+      pixels.data[4 * k + 1] += 18 * veil
+      pixels.data[4 * k + 2] += 74 * veil
+    }
     if (z > 662 && x < -520) {
       const reed = fenCover(x, z, distance) * clamp((69 - h) / 14, 0, 1)
       pixels.data[4 * k] += 9 * reed
@@ -495,7 +503,17 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site === orchard) {
+    if (site === moonsail) {
+      disk(g, 0, 0, 76, light(g, 0, 0, 76, color + '9e', color + '00'))
+      disk(g, 0, 0, 39, '#142d4e', gold, 3)
+      disk(g, 0, 0, 30, null, color, 2)
+      shape(g, [[-19, 27], [0, -1], [19, 27]], null, ivory, 4)
+      g.rotate(-0.58)
+      shape(g, [[-35, -11], [24, -13], [24, 2], [-35, -3]], '#61afcb', ivory, 2)
+      shape(g, [[14, -18], [34, -18], [34, 7], [14, 7]], gold, ink, 2)
+      disk(g, 0, 0, 7, gold, ink, 2)
+      shape(g, [[54,-19],[57,-9],[67,-6],[57,-3],[54,7],[51,-3],[41,-6],[51,-9]], ivory)
+    } else if (site === orchard) {
       disk(g, 0, 0, 73, light(g, 0, 0, 73, color + '85', color + '00'))
       shape(g, [[0, -19], [2, -37], [10, -50]], null, gold, 5)
       for (const side of [-1, 1]) {
@@ -1397,6 +1415,7 @@ function label(g, site, zh) {
     sunpost: [948, -910],
     mistfen: [-1057, 976],
     orchard: [1128, 1072],
+    moonsail: [223, -1724],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

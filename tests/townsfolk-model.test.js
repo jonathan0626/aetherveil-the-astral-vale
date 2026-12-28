@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Group, Texture, Vector3 } from 'three'
 import { townsfolk, townsfolkEyes } from '../src/realm/townsfolk.js'
-import { mistfen, orchard } from '../src/realm/valley.js'
+import { mistfen, orchard, moonsail } from '../src/realm/valley.js'
 
 const camera = new Vector3(0, 1.42, 3)
 const actor = (id) => ({ id, x: 0, y: 0, z: 0, yaw: 0, activity: 'rest' })
@@ -26,7 +26,7 @@ for (const low of [true, false]) {
       (low ? 'low' : 'high'),
     () => {
       const { scene, people, update } = street(low)
-      assert.equal(people.length, 6)
+      assert.equal(people.length, 7)
       update()
       const materials = new Set()
       let triangles = 0
@@ -51,6 +51,7 @@ for (const low of [true, false]) {
         if (root.name === 'lark') assert.ok(g.index.count / 3 < (low ? 7500 : 15500))
         else if (root.name === 'reed') assert.ok(g.index.count / 3 < (low ? 6000 : 13500))
         else if (root.name === 'bram') assert.ok(g.index.count / 3 < (low ? 6300 : 14600))
+        else if (root.name === 'luma') assert.ok(g.index.count / 3 < (low ? 6800 : 15500))
         else triangles += g.index.count / 3
       }
       assert.equal(materials.size, 1)
@@ -165,6 +166,7 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
   const { x, y, z } = mistfen
   Object.assign(ranger, { x, y, z })
   Object.assign(people[5], { x: orchard.x, y: orchard.y, z: orchard.z })
+  Object.assign(people[6], { x: moonsail.x, y: moonsail.y, z: moonsail.z })
   update(0.4, camera)
   assert.deepEqual(visible(), ['pip', 'wick'])
   assert.ok(!face.matrixWorld.equals(hiddenPose), 'refresh bones on the first visible frame')
@@ -181,6 +183,8 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
     pip.children.find((o) => o.isSkinnedMesh),
     skin,
   )
+  update(0.9, new Vector3(moonsail.x, moonsail.y + 2, moonsail.z + 2))
+  assert.deepEqual(visible(), ['luma'])
   people.length = 0
   update(0.5)
   assert.deepEqual(visible(), [])

@@ -1,5 +1,6 @@
 import { reed } from './reed-art.js'
 import { bram } from './bram-art.js'
+import { luma } from './luma-art.js'
 
 // The market's material palette uses the same surface IDs as the shopkeepers.
 const iris = 1,
@@ -684,10 +685,11 @@ function boots(id, a, b) {
   }
 }
 
+const custom = { reed, bram, luma }
+
 export function outfit(id, a, b) {
-  if (id === 'reed' || id === 'bram') {
-    if (id === 'bram') bram(a, b)
-    else reed(a, b)
+  if (custom[id]) {
+    custom[id](a, b)
     boots(id, a, b)
     return
   }

@@ -23,6 +23,7 @@
 @import './market-atlas.css';
 @import './fen-listen.css';
 @import './title.css';
+@import './star-dial.css';
 @font-face {
   font-family: Fraunces;
   src: url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);
@@ -1422,7 +1423,7 @@ body[data-mode='portrait'] #shade {
 #atlas:not(.spirits, .hunting, .challenges) #destinations button:last-child:nth-child(3n+2) {
   grid-column: span 3;
 }
-#atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline,.postal,.wetland,.orchard) {
+#atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline,.postal,.wetland,.orchard,.moonsail) {
   color: var(--region);
   box-shadow: inset 0 -2px color-mix(in srgb, var(--region) 45%, transparent);
 }
