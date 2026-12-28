@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Group, Vector3 } from 'three'
 import { lanternPaths } from '../src/realm/lantern-paths.js'
 import { ridgeMarkers, skylineLights } from '../src/realm/skyline-lights.js'
-import { halls, landmarks, pathDistance, retreats, skyline, surface } from '../src/realm/valley.js'
+import { halls, landmarks, pathDistance, retreats, ridgeSites, surface } from '../src/realm/valley.js'
 
 test('crest lights mark the shoulder without obstructing a fork or entering a clearing', () => {
   const markers = ridgeMarkers()
@@ -16,14 +16,14 @@ test('crest lights mark the shoulder without obstructing a fork or entering a cl
     for (const site of clearings) assert.ok(Math.hypot(site.x - x, site.z - z) >= 42)
     for (let j = 0; j < i; j++) assert.ok(Math.hypot(markers[j].x - x, markers[j].z - z) >= 18)
   }
-  for (const site of skyline) assert.ok(markers.filter((m) => m.id === site.id).length >= 20)
+  for (const site of ridgeSites) assert.ok(markers.filter((m) => m.id === site.id).length >= 20)
 })
 
 test('ridge lights swap motifs on teleport, without streaming transforms as dusk falls', () => {
   for (const low of [false, true]) {
     const scene = new Group()
     const update = skylineLights(scene, low)
-    for (const site of skyline) {
+    for (const site of ridgeSites) {
       update(site, 0)
       const pair = scene.children.filter((o) => o.visible)
       assert.equal(pair.length, 2)
@@ -52,7 +52,7 @@ test('ridge lights swap motifs on teleport, without streaming transforms as dusk
 test('the outdoor lighting pass includes ridge lamps', () => {
   const scene = new Group()
   const update = lanternPaths(scene, true)
-  for (const site of skyline) {
+  for (const site of ridgeSites) {
     update(0, new Vector3().copy(site), {}, 1)
     assert.ok(scene.getObjectByName(site.id + ' • trail glass').visible)
   }

@@ -1,0 +1,195 @@
+import * as T from 'three'
+import { townAtelier } from './town-art-atelier.js'
+import { outfit } from './town-art-outfits.js'
+import { clamp } from './valley.js'
+
+export const townsfolkEyes = { pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41 }
+const { sin, cos, PI, atan2, acos, hypot } = Math
+
+function bone(parent, name, x, y, z) {
+  const joint = new T.Bone()
+  joint.name = name
+  joint.position.set(x, y, z)
+  parent.add(joint)
+  return joint
+}
+
+const legLength = 0.468,
+  hipY = 0.546
+
+// Three normally walks the entire bone hierarchy even for hidden groups.
+// No collisions depend on the visual rig. Rebuild it on the next visible frame.
+class ResidentRig extends T.Group {
+  updateMatrixWorld(force) {
+    if (this.visible) super.updateMatrixWorld(force)
+  }
+}
+
+function character(id, tools, shadow) {
+  const root = new ResidentRig()
+  root.name = id
+  const pelvis = bone(root, 'Hips', 0, hipY, 0)
+  const body = bone(pelvis, 'Chest', 0, 0, 0)
+  const head = bone(body, 'Face', 0, 1.26 - hipY, 0)
+  const wave = bone(body, 'Greeting', -0.257, 0.863 - hipY, 0)
+  const carry = bone(body, 'Carry', 0.257, 0.863 - hipY, 0)
+  const legs = [-1, 1].map((side) => {
+    const hip = bone(pelvis, 'Hip', side * 0.114, 0, 0)
+    const knee = bone(hip, 'Knee', 0, -legLength / 2, 0)
+    return { side, hip, knee, ankle: bone(knee, 'Ankle', 0, -legLength / 2, 0) }
+  })
+  const b = {
+    root,
+    pelvis,
+    body,
+    head,
+    legs,
+    wave,
+    carry,
+    eyes: bone(head, 'Eyes', 0, 0, 0),
+    tail: bone(body, 'Tail', 0, 0, -0.227),
+    elbow: bone(wave, 'Elbow', -0.047, -0.155, 0.045),
+    wrist: bone(carry, 'Delivery', 0.113, -0.177, 0.267),
+  }
+  outfit(id, tools, b)
+  tools.build(root)
+  body.position.y = hipY - 0.505
+  const spot = shadow.clone()
+  spot.rotation.x = -PI / 2
+  spot.position.y = 0.006
+  root.add(spot)
+  root.visible = false
+  root.scale.setScalar(townsfolkEyes[id] / 1.26)
+  return b
+}
+
+// The sole stays fixed to the paving for the planted half of every step.
+// Distance drives phase so waiting, chatting or a slower caravan cannot
+// make the character run in place. Knees bend forward on the return arc.
+function step(leg, phase, weight, height) {
+  const u = (phase + (leg.side > 0 ? 0.5 : 0)) % 1
+  const swing = Math.max(0, (u - 0.5) * 2)
+  const lift = sin(PI * swing) ** 2 * weight
+  const z = 0.195 * weight * (u < 0.5 ? 1 - 4 * u : -cos(PI * swing))
+  const y = height - 0.078 - 0.093 * lift
+  const angle = acos(clamp(hypot(y, z) / legLength, 0, 1))
+  const tilt = atan2(z, y)
+  leg.hip.rotation.x = -tilt - angle
+  leg.knee.rotation.x = 2 * angle
+  leg.ankle.rotation.x = tilt - angle + 0.24 * lift * cos(PI * swing)
+}
+
+function pose(b, actor, time, camera, motion) {
+  const { root, head, body, pelvis } = b
+  const { x, y, z, id, yaw = 0, activity, talking } = actor
+  const t = motion ? time + (id === 'pip' ? 0 : id === 'juniper' ? 1.86 : 3.22) : 0
+  const weight = motion && !talking && actor.speed > 0 ? 1 : 0
+  const dt = time - b.time
+  b.time = time
+  const smooth = motion && !talking && dt > 0 && dt < 0.25
+  const walk = (b.walk = smooth ? weight + (b.walk - weight) * Math.exp(-dt * 21) : weight)
+  const phase = ((actor.stride || 0) / (0.78 * root.scale.x)) % 1
+  const swing = cos(phase * PI * 2) * walk
+  const bob = 0.505 - 0.017 * swing * swing
+  pelvis.position.y = bob
+  step(b.legs[0], phase, walk, bob)
+  step(b.legs[1], phase, walk, bob)
+  body.rotation.set(
+    0.062 * walk + 0.017 * sin(t * 2.3),
+    -0.103 * swing,
+    0.023 * sin(t * 1.7) + 0.037 * swing,
+  )
+  const greeting = motion ? actor.greeting || 0 : 0
+  const job = motion && activity === 'work' && !talking ? (0.5 + 0.5 * sin(t * 2.04)) ** 2 : 0
+  const work = (b.work = smooth ? job + (b.work - job) * Math.exp(-dt * 12) : job)
+  const reply = motion && (talking || activity === 'chat') ? sin(t * 5.4) * 0.083 : 0
+  b.wave.rotation.set(-0.44 * swing - 0.76 * greeting - 0.083 * work, 0, -0.114 - 1.13 * greeting)
+  b.elbow.rotation.set(
+    -0.124 - (1.04 + 0.11 * sin(t * 10)) * greeting,
+    -0.046,
+    greeting * (-1.36 + 0.31 * cos(t * 9)),
+  )
+  const raise =
+    id === 'lark'
+      ? 0.51 * work - 0.17 * job ** 6
+      : (id === 'pip' ? 0.53 : id === 'juniper' ? 0.58 : 0.86) * work
+  const sway = 0.036 * sin(t * 2.3) + 0.098 * swing - raise - 0.075 * greeting
+  b.carry.rotation.set(sway, id === 'wick' ? 0.36 * work : -0.31 * work, 0.03 + 0.15 * work)
+  b.wrist.rotation.x =
+    id === 'pip' ? 0.35 * work : id === 'lark' ? -sway : -sway + 0.096 * sin(t * 2.27)
+  b.tail.rotation.set(0.11 * swing, 0.22 * sin(t * 2.23) + 0.19 * swing, 0)
+
+  const gazeX = talking ? camera.x : actor.lookX
+  const gazeZ = talking ? camera.z : actor.lookZ
+  let pan = 0,
+    tilt = 0
+  if (Number.isFinite(gazeX) && Number.isFinite(gazeZ)) {
+    const dx = gazeX - x,
+      dz = gazeZ - z
+    const turn = atan2(dx, dz) - yaw
+    // Ease back to a forward gaze as a passer-by crosses behind the head.
+    const angle = atan2(sin(turn), cos(turn))
+    const focus = clamp(3.1 - Math.abs(angle), 0, 1)
+    pan = clamp(angle, -0.94, 0.94) * focus
+    const target = talking ? camera.y : (actor.lookY ?? y + 1.54)
+    tilt = clamp(atan2(y + townsfolkEyes[id] - target, hypot(dx, dz)), -0.31, 0.29) * focus
+  } else if (motion) {
+    pan = 0.17 * sin(t * 0.92) + (id === 'wick' ? 0.48 : 0.29) * work
+    tilt = (id === 'wick' ? -0.19 : 0.21) * work
+  }
+  b.pan = smooth ? pan + (b.pan - pan) * Math.exp(-dt * 10) : pan
+  b.tilt = smooth ? tilt + (b.tilt - tilt) * Math.exp(-dt * 10) : tilt
+  head.rotation.set(
+    b.tilt + reply + 0.044 * sin(t * 2.9),
+    b.pan + 0.054 * swing,
+    -0.098 * greeting + 0.041 * sin(t * 1.9),
+    'YXZ',
+  )
+  const blink = Math.abs(((t + 0.14 * sin(t * 1.3)) % 3.43) - 1.36)
+  b.eyes.scale.y = Math.min(1, 0.062 + blink * 11)
+}
+
+export function townsfolk(scene, texture, low = false) {
+  const tools = townAtelier(low)
+  const shade = new T.Mesh(
+    new T.PlaneGeometry(1.32, 1.03),
+    new T.MeshBasicMaterial({
+      map: texture,
+      color: 0x140b2b,
+      opacity: 0.81,
+      transparent: true,
+      depthWrite: false,
+    }),
+  )
+  const list = Object.keys(townsfolkEyes).map((id) => character(id, tools, shade))
+  const byId = Object.create(null)
+  for (const person of list) {
+    scene.add(person.root)
+    byId[person.root.name] = person
+  }
+  const range = low ? 32 : 45
+  let frame = 0
+  return {
+    update(actors, time, camera, motion = true, speaker = null) {
+      ++frame
+      for (let i = 0; i < actors.length; i++) {
+        const actor = actors[i],
+          b = byId[actor.id]
+        if (!b || actor.activity === 'sleep' || (speaker != null && speaker !== actor.id)) continue
+        const { root } = b
+        const dx = camera.x - actor.x,
+          dy = camera.y - actor.y,
+          dz = camera.z - actor.z
+        const limit = root.visible ? range : range - 3
+        if (dx * dx + dy * dy + dz * dz > limit * limit) continue
+        b.frame = frame
+        root.visible = true
+        root.position.set(actor.x, actor.y, actor.z)
+        root.rotation.y = actor.yaw ?? 0
+        pose(b, actor, time, camera, motion)
+      }
+      for (let i = 0; i < list.length; i++)
+        if (list[i].frame !== frame) list[i].root.visible = false
+    },
+  }
+}

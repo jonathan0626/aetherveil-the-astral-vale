@@ -1,4 +1,3 @@
-import { skyline } from '../src/realm/valley.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
@@ -14,6 +13,7 @@ import {
   newPilot,
   obstacles,
   radius,
+  ridgeSites,
   surface,
   travel,
   village,
@@ -135,7 +135,7 @@ test('new landmarks unlock once, without consuming a chime discovered on the sam
     const note = echoes.find((s) => Math.hypot(s.x - site.x, s.z - site.z) < 14)
     const now = 10 * i
     if (
-      skyline.includes(site) ||
+      ridgeSites.includes(site) ||
       site.species ||
       havens.includes(site) ||
       sanctuaries.includes(site) ||

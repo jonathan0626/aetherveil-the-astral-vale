@@ -8,6 +8,8 @@ import { courtUI } from './court-ui.js'
 import { conversation } from './conversation.js'
 import { createMiniMap } from './mini-map.js'
 import { drawStreet } from './market-atlas.js'
+import { streetLife, awakeAt, shift } from './street-life.js'
+import { byPost, postLetter, postPrompt, postText } from './dawn-mail.js'
 import { onMarketStreet } from './market-plan.js'
 import {
   fennel, streetFocus, streetArrival, afterVisit, speakingDistance, streetStep, isStreetGoal, talkPrompt,
@@ -67,6 +69,7 @@ import {
   sites,
   skyline,
   village,
+  sunpost,
   falls,
   seals,
   home,
@@ -106,6 +109,7 @@ let savedHour = settings.hour,
 const linkLanguage = new URL(location.href).searchParams.get('lang')
 if (['en', 'zh', 'zh-TW', 'zh-Hant'].includes(linkLanguage)) settings.zh = linkLanguage !== 'en'
 const quest = journey(settings)
+const streetLifeSim = streetLife()
 const bay = skyline.find((site) => site.id === 'starbay')
 let desk
 const abbey = skyline.find((site) => site.id === 'carillon')
@@ -423,6 +427,7 @@ const dialogue = conversation(settings, { save, toggleSound, voice: audio.dialog
 const lodging = inn(settings, p, () => hostile(), restUntilDawn)
 const neighbors = marketTalk(settings, {
   lodging, save, follow, voice: audio.dialogue,
+  leave: begin,
   next: () => quest.next(p),
   trade: returnToMarket,
   forge: () => openBag(true, true),
@@ -564,11 +569,13 @@ function begin() {
     audio.cue('go')
     if (p.court) return
     if (!$('lesson').hidden) return
-    notice(
-      name(restored ? checkpointSite(p) || home : home),
-      settings.opened.has('landing') ? t('battleTip') : t(input.touch ? 'touchTip' : 'arrivalTip'),
-      4,
-    )
+    const here = restored ? checkpointSite(p) || home : home
+    let tip = settings.opened.has('landing') ? t('battleTip') : t(input.touch ? 'touchTip' : 'arrivalTip')
+    if (onMarketStreet(p)) {
+      const map = input.touch ? t('map') : 'M'
+      tip = map + (settings.zh ? ' → 尋找居民' : ' → Residents')
+    } else if (byPost(settings, p, 32)) tip = postPrompt(settings)
+    notice(name(here), tip, 4)
   }
 }
 // Preserve the point of entry across chapter changes and companion previews.
@@ -651,7 +658,7 @@ function locate(site) {
 function renderAtlas(site) {
   const focusDestination = $('destinations').contains(document.activeElement)
   selected = site
-  const street = hosts.includes(site)
+  const street = hosts.includes(site) || !!site.resident
   $('atlas').classList.toggle('street', street)
   show('streetDirectory', street)
   show('streetView', street || site === village)
@@ -673,10 +680,12 @@ function renderAtlas(site) {
   $('atlas').classList.toggle('challenges', challenges)
   $('atlasGates').textContent = t('gateTab') + ' ' + settings.victories.size + '/' + gates.length
   if (street) {
-    pins = drawStreet($('chart'), $('streetDirectory'), settings, p, site, renderAtlas)
-    $('destination').textContent = name(site) + ' · ' + distance(site) + ' m'
+    streetLifeSim.update(settings.hour, p, 0, engine?.world, true)
+    pins = drawStreet($('chart'), $('streetDirectory'), settings, p, site, renderAtlas, streetLifeSim.actors)
+    const asleep = site.activity === 'sleep'
+    $('destination').textContent = asleep ? shift(site) : name(site) + ' · ' + distance(site) + ' m'
     $('go').textContent = settings.zh ? '帶路' : 'Guide me'
-    $('go').disabled = false
+    $('go').disabled = asleep
     return
   }
   if (spirit) {
@@ -765,9 +774,9 @@ function renderAtlas(site) {
             : challenges && !settings.victories.has(s.id)
               ? '✧ '
               : '✓ ') + (!settings.zh && s.short ? s.short : name(s))
-      if (sanctuaries.includes(s) || s.spell || skyline.includes(s)) {
+      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
-        b.className = s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
+        b.className = s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
         b.title = name(s) + (skyline.includes(s) ? ' · ' + signalName(settings, s) : '')
         b.setAttribute('aria-label', b.textContent.replace(s.short, name(s)))
       }
@@ -814,8 +823,8 @@ function atlas() {
   show('atlas', true)
   transition('map')
   const mark = target()
-  const local = onMarketStreet(p) ? streetFocus(settings, p, mark) : null
-  const place = hosts.includes(mark) ? village : mark === moonMint ? falls : mark
+  const local = onMarketStreet(p) ? mark?.resident ? mark : streetFocus(settings, p, mark) : null
+  const place = hosts.includes(mark) || mark?.resident ? village : mark === moonMint ? falls : mark
   renderAtlas(duel.state.active || local || (sites.includes(place) || chests.includes(place) ? place : home))
   panel.scrollTop = 0
 }
@@ -956,6 +965,19 @@ function cast() {
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
   if (p.court) return chamber.interact()
+  if (!hostile() && byPost(settings, p)) {
+    const reward = postLetter(settings, p)
+    if (tracked === sunpost && reward !== 0) tracked = null
+    if (!reward) return notice(name(sunpost), reward === 0
+      ? (settings.zh ? '錢袋已滿，請稍後再投遞' : 'Make room for the postage first')
+      : postText(settings), 6)
+    player.flourish()
+    audio.cue('finish', 3)
+    bag.sync(0)
+    return notice(settings.zh ? '家書已寄出' : 'Letter sent', save()
+      ? '+' + reward + (settings.zh ? ' 金幣 · 抬頭看看紙鳥' : ' gold · Watch the paper birds')
+      : t('unavailable'), 4)
+  }
   if (!hostile() && skylineNear(p) === bay && settings.places.has(bay.id)) return singAtBay()
   const signal = !hostile() && ringSignal(settings, p)
   if (signal) {
@@ -1048,7 +1070,7 @@ function cast() {
     audio.cue(chest.legendary ? 'finish' : 'star', 3)
     return
   }
-  const speaker = !hostile() && speakingDistance(p, tracked)
+  const speaker = !hostile() && streetSpeaker()
   if (nearShop(p) && !hostile() && !speaker) {
     transition('shop')
     shop.open(p, tracked?.id)
@@ -1056,7 +1078,7 @@ function cast() {
     return
   }
   if (speaker) {
-    if (speaker.id !== 'owl') shop.open(p, speaker.id, true)
+    if (!speaker.resident && speaker.id !== 'owl') shop.open(p, speaker.id, true)
     talk(speaker)
     return
   }
@@ -1125,6 +1147,11 @@ function book(battle = false) {
   transition('book')
   panel.scrollTop = 0
 }
+function streetSpeaker() {
+  const host = speakingDistance(p, tracked)
+  if (host && host === tracked) return host
+  return streetLifeSim.nearby(p, tracked) || host
+}
 function talk(speaker) {
   if (tracked === speaker) tracked = null
   transition('story')
@@ -1148,7 +1175,7 @@ function follow(point) {
   }
   // The street already has a ground trail. A second travelling light
   // would flare in front of the counter and compete with the shop signs.
-  if (point.type || isStreetGoal(point) || point === moonMint || point === falls) player.flourish()
+  if (point.type || point.resident || isStreetGoal(point) || point === moonMint || point === falls) player.flourish()
   else player.cast(point, false)
   notice(
     name(point),
@@ -1235,14 +1262,14 @@ function progress(dt) {
   if (event) {
     const { site, note } = event
     const bond = earn(settings, 12)
-    tracked = afterVisit(settings, tracked, site || note)
+    if (site !== sunpost || tracked !== sunpost) tracked = afterVisit(settings, tracked, site || note)
     if (
       note &&
       settings.chimes.size === 1 &&
       !settings.friends.has('lumen') &&
       !settings.trail &&
       !settings.tasks.lumen &&
-      !tracked?.type && !hosts.includes(tracked)
+      !tracked?.type && !tracked?.resident && !hosts.includes(tracked)
     )
       tracked = pinTrail(settings, dens[0])
     const ok = save()
@@ -1387,7 +1414,8 @@ function advanceTransfer() {
     lastCast = -1
     $('hud').classList.remove('indoors')
     show('chimeHint', false)
-    tracked = trailPoint(settings) || streetArrival(settings, site, tracked) ||
+    tracked = trailPoint(settings) || (site === village && tracked?.resident && tracked) ||
+      (site === sunpost && settings.mail?.phase === 'carrying' && sunpost) || streetArrival(settings, site, tracked) ||
       (site === threadTarget() ? null : threadTarget())
     hud = true
     localize()
@@ -1620,9 +1648,14 @@ function wire() {
   for (const id of Object.keys(battleSpells)) actionButton(id, () => attack(id))
   click('atlasGates', () => renderAtlas(duel.state.active || gates[0]))
   click('atlasSites', () => renderAtlas(home))
+  click('showResidents', () => {
+    if (selected.resident) return renderAtlas(streetFocus(settings,p,tracked))
+    const { actors } = streetLifeSim
+    renderAtlas(tracked?.resident ? tracked : actors.find(a=>a.activity!=='sleep') || actors[0])
+  })
   click('streetView', () => {
     if (selected === village) renderAtlas(streetFocus(settings, p, tracked))
-    else if (hosts.includes(selected)) renderAtlas(village)
+    else if (hosts.includes(selected) || selected?.resident) renderAtlas(village)
   })
   click('threadMark', followThread)
   for (const k of Object.keys(spellbook)) actionButton(k, () => invoke(k))
@@ -1644,6 +1677,10 @@ function wire() {
     if (pin) renderAtlas(pin.site)
   })
   click('go', () => {
+    if (selected?.resident) {
+      if (awakeAt(selected,settings.hour)) follow(selected)
+      return
+    }
     if (hosts.includes(selected)) return follow(selected)
     if (chests.includes(selected)) {
       if (locked(selected, settings)) renderAtlas(gateFor(selected))
@@ -1812,7 +1849,7 @@ function compass(guidance) {
     )
   } else display('goal', t('free'))
   const nearby = seals[inReach(p)]
-  const speaker = !hostile() && speakingDistance(p, tracked)
+  const speaker = !hostile() && streetSpeaker()
   const cutting = !hostile() && ripeMint(settings, p)
   const cache = nearbyChest(p, settings)
   const offer = !cutting && cache && !locked(cache, settings)
@@ -1850,7 +1887,7 @@ function compass(guidance) {
         : 'Write a whale song'
       : beacon
         ? signalName(settings, beacon)
-        : hallAction(settings, stop, playing)
+        : !hostile() && byPost(settings, p) ? postPrompt(settings) : hallAction(settings, stop, playing)
   const ready =
     prompt || offer || cutting || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
@@ -1873,7 +1910,9 @@ function compass(guidance) {
           ? skylineTip(outer)
           : playing
             ? ''
-            : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
+            : byPost(settings, p, 29) && !prompt && !speaker
+              ? settings.zh ? '沿廊道走到翼形信箱' : 'Walk inside to the winged post box'
+              : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
   show('chimeHint', (calling && !$('nova').disabled) || !!tip)
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
   $('nova').classList.toggle('calling', calling)
@@ -1890,7 +1929,9 @@ function compass(guidance) {
       'actionName',
       prompt ||
         (cutting && !offer && cutting.action[+settings.zh]) ||
-        (speaker && !offer && talkPrompt(speaker, settings.zh)) ||
+        (speaker && !offer && (speaker.resident
+          ? settings.zh ? '和' + speaker.zh + '交談' : 'Talk to ' + speaker.en
+          : talkPrompt(speaker, settings.zh))) ||
         (trading && !offer
           ? shop.prompt(p, tracked?.id)
           : visitor && !offer && !speaker
@@ -2031,6 +2072,12 @@ function frame(now) {
       ignoreBolt || hunt.equipped || (!hostile() && hunt.locked && input.aiming()),
     )
     if (mode === 'transfer') return
+    streetLifeSim.update(settings.hour, p, dt, engine.world, !!tracked?.resident)
+    if (tracked?.resident && tracked.activity === 'sleep') {
+      const hours = shift(tracked)
+      notice(name(tracked), (settings.zh ? '已收工 · ' : 'Off duty · ') + hours)
+      tracked = null
+    }
     observeMonsters()
     treasure.update(dt, p, settings.victories)
     bag.sync(dt)
@@ -2049,7 +2096,7 @@ function frame(now) {
       duel.state.wildlife,
     )
     const townGoal = isStreetGoal(tracked)
-    const marketTrip = townGoal || tracked === moonMint || tracked === falls
+    const marketTrip = townGoal || tracked?.resident || tracked === moonMint || tracked === falls || tracked === sunpost
     const guidance = marketTrip && !settings.departure ? null : lessonPath
     if (
       hud &&
@@ -2097,7 +2144,7 @@ function failure() {
 localize()
 audio.setEnabled(settings.sound)
 canvas.addEventListener('webglcontextlost', failure)
-const builder = buildRealm(canvas, quality, settings)
+const builder = buildRealm(canvas, quality, settings, streetLifeSim)
 function prepare(now) {
   try {
     if (mode !== 'loading') return

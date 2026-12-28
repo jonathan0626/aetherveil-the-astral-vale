@@ -1003,6 +1003,7 @@ async function touchJourney() {
         sound: false,
         quality: 'low',
         opened: ['landing', 'lunar'],
+        hour: 9,
         position: { x: 66, y: 15, z: 164, yaw: 0, pitch: 0, onGround: true },
         progress: { coins: 20 },
         victories: ['crown'],
@@ -1018,6 +1019,11 @@ async function touchJourney() {
   await phone.tap('#miniMap')
   await visible(phone, 'streetDirectory')
   assert.equal(await phone.locator('#streetDirectory [data-keeper]').count(), 3)
+  await phone.tap('#showResidents')
+  assert.equal(await phone.locator('#streetDirectory [data-resident]').count(), 3)
+  await phone.tap('[data-resident=pip]')
+  assert.match(await phone.textContent('#destination'), /皮普/)
+  await phone.tap('#showResidents')
   await phone.tap('[data-keeper=owl]')
   assert.match(await phone.textContent('#destination'), /梟爺/)
   await phone.tap('#streetView')
@@ -1132,6 +1138,7 @@ async function touchJourney() {
   assert.equal(await phone.locator('#destinations .district').count(), 3)
   assert.equal(await phone.locator('#destinations .lookout').count(), 2)
   assert.equal(await phone.locator('#destinations .skyline').count(), 8)
+  assert.equal(await phone.locator('#destinations .postal').count(), 1)
   await phone.locator('#destinations .skyline').last().tap()
   assert.match(await phone.innerText('#destination'), /霜蝶迴廊/)
   assert.equal(await phone.innerText('#go'), '追蹤')

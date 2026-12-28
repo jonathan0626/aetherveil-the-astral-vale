@@ -7,7 +7,7 @@ import {
   terrainSpacing,
   radius,
   districts,
-  skyline,
+  ridgeSites,
   halls,
   frontiers,
   havens,
@@ -26,6 +26,7 @@ const skirt = -28
 const tileSize = 72
 const edge = radius + 30
 const pigments = {
+  sunpost: 0x4d7761,
   frostveil: 0x45728d,
   lotusmere: 0x30595a,
   sunfall: 0xb97e3d,
@@ -49,6 +50,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  sunpost: 0xc2934a,
   frostveil: 0x94bedc,
   lotusmere: 0x749862,
   sunfall: 0x749455,
@@ -192,7 +194,7 @@ function* buildTerrain(scene, low, texture, pass) {
   const grid = new Array(tileStride * tileStride)
   const cell = (value) => Math.min(extent - 1, Math.max(-extent, Math.floor(value / size)))
   const { heights, stride } = yield* elevationGrid(extent * n, step)
-  const biomes = [...frontiers, ...havens, ...sanctuaries, ...districts, ...halls, ...skyline].map(
+  const biomes = [...frontiers, ...havens, ...sanctuaries, ...districts, ...halls, ...ridgeSites].map(
     ({ x, z, id }) => ({
       x,
       z,
@@ -286,8 +288,12 @@ function* buildTerrain(scene, low, texture, pass) {
       geom.computeBoundingBox()
       const tile = { trail, x: centerX, z: centerZ, near: true, ridge: false, far: false }
       if (!rim) tile.geom = geom
+      else tile.horizon = horizon
       grid[origin + a * tileStride + b] = tile
       const chunk = new T.Mesh(geom, soil)
+      // Vertices are already in world space. Keep the identity transform
+      // even for hidden tiles so scene updates skip both matrix products.
+      chunk.matrixAutoUpdate = chunk.matrixWorldAutoUpdate = false
       tile.mesh = chunk
       chunk.receiveShadow = true
       // Let the foreground populate depth before evaluating the layered soil
@@ -412,6 +418,7 @@ function* buildTerrain(scene, low, texture, pass) {
         if (tile.far !== far) {
           tile.far = far
           if (tile.geom) changed.push(tile)
+          else tile.pairedChanged?.(far)
         }
         tile.shore = distance < 74 ** 2
       }

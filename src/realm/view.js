@@ -46,6 +46,9 @@ import { obstacles, heightAt, isClear, clamp, mix, village, falls } from './vall
 import { hamlet } from './hamlet.js'
 import { spring } from './spring.js'
 import { keepers } from './keepers.js'
+import { townsfolk, townsfolkEyes } from './townsfolk.js'
+import { sunpost as dawnwing } from './sunpost.js'
+import { sunpost } from './valley.js'
 import { skyWhale } from './whale.js'
 
 // Synchronous entry for offline scene rendering. The game yields between
@@ -58,7 +61,7 @@ export function createRealm(canvas, quality = 'auto') {
   } while (!step.done)
   return step.value
 }
-export function* buildRealm(canvas, quality = 'auto', settings) {
+export function* buildRealm(canvas, quality = 'auto', settings, street) {
   const low =
     quality === 'low' ||
     (quality === 'auto' &&
@@ -116,12 +119,15 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
   scene.add(market, springbank)
   const town = hamlet(market, tex, village, low)
   const locals = keepers(market, tex, low)
+  const passers = street && townsfolk(scene, tex, low)
+  if (street) for (const actor of street.walkers) actor.eyeLevel = townsfolkEyes[actor.id]
   yield 0.7
   const grotto = spring(springbank, tex, falls, low)
   yield 0.78
   const outposts = []
   const photoSubjects = []
   const special = {
+    sunpost: dawnwing,
     frostveil,
     lotusmere,
     sunfall,
@@ -152,6 +158,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     ...retreats,
     ...halls,
     ...skyline,
+    sunpost,
   ]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
@@ -170,6 +177,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       land.shade([{ x: site.x, z: site.z, r: 7, top: site.y + 10 }])
     }
     if (skyline.includes(site)) region.signal = site.id
+    if (site === sunpost) region.post = true
     if (site.spell) region.district = site.id
     if (site.id === 'camp') region.camp = true
     outposts.push(region)
@@ -306,7 +314,8 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     frozenDusk = 0
   function updateOutposts(time, eye) {
     for (const region of outposts) {
-      if (region.signal)
+      if (region.post) region.update(time, eye, frozenDusk, settings?.mail?.phase === 'sent')
+      else if (region.signal)
         region.update(
           time,
           eye,
@@ -381,7 +390,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       d.active = dist < (d.active ? 162 : 145) ** 2
       d.group.visible = dist < (d.group.visible ? 325 : 303) ** 2
     }
-    if (districts[0].active) town.update(time, dusk)
+    if (districts[0].active) town.update(time, dusk, settings?.hour)
     grotto.update(time, dusk, camera.position, districts[1].active)
     updateOutposts(time, camera.position)
     pads(time, camera.position)
@@ -393,6 +402,9 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
     }
     whale(time, camera.position)
     locals.update(time, camera.position, pilot)
+    if (passers) {
+      passers.update(street.walkers, time, camera.position, courtMotion, pilot?.speaker)
+    }
     if (joined) connection.render(interior.scene, dusk, time)
     else light.render(scene, camera, sun, dusk, time)
   }

@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 1328
+export const radius = 1464
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -262,8 +262,23 @@ export const skyline = [
     pitch: 0.2,
   },
 ]
+// The post is a travel destination, separate from the skyline puzzles.
+export const sunpost = {
+  id: 'sunpost',
+  en: 'Dawnwing Post',
+  short: 'Dawnwing',
+  zh: '晨翼驛站',
+  x: 1050,
+  z: -915,
+  y: 79,
+  hue: 0xffbb74,
+  entry: 20,
+  padHeight: 0.06,
+  pitch: 0.29,
+}
+export const ridgeSites = [...skyline, sunpost]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
-export const landmarks = [village, falls, ...uplands, ...skyline]
+export const landmarks = [village, falls, ...uplands, ...ridgeSites]
 export const sites = [home, ...seals, ...landmarks]
 // Each gate is the safe southern edge of a clearing. Keep the lake untouched.
 export const gates = [
@@ -559,7 +574,7 @@ function indexFoundations(sites, minDistance, flat, edge) {
   }
 }
 for (const site of uplands) indexTerrain('meadows', site, meadowEdge)
-indexFoundations(skyline, 640, 35, 77)
+indexFoundations(ridgeSites, 640, 35, 77)
 indexFoundations(halls, 515, 35, 80)
 indexFoundations(districts, 432, 35, 63)
 indexFoundations(retreats, 218)
@@ -589,7 +604,8 @@ export function heightAt(x, z) {
         0.42 * noise(x / 5.4, z / 5.4) +
         0.11 * noise(x / 1.8, z / 1.8)) *
       ease(0.9, 1.3, basin)
-  let local
+  let local,
+    postal = 0
   if (dist > 190) {
     local = terrainGrid[terrainCell(x)]?.[terrainCell(z)]
     // The old backdrop is now traversable. Break its ridge into highland
@@ -648,6 +664,15 @@ export function heightAt(x, z) {
       // Even at peak noise the crown leaves five metres below the broom ceiling.
       h = mix(h, rise + 6 * ridge + 2 * detail + spine * (15 + 3 * ridge), snow)
     }
+    // Two old postal roads climb opposite shoulders of a wind-cut valley.
+    // The saddle opens towards the tower on the last leg of each route.
+    if (x > 538 && z < -340 && dist > 738) {
+      postal = ease(538, 691, x) * ease(340, 545, -z) * ease(738, 903, dist)
+      const cross = 0.57 * x + 0.82 * z + 19 * ridge
+      const spine = ease(4, 94, Math.abs(cross)) * (1 - ease(120, 240, Math.abs(cross)))
+      const rise = 47 + 17 * ease(784, 1370, dist)
+      h = mix(h, rise + (21 + 5 * ridge) * spine + 6 * ridge + 2 * detail, postal)
+    }
     if (local) {
       for (const site of local.meadows) {
         const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
@@ -667,12 +692,18 @@ export function heightAt(x, z) {
   if (x > 179 && x < 372 && z < -39 && z > -290) h = gradeTrail(x, z, h, 1)
   if (dist > 280) h = ridgeHeight(x, z, h)
   // Beyond the old rim, a narrow saddle separates two traversable ridges.
-  // The glacial passes replace the inner ridge in the northwest only.
-  if (dist > 1158) {
+  // The glacial and postal passes replace the inner ridge. Neither band
+  // shapes the flatlands in between, so don't sample the crown there.
+  if ((dist > 1158 && dist < 1260) || dist > radius - 50) {
     const crown = 74 + 7 * noise(x / 55, z / 55) + 3 * noise(x / 16, z / 16)
-    const inner =
-      ease(1158, 1213, dist) * (1 - ease(1213, 1260, dist)) * (1 - snowCover(x, z, dist))
-    h = mix(h, crown, Math.max(inner, ease(radius - 50, radius + 5, dist)))
+    const weight =
+      dist > radius - 50
+        ? ease(radius - 50, radius + 5, dist)
+        : ease(1158, 1213, dist) *
+          (1 - ease(1213, 1260, dist)) *
+          (1 - snowCover(x, z, dist)) *
+          (1 - postal)
+    h = mix(h, crown, weight)
   }
   // Keep courtyards and lintels on a level foundation.
   if (local) {
@@ -700,7 +731,7 @@ export function isClear(x, z, r = 0) {
     pathDistance(x, z) < r + 2.4 ||
     (x + 380) ** 2 + (z + 148) ** 2 < (8 + r) ** 2 ||
     (x + 118) ** 2 + (z - 388) ** 2 < (8 + r) ** 2 ||
-    skyline.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (35 + r) ** 2) ||
+    ridgeSites.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (35 + r) ** 2) ||
     halls.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (34 + r) ** 2) ||
     retreats.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.clear + r) ** 2) ||
     uplands.some(
@@ -766,7 +797,7 @@ export function travel(p, site) {
   // The waterfall chime behind the curtain should be in range on arrival.
   p.z = site.z + (site.entry ?? (site === falls ? 9.5 : 4.5))
   p.y = surface(p.x, p.z)
-  if (site.spell || skyline.includes(site)) {
+  if (site.spell || ridgeSites.includes(site)) {
     p.pitch = site.pitch
     return
   }

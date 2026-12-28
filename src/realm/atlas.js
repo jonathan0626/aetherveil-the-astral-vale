@@ -14,6 +14,7 @@ import {
   prng,
   clamp,
   skyline,
+  sunpost,
 } from './valley.js'
 
 const half = radius + 14,
@@ -127,6 +128,11 @@ function relief(g) {
     pixels.data[4 * k] = 14 + 20 * high + 18 * shade + grain + 31 * snow
     pixels.data[4 * k + 1] = 63 - 7 * high + 24 * shade + grain + 51 * snow
     pixels.data[4 * k + 2] = 69 + 7 * high + 22 * shade + grain + 77 * snow
+    if (x > 538 && z < -340) {
+      const wind = clamp((x - 538) / 153, 0, 1) * clamp((-340 - z) / 205, 0, 1)
+      pixels.data[4 * k] += (23 + 12 * noise(x / 48, z / 48)) * wind
+      pixels.data[4 * k + 2] -= 19 * wind
+    }
     if (z > 880 && h < 46.05 && marshRadius(x, z) < 1.16) {
       pixels.data[4 * k] = 18
       pixels.data[4 * k + 1] = 114 + grain
@@ -472,7 +478,25 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (skyline.includes(site)) {
+    if (site === sunpost) {
+      disk(g, 0, 0, 65, light(g, 0, 0, 65, color + '70', color + '00'))
+      for (const side of [-1, 1]) {
+        g.save()
+        g.scale(side, 1)
+        for (let i = 0; i < 3; i++) {
+          g.beginPath()
+          g.moveTo(23, -14 + 11 * i)
+          g.quadraticCurveTo(37, -14 + 12 * i, 62 - 7 * i, -37 + 19 * i)
+          g.quadraticCurveTo(49 - 4 * i, -10 + 13 * i, 23, 3 + 9 * i)
+          g.closePath()
+          paint(g, i ? gold : ivory, ink, 2.4)
+        }
+        g.restore()
+      }
+      shape(g, [[-31, -23], [31, -23], [31, 23], [-31, 23]], '#1e5557', gold, 3)
+      shape(g, [[-31, 23], [0, -3], [31, 23]], '#40887d', gold, 2.4)
+      shape(g, [[-31, -23], [0, 4], [31, -23]], ivory, gold, 2.4)
+    } else if (skyline.includes(site)) {
       disk(g, 0, 0, 56, light(g, 0, 0, 56, color + '70', color + '00'))
       if (site.id === 'skyport') {
         g.rotate(-0.33)
@@ -1318,6 +1342,7 @@ function label(g, site, zh) {
     sunfall: [936, 100],
     lotusmere: [174, 1116],
     frostveil: [-671, -998],
+    sunpost: [948, -910],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

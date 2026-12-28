@@ -215,7 +215,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley now extends **1,328 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley extends **1,464 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -224,6 +224,16 @@ The valley now extends **1,328 m** from its center. Follow the **4.8 km outer lo
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Dawnwing Post
+
+At **18:50**, look for a red panda and a lamb talking in the square. On foot in Lamplight, open **M → Residents** to see where everyone is. Select **Guide me** to follow someone on their rounds, then press **E** or tap to talk. The three shopkeepers stay at their posts.
+
+1. Ask **Pip** (06:00–22:00) about his sister and take the letter. You can resume the route from Lamplight in your spellbook.
+2. **Juniper** (06:00–20:00) can press a petal into the fold. **Wick** (17:00–07:00) can seal an ember in the wax. Each adds 8 gold to the 24 gold postage. Both are optional.
+3. Take either ridge trail beyond Zephyr Anchorage. Follow the copper wings to the post and land to unlock fast travel. Post the letter in the winged box and look up. You can reread the reply at any hour, but the postage is paid once.
+
+**Lark**, the postmaster, moves between the porch and the sorting room from 05:00 to 23:00. Ask her how the letters learned to fly.
 
 ### Frostveil Cloister
 
