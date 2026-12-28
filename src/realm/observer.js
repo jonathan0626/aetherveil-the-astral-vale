@@ -258,6 +258,8 @@ export function observer(engine, settings, p) {
     },
     converse(dt, spot, reply) {
       if (motion) clock += dt
+      // A nearby pin can still be travelling when the portrait camera cuts in.
+      guide.dismiss()
       rider.root.visible = false
       const aspect = innerWidth / innerHeight
       const { eye, yaw, pitch, fov } = p.court
@@ -286,7 +288,7 @@ export function observer(engine, settings, p) {
       previousFall = settle = 0
       descending = false
       friend.reset()
-      guide.update(10)
+      guide.dismiss()
     },
     flourish() {
       cast = 1

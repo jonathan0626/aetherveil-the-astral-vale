@@ -382,7 +382,7 @@ export function* buildRealm(canvas, quality = 'auto', settings) {
       d.group.visible = dist < (d.group.visible ? 325 : 303) ** 2
     }
     if (districts[0].active) town.update(time, dusk)
-    if (districts[1].active) grotto.update(time, dusk)
+    grotto.update(time, dusk, camera.position, districts[1].active)
     updateOutposts(time, camera.position)
     pads(time, camera.position)
     wings(time, camera.position)

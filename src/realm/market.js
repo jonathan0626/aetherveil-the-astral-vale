@@ -19,7 +19,7 @@ export function nearShop(p) {
 }
 // All counters face the square. A landing at the central waypoint starts
 // at Fennel's stall so the first purchase remains accessible.
-export function stallAt(p) {
+export function stallAt(p, trackedId) {
   const dx = p.x - village.x
   const dz = p.z - village.z
   // From the square, favour the shop under the reticle. Keep a dead zone
@@ -30,6 +30,12 @@ export function stallAt(p) {
       const atCounter = dz - ((stall.x - dx) * Math.cos(p.yaw)) / facing
       if (Math.abs(atCounter - stall.z) < 2.95) return stall
     }
+  }
+  // On the shared runner both counters are equally plausible. Honour the
+  // street pin here, but keep a deliberate aim or a closer booth in charge.
+  if (trackedId && dx > -6 && Math.abs(dz) < 1.4) {
+    const pinned = stalls.find((stall) => stall.keeper === trackedId)
+    if (pinned) return pinned
   }
   let nearest = stalls[0]
   let best = Infinity
@@ -313,11 +319,11 @@ export function market(settings, { traded, inspect, talk }) {
   }
 
   return {
-    prompt: (p) => say(...stallAt(p).name),
-    open(p) {
+    prompt: (p, trackedId) => say(...stallAt(p, trackedId).name),
+    open(p, keeperId, inConversation = false) {
       mode = 'buy'
       returnTo = null
-      visit(stallAt(p))
+      visit(inConversation ? stalls.find((stall) => stall.keeper === keeperId) : stallAt(p, keeperId))
     },
     resume() {
       offer()

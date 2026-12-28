@@ -7,6 +7,12 @@ import { signalName, ringSignal, skylineNear, trailCount, frostveil, traceWing, 
 import { courtUI } from './court-ui.js'
 import { conversation } from './conversation.js'
 import { createMiniMap } from './mini-map.js'
+import { drawStreet } from './market-atlas.js'
+import { onMarketStreet } from './market-plan.js'
+import {
+  fennel, streetFocus, streetArrival, afterVisit, speakingDistance, streetStep, isStreetGoal, talkPrompt,
+} from './lamplight.js'
+import { moonMint, pickMint, ripeMint } from './mint-site.js'
 import { firstDeparture } from './first-light.js'
 import { arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
 import { frameBudget } from './frame-budget.js'
@@ -31,7 +37,7 @@ import { beastName } from './hunts.js'
 import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
-import { journey, echoes, hosts, hostNear, spellbook, canTravel } from './journey.js'
+import { journey, echoes, hosts, spellbook, canTravel } from './journey.js'
 import {
   roomVicinity,
   hallQuests,
@@ -61,6 +67,7 @@ import {
   sites,
   skyline,
   village,
+  falls,
   seals,
   home,
   surface,
@@ -644,10 +651,17 @@ function locate(site) {
 function renderAtlas(site) {
   const focusDestination = $('destinations').contains(document.activeElement)
   selected = site
+  const street = hosts.includes(site)
+  $('atlas').classList.toggle('street', street)
+  show('streetDirectory', street)
+  show('streetView', street || site === village)
+  $('streetView').textContent = street
+    ? settings.zh ? '世界地圖' : 'World map'
+    : settings.zh ? '市集街道圖' : 'Street plan'
   const spirit = dens.includes(site)
   press('atlasSpirits', spirit)
   $('atlas').classList.toggle('spirits', spirit)
-  show('destinations', !spirit)
+  show('destinations', !spirit && !street)
   show('route', !spirit)
   show('spiritSheet', spirit)
   const challenges = gates.includes(site)
@@ -658,6 +672,13 @@ function renderAtlas(site) {
   press('atlasSites', !challenges && !hunting && !spirit)
   $('atlas').classList.toggle('challenges', challenges)
   $('atlasGates').textContent = t('gateTab') + ' ' + settings.victories.size + '/' + gates.length
+  if (street) {
+    pins = drawStreet($('chart'), $('streetDirectory'), settings, p, site, renderAtlas)
+    $('destination').textContent = name(site) + ' · ' + distance(site) + ' m'
+    $('go').textContent = settings.zh ? '帶路' : 'Guide me'
+    $('go').disabled = false
+    return
+  }
   if (spirit) {
     pins = fieldGuide.draw(site)
     $('trailWarp').disabled = travelBlocked()
@@ -793,7 +814,9 @@ function atlas() {
   show('atlas', true)
   transition('map')
   const mark = target()
-  renderAtlas(duel.state.active || (sites.includes(mark) || chests.includes(mark) ? mark : home))
+  const local = onMarketStreet(p) ? streetFocus(settings, p, mark) : null
+  const place = hosts.includes(mark) ? village : mark === moonMint ? falls : mark
+  renderAtlas(duel.state.active || local || (sites.includes(place) || chests.includes(place) ? place : home))
   panel.scrollTop = 0
 }
 function cameraLabel() {
@@ -996,6 +1019,19 @@ function cast() {
     respond(room, rooms.activate(p))
     return
   }
+  const cutting = !hostile() && pickMint(settings, p)
+  if (cutting) {
+    hunt.cancel()
+    player.flourish()
+    spells.emit('collect', moonMint.x, moonMint.y + 1, moonMint.z, p.yaw)
+    audio.cue('star', 2)
+    if (!settings.trail && (!tracked || tracked === moonMint || tracked === falls)) tracked = fennel
+    return notice(
+      cutting.name[+settings.zh],
+      !save() ? t('unavailable') : settings.zh ? '帶回暮燈市集，交給茴香' : 'Bring it to Fennel in Lamplight',
+      4,
+    )
+  }
   const chest = loot(settings, p)
   if (chest) {
     if (tracked === chest)
@@ -1012,14 +1048,15 @@ function cast() {
     audio.cue(chest.legendary ? 'finish' : 'star', 3)
     return
   }
-  const speaker = innkeeper()
+  const speaker = !hostile() && speakingDistance(p, tracked)
   if (nearShop(p) && !hostile() && !speaker) {
     transition('shop')
-    shop.open(p)
+    shop.open(p, tracked?.id)
     panel.scrollTop = 0
     return
   }
   if (speaker) {
+    if (speaker.id !== 'owl') shop.open(p, speaker.id, true)
     talk(speaker)
     return
   }
@@ -1088,14 +1125,8 @@ function book(battle = false) {
   transition('book')
   panel.scrollTop = 0
 }
-// Stall keepers are reached from their own counters. The inn has a
-// separate doorway so the square's trade radius never steals the prompt.
-function innkeeper() {
-  if (!p.onGround || p.flying || p.landing || hostile()) return
-  const host = hostNear(p)
-  return host?.id === 'owl' ? host : undefined
-}
 function talk(speaker) {
+  if (tracked === speaker) tracked = null
   transition('story')
   panel.scrollTop = 0
   neighbors.open(speaker, dialogue)
@@ -1115,7 +1146,9 @@ function follow(point) {
     )
     return
   }
-  if (point.type) player.flourish()
+  // The street already has a ground trail. A second travelling light
+  // would flare in front of the counter and compete with the shop signs.
+  if (point.type || isStreetGoal(point) || point === moonMint || point === falls) player.flourish()
   else player.cast(point, false)
   notice(
     name(point),
@@ -1202,14 +1235,14 @@ function progress(dt) {
   if (event) {
     const { site, note } = event
     const bond = earn(settings, 12)
-    if (tracked === (site || note)) tracked = null
+    tracked = afterVisit(settings, tracked, site || note)
     if (
       note &&
       settings.chimes.size === 1 &&
       !settings.friends.has('lumen') &&
       !settings.trail &&
       !settings.tasks.lumen &&
-      !tracked?.type
+      !tracked?.type && !hosts.includes(tracked)
     )
       tracked = pinTrail(settings, dens[0])
     const ok = save()
@@ -1354,7 +1387,8 @@ function advanceTransfer() {
     lastCast = -1
     $('hud').classList.remove('indoors')
     show('chimeHint', false)
-    tracked = trailPoint(settings) || (site === threadTarget() ? null : threadTarget())
+    tracked = trailPoint(settings) || streetArrival(settings, site, tracked) ||
+      (site === threadTarget() ? null : threadTarget())
     hud = true
     localize()
     loading(0.4, 'crossing')
@@ -1586,6 +1620,10 @@ function wire() {
   for (const id of Object.keys(battleSpells)) actionButton(id, () => attack(id))
   click('atlasGates', () => renderAtlas(duel.state.active || gates[0]))
   click('atlasSites', () => renderAtlas(home))
+  click('streetView', () => {
+    if (selected === village) renderAtlas(streetFocus(settings, p, tracked))
+    else if (hosts.includes(selected)) renderAtlas(village)
+  })
   click('threadMark', followThread)
   for (const k of Object.keys(spellbook)) actionButton(k, () => invoke(k))
   click('pauseGame', openManual)
@@ -1606,6 +1644,7 @@ function wire() {
     if (pin) renderAtlas(pin.site)
   })
   click('go', () => {
+    if (hosts.includes(selected)) return follow(selected)
     if (chests.includes(selected)) {
       if (locked(selected, settings)) renderAtlas(gateFor(selected))
       else if (!settings.opened.has(selected.id)) follow(selected)
@@ -1699,6 +1738,13 @@ function trackingHint() {
     return t(district.id + 'Hint') + '  ·  ' + (input.touch ? '' : key + '  ') + t(district.spell)
   }
   if (!tracked) return ''
+  if (tracked === moonMint && distance(moonMint) < 22) {
+    if (settings.mintBed?.[settings.night ? 'flower' : 'leaf']) {
+      if (settings.night) return settings.zh ? '天亮後再來採葉' : 'Come back by day for leaves'
+      return settings.zh ? '入夜後再來摘花' : 'Come back at night for flowers'
+    }
+    return settings.zh ? '沿石徑找水簾左側的紫色花叢' : 'Look for purple blooms left of the falls'
+  }
   if (settings.chronicle && tracked === threadTarget())
     return tracked === abbey
       ? settings.zh
@@ -1766,9 +1812,10 @@ function compass(guidance) {
     )
   } else display('goal', t('free'))
   const nearby = seals[inReach(p)]
-  const speaker = innkeeper()
+  const speaker = !hostile() && speakingDistance(p, tracked)
+  const cutting = !hostile() && ripeMint(settings, p)
   const cache = nearbyChest(p, settings)
-  const offer = cache && !locked(cache, settings)
+  const offer = !cutting && cache && !locked(cache, settings)
   const visitor = nearbyDen(settings, p, 4.8)
   const trading = nearShop(p) && !hostile() && !speaker
   const stop = hostile() ? null : stopAt(settings, p)
@@ -1805,7 +1852,7 @@ function compass(guidance) {
         ? signalName(settings, beacon)
         : hallAction(settings, stop, playing)
   const ready =
-    prompt || offer || trading || speaker || visitor || (nearby && !found.has(nearby.id))
+    prompt || offer || cutting || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
     !settings.departure &&
     !ready &&
@@ -1842,13 +1889,15 @@ function compass(guidance) {
     display(
       'actionName',
       prompt ||
+        (cutting && !offer && cutting.action[+settings.zh]) ||
+        (speaker && !offer && talkPrompt(speaker, settings.zh)) ||
         (trading && !offer
-          ? shop.prompt(p)
+          ? shop.prompt(p, tracked?.id)
           : visitor && !offer && !speaker
             ? t(
                 { offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)],
               ) + name(visitor)
-            : t(offer ? 'openChest' : speaker ? 'talk' : 'activate')),
+            : t(offer ? 'openChest' : 'activate')),
     )
   }
   if (clock >= noticeEnd) $('notice').classList.remove('visible')
@@ -1990,7 +2039,7 @@ function frame(now) {
     if (hostile() && hunt.equipped) hunt.cancel()
     hunt.update(p, dt, input.aiming(), input.touch)
     field.update(dt, p, hostile(), input.aiming(), state.forward || state.right)
-    const guidance = field.guide(
+    const lessonPath = field.guide(
       p,
       quest.visible(echoes[0]),
       echoes[0],
@@ -1999,14 +2048,22 @@ function frame(now) {
       dens[0],
       duel.state.wildlife,
     )
+    const townGoal = isStreetGoal(tracked)
+    const marketTrip = townGoal || tracked === moonMint || tracked === falls
+    const guidance = marketTrip && !settings.departure ? null : lessonPath
     if (
       hud &&
       settings.departure !== 'meet' &&
-      (guidance || settings.trail) &&
+      (guidance || settings.trail || marketTrip) &&
       !duel.state.active &&
       !duel.state.hunter
     )
-      lightPath.update(p, guidance || tracked, reducedMotion.matches ? 0 : clock, dt)
+      lightPath.update(
+        p,
+        guidance || (townGoal ? streetStep(p, tracked) : tracked),
+        reducedMotion.matches ? 0 : clock,
+        dt,
+      )
     else lightPath.hide()
     compass(guidance)
     if (hud) miniMap.update(dt, guidance || target())

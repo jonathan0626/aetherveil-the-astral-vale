@@ -184,7 +184,9 @@ Field chests offer a tonic, two tonics or a tonic and an elixir, depending on ti
 
 <a href="./lamplight-market.jpg"><img width="100%" src="./lamplight-market.jpg" alt="The potion and crystal stalls at Lamplight market"></a>
 
-On foot, the minimap becomes a street plan. Follow the red runner to Fennel’s Remedies or the teal one to Starlight Gems. Look for the crescent over the arch across the square to find Rowan’s inn. Outside combat, face a stall and press **E** or tap its name. If you’re looking down the street, the nearest stall opens.
+In town on foot, press **M** or tap the minimap. Choose a keeper, select **Guide me** and follow the lights. Press **E** or tap the talk prompt when you reach the keeper. A gold **!** marks an introduction or a new favor. A green **✓** means a gift or a brew is ready. From farther away, select **Lamplight → Street plan** on the world map.
+
+To shop directly outside combat, face a stall and press **E** or tap its name. Follow the red runner to Fennel’s Remedies or the teal one to Starlight Gems. Look for the crescent over the arch across the square to find Rowan’s inn.
 
 Use **− / +** or **Max** to fill an order of up to 99. A single purchase is instant. For a larger order or any sale, check the total and remaining gold, then **Confirm** or **Cancel**. You can sell all eight goods below. Open your **bag** to use supplies.
 
@@ -201,7 +203,7 @@ Use **− / +** or **Max** to fill an order of up to 99. A single purchase is in
 
 **Lamplight favors** · Talk to a keeper at either counter or visit Rowan at the inn. Read the request and choose whether to accept. Open Lamplight in your spellbook to track a destination. Earlier visits and upgrades count. Return to each keeper and pick one of two gifts. If your bag is full, make space and come back.
 
-- **Fennel** wants news of the moon mint. Land at Moonveil Falls and report back.
+- **Fennel** wants news of the moon mint. Land at Moonveil Falls and report back. For an extra brew, look for purple flowers by the stepping stones to the left of the waterfall. Press **E** or tap to pick a sunleaf by day or a night bloom after dark. Fennel makes mint tea from the leaf and moon dew from the flower, once each per journey. If your bag is full, keep the cuttings for later.
 - **Mica** wants to see your handiwork. Upgrade any gear at the forge. Tap the equipment name at Starlight Gems to compare materials owned and required for the next rank.
 - **Rowan** misses the sound of the High Street lantern. Cast Resonance north of the square and walk into the blue light to collect its chime.
 

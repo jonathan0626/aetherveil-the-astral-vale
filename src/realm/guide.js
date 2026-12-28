@@ -37,12 +37,13 @@ export function guidingLight(scene, texture) {
     span = Math.hypot(site.x - origin.x, site.y - origin.y, site.z - origin.z)
     material.color.set(awaken ? site.hue : 0xffdb7e)
   }
+  function dismiss() {
+    age = 10
+    light.visible = sparks.visible = false
+  }
   function update(dt) {
     age += dt
-    if (age > 2.75) {
-      light.visible = sparks.visible = false
-      return
-    }
+    if (age > 2.75) return dismiss()
     light.visible = sparks.visible = true
     const fade = 1 - ease(1.85, 2.75, age)
     light.material.opacity = material.opacity = fade
@@ -65,5 +66,5 @@ export function guidingLight(scene, texture) {
     }
     pos.needsUpdate = true
   }
-  return { cast, update }
+  return { cast, update, dismiss }
 }

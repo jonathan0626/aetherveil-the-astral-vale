@@ -605,6 +605,10 @@
         </div>
         <canvas id="chart"></canvas>
         <div id="destinations"></div>
+        <section id="streetDirectory" hidden>
+          <h3></h3>
+          <div></div>
+        </section>
         <section id="spiritSheet" hidden>
           <div id="trailIndex"></div>
           <div id="trailDetails" aria-live="polite">
@@ -623,7 +627,11 @@
             <button id="trailWarp"></button><button id="trailTrack" class="primary"></button>
           </div>
         </section>
-        <div id="route"><span id="destination"></span><button id="go"></button></div>
+        <div id="route">
+          <span id="destination"></span>
+          <button id="streetView" type="button"></button>
+          <button id="go"></button>
+        </div>
       </section>
     </dialog>
     <noscript>AETHERVEIL · 星穹秘境需要啟用 JavaScript 和 WebGL 2。AETHERVEIL requires JavaScript and WebGL 2.</noscript>
