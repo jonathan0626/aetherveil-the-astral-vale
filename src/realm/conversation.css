@@ -1,25 +1,34 @@
-/* The camera frames residents on the left. Let the sky show through the
-   upper corners and keep the lower edge steady as the speaker pauses. */
+/* Keep the camera's portrait visible. The illustrated band is drawn once per
+   conversation, with no full-screen blur over the live scene. */
 #panel.inConversation {
-  --gutter: clamp(24px, 3.1vw, 49px);
-  --glow: #87e0fb;
-  --metal: #fbd496;
-  width: min(555px, 48vw);
-  margin: auto max(5.5vw, env(safe-area-inset-right)) max(11dvh, env(safe-area-inset-bottom)) auto;
-  border: 0;
-  border-radius: 2px;
-  outline: 0;
+  --gutter: clamp(22px, 2.7vw, 34px);
+  --glow: #92ddff;
+  --metal: #ffe2a3;
+  --sky: var(--glow);
+  --head: 112px;
+  --tool: 41px;
+  --edge-gap: 10px;
+  --seal: 70px;
+  width: min(554px, 48vw);
+  margin: auto max(5.5vw, env(safe-area-inset-right)) max(8dvh, env(safe-area-inset-bottom)) auto;
+  max-height: 88dvh;
+  text-align: left;
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: auto;
+  scrollbar-color: #b29160 #091421;
   color: #fff7e7;
-  padding: calc(var(--gutter) * 0.88) var(--gutter) calc(var(--gutter) * 0.82);
   background:
-    linear-gradient(90deg, transparent, #dcad62 26%, #ffe3a5 43%, #9c824fa8 80%, transparent)
-      top/100% 1px no-repeat,
-    linear-gradient(90deg, transparent, #deb26fb3 26%, #ffe3a566 61%, transparent) bottom/100% 1px
-      no-repeat,
-    radial-gradient(ellipse at 18% 0, #29547769, transparent 60%),
-    linear-gradient(95deg, #081429fa, #081329ed 65%, #0f1d32d6);
-  box-shadow: 0 18px 70px #03071666;
-  backdrop-filter: blur(10px);
+    radial-gradient(ellipse at 12% 0, #1e344d, transparent 75%),
+    linear-gradient(135deg, #0b1a2afa, #070e1cf5);
+  border: 1px solid #ddbe80b3;
+  border-radius: 18px 5px;
+  box-shadow:
+    0 15px 65px #03071585,
+    inset 0 0 0 4px #091525,
+    inset 0 0 0 5px #c298513b;
+  outline: none;
 }
 #panel.inConversation:has([data-actor='healer']) {
   --glow: #89f0d7;
@@ -44,69 +53,152 @@
     linear-gradient(105deg, #080a1800 24%, #03081833 46%, #030719a1),
     linear-gradient(0deg, #05081788, transparent 26%);
 }
+
 #panel.inConversation #story {
   position: relative;
+  isolation: isolate;
+}
+#panel.inConversation #talkSky {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--head);
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 75% 100%, #67809e99, transparent 62%),
+    linear-gradient(100deg, #172d46, #0c1a31 80%);
+  box-shadow:
+    inset 0 0 0 4px #09152559,
+    inset 0 0 0 5px #ffe5ab2d;
+  border-radius: 16px 4px 0 0;
+}
+#panel.inConversation #talkSky.night {
+  --sky: #7a8ee7;
+}
+#panel.inConversation #talkSky svg {
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  fill: none;
+  display: block;
+  mask-image: linear-gradient(90deg, transparent 12%, #000 62%);
+}
+#talkSky .window {
+  fill: #ffe39d;
+  stroke: #ffda90;
+  stroke-width: 0.9;
+}
+#talkSky:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #e3bf7c 15%,
+    #f8dfaa 37%,
+    #c59d6550 70%,
+    transparent
+  );
+}
+#panel.inConversation #greeting,
+#panel.inConversation #talkHistory,
+#panel.inConversation #talePanel {
+  padding: 0 var(--gutter) clamp(16px, 2.4vw, 29px);
+}
+#talkTools {
+  position: absolute;
+  top: var(--edge-gap);
+  right: calc(var(--tool) + var(--edge-gap) + 4px);
+  display: flex;
+  gap: 4px;
+  z-index: 2;
 }
 #panel.inConversation #close,
-#panel.inConversation #dialogueSound {
+#panel.inConversation #talkTools button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  position: absolute;
-  margin: 0;
+  position: relative;
+  width: var(--tool);
+  height: var(--tool);
   min-height: 0;
   padding: 0;
-  border: 1px solid transparent;
-  z-index: 3;
+  margin: 0;
+  font: 300 24px/1 system-ui;
+  border: 1px solid #efd8a742;
   border-radius: 50%;
-  color: #fce4ba;
-  background: transparent;
-  box-shadow: none;
+  color: #fbe7bd;
+  background: #091528d1;
+  box-shadow: 0 2px 4px #0002;
   transform: none;
+  z-index: 3;
 }
 #panel.inConversation #close {
-  right: 10px;
-  top: 12px;
+  position: absolute;
+  right: var(--edge-gap);
+  top: var(--edge-gap);
 }
-#panel.inConversation #dialogueSound {
-  right: calc(51px - var(--gutter));
-  top: calc(12px - var(--gutter) * 0.88);
+#panel.inConversation #talkTools svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
 }
-#panel.inConversation #dialogueSound svg {
-  width: 19px;
-  height: 19px;
+#panel.inConversation #talkTools [aria-expanded='true'] {
+  background: #f4d6a2;
+  color: #122039;
 }
 #dialogueSound[aria-pressed='false']:after {
   content: '';
   position: absolute;
-  width: 23px;
+  width: 21px;
   height: 2px;
   background: #ffcf86;
   transform: rotate(-45deg);
 }
-#panel.inConversation :is(#close, #dialogueSound):hover {
-  background: #fff2d719;
-  border-color: #ffcd8e55;
+#panel.inConversation #talkHead {
+  display: flex;
+  position: relative;
+  justify-content: center;
+  flex-direction: column;
+  min-height: var(--head);
+  padding: 6px 0 6px calc(var(--seal) + 12px);
+  text-shadow: 0 2px 5px #061222;
+}
+#panel.inConversation #talkHead:has(#speakerSeal[hidden]) {
+  padding-left: 0;
+  padding-right: 42px;
 }
 #panel.inConversation #speakerSeal {
   position: absolute;
-  left: -4px;
-  top: 1px;
-  width: 64px;
-  height: 64px;
+  left: -3px;
+  top: calc(50% - var(--seal) / 2);
+  width: var(--seal);
+  height: var(--seal);
   stroke: currentColor;
   stroke-width: 1;
   fill: none;
   color: var(--metal);
-  filter: drop-shadow(0 0 10px #72d6ff85);
+  filter: drop-shadow(0 0 9px #83cefa60);
 }
 #panel.inConversation #speakerSeal circle {
   stroke: var(--glow);
 }
+#panel.inConversation #speakerSeal circle:first-child {
+  fill: #091727;
+  stroke: var(--metal);
+}
+#panel.inConversation #speakerSeal path:nth-child(3) {
+  stroke: var(--glow);
+  fill: #152d42;
+}
 /* Two leaves, a cut stone and a moon mirror the signs across the square.
    Keep the outer compass and rings common to all speakers. */
-#panel.inConversation :is([data-actor='fox'], [data-actor='hare'], [data-actor='owl']) #speakerSeal path:last-child {
+#panel.inConversation
+  :is([data-actor='fox'], [data-actor='hare'], [data-actor='owl'])
+  #speakerSeal
+  path:last-child {
   fill: var(--glow);
   stroke: #0b2439;
 }
@@ -119,17 +211,30 @@
 #panel.inConversation [data-actor='owl'] #speakerSeal path:last-child {
   d: path('M47 25A16 16 0 1 0 54 49A14 14 0 0 1 47 25Z');
 }
-#panel.inConversation:has([data-actor='pip']) { --glow: #ffcd85; }
-#panel.inConversation:has([data-actor='juniper']) { --glow: #9cf0c6; }
-#panel.inConversation:has([data-actor='wick']) { --glow: #ccbdff; }
-#panel.inConversation:has([data-actor='lark']) { --glow: #ffb5d9; }
-#panel.inConversation:has([data-actor='reed']) { --glow: #96efd9; }
+#panel.inConversation:has([data-actor='pip']) {
+  --glow: #ffcd85;
+}
+#panel.inConversation:has([data-actor='juniper']) {
+  --glow: #9cf0c6;
+}
+#panel.inConversation:has([data-actor='wick']) {
+  --glow: #ccbdff;
+}
+#panel.inConversation:has([data-actor='lark']) {
+  --glow: #ffb5d9;
+}
+#panel.inConversation:has([data-actor='reed']) {
+  --glow: #96efd9;
+}
 #panel.inConversation [data-actor='reed'] #speakerSeal path:last-child {
   d: path('M25 57Q41 48 49 30M30 51Q23 33 57 21Q55 38 48 41L42 42L44 45Q38 49 30 51Z');
   fill: var(--glow);
   stroke: #0b2439;
 }
-#panel.inConversation :is([data-actor='pip'], [data-actor='juniper'], [data-actor='wick'], [data-actor='lark']) #speakerSeal path:last-child {
+#panel.inConversation
+  :is([data-actor='pip'], [data-actor='juniper'], [data-actor='wick'], [data-actor='lark'])
+  #speakerSeal
+  path:last-child {
   fill: var(--glow);
   stroke: #0b2439;
 }
@@ -140,56 +245,74 @@
   d: path('M20 28L60 39 41 46 36 55 32 42ZM20 28L41 46M32 42L60 39');
 }
 #panel.inConversation [data-actor='juniper'] #speakerSeal path:last-child {
-  d: path('M40 41C19 42 21 23 34 30C32 18 48 18 46 30C60 23 61 42 40 41M40 41V57Q25 57 25 46ZM40 54Q55 54 55 43Z');
+  d: path(
+    'M40 41C19 42 21 23 34 30C32 18 48 18 46 30C60 23 61 42 40 41M40 41V57Q25 57 25 46ZM40 54Q55 54 55 43Z'
+  );
 }
 #panel.inConversation [data-actor='wick'] #speakerSeal path:last-child {
   d: path('M25 33H55L40 22ZM28 35L31 52H49L52 35ZM28 54H52M40 47Q34 46 40 37Q46 46 40 47Z');
 }
+
+#panel.inConversation:has([data-actor='bram']) {
+  --glow: #ffc48a;
+  --sky: #ff9d48;
+}
+#panel.inConversation [data-actor='bram'] #speakerSeal path:last-child {
+  fill: var(--glow);
+  stroke: #101f34;
+  d: path(
+    'M40 34Q20 25 25 45Q30 62 40 55Q50 62 55 45Q60 25 40 34ZM40 34L36 22ZM40 32Q40 20 54 21Q51 31 40 32ZM32 37Q28 39 30 46'
+  );
+}
+#panel.inConversation [data-actor='healer'] #speakerSeal path:last-child {
+  fill: var(--glow);
+  stroke: #101f34;
+  d: path('M40 20Q16 52 40 57Q64 52 40 20ZM32 43H48M40 35V51');
+}
+#panel.inConversation [data-actor='archivist'] #speakerSeal path:last-child {
+  fill: var(--glow);
+  stroke: #101f34;
+  d: path('M40 33Q31 27 22 29V50Q31 48 40 54Q49 48 58 50V29Q49 27 40 33V54');
+}
 #panel.inConversation #courtRole {
-  margin-left: 75px;
+  display: block;
+  margin: 0;
   color: var(--glow);
   font:
-    700 12px/1.45 Nunito,
+    750 12px/1.35 Nunito,
     sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.16em;
-  padding-right: 62px;
+  max-width: calc(100% - var(--tool) * 3);
 }
 #panel.inConversation #courtRole:before,
 #panel.inConversation #courtRole:after {
   display: none;
 }
-#panel.inConversation #speakerName {
-  margin: 5px 0 0 75px;
-  font: 520 clamp(27px, 2.55vw, 36px) / 1.22 var(--serif);
-  letter-spacing: 0.06em;
-  color: #ffe7b2;
-}
-#panel.inConversation #speakerSeal[hidden] ~ :is(#courtRole, #speakerName) {
-  margin-left: 0;
-}
-#panel.inConversation #courtRole[hidden] + #speakerName {
-  font-size: 22px;
-  padding: 12px 46px 13px 0;
+#panel.inConversation #speakerName,
+#panel.inConversation #historyTitle {
+  margin: 5px 0 0;
+  font: 540 clamp(27px, 2.7vw, 37px) / 1.17 var(--serif);
+  letter-spacing: 0.035em;
+  color: #ffebbf;
 }
 #panel.inConversation #words {
-  padding: 17px 0 0;
-  border-top: 1px solid #c2c8da40;
+  padding: 0;
   outline: none;
-  margin: 21px 0 17px;
+  margin: clamp(14px, 2vw, 22px) 0;
   font:
-    500 clamp(16px, 1.36vw, 20px) / 1.7 Nunito,
+    550 clamp(16px, 1.36vw, 19px) / 1.67 Nunito,
     sans-serif;
-  color: #fff9ec;
+  color: #fff9eb;
   text-wrap: pretty;
   text-shadow: 0 2px 4px #071125;
 }
 :lang(zh) #panel.inConversation #words {
   letter-spacing: 0.045em;
-  line-height: 1.86;
+  line-height: 1.83;
 }
 #panel.inConversation #greeting:has(#exchange:not([hidden])) #words {
-  min-height: 6.25em;
+  min-height: 5.2em;
 }
 #exchange {
   display: flex;
@@ -213,66 +336,170 @@
   background: #ffe2a6;
   box-shadow: 0 0 10px #f8b257bb;
 }
-#panel.inConversation #nextLine,
-#panel.inConversation #accept {
-  background: linear-gradient(105deg, #87633220, #cea16347 65%, #ffe0a128);
-  border: 1px solid #e5bc7d91;
-  box-shadow: inset 0 0 0 3px #0f182459;
-  border-radius: 2px;
-  color: #ffdf9f;
-  min-height: 47px;
-  font:
-    650 16px/1.35 Nunito,
-    sans-serif;
-  letter-spacing: 0.03em;
-  text-shadow: 0 1px 3px #17100e;
-}
-#panel.inConversation #nextLine {
+#panel.inConversation :is(#nextLine, #accept, #historyBack) {
   display: flex;
-  gap: 15px;
   align-items: center;
-  padding: 9px 18px;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 20px;
+  font:
+    800 16px/1.4 Nunito,
+    sans-serif;
+  min-height: 48px;
+  margin: 0;
+  color: #2e210e;
+  background: linear-gradient(105deg, #d9aa64, #fff0bd 48%, #e3af63);
+  border: 1px solid #ffe6ad;
+  border-radius: 9px 3px;
+  box-shadow:
+    inset 0 0 0 2px #9b713f,
+    inset 0 0 0 3px #ffedbfbb,
+    0 4px 14px #04081630;
+  text-shadow: 0 1px 0 #fff3c273;
+  letter-spacing: 0.035em;
+}
+#panel.inConversation :is(#accept, #historyBack) {
+  width: 100%;
 }
 #panel.inConversation #nextLine svg {
   width: 24px;
-  height: 17px;
-  stroke-width: 1.5;
+  height: 18px;
+  stroke-width: 1.6;
 }
-#panel.inConversation #accept:after {
+#panel.inConversation :is(#accept, #historyBack):after {
   content: '';
-  display: inline-block;
   width: 7px;
   height: 7px;
-  transform: rotate(45deg);
+  rotate: 45deg;
   border: solid currentColor;
-  border-width: 1px 1px 0 0;
-  margin: 0 0 2px 13px;
+  border-width: 1.5px 1.5px 0 0;
 }
-#panel.inConversation :is(#askTale, #askLyra, #hallRoutes button, #taleChoices button[data-reply]) {
-  background: linear-gradient(100deg, #497fa522, #6484a209);
-  border: 1px solid #9ab9d239;
-  border-left: 2px solid #a0dfff92;
-  color: #ecf5ff;
-  border-radius: 1px;
-  box-shadow: none;
+#panel.inConversation
+  :is(
+    #askTale,
+    #askLyra,
+    #hallRoutes button,
+    #taleChoices button[data-reply],
+    #marketReplies button
+  ) {
+  background: linear-gradient(100deg, #527fa936, #577fab12);
+  border: 1px solid #a9c7e143;
+  color: #eff7ff;
+  border-radius: 4px 11px;
+  min-height: 48px;
+  font:
+    680 15px/1.42 Nunito,
+    sans-serif;
+  padding: 10px 13px;
+  gap: 11px;
+  box-shadow: inset 2px 0 #addef05c;
   justify-content: flex-start;
   text-align: left;
 }
 #panel.inConversation
-  :is(
-    #nextLine,
-    #accept,
-    #askTale,
-    #askLyra,
-    #hallRoutes button,
-    #taleChoices button[data-reply]
-  ):is(:hover, :focus-visible) {
-  color: #fff4d7;
-  border-color: #ffda94;
-  background-color: #be924832;
+  #marketReplies
+  button:is(
+    [data-reply='take'],
+    [data-reply='deliver'],
+    [data-reply='favor'],
+    [data-reply='claim'],
+    [data-reply='brew']
+  ),
+#panel.inConversation #askTale {
+  background: linear-gradient(103deg, #c18c4130, #ce914711);
+  border-color: #ffc37b63;
+  color: #ffe4ad;
+  box-shadow: inset 2px 0 #f5c7829e;
+}
+#panel.inConversation #marketReplies button:is([data-reply='back'], [data-reply='shop']) {
+  min-height: 42px;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #cbdaed;
+}
+#panel.inConversation #marketReplies button:disabled {
+  opacity: 0.62;
+}
+#panel.inConversation #marketReplies button span {
+  min-width: 0;
+  flex: 1;
+}
+#panel.inConversation #marketReplies button small {
+  max-width: 44%;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#panel.inConversation #marketReplies .replyIcon {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.55;
+  flex-shrink: 0;
+  color: var(--glow);
+}
+#panel.inConversation
+  #marketReplies
+  button:not([data-reply='back'], [data-reply='shop']):not(:has(small)):after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid var(--metal);
+  border-width: 1px 1px 0 0;
+  rotate: 45deg;
+  margin: 0 4px;
+}
+#panel.inConversation button:is(:hover, :focus-visible):enabled {
+  filter: brightness(1.12);
+  background-color: #354459;
+  border-color: #fed891;
+}
+#panel.inConversation :is(button, ol):focus-visible {
+  outline: 2px solid #f8d998;
+  outline-offset: 2px;
+}
+#panel.inConversation #historyTitle {
+  font-size: 25px;
+  margin: 0;
+  min-height: var(--head);
+  display: flex;
+  align-items: center;
+}
+#talkHistory ol {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  max-height: min(32dvh, 320px);
+  padding: 0 9px 0 0;
+  list-style: none;
+  font:
+    550 16px/1.65 Nunito,
+    sans-serif;
+  overscroll-behavior: contain;
+}
+#talkHistory li {
+  margin: 8px 0 15px;
+  text-wrap: pretty;
+  color: #fff7e7;
+}
+#talkHistory li small {
+  display: block;
+  color: var(--glow);
+  font-weight: 750;
+  letter-spacing: 0.075em;
+}
+#talkHistory li[data-who='you'] {
+  text-align: right;
+  color: #bdd6e7;
+  padding-left: 12%;
+}
+#talkHistory li[data-who='you'] small {
+  color: #f7d18f;
+}
+#panel.inConversation:has(#talePanel:not([hidden])) #talkSky {
+  opacity: 0.32;
 }
 #panel.inConversation #talePanel header {
-  padding-right: 66px;
+  padding: 10px calc(3 * var(--tool) + 8px) 5px 0;
+  min-height: 62px;
 }
 #panel.inConversation #talePanel header button {
   max-width: 64%;
@@ -284,25 +511,27 @@
 }
 @media (max-aspect-ratio: 11/10) {
   #panel.inConversation {
-    margin: auto auto max(3.5dvh, env(safe-area-inset-bottom));
-    width: min(94vw, 550px);
-    --gutter: clamp(18px, 6.3vw, 28px);
-    max-height: 61dvh;
+    margin: auto auto max(2.5dvh, env(safe-area-inset-bottom));
+    width: min(95vw, 550px);
+    --gutter: clamp(16px, 5vw, 27px);
+    max-height: 63dvh;
   }
   #panel.inConversation::backdrop {
-    background: linear-gradient(transparent 20%, #070e2028 42%, #060b1cb8 85%);
+    background: linear-gradient(transparent 23%, #070e2028 46%, #060b1cb8 92%);
   }
 }
-@media (max-height: 600px), (max-width: 660px) {
-  #panel.inConversation #speakerSeal {
-    width: 51px;
-    height: 51px;
+@media (max-height: 650px), (max-width: 860px) {
+  #panel.inConversation {
+    --head: 88px;
+    --seal: 52px;
+    --tool: 38px;
+    --edge-gap: 6px;
+  }
+  #panel.inConversation #talkHead {
+    padding-left: calc(var(--seal) + 5px);
   }
   #panel.inConversation #speakerName,
-  #panel.inConversation #courtRole {
-    margin-left: 56px;
-  }
-  #panel.inConversation #speakerName {
+  #panel.inConversation #historyTitle {
     font-size: 25px;
   }
   #panel.inConversation #courtRole {
@@ -311,43 +540,83 @@
   }
   #panel.inConversation #words {
     font-size: 16px;
-    margin: 14px 0 12px;
-    padding-top: 10px;
+    margin: 14px 0;
   }
-  #panel.inConversation #nextLine,
-  #panel.inConversation #accept {
+  #panel.inConversation :is(#nextLine, #accept, #historyBack) {
+    min-height: 44px;
     font-size: 15px;
-    min-height: 43px;
   }
-  #panel.inConversation #dialogueSound {
-    top: calc(6px - var(--gutter) * 0.88);
-    right: calc(43px - var(--gutter));
+  #panel.inConversation
+    :is(
+      #askTale,
+      #askLyra,
+      #hallRoutes button,
+      #taleChoices button[data-reply],
+      #marketReplies button
+    ) {
+    min-height: 44px;
+    padding: 8px 10px;
+    gap: 8px;
+    font-size: 14px;
   }
-  #panel.inConversation #close {
-    top: 6px;
-    right: 4px;
+  #panel.inConversation #marketReplies button small {
+    font-size: 12px;
+  }
+  #panel.inConversation #marketReplies .replyIcon {
+    width: 18px;
+    height: 18px;
+  }
+  #panel.inConversation #talePanel header {
+    padding-right: calc(3 * var(--tool) + 6px);
+  }
+}
+@media (max-width: 365px) {
+  #panel.inConversation {
+    --gutter: 14px;
+    --seal: 43px;
+  }
+  #panel.inConversation #talkSky svg {
+    mask-image: linear-gradient(90deg, transparent 37%, #000 62%);
+  }
+  #panel.inConversation #courtRole {
+    font-size: 10px;
+  }
+  #panel.inConversation #speakerName,
+  #panel.inConversation #historyTitle {
+    font-size: 22px;
+  }
+  #panel.inConversation #marketReplies button {
+    padding-inline: 8px;
   }
 }
 @media (max-height: 530px) and (min-aspect-ratio: 11/10) {
   #panel.inConversation {
-    --gutter: 17px;
-    width: min(51vw, 470px);
+    --gutter: 15px;
+    --head: 72px;
+    --tool: 36px;
+    --seal: 46px;
+    width: min(52vw, 470px);
     margin: auto max(3vw, env(safe-area-inset-right)) auto auto;
     max-height: 94dvh;
   }
-  #panel.inConversation #words {
+  #panel.inConversation #words,
+  :lang(zh) #panel.inConversation #words {
     font-size: 14px;
-    line-height: 1.5;
-    margin: 10px 0;
+    line-height: 1.52;
+    margin: 9px 0;
   }
-  #panel.inConversation #greeting:has(#exchange:not([hidden])) #words {
-    min-height: 5.5em;
+  #panel.inConversation #speakerName {
+    font-size: 22px;
   }
-  #panel.inConversation #askTale,
-  #panel.inConversation #askLyra {
-    min-height: 36px;
-    padding: 5px 8px;
-    font-size: 14px;
-    margin-bottom: 5px;
+  #panel.inConversation #marketReplies {
+    gap: 5px;
+    margin-bottom: 4px;
+  }
+  #panel.inConversation :is(#askTale, #askLyra, #marketReplies button) {
+    min-height: 40px;
+    padding: 5px 9px;
+  }
+  #panel.inConversation #askTale {
+    margin-bottom: 6px;
   }
 }

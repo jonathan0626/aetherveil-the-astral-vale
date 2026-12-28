@@ -1,7 +1,9 @@
 import { clearRoutine, forage, linkNeighbours, socialPause } from './ecosystem.js'
 import { wildWindup } from './attacks.js'
 import { cleaveReach } from './timing.js'
-import { gates, radius, surface, mistfen } from './valley.js'
+import { gates, radius, surface, mistfen, orchard } from './valley.js'
+import { insideFold, pasture } from './orchard-herd.js'
+export { feedFlock, flockStage } from './orchard-herd.js'
 
 // The endpoints follow existing paths, well clear of the bridge spawn,
 // fast-travel landings and boss circles. Their midpoint is the map pin.
@@ -48,6 +50,8 @@ const routes = [
   // outside sight range of the blind and the fast travel pad.
   ['briar', mistfen.x + 26.8, mistfen.z - 3.6, 3.4, -0.9, 'pond'],
   ['briar', mistfen.x + 26.8, mistfen.z + 3.6, 3.4, 0.9, 'pond'],
+  ['storm', orchard.x - 27, orchard.z - 3.5, 3, -0.42, 'fold'],
+  ['storm', orchard.x - 27, orchard.z + 3.5, 3, 0.42, 'fold'],
 ]
 
 const recovery = 1.36
@@ -197,7 +201,7 @@ function turn(e, yaw, step) {
 }
 
 // Walking and pouncing share the same terrain, slope and collision rules.
-function stride(e, world, yaw, step) {
+function stride(e, world, yaw, step, backward = false) {
   const x = e.x + Math.sin(yaw) * step,
     z = e.z + Math.cos(yaw) * step
   const y = surface(x, z)
@@ -212,13 +216,13 @@ function stride(e, world, yaw, step) {
   e.x = x
   e.z = z
   e.y = y + (e.kind.height ?? 1.05)
-  e.stride += (step * Math.PI) / 0.85
+  e.stride += ((backward ? -step : step) * Math.PI) / 0.85
   return true
 }
 
 // Test a small fan of headings when chasing or patrolling.
 const fan = [0, 0.68, -0.68, 1.34, -1.34]
-function walk(e, world, yaw, dt, pace) {
+function walk(e, world, yaw, dt, pace, backward = false) {
   e.speed += (pace - e.speed) * (1 - Math.exp(-dt * 10))
   let left = e.speed * dt
   const direction = e.side
@@ -227,8 +231,8 @@ function walk(e, world, yaw, dt, pace) {
     let moved = false
     for (const angle of fan) {
       const a = yaw + angle * direction
-      if (!stride(e, world, a, step)) continue
-      turn(e, a, step / e.speed)
+      if (!stride(e, world, a, step, backward)) continue
+      turn(e, backward ? a + Math.PI : a, step / e.speed)
       moved = true
       break
     }
@@ -320,6 +324,12 @@ function patrol(e, world, dt, hour, time, neighbour, visitor, range2, monster) {
   const { x, z, dx, dz } = e.home
   if (
     !e.returning &&
+    e.home.habitat === 'fold' &&
+    pasture(e, neighbour, world, dt, hour, time, monster, walk, turn)
+  )
+    return
+  if (
+    !e.returning &&
     Number.isFinite(hour) &&
     socialPause(e, neighbour, visitor, range2, hour, time, dt, monster)
   )
@@ -399,6 +409,10 @@ export function advanceBeast(
   }
   if (range2 > 74 ** 2 && !e.hunting) {
     if (e.noticed || e.response) clearRoutine(e)
+    if (e.meal) {
+      clearRoutine(e)
+      e.returning = true
+    }
     // Off-screen only. Preserve damage if a returning animal is stranded
     // behind a wall or a shoreline on the way back to its patrol.
     if (e.returning && (p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2 > 74 ** 2) {
@@ -429,6 +443,7 @@ export function advanceBeast(
       if (
         !protectedArea &&
         !e.returning &&
+        (e.home.habitat !== 'fold' || (!e.meal && insideFold(p))) &&
         range2 < 17 ** 2 &&
         high < 4 &&
         homeRange < 19 ** 2 &&

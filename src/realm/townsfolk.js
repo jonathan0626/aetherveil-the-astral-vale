@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { townAtelier } from './town-art-atelier.js'
 import { outfit } from './town-art-outfits.js'
-import { clamp } from './valley.js'
+import { clamp, orchard } from './valley.js'
 
-export const townsfolkEyes = { pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41, reed: 1.45 }
+export const townsfolkEyes = { pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41, reed: 1.45, bram: 1.37 }
 const { sin, cos, PI, atan2, acos, hypot } = Math
 
 function bone(parent, name, x, y, z) {
@@ -101,10 +101,14 @@ function pose(b, actor, time, camera, motion) {
   )
   const greeting = motion ? actor.greeting || 0 : 0
   const ranger = id === 'reed'
+  const grower = id === 'bram'
   // Give the reed pipe a sustained note. Lower it to greet a passer-by.
   let job = 0
   if (motion && activity === 'work' && !talking) {
-    if (!ranger) job = (0.5 + 0.5 * sin(t * 2.04)) ** 2
+    if (grower) {
+      if (!Number.isFinite(actor.lookX) && !greeting)
+        job = x < orchard.x - 5 ? actor.pour ?? 0 : (0.5 + 0.5 * sin(t * 2.04)) ** 2
+    } else if (!ranger) job = (0.5 + 0.5 * sin(t * 2.04)) ** 2
     else if (!Number.isFinite(actor.lookX)) job = actor.whistle ?? 0
   }
   const work = (b.work = smooth ? job + (b.work - job) * Math.exp(-dt * 12) : job)
@@ -116,7 +120,21 @@ function pose(b, actor, time, camera, motion) {
     greeting * (-1.36 + 0.31 * cos(t * 9)),
   )
   const bobArm = 0.036 * sin(t * 2.3) + 0.098 * swing - 0.075 * greeting
-  if (ranger) {
+  if (grower) {
+    // The handle pivots inside the paw. Keep the basket upright on the
+    // trail, then swing it clear of the apron before tipping at the trough.
+    const feed = x < orchard.x - 5 ? work : 0
+    const pick = x > orchard.x + 5 ? work : 0
+    const press = work - feed - pick
+    const lift = bobArm - 0.39 * feed - 0.18 * pick - 0.07 * press
+    b.carry.rotation.set(lift, 0.27 * feed, 0.06 + 0.19 * feed)
+    b.wrist.rotation.set(-lift + 1.37 * feed, -1.13 * feed, -0.045 - 0.04 * swing, 'YXZ')
+    b.wave.rotation.x -= 1.63 * pick + 0.94 * press + 0.37 * feed
+    b.elbow.rotation.x -= 0.78 * pick + 0.49 * press + 0.34 * feed
+    b.wave.rotation.z -= 0.26 * pick
+    body.rotation.x += 0.136 * feed + 0.11 * press
+    body.rotation.y += 0.15 * pick - 0.18 * press + 0.69 * feed
+  } else if (ranger) {
     // The shoulder lifts the wing while the wrist turns the mouthpiece
     // inwards. At full extension the pipe meets the tip of the bill.
     const lift = bobArm * (1 - work) - 1.05 * work
@@ -151,6 +169,11 @@ function pose(b, actor, time, camera, motion) {
   } else if (motion) {
     pan = 0.17 * sin(t * 0.92) + (id === 'wick' ? 0.48 : 0.29) * work
     tilt = (id === 'wick' ? -0.19 : 0.21) * work
+    if (grower && x > orchard.x + 5) {
+      pan -= 0.7 * work
+      tilt -= 0.52 * work
+    }
+    if (grower && x < orchard.x - 5) pan -= 0.71 * work
   }
   b.pan = smooth ? pan + (b.pan - pan) * Math.exp(-dt * 10) : pan
   b.tilt = smooth ? tilt + (b.tilt - tilt) * Math.exp(-dt * 10) : tilt

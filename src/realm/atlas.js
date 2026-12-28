@@ -5,6 +5,8 @@ import {
   heightAt,
   fenCover,
   mistfen,
+  orchard,
+  orchardCover,
   snowCover,
   isClear,
   radius,
@@ -136,6 +138,12 @@ function relief(g) {
       pixels.data[4 * k] += 9 * reed
       pixels.data[4 * k + 1] += 45 * reed
       pixels.data[4 * k + 2] += 21 * reed
+    }
+    if (z > 340 && x > 454) {
+      const gold = orchardCover(x, z, distance) * clamp((h - 35) / 32, 0, 1)
+      pixels.data[4 * k] += 76 * gold
+      pixels.data[4 * k + 1] += 22 * gold
+      pixels.data[4 * k + 2] -= 39 * gold
     }
     if (x > 538 && z < -340) {
       const wind = clamp((x - 538) / 153, 0, 1) * clamp((-340 - z) / 205, 0, 1)
@@ -487,7 +495,28 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site === mistfen) {
+    if (site === orchard) {
+      disk(g, 0, 0, 73, light(g, 0, 0, 73, color + '85', color + '00'))
+      shape(g, [[0, -19], [2, -37], [10, -50]], null, gold, 5)
+      for (const side of [-1, 1]) {
+        g.save()
+        g.scale(side, 1)
+        g.beginPath()
+        g.moveTo(1, -29)
+        g.quadraticCurveTo(9, -51, 38, -48)
+        g.quadraticCurveTo(28, -30, 1, -29)
+        paint(g, '#78994c', ivory, 2)
+        shape(g, [[37, 22], [53, 6], [59, -20]], null, gold, 3)
+        disk(g, 59, -20, 4, ivory, ink, 1)
+        g.restore()
+      }
+      g.beginPath()
+      g.moveTo(0, -18)
+      g.bezierCurveTo(52, -45, 40, 39, 0, 33)
+      g.bezierCurveTo(-40, 39, -52, -45, 0, -18)
+      paint(g, '#be5524', ivory, 3.2)
+      disk(g, -17, -8, 5.5, color)
+    } else if (site === mistfen) {
       disk(g, 0, 0, 70, light(g, 0, 0, 70, color + '92', color + '00'))
       for (const side of [-1, 1]) {
         g.save()
@@ -1367,6 +1396,7 @@ function label(g, site, zh) {
     frostveil: [-671, -998],
     sunpost: [948, -910],
     mistfen: [-1057, 976],
+    orchard: [1128, 1072],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

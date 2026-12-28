@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 1624
+export const radius = 1782
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -289,7 +289,21 @@ export const mistfen = {
   padHeight: 0.06,
   pitch: 0.22,
 }
-export const ridgeSites = [...skyline, sunpost, mistfen]
+export const orchard = {
+  id: 'orchard',
+  en: 'Amberwind Orchard',
+  short: 'Amberwind',
+  zh: '琥珀果園',
+  x: 1250,
+  z: 1130,
+  y: 68,
+  hue: 0xffb269,
+  entry: 22,
+  padHeight: 0.06,
+  pitch: 0.21,
+  clear: 44,
+}
+export const ridgeSites = [...skyline, sunpost, mistfen, orchard]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
 export const landmarks = [village, falls, ...uplands, ...ridgeSites]
 export const sites = [home, ...seals, ...landmarks]
@@ -498,14 +512,22 @@ function nearestTrail(x, z, candidates) {
 }
 const cellSize = 48
 const cellCount = Math.ceil((radius + 32) / cellSize)
-const trailGrid = Array.from({ length: cellCount * 2 }, (_, i) =>
-  Array.from({ length: cellCount * 2 }, (_, j) => {
-    const x = (i - cellCount + 0.5) * cellSize,
-      z = (j - cellCount + 0.5) * cellSize
-    const range = nearestTrail(x, z, segments) + Math.SQRT2 * cellSize
-    return segments.filter((s) => segmentDistanceSq(x, z, s) <= range * range)
-  }),
-)
+function nearbyTrails(i, j, span, candidates) {
+  const x = (i - cellCount + span / 2) * cellSize,
+    z = (j - cellCount + span / 2) * cellSize
+  const range = nearestTrail(x, z, candidates) + Math.SQRT2 * cellSize * span
+  return candidates.filter((s) => segmentDistanceSq(x, z, s) <= range * range)
+}
+// Cull distant roads once per 4×4 block at startup. The same bound
+// applies at either scale, so cell lookups remain exact on every seam.
+const trailGrid = Array.from({ length: cellCount * 2 }, () => [])
+for (let i = 0; i < trailGrid.length; i += 4)
+  for (let j = 0; j < trailGrid.length; j += 4) {
+    const block = nearbyTrails(i, j, 4, segments)
+    for (let a = i; a < Math.min(i + 4, trailGrid.length); a++)
+      for (let b = j; b < Math.min(j + 4, trailGrid.length); b++)
+        trailGrid[a][b] = nearbyTrails(a, b, 1, block)
+  }
 export function pathDistance(x, z) {
   const i = cellCount + Math.floor(x / cellSize)
   const j = cellCount + Math.floor(z / cellSize)
@@ -567,6 +589,13 @@ export function fenCover(x, z, dist) {
   return ease(520, 695, -x) * ease(662, 809, z) * ease(1040, 1144, dist)
 }
 
+// Slope orchards begin above the Tidebell fields. The road rises
+// through three curved terraces, each broken by a shallow grass hollow.
+export function orchardCover(x, z, dist) {
+  if (x <= 454 || z <= 340 || dist <= 788) return 0
+  return ease(454, 616, x) * ease(340, 525, z) * ease(788, 954, dist)
+}
+
 // Share the snowline with the ground colour and conifer placement.
 export function snowCover(x, z, dist) {
   if (x >= -220 || z >= -254 || dist < 724) return 0
@@ -587,16 +616,16 @@ function indexTerrain(layer, feature, edge) {
     }
   }
 }
-function indexFoundations(sites, minDistance, flat, edge) {
-  for (const { x, y, z, clear } of sites) {
-    const outer = edge ?? clear + 26
-    indexTerrain('foundations', { x, y, z, minDistance, flat: flat ?? clear, outer }, outer)
+function indexFoundations(sites, minDistance, edge) {
+  for (const { x, y, z, clear: flat = 35 } of sites) {
+    const outer = edge ?? flat + 26
+    indexTerrain('foundations', { x, y, z, minDistance, flat, outer }, outer)
   }
 }
 for (const site of uplands) indexTerrain('meadows', site, meadowEdge)
-indexFoundations(ridgeSites, 640, 35, 77)
-indexFoundations(halls, 515, 35, 80)
-indexFoundations(districts, 432, 35, 63)
+indexFoundations(ridgeSites, 640, 77)
+indexFoundations(halls, 515, 80)
+indexFoundations(districts, 432, 63)
 indexFoundations(retreats, 218)
 
 function levelGround(x, z, h, site, flat, edge) {
@@ -607,8 +636,7 @@ function levelGround(x, z, h, site, flat, edge) {
   const weight = dx * dx + dz * dz >= edge * edge ? 1 : ease(flat, edge, Math.hypot(dx, dz))
   return mix(site.y, h, weight)
 }
-export function heightAt(x, z) {
-  const dist = Math.hypot(x, z)
+function valleyFloor(x, z, dist) {
   // Beyond this radius even the lowest shoreline noise saturates both
   // basin blends. Most of the world never needs this extra noise layer.
   const basin =
@@ -624,8 +652,26 @@ export function heightAt(x, z) {
         0.42 * noise(x / 5.4, z / 5.4) +
         0.11 * noise(x / 1.8, z / 1.8)) *
       ease(0.9, 1.3, basin)
+  return h
+}
+
+export function heightAt(x, z) {
+  const dist = Math.sqrt(x * x + z * z)
+  const harvest = orchardCover(x, z, dist)
+  const snow = snowCover(x, z, dist)
+  const postal =
+    x > 538 && z < -340 && dist > 738
+      ? ease(538, 691, x) * ease(340, 545, -z) * ease(738, 903, dist)
+      : 0
+  const coast =
+    dist > 793 && x < -307 && z > 275
+      ? ease(793, 865, dist) * ease(307, 463, -x) * ease(275, 436, z)
+      : 0
+  // The outer regions wholly replace the valley outside their transition
+  // bands. Skip six underlying noise samples there, including during map bake.
+  const exposed = harvest < 1 && snow < 1 && postal < 1 && coast < 1
+  let h = exposed ? valleyFloor(x, z, dist) : 0
   let local,
-    postal = 0,
     fen = 0
   if (dist > 190) {
     local = terrainGrid[terrainCell(x)]?.[terrainCell(z)]
@@ -633,7 +679,7 @@ export function heightAt(x, z) {
     // saddles and low, gently undulating plateaus with level landing sites.
     const ridge = noise(x / 24, z / 24)
     const detail = noise(x / 9, z / 9)
-    h += ease(202, 311, dist) * (37 + 21 * ridge + 7 * detail)
+    if (exposed) h += ease(202, 311, dist) * (37 + 21 * ridge + 7 * detail)
     // The southern trail descends into an alluvial bowl. Its shallow
     // channels run between dry hummocks and a pair of raised banks.
     if (z > 742 && Math.abs(x - 58) < 396) {
@@ -663,8 +709,7 @@ export function heightAt(x, z) {
     }
     // Wind-swept shelves rise towards the bay on the southwest rim.
     // Cut the trails afterwards so every terrace has a gentle way up.
-    if (dist > 793 && x < -307 && z > 275) {
-      const coast = ease(793, 865, dist) * ease(307, 463, -x) * ease(275, 436, z)
+    if (coast) {
       const line = dist + 15 * ridge + 2 * detail
       const shelf =
         48 +
@@ -684,9 +729,18 @@ export function heightAt(x, z) {
         h = mix(h, wetland, fen)
       }
     }
+    if (harvest) {
+      const contour = 0.65 * x + 0.76 * z + 22 * ridge + 6 * detail
+      const terraces =
+        44 +
+        9 * ease(844, 893, contour) +
+        10 * ease(1048, 1097, contour) +
+        7 * ease(1284, 1319, contour)
+      const hollow = 1 - ease(14, 118, Math.abs(x - z - 46 + 21 * ridge))
+      h = mix(h, terraces + 6 * ridge + 1.75 * detail - 14 * hollow, harvest)
+    }
     // High cirques carved along two diagonal moraines. Keep the hanging
     // valley between them below the sightline from the last approach.
-    const snow = snowCover(x, z, dist)
     if (snow) {
       const bend = 0.8 * x - 0.6 * z + 18 * ridge
       const spine = 1 - ease(5, 76, Math.abs(Math.abs(bend) - 149))
@@ -696,8 +750,7 @@ export function heightAt(x, z) {
     }
     // Two old postal roads climb opposite shoulders of a wind-cut valley.
     // The saddle opens towards the tower on the last leg of each route.
-    if (x > 538 && z < -340 && dist > 738) {
-      postal = ease(538, 691, x) * ease(340, 545, -z) * ease(738, 903, dist)
+    if (postal) {
       const cross = 0.57 * x + 0.82 * z + 19 * ridge
       const spine = ease(4, 94, Math.abs(cross)) * (1 - ease(120, 240, Math.abs(cross)))
       const rise = 47 + 17 * ease(784, 1370, dist)
@@ -730,9 +783,10 @@ export function heightAt(x, z) {
         ? ease(radius - 50, radius + 5, dist)
         : ease(1158, 1213, dist) *
           (1 - ease(1213, 1260, dist)) *
-          (1 - snowCover(x, z, dist)) *
+          (1 - snow) *
           (1 - postal) *
-          (1 - fen)
+          (1 - fen) *
+          (1 - harvest)
     h = mix(h, crown, weight)
   }
   // Keep courtyards and lintels on a level foundation.
@@ -761,7 +815,7 @@ export function isClear(x, z, r = 0) {
     pathDistance(x, z) < r + 2.4 ||
     (x + 380) ** 2 + (z + 148) ** 2 < (8 + r) ** 2 ||
     (x + 118) ** 2 + (z - 388) ** 2 < (8 + r) ** 2 ||
-    ridgeSites.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (35 + r) ** 2) ||
+    ridgeSites.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < ((s.clear ?? 35) + r) ** 2) ||
     halls.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (34 + r) ** 2) ||
     retreats.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.clear + r) ** 2) ||
     uplands.some(

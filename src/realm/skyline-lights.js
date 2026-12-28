@@ -1,9 +1,10 @@
 import * as T from 'three'
-import { fenRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
+import { fenRoad, orchardRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
 import {
   halls,
   landmarks,
   mistfen,
+  orchard,
   pathDistance,
   retreats,
   ridgeSites,
@@ -29,9 +30,10 @@ export function ridgeMarkers() {
     const icePass = winterPass(line)
     const mail = postRoad(line)
     const basin = fenRoad(line)
+    const harvest = orchardRoad(line)
     // At busy road forks, share the existing marker rather than doubling
     // the lights along adjacent stretches of paving.
-    const remote = mail || basin
+    const remote = mail || basin || harvest
     const spacing = remote ? 38 : 31
     let ahead = remote ? spacing : spacing / 2,
       shoulder = 2.94
@@ -46,7 +48,7 @@ export function ridgeMarkers() {
           z: z + (dz * ahead - dx * shoulder) / length,
         }
         if (
-          clearings.some((s) => dist2(s, mark) < 42 ** 2) ||
+          clearings.some((s) => dist2(s, mark) < (s === orchard ? 48 : 42) ** 2) ||
           marks.some((p) => dist2(p, mark) < (remote ? 28 : 18) ** 2) ||
           pathDistance(mark.x, mark.z) < 2.67
         )
@@ -58,6 +60,7 @@ export function ridgeMarkers() {
         // follow wax seals to the post or jade bells into the fen.
         let site
         if (basin) site = dist2(mark, bay) > 206 ** 2 ? mistfen : bay
+        else if (harvest && Math.hypot(mark.x - line[0][0], mark.z - line[0][1]) > 206) site = orchard
         else if (mail) site = dist2(mark, port) > 206 ** 2 ? sunpost : port
         else if (icePass) site = frost
         else if (mark.z > 648 && mark.x > -246 && mark.x < 230) site = lotus
@@ -136,7 +139,19 @@ function lantern(site, low) {
       site.hue,
     )
 
-  if (site === mistfen) {
+  if (site === orchard) {
+    // A hand-blown apple with a recessed crown and a pair of enamel leaves.
+    // Both faces carry a glint so the motif is readable in either direction.
+    turn(glass, [
+      [0, 1.34], [0.141, 1.315], [0.235, 1.475], [0.264, 1.624],
+      [0.198, 1.734], [0.105, 1.746], [0, 1.681],
+    ], site.hue)
+    place(body, drop, bronze, 1.802, 0.02, 0.041, 0.187, 0.035, 0, -0.29)
+    for (const side of [-1, 1]) {
+      place(body, drop, 0x77ae58, 1.827, side * 0.144, 0.074, 0.177, 0.054, 0, -side * 1.09)
+      place(glass, drop, 0xffec9b, 1.603, side * 0.247, 0.023, 0.068, 0.04, 1.29)
+    }
+  } else if (site === mistfen) {
     // A jade bell suspended between twin reed stems. Keep the clapper
     // free of the base so the icon reads from either side of the pass.
     turn(glass, [

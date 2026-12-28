@@ -277,7 +277,7 @@ const pose = `
   if(stag)rise+=.068*brace-.102*swipe;
   if(ram)rise+=.154*front*brace-.087*swipe;
   float drop=rise-.18*rest*front-crouch*(.077+.186*front)+pounce*(.07+.138*front);
-  if(ram)drop-=front*pounce*.35;
+  if(ram)drop-=front*pounce*.35+.22*doze;
   if(lynx)drop-=crouch*.09;
   float thrust=pounce*(.082+.17*front)-crouch*.095;
   if(rig.x>3.5 && rig.x<7.5){
@@ -295,6 +295,16 @@ const pose = `
     if(!ram&&!lynx)moved.x += (rig.x==4.?-.14:.035)*low*pounce;
     moved.z+=mix(thrust,advance,low)+fold;
     moved.y+=mix(drop,lift+feet[int(rig.x)-4],low);
+    if(ram){
+      // Kneel at rest. Before a friendly bout one hoof reaches out,
+      // rakes the soil and plants again while the other three stay put.
+      moved.z+=(fore?-1.:1.)*(.19*joint+.18*low)*doze;
+      if(rig.x==4.){
+        float scrape=groom*flicker*low;
+        moved.z+=scrape*(.12+.19*flex);
+        moved.y+=scrape*(.112+.112*breath);
+      }
+    }
     // A lifted pastern flexes under the carpus and extends before contact.
     moved.z-=(fore?.094:.044)*swing*trot*(1.-smoothstep(.06,.36,position.y));
     if(lynx){
@@ -313,7 +323,7 @@ const pose = `
       objectNormal.xz=bend(.21*tail*flex)*objectNormal.xz;
     }else if(rig.x>.5){
       if(rig.x==2.){
-        float gape=stag ? .024*(1.+flex)*rest+.07*crouch : .034+rest*.05*(1.+flex)+.515*crouch+.37*pounce+.037*breath;
+        float gape=stag || ram ? .032*(1.+flex)*rest+.07*crouch : .034+rest*.05*(1.+flex)+.515*crouch+.37*pounce+.037*breath;
         mat2 jaw=bend(gape+call*(.35+.066*breath));
         vec2 hinge=vec2(anatomy.y-.149,1.14);
         moved.yz=jaw*(moved.yz-hinge)+hinge;
@@ -347,16 +357,17 @@ const pose = `
         moved.z-=ear*(.119*crouch+.038*flex);
         moved.y-=ear*.134*crouch;
       }
-      // The stag bows from the withers. Counter-rotate at the poll so
-      // its muzzle reaches the water while the crown stays above it.
-      if(rig.x!=9. && (stag || anatomy.x==4.)){
-        float tilt=(stag?-.22*rest:0.)-.44*call+.08*groom-.09*listen;
+      // Bow from the withers and counter-rotate at the poll so the
+      // muzzle can reach the water or grass without burying the horns.
+      if(rig.x!=9. && (stag || ram || anatomy.x==4.)){
+        float tilt=ram ? -.12*rest-.23*call : (stag?-.22*rest:0.)-.44*call;
+        tilt+=.08*groom-.09*listen;
         mat2 poll=bend(tilt);
         vec2 base=vec2(anatomy.y,1.01);
         moved.yz=poll*(moved.yz-base)+base;
         objectNormal.yz=poll*objectNormal.yz;
       }
-      float bow=stag ? 1.41 : ram ? .79 : .59;
+      float bow=stag ? 1.41 : ram ? 1.37 : .59;
       float nodAngle=bow*rest+.052*trot*motion.w+.033*breath+(stag?.29:.38)*crouch+(ram?.58:stag?.52:-.18)*pounce-.29*max(0.,state.y)-.24*call;
       if(rig.x==9.)nodAngle*=smoothstep(.73,1.185,position.y)*smoothstep(.18,.735,position.z);
       mat2 nod=bend(nodAngle);
@@ -515,6 +526,7 @@ function fur(clock, low, motion) {
         eye.y-=.45*eye.x;
         float feline=1.-step(.5,abs(details.x-2.));
         vec2 aperture=details.x<.5 ? vec2(.73,1.04) : mix(vec2(1.05,1.),vec2(1.85,.68),feline);
+        if(abs(details.x-1.)<.5)aperture=vec2(.72,1.79);
         float pupil=length(eye*aperture);
         float iris=1.-smoothstep(.65,1.27,length(eye));
         vec2 lens=vec2(eye.x*sign(coat.x),eye.y);
@@ -541,6 +553,13 @@ function fur(clock, low, motion) {
         vec4 etched=texture2D(hairs,vec2(coat.x+coat.z*.67,coat.y)*2.72);
         outgoingLight*=.792+etched.r*.316;
         outgoingLight+=glint*(.22+polished*.16)+(.042+.336*polished)*keyLight*vec3(1.,.77,.59);
+        #ifdef VALE_FINE
+        if(polished>.5 && abs(details.x-1.)<.5){
+          float arch=atan(.948-coat.z,coat.y-1.637);
+          float ring=smoothstep(.49,.94,cos(arch*32.+.55*etched.r));
+          outgoingLight*=1.-.17*ring;
+        }
+        #endif
         if(details.x<.5 && coat.y>1.97){
           float vein=smoothstep(.27,.49,etched.b);
           float tip=smoothstep(2.34,2.78,coat.y);
@@ -703,7 +722,7 @@ export function groundArt(root, low, motion = true) {
         const dt = time - state.lastPose
         state.lastPose = time
         const activity = e.hunting || frozen || !e.alive ? null : e.activity
-        const signal = activity === 'call' ? 1 : activity === 'groom' ? -1 : 0
+        const signal = activity === 'call' ? 1 : activity === 'groom' || activity === 'paw' ? -1 : 0
         const ears = activity === 'listen' ? 1 : activity === 'rest' ? -1 : 0
         const changing = Math.abs(state.signal - signal) + Math.abs(state.ears - ears) > 0.001
         const weight =

@@ -1,4 +1,4 @@
-import { village, sunpost, mistfen } from './valley.js'
+import { village, sunpost, mistfen, orchard } from './valley.js'
 
 // One game minute is one second of play. Waypoints are minutes into a
 // two-hour round, then metres east and south of the dial. A held waypoint
@@ -150,6 +150,28 @@ const ranger = {
     mistfen,
   ),
 }
+const grower = {
+  id: 'bram',
+  en: 'Bram',
+  zh: '伯朗',
+  role: ['Orchard keeper', '果園主人'],
+  hue: 0xffb269,
+  start: 6,
+  end: 20,
+  legs: stops([
+    [0, 0, 4.5, 'work', Math.PI],
+    [4, 0, 4.5],
+    [13, -11, 4.5, 'work', -2.45],
+    [28, -11, 4.5],
+    [33, -11, 10, 'rest', west],
+    [45, -11, 10],
+    [61, 9, 10],
+    [66, 9, 4.5, 'work', Math.PI],
+    [92, 9, 4.5],
+    [100, 0, 4.5, 'work', Math.PI],
+    [120, 0, 4.5],
+  ], orchard)
+}
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi))
 const wrap = (n) => Math.atan2(Math.sin(n), Math.cos(n))
 export const awakeAt = (a, hour) =>
@@ -158,6 +180,12 @@ export const shift = (a) =>
   String(a.start).padStart(2, '0') + ':00 – ' + String(a.end).padStart(2, '0') + ':00'
 export function activityName(a, zh) {
   if (a.activity === 'sleep') return zh ? '已休息' : 'Off duty'
+  if (a.id === 'bram') {
+    if (a.activity === 'walk') return zh ? '巡視果園' : 'Checking the orchard'
+    if (a.activity === 'rest') return zh ? '照看羊群' : 'Watching the flock'
+    if (a.x < orchard.x - 5) return zh ? '檢查食槽' : 'Tending the trough'
+    return a.x > orchard.x + 5 ? (zh ? '採集果實' : 'Gathering apples') : (zh ? '榨果汁' : 'At the press')
+  }
   if (a.id === 'reed') {
     if (a.activity === 'walk') return zh ? '巡視澤畔' : 'Walking the bank'
     return a.activity === 'work'
@@ -266,7 +294,7 @@ export function streetLife() {
     z: home.z,
   })
   const actors = calendars.map((a) => resident(a, village))
-  const staff = [resident(postmaster, sunpost), resident(ranger, mistfen)]
+  const staff = [resident(postmaster, sunpost), resident(ranger, mistfen), resident(grower, orchard)]
   const walkers = [...actors, ...staff]
   let lastHour,
     visitor,
@@ -282,6 +310,14 @@ export function streetLife() {
       for (const a of staff) {
         if ((p.x - a.home.x) ** 2 + (p.z - a.home.z) ** 2 >= 85 ** 2) continue
         move(a, hour, dt, p, world, visitor !== a || jump)
+        if (a.id === 'bram') {
+          const start = Math.floor((hour-2)/4)*240 + 135
+          const elapsed = hour * 60 - start
+          a.pour = a.activity === 'work' && a.lookX == null
+            ? clamp(Math.min(elapsed+0.55,1.6-elapsed)*2,0,1) : 0
+          if (a.pour && !jump && visitor === a && dt > 0 && elapsed >= 0 && previousHour * 60 < start)
+            caller = a
+        }
         if (a.id === 'reed') {
           // Two short calls per round. Crossing the cue matters, so
           // waiting at the inn or arriving mid-note never plays it twice.

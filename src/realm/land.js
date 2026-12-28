@@ -26,6 +26,7 @@ const skirt = -28
 const tileSize = 72
 const edge = radius + 30
 const pigments = {
+  orchard: 0x70863b,
   mistfen: 0x396e63,
   sunpost: 0x4d7761,
   frostveil: 0x45728d,
@@ -51,6 +52,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  orchard: 0xd99d46,
   mistfen: 0x9da854,
   sunpost: 0xc2934a,
   frostveil: 0x94bedc,

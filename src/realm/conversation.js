@@ -1,10 +1,12 @@
 import { greetings, meet } from './first-light.js'
+import { talkHistory } from './talk-history.js'
 
 const $ = (id) => document.getElementById(id)
 
 // One owner for dialogue controls, including the two speakers in Lamplight.
 // Only the last explicit response commits a meeting to the current journey.
 export function conversation(settings, actions) {
+  const history = talkHistory(settings)
   const root = $('story'),
     exchange = $('exchange'),
     next = $('nextLine')
@@ -60,7 +62,6 @@ export function conversation(settings, actions) {
     reaction = null
     $('accept').hidden = false
     reveal()
-    actions.voice(actor, 3)
     words.tabIndex = -1
     words.focus({ preventScroll: true })
   }
@@ -72,6 +73,7 @@ export function conversation(settings, actions) {
     finish()
   }
   root.addEventListener('keydown', (e) => {
+    if (history.keys(e)) return
     if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
     if (exchange.hidden) {
       if (
@@ -100,6 +102,7 @@ export function conversation(settings, actions) {
     step = 0
     lines = greetings[id]
     root.dataset.actor = id
+    history.start(id, !!lines)
     $('speakerSeal').toggleAttribute('hidden', !lines)
     sound.hidden = !lines
     if (!lines) return reveal()
@@ -110,6 +113,7 @@ export function conversation(settings, actions) {
     showLine()
   }
   function clear() {
+    history.clear()
     actor = lines = reaction = reveal = null
     delete root.dataset.actor
     $('speakerSeal').setAttribute('hidden', '')
@@ -120,6 +124,7 @@ export function conversation(settings, actions) {
   return {
     start,
     clear,
+    closeHistory: history.close,
     get reaction() {
       return reaction
     },
