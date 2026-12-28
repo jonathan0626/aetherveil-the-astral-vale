@@ -1,33 +1,51 @@
 import * as T from 'three'
 
-// Every fully paired tile references the same small subset of its grid.
-// Reuse that winding and copy the packed attributes verbatim, including
-// half-float colour bits and the shade baked into the third trail channel.
-export function batchHorizon(scene, grid, size, paired, inView) {
-  const vertices = [...new Set(paired.array)]
+function compact(indices) {
+  const vertices = [...new Set(indices)]
   const remap = new Map(vertices.map((index, i) => [index, i]))
-  const pattern = paired.array.map((index) => remap.get(index))
+  return { vertices, pattern: indices.map((index) => remap.get(index)) }
+}
+
+// Interior cells reuse one coarse grid. The trimmed outer edge keeps
+// every seam vertex and has a different index range in each cell.
+export function batchHorizon(scene, grid, size, paired, inView) {
+  const interior = compact(paired.array)
   const groups = new Map()
   for (const tile of grid) {
-    // A skirt or a tile touching it can never have four coarse neighbours.
-    if (!(tile?.west && tile.east && tile.north && tile.south)) continue
-    const key = Math.floor(tile.x / (3 * size)) + ',' + Math.floor(tile.z / (3 * size))
+    if (!tile) continue
+    // Leave mixed-resolution fans on either side of a detail change independent.
+    if (tile.geom && !(tile.west && tile.east && tile.north && tile.south)) continue
+    const key = tile.geom
+      ? Math.floor(tile.x / (3 * size)) + ',' + Math.floor(tile.z / (3 * size))
+      : Math.floor((Math.atan2(tile.z, tile.x) * 16) / Math.PI)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(tile)
   }
   for (const tiles of groups.values()) {
     if (tiles.length < 2) continue
+    const rim = !tiles[0].geom
+    if (rim) tiles.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x))
     const first = tiles[0].mesh
     const geometry = new T.BufferGeometry()
+    const slices = tiles.map((tile) =>
+      rim ? compact(tile.mesh.geometry.index.array.subarray(tile.horizon)) : interior,
+    )
+    let count = 0
+    const starts = [0]
+    for (const { vertices, pattern } of slices) {
+      count += vertices.length
+      starts.push(starts.at(-1) + pattern.length)
+    }
+    // Preserve packed colour bits and baked contact shadows verbatim.
     for (const [name, source] of Object.entries(first.geometry.attributes)) {
-      const n = tiles.length * vertices.length * 3
+      const n = count * 3
       const attr = source.isFloat16BufferAttribute
         ? new T.Float16BufferAttribute(n, 3)
         : new T.BufferAttribute(new source.array.constructor(n), 3, source.normalized)
       let k = 0
-      for (const tile of tiles) {
-        const data = tile.geom.attributes[name].array
-        for (const v of vertices) {
+      for (let i = 0; i < tiles.length; i++) {
+        const data = tiles[i].mesh.geometry.attributes[name].array
+        for (const v of slices[i].vertices) {
           attr.array[k++] = data[3 * v]
           attr.array[k++] = data[3 * v + 1]
           attr.array[k++] = data[3 * v + 2]
@@ -35,15 +53,18 @@ export function batchHorizon(scene, grid, size, paired, inView) {
       }
       geometry.setAttribute(name, attr)
     }
-    const index = new T.Uint16BufferAttribute(tiles.length * pattern.length, 1)
-    for (let i = 0; i < tiles.length; i++)
-      for (let j = 0; j < pattern.length; j++)
-        index.array[i * pattern.length + j] = i * vertices.length + pattern[j]
+    const index = new T.Uint16BufferAttribute(starts.at(-1), 1)
+    let offset = 0
+    for (let i = 0; i < tiles.length; i++) {
+      const { pattern, vertices } = slices[i]
+      for (let j = 0; j < pattern.length; j++) index.array[starts[i] + j] = offset + pattern[j]
+      offset += vertices.length
+    }
     geometry.setIndex(index)
     geometry.computeBoundingSphere()
     const patch = new T.Mesh(geometry, first.material)
     patch.matrixAutoUpdate = patch.matrixWorldAutoUpdate = false
-    patch.name = 'Horizon'
+    patch.name = rim ? 'Rim arc' : 'Horizon'
     patch.receiveShadow = first.receiveShadow
     patch.renderOrder = first.renderOrder
     patch.visible = false
@@ -52,9 +73,9 @@ export function batchHorizon(scene, grid, size, paired, inView) {
     patch.onBeforeRender = (_, __, camera) => {
       let start = 0,
         end = tiles.length
-      while (start < end && !inView(camera, tiles[start].geom.boundingBox)) start++
-      while (end > start && !inView(camera, tiles[end - 1].geom.boundingBox)) end--
-      geometry.setDrawRange(start * pattern.length, (end - start) * pattern.length)
+      while (start < end && !inView(camera, tiles[start].mesh.geometry.boundingBox)) start++
+      while (end > start && !inView(camera, tiles[end - 1].mesh.geometry.boundingBox)) end--
+      geometry.setDrawRange(starts[start], starts[end] - starts[start])
     }
     scene.add(patch)
 

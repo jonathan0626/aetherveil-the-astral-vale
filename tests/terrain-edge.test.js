@@ -28,11 +28,50 @@ function checkHorizon(scene, tiles, stride) {
   // tiles straddling negative coordinates. Compare against pre-baked shade.
   const missing = new Set(tiles.filter((tile) => !tile.visible))
   assert.ok(missing.size > tiles.length / 2)
+  const above = new PerspectiveCamera(100, 1, 0.05, farPlane)
+  above.position.set(0, 2000, 0)
+  above.rotation.x = -Math.PI / 2
+  above.updateMatrixWorld()
+  let arcs = 0,
+    rimTiles = 0
   let checkedShade = false
   for (const patch of patches) {
     if (!patch.visible) continue
     const { attributes, index } = patch.geometry
     const p = attributes.position
+    if (patch.name === 'Rim arc') {
+      arcs++
+      patch.onBeforeRender(null, scene, above)
+      assert.equal(patch.geometry.drawRange.count, index.count)
+      // The first three corners locate the source even when the outermost
+      // row was cut. Check every triangle against its original far range.
+      let cursor = 0
+      while (cursor < index.count) {
+        const origin = (axis) => {
+          let sum = 0
+          for (let k = 0; k < 3; k++) sum += p[axis](index.getX(cursor + k))
+          return Math.floor(sum / (3 * 72)) * 72
+        }
+        const tile = byOrigin.get(origin('getX') + ',' + origin('getZ'))
+        assert.ok(missing.delete(tile))
+        rimTiles++
+        tile.onBeforeRender(null, scene, above)
+        const g = tile.geometry
+        const { start, count } = g.drawRange
+        assert.ok(count > 0 && start + count === g.index.count)
+        for (let j = 0; j < count; j++) {
+          const a = index.getX(cursor++),
+            b = g.index.getX(start + j)
+          for (const name of ['position', 'normal', 'color', 'trail']) {
+            const dest = attributes[name].array,
+              src = g.attributes[name].array
+            for (let c = 0; c < 3; c++) assert.equal(dest[a * 3 + c], src[b * 3 + c])
+          }
+        }
+      }
+      assert.equal(cursor, index.count)
+      continue
+    }
     assert.ok(index.count >= 2 * paired.length && index.count <= 9 * paired.length)
     for (let start = 0; start < index.count; start += paired.length) {
       const first = index.getX(start)
@@ -60,11 +99,14 @@ function checkHorizon(scene, tiles, stride) {
     }
   }
   assert.ok(checkedShade)
+  assert.ok(arcs > 0 && arcs * 3 < rimTiles)
   assert.equal(missing.size, 0)
 
   // A reflected view can see an entirely different subset. Returning to the
   // main camera must restore its range even without moving the player.
-  const patch = patches.find((m) => m.visible && m.geometry.index.count === 9 * paired.length)
+  const patch = patches.find(
+    (m) => m.name === 'Horizon' && m.visible && m.geometry.index.count === 9 * paired.length,
+  )
   const { position } = patch.geometry.attributes
   const eye = new PerspectiveCamera(15, 1, 0.05, farPlane)
   eye.position.set(position.getX(0) + 108, 160, position.getZ(0) + 108)
@@ -227,6 +269,7 @@ for (const low of [true, false]) {
       camera.updateMatrixWorld()
       land.update({ x, z })
       mesh.onBeforeRender(null, scene, camera)
+      assert.ok(mesh.visible, 'restore the individual tile before the player arrives')
       assert.equal(mesh.geometry.index, index)
       const split = drawRange.count
       assert.ok(split > 0)

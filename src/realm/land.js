@@ -288,6 +288,7 @@ function* buildTerrain(scene, low, texture, pass) {
       geom.computeBoundingBox()
       const tile = { trail, x: centerX, z: centerZ, near: true, ridge: false, far: false }
       if (!rim) tile.geom = geom
+      else tile.horizon = horizon
       grid[origin + a * tileStride + b] = tile
       const chunk = new T.Mesh(geom, soil)
       // Vertices are already in world space. Keep the identity transform
@@ -417,6 +418,7 @@ function* buildTerrain(scene, low, texture, pass) {
         if (tile.far !== far) {
           tile.far = far
           if (tile.geom) changed.push(tile)
+          else tile.pairedChanged?.(far)
         }
         tile.shore = distance < 74 ** 2
       }
