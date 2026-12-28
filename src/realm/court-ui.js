@@ -1,6 +1,7 @@
 import { talePanel } from './chronicle-ui.js'
 import { bed } from './court-decor.js'
 import { courtRoute } from './court-route.js'
+import { hallPlate } from './hall-plates.js'
 import { courtNear, door } from './court.js'
 import { courtResidents } from './court-people.js'
 import { placeMarker, relativeAngle } from './bearings.js'
@@ -18,38 +19,42 @@ export function courtUI(p, settings, actions) {
       courtResidents.find((r) => r.id === 'orrery'),
       'Solar orrery',
       '日曜星儀',
-      'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
+      'Change day or night',
+      '切換晝夜',
     ],
     [
       courtResidents.find((r) => r.id === 'healer'),
       'Healing spring',
       '療癒泉水',
-      'M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12Zm-3 12a3 3 0 0 0 3 3',
+      'Restore health',
+      '恢復生命',
     ],
     [
       courtResidents.find((r) => r.id === 'archivist'),
       'Bestiary',
       '怪獸圖鑑',
-      'M12 7Q8 4 3 5v13q5-1 9 2 4-3 9-2V5q-5-1-9 2Zm0 0v13',
+      'Hear beast calls',
+      '聆聽獸鳴',
     ],
-    [bed, 'Guest bed', '月光臥榻', 'M20 15A9 9 0 0 1 9 4a8.6 8.6 0 1 0 11 11ZM17 3v6m-3-3h6'],
-    [door, 'South doors', '南門出口', 'M5 21V10a7 7 0 0 1 14 0v11M3 21h18M12 3v18M9 13v2m6-2v2'],
+    [bed, 'Guest bed', '月光臥榻', 'Rest until dawn', '休息到清晨'],
+    [door, 'South doors', '南門出口', 'To the courtyard', '通往城堡前庭'],
   ]
   let destination, points, speaker, departed, directionLabel, routeX, routeZ
   const tale = talePanel(settings, actions)
   const routes = $('hallRoutes')
   const ask = $('askLyra')
-  const paths = directory.map(([station, , , path]) => {
+  const paths = directory.map(([station]) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.dataset.route = station.id
-    button.innerHTML =
-      '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + path + '"/></svg><span></span>'
+    button.innerHTML = hallPlate(station.id) + '<span></span><small></small>'
     routes.append(button)
     button.onclick = () => {
+      if (speaker !== guide || routes.hidden || $('greeting').hidden) return
+      routes.hidden = true
       departed = speaker
       destination = station
-      directionLabel = button.lastElementChild.textContent
+      directionLabel = button.querySelector('span').textContent
       refresh()
       actions.lead()
     }
@@ -74,21 +79,26 @@ export function courtUI(p, settings, actions) {
   }
   function options(open) {
     routes.hidden = !open
+    $('routeQuestion').hidden = !open
     $('words').hidden = $('accept').hidden = open
     if (speaker === guide) $('askTale').hidden = open
     ask.setAttribute('aria-expanded', String(open))
     ask.lastElementChild.textContent = open
-      ? tr('Back', '返回')
+      ? tr('Back', '返回對話')
       : tr('Ask for directions', '請黎菈指路')
   }
   ask.onclick = () => {
+    if (speaker !== guide || $('greeting').hidden || $('hallOptions').hidden) return
     options(routes.hidden)
+    $('panel').scrollTop = 0
     if (!routes.hidden) paths[0].focus({ preventScroll: true })
+    else ask.focus({ preventScroll: true })
   }
   function close() {
     if (!speaker) return
     tale.close()
     speaker = null
+    $('accept').onclick = null
     $('hallOptions').hidden = true
     options(false)
   }
@@ -177,6 +187,7 @@ export function courtUI(p, settings, actions) {
     }
   }
   function interact() {
+    if (speaker) return
     const spot = courtNear(p)
     if (destination && (!spot || spot === departed)) {
       if (destination === door && settings.departure === 'doors') return
@@ -198,9 +209,11 @@ export function courtUI(p, settings, actions) {
     options(false)
     $('hallOptions').hidden = spot !== guide
     if (spot === guide) {
+      put('routeQuestion', tr('Where to?', '想去哪裡？'))
       for (let i = 0; i < paths.length; i++) {
-        const [, en, zh] = directory[i]
-        paths[i].lastElementChild.textContent = tr(en, zh)
+        const [, en, zh, hint, hintZh] = directory[i]
+        paths[i].querySelector('span').textContent = tr(en, zh)
+        paths[i].querySelector('small').textContent = tr(hint, hintZh)
       }
     }
     const { night } = settings
@@ -263,9 +276,14 @@ export function courtUI(p, settings, actions) {
     put('speakerName', name(spot))
     $('accept').onclick = null
     actions.talk(spot, () => {
+      if (speaker !== spot) return
       put('words', line[1])
       put('accept', line[2])
-      $('accept').onclick = line[3]
+      $('accept').onclick = () => {
+        if (speaker !== spot || $('greeting').hidden || $('accept').hidden) return
+        $('accept').onclick = null
+        line[3]()
+      }
       $('hallOptions').hidden = spot !== guide
       tale.invite(spot)
     })

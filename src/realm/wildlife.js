@@ -217,6 +217,7 @@ export function resetBeast(e) {
     timer: 0,
     stuck: 0,
     scan: 0,
+    trail: null,
     deadUntil: 0,
   })
 }
@@ -371,13 +372,23 @@ function patrol(e, world, dt, hour, time, neighbour, visitor, range2, monster) {
   }
   if (!e.returning && Number.isFinite(hour)) {
     const pace = forage(e, neighbour, hour, time, dt, arrived)
-    if (pace) walk(e, world, Math.atan2(x + dx * e.side - e.x, z + dz * e.side - e.z), dt, pace)
-    else if (e.activity === 'drink') turn(e, -Math.PI / 2, dt)
+    if (pace) {
+      let heading = Math.atan2(x + dx * e.side - e.x, z + dz * e.side - e.z)
+      // Follow a scent or browse along a shallow arc. Straighten out
+      // at the trail ends and keep penned animals on their marked lanes.
+      if (e.activity === 'walk' && !e.home.habitat) {
+        const along = ((e.x - x) * dx + (e.z - z) * dz) / (dx * dx + dz * dz)
+        const sweep = Math.max(0, 1 - along * along)
+        heading += 0.29 * sweep * Math.sin(0.82 * time + x * 0.77 + z)
+      }
+      walk(e, world, heading, dt, pace)
+    } else if (e.activity === 'drink') turn(e, -Math.PI / 2, dt)
   } else walk(e, world, Math.atan2(ax, az), dt, e.returning ? 3.6 : 1.34)
 }
 
 export function provoke(e, monster) {
   if (e.hunting) return
+  e.trail = null
   clearRoutine(e)
   e.hunting = true
   e.lost = 0
@@ -404,6 +415,43 @@ export function lostTrail(e, dt, gapSquared, radius, unreachable = false) {
 }
 export function outsideTerritory(e, radius) {
   return (e.x - e.home.x) ** 2 + (e.z - e.home.z) ** 2 > radius ** 2
+}
+
+// Keep a small margin for the chase camera. Current and home coordinates
+// must both be out of view before a stranded animal can return offscreen.
+export const wildlifeDistance = (low) => (low ? 124 : 164)
+const dormant = (wildlifeDistance(false) + 8) ** 2
+
+// Distant feet still use the ordinary collision and terrain checks.
+// Stagger the probes across the herd, then let the renderer interpolate
+// between two validated poses. No target scans, attacks or audio here.
+function distantPatrol(e, world, dt, hour, time, neighbour, p, range2) {
+  const trail = (e.trail ??= {
+    age: 0,
+    period: 0.013 + 0.08 * Math.abs(Math.sin(e.home.x + e.home.z)),
+    stride: e.stride,
+    x: e.x,
+    z: e.z,
+    yaw: e.yaw,
+    speed: e.speed,
+    lower: e.lower,
+    look: e.look,
+  })
+  trail.age += dt
+  if (trail.age < trail.period) return
+  trail.x = e.x
+  trail.z = e.z
+  trail.yaw = e.yaw
+  trail.speed = e.speed
+  trail.stride = e.stride
+  trail.lower = e.lower
+  trail.look = e.look
+  patrol(e, world, trail.age, hour, time, neighbour, p, range2)
+  trail.age = 0
+  // Shorten the delay continuously on approach, down to one frame
+  // before switching back to the full-rate simulation.
+  const interval = Math.min(0.132, 0.1 + (range2 - 80 ** 2) / 180000)
+  trail.period = Math.max(dt, Math.min(interval, (range2 - 62 ** 2) / 16000))
 }
 
 export function advanceBeast(
@@ -441,12 +489,16 @@ export function advanceBeast(
     }
     // Off-screen only. Preserve damage if a returning animal is stranded
     // behind a wall or a shoreline on the way back to its patrol.
-    if (e.returning && (p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2 > 74 ** 2) {
-      const remaining = e.hp
-      resetBeast(e)
-      e.hp = remaining
+    if (range2 > dormant) {
+      e.trail = null
+      if (!e.returning) return
+      if ((p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2 > dormant) {
+        const remaining = e.hp
+        resetBeast(e)
+        e.hp = remaining
+        return
+      }
     }
-    if (!e.returning) return
   }
   e.hit = Math.max(0, e.hit - dt * 5)
   const homeRange = (e.x - e.home.x) ** 2 + (e.z - e.home.z) ** 2
@@ -462,6 +514,11 @@ export function advanceBeast(
     e.frozen = Math.max(0, e.frozen - dt)
     return
   }
+  if (!e.hunting && range2 > 62 ** 2 && !e.response && !e.meal) {
+    if (dt > 0) distantPatrol(e, world, dt, hour, time, neighbour, p, range2)
+    return
+  }
+  e.trail = null
   if (!e.hunting) {
     e.scan -= dt
     if (e.scan <= 0) {

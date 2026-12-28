@@ -96,6 +96,8 @@ export function controls(canvas, p, actions) {
   ]
   window.addEventListener('keydown', (e) => {
     if (
+      e.defaultPrevented ||
+      e.isComposing ||
       e.altKey ||
       e.metaKey ||
       // Ctrl doubles as descent. Keep the combat keys live during a dive.

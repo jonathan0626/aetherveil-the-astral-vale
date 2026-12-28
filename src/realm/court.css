@@ -3,38 +3,6 @@ body:has(#hud.indoors)[data-mode=play] #shade{
   opacity:0;
   transition:none;
 }
-#hallOptions button{
-  color:#f8e2b7;
-  font-size:15px;
-  width:100%;
-  min-height:44px;
-  padding:6px;
-  border-radius:4px 10px;
-  border:1px solid #e6cda34a;
-  background:#8bbcfa0b;
-}
-#hallOptions button:hover,#hallOptions button:focus-visible{
-  color:#fff6da;
-  background:#efc18419;
-  border-color:#ffd387ab;
-  filter:none;
-}
-#askLyra{margin-bottom:10px}
-#hallRoutes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#hallRoutes button:last-child{grid-column:1/-1}
-#hallRoutes button{justify-content:flex-start;padding-left:12px}
-#hallOptions button svg{color:#f2c686;width:20px;height:20px;flex:none}
-#panel.inConversation #askLyra[aria-expanded=true]{
-  justify-content:flex-start;
-  padding-left:0;
-  width:auto;
-  border:none;
-  background:none;
-  color:#c7d8e9;
-  font-size:14px;
-}
-#panel.inConversation #askLyra[aria-expanded=true] svg{display:none}
-#askLyra[aria-expanded=true]:before{content:'‹';font-size:22px}
 #hud.indoors #compass{
   background:radial-gradient(ellipse 57% 100% at 50% 30%,#060e23ac,transparent);
 }
@@ -68,12 +36,6 @@ body:has(#hud.indoors)[data-mode=play] #shade{
 }
 #hud.indoors #activate kbd{color:#ffdc9c;border-color:#e7bf859c}
 .touch #hud.indoors #activate{max-width:48vw;min-height:46px;bottom:max(12%,calc(env(safe-area-inset-bottom) + 34px));padding:9px 13px}
-@media(max-height:510px){
-  #hallOptions button{min-height:38px;padding:6px;gap:6px;font-size:14px}
-  #askLyra{margin-bottom:6px}
-  #hallRoutes{gap:5px}
-}
-@media(max-width:365px){#hallOptions button{font-size:13px;gap:5px;padding:4px}}
 @media(prefers-reduced-motion:no-preference){
   #panel.inConversation[open]{animation:courtArrival .24s ease-out}
   @keyframes courtArrival{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0 0}}

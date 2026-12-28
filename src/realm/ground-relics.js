@@ -74,7 +74,7 @@ function tools(api, low) {
   return { ...api, slab, link, band, stroke, thorn, stone, low }
 }
 
-function colossus({ sweep, slab, band, link, stone, stroke, thorn, low, geometryCount }) {
+function colossus({ sweep, slab, band, link, stone, stroke, thorn, low, finishBase }) {
   const iron = 0x232a3b,
     slate = 0x465468,
     shadow = 0x151521,
@@ -261,7 +261,7 @@ function colossus({ sweep, slab, band, link, stone, stroke, thorn, low, geometry
       alloy,
     )
   }
-  const coarse = geometryCount()
+  const coarse = finishBase()
   for (const s of sides) {
     const arm = s > 0 ? 5 : 4
     for (let j = 0; j < 3; j++) {
@@ -380,7 +380,7 @@ function colossus({ sweep, slab, band, link, stone, stroke, thorn, low, geometry
   return coarse
 }
 
-function carapace({ sweep, slab, link, stone, stroke, thorn, low, geometryCount }, beetle) {
+function carapace({ sweep, slab, link, stone, stroke, thorn, low, finishBase }, beetle) {
   const jade = beetle ? 0x035951 : 0x521a16,
     glint = beetle ? 0x199377 : 0x8f291e,
     night = beetle ? 0x062a31 : 0x1b101e,
@@ -747,7 +747,7 @@ function carapace({ sweep, slab, link, stone, stroke, thorn, low, geometryCount 
       alloy,
     )
   }
-  const coarse = geometryCount()
+  const coarse = finishBase()
   for (const s of sides) {
     const arm = s < 0 ? 12 : 13
     for (let i = 0; i < legs; i++) {

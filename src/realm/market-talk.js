@@ -75,7 +75,11 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   function action(label, run) {
     accept.hidden = false
     accept.textContent = label
-    accept.onclick = run
+    accept.onclick = () => {
+      if (!speaker || accept.hidden || $('greeting').hidden) return
+      accept.onclick = null
+      run()
+    }
   }
   function back() {
     choice('back', tr('Back to conversation', '繼續交談'), () => menu(true))
@@ -189,7 +193,6 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
     })
     if (id === 'owl') lodging.offer()
     else choice('shop', tr('Back to counter', '回到攤位'), trade)
-    guide(id)
   }
   function ledger(fromTitle) {
     const book = $('favorBook')

@@ -26,7 +26,15 @@ const label = (h) => String(h).padStart(2, '0') + ':00'
 export function routineHint(entry, hour, zh) {
   const hours = (entry.ground ? ground : flight)[entry.id]
   if (!hours) return ''
-  const habit = entry.ground ? hours[zh ? 3 : 2] : zh ? '結隊盤旋' : 'Circling in formation'
+  const habit = entry.ground
+    ? hours[zh ? 3 : 2]
+    : entry.tag?.startsWith('boss:')
+      ? zh
+        ? '高空警戒'
+        : 'Keeping watch'
+      : zh
+        ? '盤旋覓食'
+        : 'Foraging in flight'
   const resting = Number.isFinite(hour) && !active(hours, hour)
   const status = !resting ? '' : zh ? ' · 休息中' : ' · At rest'
   return habit + ' ' + label(hours[0]) + '–' + label(hours[1]) + status
@@ -184,10 +192,13 @@ export function forage(e, neighbour, hour, time, dt, arrived) {
       break
     case 'graze':
       lower = 0.9 + 0.1 * Math.sin(phase * 3.5)
-      look = 0.38 * Math.sin(phase * 1.3)
+      look = 0.54 * Math.sin(phase * 1.3)
+      // Lift the muzzle to chew before moving to another patch.
+      if (e.pause < 0.92) lower *= 0.38 + (0.62 * e.pause) / 0.92
       break
     case 'rest':
       lower = 0.57 + 0.045 * Math.sin(phase * 1.5)
+      look = 0.22 * Math.sin(phase * 0.69)
       break
     case 'sniff':
     case 'burrow':
@@ -201,38 +212,96 @@ export function forage(e, neighbour, hour, time, dt, arrived) {
       lower = type === 'stalk' ? 0.35 : 0
       break
     case 'walk':
-      lower = awake && type === 'sniff' ? 0.35 : 0
+      look = 0.32 * Math.sin(phase * 1.48)
+      if (awake && type === 'sniff') lower = 0.47 + 0.29 * Math.sin(phase * 2.44)
+      else if (awake && prey) lower = 0.29 * Math.max(0, Math.cos(phase * 0.94))
   }
   const ease = 1 - Math.exp(-dt * 4.5)
   e.lower += (lower - e.lower) * ease
   e.look += (look - e.look) * ease
   if (!stopped) return threat ? 3.8 : awake ? 1.34 : 1.04
   e.pause = Math.max(0, e.pause - dt)
+  // A brief, head-down step links adjacent tufts rather than holding
+  // the same footprint through the entire feeding or tracking pause.
+  if (!e.home.habitat && e.pause > 1.66 && e.pause < 2.44) {
+    if (e.activity === 'graze') return 0.51
+    if (e.activity === 'sniff') return 0.68
+  }
   e.speed *= 1 - ease
   return 0
 }
 
-// Three displaced ellipses share a beat. At rest the squad folds back
-// into its home formation at a lower altitude and beats its wings slowly.
+// The home point can be several metres behind a visible guardian. Start
+// steering before it comes into view. The combat perimeter is independent.
+export const skyRange = (low) => (low ? 96 : 119)
+const skyWake = (skyRange(false) + 9) ** 2
+
 export function soar(e, p, world, time, dt, hour) {
-  if ((p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2 > 98 ** 2) return
+  const range = (p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2
+  if (range > skyWake || dt <= 0) {
+    e.glide = null
+    return
+  }
+  // Test a short section of the trail at a time for distant flocks. Render
+  // every frame along that section. Never feed a long catch-up step to AI.
+  const far = range > 57 ** 2
+  if (!far) e.glide = null
+  if (far && e.glide?.left > 0) {
+    const g = e.glide
+    const f = Math.min(1, dt / g.left)
+    e.x += (g.x - e.x) * f
+    e.y += (g.y - e.y) * f
+    e.z += (g.z - e.z) * f
+    g.left = Math.max(0, g.left - dt)
+    return
+  }
   e.roost = !active(flight[e.gate.id], hour)
-  // A thermal carries the whole flock. The front bird glides while the
-  // back pair catches up, with a shallower loop near the end of a shift.
+  // At the feeding grounds the two scouts take turns making a low pass.
+  // Their larger companion stays above them on lookout, then they climb
+  // together. During the off shift a brief stretch ripples through the group.
+  const cycle = (time + 3.4 * e.level - 4.5 * e.index + 32) % 32
+  const pass = cycle > 9 && cycle < 18 ? Math.sin(((cycle - 9) * Math.PI) / 9) ** 2 : 0
+  const gaze = e.roost ? pass * 0.95 : 0
+  const feeding = e.roost || e.boss ? 0 : pass
+  e.activity = e.roost
+    ? gaze > 0.08
+      ? 'stretch'
+      : 'roost'
+    : feeding > 0.26
+      ? 'forage'
+      : e.boss
+        ? 'watch'
+        : 'circle'
   const beat = time * 0.23 + e.level
   const thermal = Math.sin(beat)
   const phase = time * 0.51 + e.index * 2.094 + e.level + 0.32 * thermal
-  const span = e.roost ? 0.25 : (e.boss ? 1.95 : 2.62) + 0.18 * Math.cos(beat - e.index)
-  const step = 1 - Math.exp(-dt * 1.7)
+  const span = e.roost
+    ? 0.25 + gaze
+    : (e.boss ? 1.95 : 2.62) + 0.18 * Math.cos(beat - e.index) + 2.3 * feeding
+  const period = far ? Math.max(dt, 0.105 + e.index * 0.014) : dt
+  const step = 1 - Math.exp(-period * 1.7)
   const dx = (e.home.x + Math.sin(phase) * span - e.x) * step
   const dz = (e.home.z + Math.cos(phase) * span * 0.72 - e.z) * step
   const x = e.x + dx,
     z = e.z + dz
-  const lift = e.roost ? -0.62 : 0.95 + 0.72 * Math.cos(phase * 2) + 0.41 * thermal
+  const lift = e.roost
+    ? -0.62 + 0.19 * thermal + gaze
+    : 0.95 + 0.72 * Math.cos(phase * 2) + 0.41 * thermal - 2.3 * feeding
   const y = Math.max(surface(x, z) + (e.boss ? 3.85 : 2.35), e.y + (e.home.y + lift - e.y) * step)
-  if (world.blocked(x, y - 0.8, z)) return
-  e.x = x
-  e.y = y
-  e.z = z
-  e.idleYaw = e.roost ? 0.25 * Math.sin(phase) : Math.atan2(dx, dz)
+  const blocked = world.blocked(x, y - 0.8, z)
+  const tx = blocked ? e.x : x,
+    tz = blocked ? e.z : z
+  const ty = blocked ? e.y : y
+  if (far) {
+    const g = (e.glide ??= {})
+    g.x = tx
+    g.y = ty
+    g.z = tz
+    g.left = period - dt
+  }
+  const blend = dt / period
+  e.x += (tx - e.x) * blend
+  e.y += (ty - e.y) * blend
+  e.z += (tz - e.z) * blend
+  e.idleYaw = e.roost ? 0.36 * Math.sin(phase) : Math.atan2(dx, dz)
 }

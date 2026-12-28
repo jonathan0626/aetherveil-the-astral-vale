@@ -88,7 +88,7 @@ function smallTalk(a, s) {
 export function streetStory(a, s, ui) {
   if (a.id === 'luma') return lumaStory(a, s, ui)
   if (a.id === 'bram') return orchardTalk(a, s, ui)
-  const { line, mark, back, choice, action, tr, save, follow, leave } = ui
+  const { line, mark, back, choice, action, tr, follow, leave } = ui
   if (a.id === 'reed') {
     if (s.fen === 'heard') {
       line([
@@ -180,8 +180,24 @@ export function streetStory(a, s, ui) {
     return
   }
   line(smallTalk(a, s))
-  if (a.id === 'pip') skyRumor(s, ui)
-  if (a.id === 'juniper') juniperOrchard(a, s, ui)
+  // Let Juniper finish the handoff before asking about Pip's letter.
+  // Keep other topics reachable even when the player's purse is full.
+  if (a.id === 'juniper' && s.harvest === 'delivery') {
+    juniperOrchard(a, s, ui)
+    choice('ask', tr('Can I ask you something else?', '可以問件別的事嗎？'), () => {
+      line([
+        'Of course. Hold this end of the ribbon while I tie up the flowers.',
+        '當然。幫我拉住緞帶的這一頭，我把花束綁好。',
+      ])
+      streetTopics(a, s, ui)
+      back()
+    })
+  } else streetTopics(a, s, ui)
+  choice('back', tr('See you around', '改天見'), leave, shift(a))
+}
+
+function letterTopic(a, s, ui) {
+  const { line, mark, back, choice, action, tr, save, follow } = ui
   const route = () => action(tr('Track Dawnwing Post', '帶路至晨翼驛站'), () => follow(sunpost))
   const detail = () => {
     const bits = [tr('Letter for the ridge', '寄往山上的家書')]
@@ -226,19 +242,34 @@ export function streetStory(a, s, ui) {
       tr('A letter home', '一封家書'),
     )
   }
-  if (s.mail?.phase === 'carrying') {
+  if (s.mail?.phase !== 'carrying') return
+  const seal = postage[a.id]
+  const petal = seal === 'petal'
+  const label = seal
+    ? tr('About Pip’s letter…', '關於皮普的家書……')
+    : tr('Is the letter ready to post?', '這封信可以寄了嗎？')
+  choice('favor', label, () => {
+    if (!seal) line(postageHint(s.mail))
+    else if (s.mail[seal])
+      line(
+        petal
+          ? ['The petal is safe between the folds. Can you smell it?', '花瓣就夾在摺痕裡。聞到花香了嗎？']
+          : ['The light is still there. See the spark under the wax?', '燈火還亮著呢。看到封蠟底下的光了嗎？'],
+      )
+    else
+      line(
+        petal
+          ? [
+              'I saved a violet for Pip’s sister. Shall we tuck it in?',
+              '我為皮普的姊姊留了一朵紫羅蘭。把它夾進信裡好嗎？',
+            ]
+          : [
+              'A little lantern light will keep the wax warm. Shall I seal it?',
+              '一點燈火能讓封蠟留住暖意。要我幫你封上嗎？',
+            ],
+      )
     detail()
-    if (a.id === 'pip')
-      choice('ask', tr('Who else can help?', '誰還能幫上忙？'), () => {
-        line([
-          'Juniper has flowers until 20:00. Wick brings a light from 17:00 to 07:00. Either would add eight gold to the postage. You can also go straight to the post.',
-          '杜松會在街上照料花草到晚上八點。燈芯從傍晚五點巡夜到清晨七點。每多一份心意，郵資就加八枚金幣。直接送去也好。',
-        ])
-        back()
-        route()
-      })
-    else if (!s.mail[postage[a.id]]) {
-      const petal = a.id === 'juniper'
+    if (seal && !s.mail[seal]) {
       choice(
         'take',
         petal
@@ -263,36 +294,65 @@ export function streetStory(a, s, ui) {
         tr('+8 gold', '+8 金幣'),
       )
     }
-  }
-  if (a.id !== 'pip') {
-    const flower = a.id === 'juniper'
-    choice(
-      'ask',
-      flower
-        ? tr('Where do you gather mint?', '哪裡採得到薄荷？')
-        : tr('Why is one lamp silent?', '哪盞燈不會響？'),
-      () => {
-        line(
-          flower
-            ? [
-                'The purple patch left of Moonveil Falls. Fennel brews the leaves by day and the flowers after dark.',
-                '月瀑水簾左邊的紫花叢。白天採葉，夜裡摘花，茴香會替你調成補給。',
-              ]
-            : [
-                'Try Resonance under the north garland. Rowan listens for that bell every night.',
-                '北街那串燈下，試試星鈴共鳴。梟爺每晚都會聽那聲鈴響。',
-              ],
-        )
-        back()
-        action(
-          flower
-            ? tr('Track Moonveil Falls', '追蹤月瀑洞窟')
-            : tr('Track the north street', '追蹤市集北街'),
-          () => follow(flower ? falls : lantern),
-        )
-      },
-    )
-  }
+    back()
+    route()
+  })
+}
+
+function postageHint({ petal, flame }) {
+  if (petal && flame)
+    return [
+      'Flowers and lantern light. You’ve packed the whole market into one envelope! Off to Dawnwing.',
+      '花香和燈火都齊了。你把整座市集都裝進信封啦！可以送去晨翼驛站了。',
+    ]
+  if (petal)
+    return [
+      'You can post it now, or catch Wick between 17:00 and 07:00. A little light adds eight gold.',
+      '現在就能寄了。想再多賺八枚金幣，就在傍晚五點到清晨七點之間找燈芯借一點燈火。',
+    ]
+  if (flame)
+    return [
+      'It’s ready. If you have time, Juniper keeps flowers from 06:00 to 20:00. A petal adds eight gold.',
+      '可以寄了。若還有空，早上六點到晚上八點可以向杜松要一片花瓣，再多賺八枚金幣。',
+    ]
+  return [
+    'You can post it now. Juniper has flowers until 20:00 and Wick brings light from 17:00 to 07:00. Each adds eight gold.',
+    '現在就能寄了。杜松照料花草到晚上八點，燈芯從傍晚五點巡夜到清晨七點。每多一份心意，郵資就加八枚金幣。',
+  ]
+}
+
+function streetTopics(a, s, ui) {
+  const { line, back, choice, action, tr, follow } = ui
+  if (a.id === 'pip' || s.mail?.phase === 'carrying') letterTopic(a, s, ui)
+  if (a.id === 'pip') return skyRumor(s, ui)
+  if (a.id === 'juniper' && s.harvest !== 'delivery') juniperOrchard(a, s, ui)
+  const flower = a.id === 'juniper'
+  choice(
+    'ask',
+    flower
+      ? tr('Where do you gather mint?', '哪裡採得到薄荷？')
+      : tr('Why is one lamp silent?', '哪盞燈不會響？'),
+    () => {
+      line(
+        flower
+          ? [
+              'The purple patch left of Moonveil Falls. Fennel brews the leaves by day and the flowers after dark.',
+              '月瀑水簾左邊的紫花叢。白天採葉，夜裡摘花，茴香會替你調成補給。',
+            ]
+          : [
+              'Try Resonance under the north garland. Rowan listens for that bell every night.',
+              '北街那串燈下，試試星鈴共鳴。梟爺每晚都會聽那聲鈴響。',
+            ],
+      )
+      back()
+      action(
+        flower
+          ? tr('Track Moonveil Falls', '追蹤月瀑洞窟')
+          : tr('Track the north street', '追蹤市集北街'),
+        () => follow(flower ? falls : lantern),
+      )
+    },
+  )
   if (a.id === 'wick' && s.fen !== 'kept') {
     choice('fen', tr('Who lit the jade lamps?', '青色的燈是誰點的？'), () => {
       line([
@@ -303,6 +363,4 @@ export function streetStory(a, s, ui) {
       action(tr('Track Mistbell Fen', '追蹤霧鈴澤'), () => follow(mistfen))
     })
   }
-  choice('back', tr('See you around', '改天見'), leave, shift(a))
-  if (s.mail?.phase === 'carrying') route()
 }

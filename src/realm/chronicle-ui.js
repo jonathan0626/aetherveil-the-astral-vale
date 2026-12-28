@@ -60,6 +60,7 @@ export function talePanel(s, actions) {
     toggle.hidden = true
   }
   function returnToGreeting() {
+    if (!actor || root.hidden) return
     const npc = actor
     close()
     invite(npc)
@@ -102,7 +103,7 @@ export function talePanel(s, actions) {
       )
   }
   function respond(which) {
-    if (!actor || !current?.rows.some((row) => row.id === which)) return
+    if (!actor || root.hidden || !current?.rows.some((row) => row.id === which)) return
     const id = actor.id
     if (which === 'lead') return actions.path(nextThread(s))
     if (which === 'leave') return actions.leave()
@@ -153,7 +154,9 @@ export function talePanel(s, actions) {
       words.append(inset)
     }
     for (const row of current.rows) {
-      const node = option(row.id, '', () => respond(row.id))
+      const node = option(row.id, '', () => {
+        if (list.contains(node)) respond(row.id)
+      })
       node.innerHTML = icon(icons[row.id] ? row.id : row.id === 'puzzle' ? 'bell' : 'quill')
       node.append(el('span', row.label))
       if (row.detail) node.append(el('small', row.detail))
@@ -172,7 +175,7 @@ export function talePanel(s, actions) {
   }
   form.onsubmit = (e) => {
     e.preventDefault()
-    if (form.hidden || !current) return
+    if (root.hidden || form.hidden || !current) return
     const reply = askTopic(current.rows, input.value)
     if (reply) respond(reply)
     else {
@@ -231,7 +234,7 @@ export function talePanel(s, actions) {
   }
   $('taleBack').onclick = returnToGreeting
   toggle.onclick = () => {
-    if (!actor) return
+    if (!actor || toggle.hidden || !root.hidden || $('greeting').hidden) return
     $('greeting').hidden = true
     root.hidden = false
     $('taleBack').textContent = t(title)
