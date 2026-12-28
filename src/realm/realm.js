@@ -6,7 +6,9 @@ import { whaleDesk } from './whale-desk.js'
 import { atFlute, rangerCall } from './fen-watch.js'
 import { listenAtFen } from './fen-listen.js'
 import { farmHint, farmAction, harvest, finishedPress } from './orchard-life.js'
-import { feedFlock, flockStage } from './wildlife.js'
+import { instrument, starPrompt, lightPrism, stargazeHint, inviteRays } from './star-watch.js'
+import { showDial } from './star-dial.js'
+import { feedFlock, flockStage, moonCall } from './wildlife.js'
 import { signalName, ringSignal, skylineNear, trailCount, frostveil, traceWing, frostHint } from './signals.js'
 import { courtUI } from './court-ui.js'
 import { conversation } from './conversation.js'
@@ -76,6 +78,7 @@ import {
   sunpost,
   mistfen,
   orchard,
+  moonsail,
   falls,
   seals,
   home,
@@ -316,7 +319,7 @@ function localize() {
   stamina.localize()
   syncEvolutionHint(settings)
 }
-const panels = ['meeting', ...folioModes, 'map', 'story', 'pack', 'saves', 'shop']
+const panels = ['meeting', ...folioModes, 'map', 'story', 'pack', 'saves', 'shop', 'optics']
 function toggleSound() {
   settings.sound = !settings.sound
   audio.setEnabled(settings.sound)
@@ -372,6 +375,7 @@ function transition(next, keepPointer = false) {
     if (mode === 'transfer' || mode === 'title') field?.select(false)
   }
   const modal = panels.includes(mode)
+  show('starDial', mode === 'optics')
   show('saveMenu', mode === 'saves')
   show('shop', mode === 'shop')
   show('pack', mode === 'pack')
@@ -588,7 +592,7 @@ function begin() {
       tip = map + (settings.zh ? ' → 尋找居民' : ' → Residents')
     } else if (byPost(settings, p, 32)) tip = postPrompt(settings)
     else if (atFlute(settings, p, 32)) tip = settings.zh ? '循著青燈找到蘆哨' : 'Find the reed whistle by the jade lamps'
-    else tip = farmHint(settings, p) || tip
+    else tip = stargazeHint(settings, p) || farmHint(settings, p) || tip
     notice(name(here), tip, 4)
   }
 }
@@ -783,6 +787,7 @@ function renderAtlas(site) {
         (settings.signals?.has(s.id) ||
         (s === mistfen && settings.fen === 'kept') ||
         (s === orchard && finishedPress(settings)) ||
+        (s === moonsail && settings.chart === 'kept') ||
         (settings.photos?.has(s.id) && sanctuaries.includes(s)) ||
         (s.spell && settings.awakened?.has(s.id))
           ? '✦ '
@@ -791,9 +796,9 @@ function renderAtlas(site) {
             : challenges && !settings.victories.has(s.id)
               ? '✧ '
               : '✓ ') + (!settings.zh && s.short ? s.short : name(s))
-      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost || s === mistfen || s === orchard) {
+      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost || s === mistfen || s === orchard || s === moonsail) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
-        b.className = s === orchard ? 'orchard' : s === mistfen ? 'wetland' : s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
+        b.className = s === moonsail || s === orchard ? s.id : s === mistfen ? 'wetland' : s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
         b.title = name(s) + (skyline.includes(s) ? ' · ' + signalName(settings, s) : '')
         b.setAttribute('aria-label', b.textContent.replace(s.short, name(s)))
       }
@@ -977,11 +982,57 @@ function singAtBay() {
     },
   })
 }
+function summonFamily(dial) {
+  if (!inviteRays(settings, p, dial)) return
+  if (mode === 'optics') begin()
+  if (!streetLifeSim.skyFlight) moonCall(duel.state.wildlife)
+  streetLifeSim.callRays()
+  noticeEnd = 0
+  $('notice').classList.remove('visible')
+  player.flourish()
+  audio.cue('finish', 2)
+  // Follow their arrival with the camera. Manual look cancels the turn.
+  const x = moonsail.x - p.x
+  const z = moonsail.z + 12 - p.z
+  const yaw = Math.atan2(x, -z) + (p.front ? Math.PI : 0)
+  const pitch = p.third ? 0.51 : 0.32
+  if (reducedMotion.matches) {
+    p.yaw = yaw
+    p.pitch = pitch
+  } else {
+    skyTurn = { from: p.yaw, pitch: p.pitch, x: p.yaw, y: p.pitch,
+      delta: relativeAngle(yaw - p.yaw), rise: pitch - p.pitch, elapsed: 0 }
+  }
+  if (!save()) notice(t('unavailable'))
+}
+let skyTurn
+function visitScope(station) {
+  if (tracked === moonsail) tracked = null
+  if (station === 'call') return summonFamily()
+  if (station === 'focus') {
+    transition('optics')
+    panel.scrollTop = 0
+    showDial($('starDial'), settings.zh, (dial) => {
+      if (mode === 'optics') summonFamily(dial)
+    })
+    return
+  }
+  if (!lightPrism(settings, p)) return
+  player.flourish()
+  audio.cue('star', station === 'east' ? 2 : 1)
+  spells.emit('collect', moonsail.x + (station === 'east' ? 10 : -10), moonsail.y + 1.4, moonsail.z + 3, p.yaw)
+  notice(settings.chart === 'ready'
+    ? (settings.zh ? '星盤已甦醒' : 'The astrolabe stirs')
+    : (settings.zh ? '第一束星光' : 'First light'), save() ? '' : t('unavailable'), 2)
+}
 function cast() {
   if (hunt.phase === 'reel' || hunt.phase === 'cast') return
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
   if (p.court) return chamber.interact()
+  const station = !hostile() && instrument(settings, p)
+  if (station === 'call' && streetLifeSim.skyFlight) return
+  if (station) return visitScope(station)
   if (!hostile() && farmAction(settings, p)) {
     const ok = harvest(settings, p, () => {
       const herd = duel.state.wildlife
@@ -1938,7 +1989,7 @@ function compass(guidance) {
         : !hostile() && atFlute(settings, p)
           ? settings.zh ? '吹響蘆哨' : 'Use the reed whistle'
           : !hostile() && byPost(settings, p) ? postPrompt(settings)
-          : (!hostile() && farmAction(settings, p)) || hallAction(settings, stop, playing)
+          : (!hostile() && (starPrompt(settings, p, streetLifeSim.skyFlight) || farmAction(settings, p))) || hallAction(settings, stop, playing)
   const ready =
     prompt || offer || cutting || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
@@ -1965,7 +2016,8 @@ function compass(guidance) {
               ? settings.zh ? '沿廊道走到翼形信箱' : 'Walk inside to the winged post box'
               : atFlute(settings, p, 29) && !prompt && !speaker && !hostile()
                 ? settings.zh ? '走到亭裡的蘆哨台' : 'Find the reed whistle inside the hide'
-                : (!hostile() && !prompt && !speaker && farmHint(settings, p)) ||
+                : (!hostile() && !prompt && !speaker && clock >= noticeEnd &&
+                    ((!streetLifeSim.skyFlight && stargazeHint(settings, p)) || farmHint(settings, p))) ||
                   hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
   show('chimeHint', (calling && !$('nova').disabled) || !!tip)
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
@@ -2108,6 +2160,15 @@ function frame(now) {
   } else if (play) {
     clock += dt
     state = input.read(dt)
+    if (skyTurn && (Math.abs(relativeAngle(p.yaw - skyTurn.x)) > 0.001 ||
+        Math.abs(p.pitch - skyTurn.y) > 0.001 || distance(moonsail) > 20)) skyTurn = null
+    if (skyTurn) {
+      const k = Math.min(1, (skyTurn.elapsed += dt) / 0.98)
+      const u = k * k * (3 - 2 * k)
+      skyTurn.x = p.yaw = skyTurn.from + skyTurn.delta * u
+      skyTurn.y = p.pitch = skyTurn.pitch + skyTurn.rise * u
+      if (k === 1) skyTurn = null
+    }
     // Keep the spell useful even at full stick deflection or while sprinting.
     if (quest.boosted(clock)) state.bloom = state.fast = true
     state.aim = input.aiming()
@@ -2133,7 +2194,9 @@ function frame(now) {
       ignoreBolt || hunt.equipped || (!hostile() && hunt.locked && input.aiming()),
     )
     if (mode === 'transfer') return
+    const raysArriving = streetLifeSim.skyFlight
     streetLifeSim.update(settings.hour, p, dt, engine.world, !!tracked?.resident)
+    if (!raysArriving && streetLifeSim.skyFlight && !hostile()) moonCall(duel.state.wildlife)
     if (streetLifeSim.caller && !hostile()) {
       if (streetLifeSim.caller.id === 'bram') feedFlock(duel.state.wildlife)
       else rangerCall(streetLifeSim.caller, duel.state.wildlife, audio)
@@ -2161,7 +2224,7 @@ function frame(now) {
       duel.state.wildlife,
     )
     const townGoal = isStreetGoal(tracked)
-    const marketTrip = townGoal || tracked?.resident || tracked === moonMint || tracked === falls || tracked === sunpost || tracked === mistfen || tracked === orchard
+    const marketTrip = townGoal || tracked?.resident || tracked === moonMint || tracked === falls || tracked === sunpost || tracked === mistfen || tracked === orchard || tracked === moonsail
     const guidance = marketTrip && !settings.departure ? null : lessonPath
     if (
       hud &&

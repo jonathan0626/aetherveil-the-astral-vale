@@ -3,7 +3,7 @@ import { townAtelier } from './town-art-atelier.js'
 import { outfit } from './town-art-outfits.js'
 import { clamp, orchard } from './valley.js'
 
-export const townsfolkEyes = { pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41, reed: 1.45, bram: 1.37 }
+export const townsfolkEyes = { pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41, reed: 1.45, bram: 1.37, luma: 1.39 }
 const { sin, cos, PI, atan2, acos, hypot } = Math
 
 function bone(parent, name, x, y, z) {
@@ -79,7 +79,7 @@ function step(leg, phase, weight, height) {
   leg.ankle.rotation.x = tilt - angle + 0.24 * lift * cos(PI * swing)
 }
 
-function pose(b, actor, time, camera, motion) {
+function pose(b, actor, time, camera, motion, response) {
   const { root, head, body, pelvis } = b
   const { x, y, z, id, yaw = 0, activity, talking } = actor
   const t = motion ? time + (id === 'pip' ? 0 : id === 'juniper' ? 1.86 : 3.22) : 0
@@ -112,7 +112,15 @@ function pose(b, actor, time, camera, motion) {
     else if (!Number.isFinite(actor.lookX)) job = actor.whistle ?? 0
   }
   const work = (b.work = smooth ? job + (b.work - job) * Math.exp(-dt * 12) : job)
-  const reply = motion && (talking || activity === 'chat') ? sin(t * 5.4) * 0.083 : 0
+  // Residents answer once per spoken line, rather than bobbing in a
+  // perpetual loop. Hold items upright as the free hand opens.
+  const beat = motion && talking && response?.reply
+    ? sin(PI * Math.min(1, response.replyAge / 1.16)) ** 2 : 0
+  const lively = response?.reply === 'joy'
+  const reply = motion && activity === 'chat' && !talking
+    ? sin(t * 4.5) * 0.068
+    : beat * (lively ? -0.12 : response?.reply === 'quiet' ? 0.055 : 0.135)
+  body.rotation.y += beat * 0.1
   b.wave.rotation.set(-0.44 * swing - 0.76 * greeting - 0.083 * work, 0, -0.114 - 1.13 * greeting)
   b.elbow.rotation.set(
     -0.124 - (1.04 + 0.11 * sin(t * 10)) * greeting,
@@ -120,7 +128,15 @@ function pose(b, actor, time, camera, motion) {
     greeting * (-1.36 + 0.31 * cos(t * 9)),
   )
   const bobArm = 0.036 * sin(t * 2.3) + 0.098 * swing - 0.075 * greeting
-  if (grower) {
+  if (id === 'luma') {
+    const signal = motion && !talking ? actor.signal || 0 : 0
+    const lift = bobArm - 0.53 * work - 1.06 * signal - 0.18 * beat
+    b.carry.rotation.set(lift, -0.23 * work, 0.06 + 0.27 * signal)
+    b.wrist.rotation.set(-lift, 0.34 * sin(t * 1.8), -0.05 - 0.23 * signal)
+    b.wave.rotation.x -= 0.8 * work
+    b.elbow.rotation.x -= 0.73 * work
+    body.rotation.x -= signal * 0.105
+  } else if (grower) {
     // The handle pivots inside the paw. Keep the basket upright on the
     // trail, then swing it clear of the apron before tipping at the trough.
     const feed = x < orchard.x - 5 ? work : 0
@@ -149,6 +165,12 @@ function pose(b, actor, time, camera, motion) {
     b.carry.rotation.set(sway, id === 'wick' ? 0.36 * work : -0.31 * work, 0.03 + 0.15 * work)
     b.wrist.rotation.x =
       id === 'pip' ? 0.35 * work : id === 'lark' ? -sway : -sway + 0.096 * sin(t * 2.27)
+  }
+  if (beat > 0) {
+    b.elbow.rotation.x -= beat * (lively ? 1.42 : 0.87)
+    b.wave.rotation.z -= beat * (lively ? 0.52 : 0.23)
+    b.wave.rotation.x -= 0.35 * beat
+    b.elbow.rotation.z -= 0.26 * beat
   }
   b.tail.rotation.set(0.11 * swing, 0.22 * sin(t * 2.23) + 0.19 * swing, 0)
 
@@ -181,7 +203,7 @@ function pose(b, actor, time, camera, motion) {
   head.rotation.set(
     (b.tilt + reply + 0.044 * sin(t * 2.9)) * free,
     (b.pan + 0.054 * swing) * free,
-    (-0.098 * greeting + 0.041 * sin(t * 1.9)) * free,
+    (0.075 * beat - 0.098 * greeting + 0.041 * sin(t * 1.9)) * free,
     'YXZ',
   )
   const blink = Math.abs(((t + 0.14 * sin(t * 1.3)) % 3.43) - 1.36)
@@ -209,7 +231,7 @@ export function townsfolk(scene, texture, low = false) {
   const range = low ? 32 : 45
   let frame = 0
   return {
-    update(actors, time, camera, motion = true, speaker = null) {
+    update(actors, time, camera, motion = true, speaker = null, response = null) {
       ++frame
       for (let i = 0; i < actors.length; i++) {
         const actor = actors[i],
@@ -225,7 +247,7 @@ export function townsfolk(scene, texture, low = false) {
         root.visible = true
         root.position.set(actor.x, actor.y, actor.z)
         root.rotation.y = actor.yaw ?? 0
-        pose(b, actor, time, camera, motion)
+        pose(b, actor, time, camera, motion, response)
       }
       for (let i = 0; i < list.length; i++)
         if (list[i].frame !== frame) list[i].root.visible = false

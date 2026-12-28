@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 1782
+export const radius = 1914
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -303,7 +303,21 @@ export const orchard = {
   pitch: 0.21,
   clear: 44,
 }
-export const ridgeSites = [...skyline, sunpost, mistfen, orchard]
+export const moonsail = {
+  id: 'moonsail',
+  en: 'Moonsail Observatory',
+  short: 'Moonsail',
+  zh: '月帆天文台',
+  x: 120,
+  z: -1810,
+  y: 104,
+  hue: 0x87defe,
+  entry: 24,
+  padHeight: 0.06,
+  pitch: 0.22,
+  clear: 48,
+}
+export const ridgeSites = [...skyline, sunpost, mistfen, orchard, moonsail]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
 export const landmarks = [village, falls, ...uplands, ...ridgeSites]
 export const sites = [home, ...seals, ...landmarks]
@@ -596,6 +610,13 @@ export function orchardCover(x, z, dist) {
   return ease(454, 616, x) * ease(340, 525, z) * ease(788, 954, dist)
 }
 
+// Beyond the abbey, blue limestone rises between the two older passes.
+// Shared by the terrain, the birch line and the moonflower meadows.
+export function moonCover(x, z) {
+  if (z >= -923 || Math.abs(x - moonsail.x) >= 435) return 0
+  return ease(923, 1092, -z) * (1 - ease(255, 435, Math.abs(x - moonsail.x)))
+}
+
 // Share the snowline with the ground colour and conifer placement.
 export function snowCover(x, z, dist) {
   if (x >= -220 || z >= -254 || dist < 724) return 0
@@ -658,7 +679,8 @@ function valleyFloor(x, z, dist) {
 export function heightAt(x, z) {
   const dist = Math.sqrt(x * x + z * z)
   const harvest = orchardCover(x, z, dist)
-  const snow = snowCover(x, z, dist)
+  const moon = moonCover(x, z)
+  const snow = moon === 1 ? 0 : snowCover(x, z, dist)
   const postal =
     x > 538 && z < -340 && dist > 738
       ? ease(538, 691, x) * ease(340, 545, -z) * ease(738, 903, dist)
@@ -669,7 +691,7 @@ export function heightAt(x, z) {
       : 0
   // The outer regions wholly replace the valley outside their transition
   // bands. Skip six underlying noise samples there, including during map bake.
-  const exposed = harvest < 1 && snow < 1 && postal < 1 && coast < 1
+  const exposed = moon < 1 && harvest < 1 && snow < 1 && postal < 1 && coast < 1
   let h = exposed ? valleyFloor(x, z, dist) : 0
   let local,
     fen = 0
@@ -756,6 +778,16 @@ export function heightAt(x, z) {
       const rise = 47 + 17 * ease(784, 1370, dist)
       h = mix(h, rise + (21 + 5 * ridge) * spine + 6 * ridge + 2 * detail, postal)
     }
+    if (moon) {
+      // A sinuous ravine separates the two shoulders. Its last lip falls
+      // away before the plateau, opening a view of the observatory.
+      const run = x - moonsail.x + 46 * noise(z / 142, 6) + 14 * ridge
+      const line = -z - 0.19 * Math.abs(run) + 22 * ridge + 6 * detail
+      const ledges =
+        72 + 9 * ease(985, 1069, line) + 8 * ease(1244, 1307, line) + 11 * ease(1508, 1616, line)
+      const ravine = (1 - ease(28, 148, Math.abs(run))) * (1 - ease(1460, 1720, -z))
+      h = mix(h, ledges - 24 * ravine + 5 * ridge + 2 * detail, moon)
+    }
     if (local) {
       for (const site of local.meadows) {
         const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
@@ -786,6 +818,7 @@ export function heightAt(x, z) {
           (1 - snow) *
           (1 - postal) *
           (1 - fen) *
+          (1 - moon) *
           (1 - harvest)
     h = mix(h, crown, weight)
   }

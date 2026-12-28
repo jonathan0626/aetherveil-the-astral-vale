@@ -1,4 +1,4 @@
-import { village, sunpost, mistfen, orchard } from './valley.js'
+import { village, sunpost, mistfen, orchard, moonsail } from './valley.js'
 
 // One game minute is one second of play. Waypoints are minutes into a
 // two-hour round, then metres east and south of the dial. A held waypoint
@@ -172,6 +172,31 @@ const grower = {
     [120, 0, 4.5],
   ], orchard)
 }
+// Luma's watch spans midnight. Both ends meet on the meridian so
+// walking through the change of day doesn't snap her back to the door.
+const astronomer = {
+  id: 'luma',
+  en: 'Luma',
+  zh: '露瑪',
+  role: ['Astronomer', '觀星師'],
+  hue: 0x9dd4ff,
+  start: 16,
+  end: 8,
+  legs: stops([
+    [0, 0, 7, 'work', 0],
+    [11, 0, 7],
+    [19, -10, 7, 'work', Math.PI],
+    [32, -10, 7],
+    [36, -10, 11],
+    [45, 0, 11, 'rest', 0],
+    [68, 0, 11],
+    [77, 10, 11],
+    [81, 10, 7, 'work', Math.PI],
+    [101, 10, 7],
+    [110, 0, 7, 'work', 0],
+    [120, 0, 7],
+  ], moonsail),
+}
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi))
 const wrap = (n) => Math.atan2(Math.sin(n), Math.cos(n))
 export const awakeAt = (a, hour) =>
@@ -180,6 +205,13 @@ export const shift = (a) =>
   String(a.start).padStart(2, '0') + ':00 – ' + String(a.end).padStart(2, '0') + ':00'
 export function activityName(a, zh) {
   if (a.activity === 'sleep') return zh ? '已休息' : 'Off duty'
+  if (a.id === 'luma') {
+    if (a.activity === 'walk') return zh ? '巡查觀星臺' : 'On her rounds'
+    if (a.activity === 'rest') return zh ? '觀察星海魟' : 'Watching the rays'
+    return Math.abs(a.x - moonsail.x) > 5
+      ? (zh ? '調校稜鏡' : 'Checking a prism')
+      : (zh ? '繪製星圖' : 'Charting the sky')
+  }
   if (a.id === 'bram') {
     if (a.activity === 'walk') return zh ? '巡視果園' : 'Checking the orchard'
     if (a.activity === 'rest') return zh ? '照看羊群' : 'Watching the flock'
@@ -294,7 +326,9 @@ export function streetLife() {
     z: home.z,
   })
   const actors = calendars.map((a) => resident(a, village))
-  const staff = [resident(postmaster, sunpost), resident(ranger, mistfen), resident(grower, orchard)]
+  const staff = [resident(postmaster, sunpost), resident(ranger, mistfen), resident(grower, orchard), resident(astronomer, moonsail)]
+  const observer = staff.at(-1)
+  let flight = 0
   const walkers = [...actors, ...staff]
   let lastHour,
     visitor,
@@ -302,7 +336,8 @@ export function streetLife() {
     near = false
   function update(hour, p, dt = 0, world, force = false) {
     const previousHour = lastHour
-    const jump = !Number.isFinite(lastHour) || Math.abs(hour - lastHour) > 0.1
+    const elapsedHours = (hour - lastHour + 24) % 24
+    const jump = !Number.isFinite(lastHour) || Math.min(elapsedHours, 24 - elapsedHours) > 0.1
     lastHour = hour
     let active
     caller = undefined
@@ -340,6 +375,23 @@ export function streetLife() {
         active = a
         break
       }
+    }
+    // The sky creatures follow the globe once per watch, even if the
+    // player is just passing through. Skip missed calls after fast travel.
+    if (active === observer && observer.activity !== 'sleep') {
+      const minute = (hour * 60) % 120
+      if (!jump && visitor === observer && dt > 0 && minute >= 47 &&
+          (previousHour * 60) % 120 < 47 && observer.activity === 'rest')
+        flight = 17
+    }
+    if (!active || active !== observer || jump) flight = 0
+    flight = Math.max(0, flight - dt)
+    observer.signal = flight > 0 && observer.activity !== 'sleep'
+      ? Math.min(1, flight, 17 - flight) : 0
+    if (observer.signal && observer.lookX == null) {
+      observer.lookX = moonsail.x + Math.sin(flight * 0.61) * 4
+      observer.lookZ = moonsail.z + 15
+      observer.lookY = moonsail.y + 6
     }
     visitor = active
     const local = !!p && !p.court && (p.x - village.x) ** 2 + (p.z - village.z) ** 2 < 85 ** 2
@@ -404,6 +456,11 @@ export function streetLife() {
     walkers,
     update,
     nearby,
+    get observer() {
+      return visitor === observer && observer.activity !== 'sleep' ? observer : undefined
+    },
+    callRays() { flight = 17 },
+    get skyFlight() { return flight > 0 },
     get caller() {
       return caller
     },

@@ -48,7 +48,10 @@ import { spring } from './spring.js'
 import { keepers } from './keepers.js'
 import { townsfolk, townsfolkEyes } from './townsfolk.js'
 import { sunpost as dawnwing } from './sunpost.js'
-import { sunpost, mistfen, orchard } from './valley.js'
+import { moonsail as dome } from './moonsail.js'
+import { prismLights } from './star-watch.js'
+import { starRays } from './moonsail-rays.js'
+import { sunpost, mistfen, orchard, moonsail } from './valley.js'
 import { orchard as orchardMill } from './orchard.js'
 import { pressStage } from './orchard-life.js'
 import { mistfen as fenLodge } from './mistfen.js'
@@ -127,12 +130,15 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
   yield 0.7
   const grotto = spring(springbank, tex, falls, low)
   yield 0.78
+  const rays = starRays(moonsail, low)
+  scene.add(rays.root)
   const outposts = []
   const photoSubjects = []
   const special = {
     sunpost: dawnwing,
     mistfen: fenLodge,
     orchard: orchardMill,
+    moonsail: dome,
     frostveil,
     lotusmere,
     sunfall,
@@ -166,6 +172,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     sunpost,
     mistfen,
     orchard,
+    moonsail,
   ]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
@@ -187,6 +194,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     if (site === sunpost) region.post = true
     if (site === mistfen) region.fen = true
     if (site === orchard) region.orchard = true
+    if (site === moonsail) region.moonsail = true
     if (site.spell) region.district = site.id
     if (site.id === 'camp') region.camp = true
     outposts.push(region)
@@ -325,6 +333,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     for (const region of outposts) {
       if (region.post) region.update(time, eye, frozenDusk, settings?.mail?.phase === 'sent')
       else if (region.fen) region.update(time, eye, frozenDusk, street?.chime || 0)
+      else if (region.moonsail) region.update(time, eye, frozenDusk, prismLights(settings))
       else if (region.orchard) region.update(time, eye, frozenDusk, settings ? pressStage(settings) : 0)
       else if (region.signal)
         region.update(
@@ -341,6 +350,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
       else if (region.camp) region.update(time, eye, frozenDusk)
       else region.update(time, eye)
     }
+    rays.update(time, eye, frozenDusk, settings?.hour ?? 18, !!street?.skyFlight, street?.observer)
     lanterns(time, eye, settings, frozenDusk)
   }
   function snapshot(view, boom = 0) {
@@ -414,7 +424,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     whale(time, camera.position)
     locals.update(time, camera.position, pilot)
     if (passers) {
-      passers.update(street.walkers, time, camera.position, courtMotion, pilot?.speaker)
+      passers.update(street.walkers, time, camera.position, courtMotion, pilot?.speaker, pilot)
     }
     if (joined) connection.render(interior.scene, dusk, time)
     else light.render(scene, camera, sun, dusk, time)

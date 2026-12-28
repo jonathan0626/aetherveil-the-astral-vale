@@ -1,9 +1,10 @@
 import * as T from 'three'
-import { fenRoad, orchardRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
+import { fenRoad, moonsailRoad, orchardRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
 import {
   halls,
   landmarks,
   mistfen,
+  moonsail,
   orchard,
   pathDistance,
   retreats,
@@ -31,9 +32,10 @@ export function ridgeMarkers() {
     const mail = postRoad(line)
     const basin = fenRoad(line)
     const harvest = orchardRoad(line)
+    const moon = moonsailRoad(line)
     // At busy road forks, share the existing marker rather than doubling
     // the lights along adjacent stretches of paving.
-    const remote = mail || basin || harvest
+    const remote = mail || basin || harvest || moon
     const spacing = remote ? 38 : 31
     let ahead = remote ? spacing : spacing / 2,
       shoulder = 2.94
@@ -48,7 +50,7 @@ export function ridgeMarkers() {
           z: z + (dz * ahead - dx * shoulder) / length,
         }
         if (
-          clearings.some((s) => dist2(s, mark) < (s === orchard ? 48 : 42) ** 2) ||
+          clearings.some((s) => dist2(s, mark) < Math.max(42, (s.clear ?? 0) + 4) ** 2) ||
           marks.some((p) => dist2(p, mark) < (remote ? 28 : 18) ** 2) ||
           pathDistance(mark.x, mark.z) < 2.67
         )
@@ -60,7 +62,8 @@ export function ridgeMarkers() {
         // follow wax seals to the post or jade bells into the fen.
         let site
         if (basin) site = dist2(mark, bay) > 206 ** 2 ? mistfen : bay
-        else if (harvest && Math.hypot(mark.x - line[0][0], mark.z - line[0][1]) > 206) site = orchard
+        else if ((harvest || moon) && Math.hypot(mark.x - line[0][0], mark.z - line[0][1]) > 206)
+          site = moon ? moonsail : orchard
         else if (mail) site = dist2(mark, port) > 206 ** 2 ? sunpost : port
         else if (icePass) site = frost
         else if (mark.z > 648 && mark.x > -246 && mark.x < 230) site = lotus
@@ -139,7 +142,18 @@ function lantern(site, low) {
       site.hue,
     )
 
-  if (site === orchard) {
+  if (site === moonsail) {
+    // A suspended pole star in a split silver crescent. Both faces
+    // stay readable from the opposite end of a switchback.
+    const arc = new T.TorusGeometry(0.251, 0.036, low ? 4 : 6, low ? 9 : 14, Math.PI * 1.4)
+    place(body, arc, 0xb4d7ef, 1.589, 0, 1, 1, 1, 0, Math.PI * 0.8)
+    place(glass, drop, site.hue, 1.617, 0, 0.067, 0.204, 0.067)
+    place(glass, drop, 0xbaffff, 1.617, 0, 0.169, 0.046, 0.062)
+    for (const side of [-1, 1]) {
+      place(body, drop, brass, 1.792, side * 0.203, 0.047, 0.106, 0.047, 0, side * 0.74)
+      place(glass, drop, site.hue, 1.882, side * 0.124, 0.028, 0.046, 0.028)
+    }
+  } else if (site === orchard) {
     // A hand-blown apple with a recessed crown and a pair of enamel leaves.
     // Both faces carry a glint so the motif is readable in either direction.
     turn(glass, [

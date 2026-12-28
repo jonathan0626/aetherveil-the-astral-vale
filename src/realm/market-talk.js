@@ -1,5 +1,6 @@
 import { hosts, echoes } from './journey.js'
-import { falls, sunpost, mistfen } from './valley.js'
+import { chartStep } from './star-watch.js'
+import { falls, sunpost, mistfen, moonsail } from './valley.js'
 import { items } from './treasure.js'
 import { wares } from './market-trade.js'
 import { itemArt } from './item-art.js'
@@ -194,11 +195,20 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
     const book = $('favorBook')
     const ranger = s.fen || s.met?.includes('reed')
     const harvest = s.harvest || s.met?.includes('bram')
-    book.hidden = fromTitle || (!s.favors && !s.mail && !ranger && !harvest)
+    book.hidden = fromTitle || (!s.favors && !s.mail && !ranger && !harvest && !s.chart)
     if (book.hidden) return
     book.querySelector('summary').textContent = tr('Lamplight · ', '暮燈委託 · ') + tally()
     const list = book.querySelector('div')
     list.replaceChildren()
+    if (s.chart) {
+      const done = s.chart === 'kept'
+      const note = document.createElement(done ? 'div' : 'button')
+      const title = document.createElement('strong')
+      title.textContent = tr('A sky to follow', '星海歸途')
+      note.append(title, chartStep(s))
+      if (!done) note.onclick = () => follow(moonsail)
+      list.append(note)
+    }
     if (harvest) {
       const done = finishedPress(s)
       const note = document.createElement(done ? 'div' : 'button')

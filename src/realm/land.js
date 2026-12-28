@@ -26,6 +26,7 @@ const skirt = -28
 const tileSize = 72
 const edge = radius + 30
 const pigments = {
+  moonsail: 0x324f85,
   orchard: 0x70863b,
   mistfen: 0x396e63,
   sunpost: 0x4d7761,
@@ -52,6 +53,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  moonsail: 0x558baf,
   orchard: 0xd99d46,
   mistfen: 0x9da854,
   sunpost: 0xc2934a,

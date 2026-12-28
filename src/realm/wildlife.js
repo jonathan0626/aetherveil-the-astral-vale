@@ -1,7 +1,7 @@
 import { clearRoutine, forage, linkNeighbours, socialPause } from './ecosystem.js'
 import { wildWindup } from './attacks.js'
 import { cleaveReach } from './timing.js'
-import { gates, radius, surface, mistfen, orchard } from './valley.js'
+import { gates, radius, surface, mistfen, orchard, moonsail } from './valley.js'
 import { insideFold, pasture } from './orchard-herd.js'
 export { feedFlock, flockStage } from './orchard-herd.js'
 
@@ -52,6 +52,10 @@ const routes = [
   ['briar', mistfen.x + 26.8, mistfen.z + 3.6, 3.4, 0.9, 'pond'],
   ['storm', orchard.x - 27, orchard.z - 3.5, 3, -0.42, 'fold'],
   ['storm', orchard.x - 27, orchard.z + 3.5, 3, 0.42, 'fold'],
+  // The nearest point of the eastern prism's interaction zone is still
+  // 18 m from either lane, beyond the wolves' 17 m detection radius.
+  ['frost', moonsail.x + 31, moonsail.z - 6.4, 0, 3.2, 'moonrise'],
+  ['frost', moonsail.x + 31, moonsail.z + 6.4, 0, 3.2, 'moonrise'],
 ]
 
 const recovery = 1.36
@@ -164,6 +168,28 @@ export function createWildlife() {
   linkNeighbours(herd)
   return herd
 }
+
+const procession = { x: moonsail.x, z: moonsail.z + 12 }
+
+// Called once when the astrolabe lights. The same patrol that hunts
+// after dark turns to the southern avenue when the rays descend.
+export function moonCall(herd) {
+  const pair = herd.filter((e) => e.home.habitat === 'moonrise')
+  if (
+    pair.length !== 2 ||
+    pair.some(
+      (e) => !e.alive || e.hunting || e.returning || e.frozen || e.charge || e.lunge || e.response,
+    )
+  )
+    return false
+  for (const e of pair) {
+    e.ranger = procession
+    e.reply = e.home.z < moonsail.z
+    e.response = 7
+  }
+  return true
+}
+
 export function resetBeast(e) {
   clearRoutine(e)
   const { x, z, dx, dz } = e.home

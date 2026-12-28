@@ -4,6 +4,7 @@ import { readFavors } from './market-favors.js'
 import { readMint } from './mint-site.js'
 import { readMail } from './dawn-mail.js'
 import { rememberFen } from './fen-watch.js'
+import { readChart } from './star-watch.js'
 import { readHarvest } from './orchard-life.js'
 import { readHour, dark } from './daylight.js'
 import { readHalls } from './hall-quests.js'
@@ -95,6 +96,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   readMail(settings, data?.mail)
   rememberFen(settings, data?.fen)
   readHarvest(settings, data?.harvest)
+  readChart(settings, data?.chart, data?.rayName)
   return settings
 }
 export function encodeJournal(settings) {

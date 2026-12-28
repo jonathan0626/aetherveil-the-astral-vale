@@ -10,6 +10,7 @@ import {
   sanctuaries,
   farPlane,
   halls,
+  moonsail,
   skyline,
   ridgeSites,
   radius,
@@ -33,7 +34,8 @@ function checkHorizon(scene, tiles, stride) {
   above.position.set(0, 2000, 0)
   above.rotation.x = -Math.PI / 2
   above.updateMatrixWorld()
-  let arcs = 0,
+  let partial = 0,
+    arcs = 0,
     rimTiles = 0,
     transitionFans = 0
   let checkedShade = false
@@ -41,14 +43,17 @@ function checkHorizon(scene, tiles, stride) {
     if (!patch.visible) continue
     const { attributes, index } = patch.geometry
     const p = attributes.position
+    patch.onBeforeRender(null, scene, above)
+    const range = patch.geometry.drawRange
+    const stop = range.start + range.count
+    assert.ok(range.start >= 0 && range.count > 0 && stop <= index.count)
+    if (range.count !== index.count) partial++
     if (patch.name === 'Rim arc') {
       arcs++
-      patch.onBeforeRender(null, scene, above)
-      assert.equal(patch.geometry.drawRange.count, index.count)
       // The first three corners locate the source even when the outermost
       // row was cut. Check every triangle against its original far range.
-      let cursor = 0
-      while (cursor < index.count) {
+      let cursor = range.start
+      while (cursor < stop) {
         const origin = (axis) => {
           let sum = 0
           for (let k = 0; k < 3; k++) sum += p[axis](index.getX(cursor + k))
@@ -72,15 +77,18 @@ function checkHorizon(scene, tiles, stride) {
           }
         }
       }
-      assert.equal(cursor, index.count)
+      assert.equal(cursor, stop)
       continue
     }
     const xBand = horizonBand(p.getX(0) + 36, 72)
     const zBand = horizonBand(p.getZ(0) + 36, 72)
-    const width = (band) => (band >= -3 && band < 3 ? 3 : 4)
+    const width = (band) => (band >= -3 && band < 3 ? 3 : 6)
     const capacity = width(xBand) * width(zBand)
     assert.ok(index.count >= 2 * paired.length && index.count <= capacity * paired.length)
-    for (let start = 0; start < index.count; start += paired.length) {
+    assert.ok(range.count >= 2 * paired.length)
+    assert.equal(range.start % paired.length, 0)
+    assert.equal(stop % paired.length, 0)
+    for (let start = range.start; start < stop; start += paired.length) {
       const first = index.getX(start)
       assert.equal(horizonBand(p.getX(first) + 36, 72), xBand)
       assert.equal(horizonBand(p.getZ(first) + 36, 72), zBand)
@@ -108,6 +116,7 @@ function checkHorizon(scene, tiles, stride) {
     }
   }
   assert.ok(checkedShade)
+  assert.ok(partial > 0, 'keep complete runs batched across a live LOD boundary')
   assert.ok(arcs > 0 && arcs * 3 < rimTiles)
   assert.ok(transitionFans > 0, 'include full cells on the inside of the cut rim')
   assert.equal(missing.size, 0)
@@ -119,11 +128,13 @@ function checkHorizon(scene, tiles, stride) {
       m.name === 'Horizon' &&
       m.visible &&
       m.geometry.index.count === 9 * paired.length &&
+      m.geometry.drawRange.count === m.geometry.index.count &&
       m.geometry.boundingSphere.center.length() < 800,
   )
   const { position } = patch.geometry.attributes
   const eye = new PerspectiveCamera(15, 1, 0.05, farPlane)
-  eye.position.set(position.getX(0) + 108, 160, position.getZ(0) + 108)
+  const center = patch.geometry.index.getX(paired.length * 4)
+  eye.position.set(position.getX(center) + 36, 160, position.getZ(center) + 36)
   eye.rotation.x = -Math.PI / 2
   eye.updateMatrixWorld()
   const away = eye.clone()
@@ -358,6 +369,10 @@ for (const low of [true, false]) {
     center.onBeforeRender(null, scene, camera)
     assert.ok(center.geometry.drawRange.count < ridge)
     assert.ok(!center.visible)
+    // Moving from the bay to the northern rim splits both arc and
+    // interior batches. Verify coverage before returning to the lake.
+    land.update(moonsail, camera)
+    checkHorizon(scene, tiles, stride)
     assert.equal(range(36), detail)
     assert.ok(center.visible)
     checkHorizon(scene, tiles, stride)

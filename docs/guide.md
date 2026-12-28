@@ -16,7 +16,7 @@
 
 **Listening to residents**　Each speaker has a distinct, short synthesized voice cue. Use the speaker button in the conversation to mute or restore all game sound. Every line stays readable with sound off.
 
-**Conversation log**　Use **↑ / ↓** to move between replies. During a conversation, press **H** or tap the book icon to reread the last 36 lines. Press **Esc** or tap **Resume conversation** to return to your choices. The log clears when you leave.
+**Conversations**　Use **↑ / ↓** to move between replies, or press **1–9** to select a numbered reply. During a conversation, press **H** or tap the book icon to reread the last 36 lines. Press **Esc** or tap **Resume conversation** to return to your choices. The log clears when you leave.
 
 ### Around the hall
 
@@ -217,7 +217,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley extends **1,782 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley extends **1,914 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -226,6 +226,18 @@ The valley extends **1,782 m** from its center. Follow the **4.8 km outer loop**
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Moonsail Observatory
+
+Ask **Pip** in Lamplight what flew past the lamps. Head north on the western trail from Frostveil Cloister or the eastern trail from Hushbell Abbey. Land in the courtyard to unlock return travel.
+
+1. Meet **Luma** from **16:00 to 08:00** and choose **Light a path for the calf**. Light the blue prism to the west and the amber one to the east in either order.
+2. At the brass astrolabe in the center, turn each ring until its star points straight up at **0°**. Each tap turns it **45°**, clockwise with the right arrow or counterclockwise with the left. Select **Call the family** and watch the southern avenue.
+3. Return to Luma and name the calf **Comet** or **Ripple** for **two spell prisms** once per journey. Use the dial again anytime to see the family return.
+
+The star rays skim the gardens for fireflies at dusk and spiral together after dark. Luma calls them every two hours from **16:47** through **06:47**. Arrive a little early for the **17-second** flyby.
+
+Watch the two rime wolves in the moonflowers to the east. When the rays pass overhead, the wolves take turns answering if undisturbed. Stay by the dial to watch safely. They may give chase if you enter the meadow.
 
 ### Amberwind Orchard
 

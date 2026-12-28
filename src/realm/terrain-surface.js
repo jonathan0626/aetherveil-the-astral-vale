@@ -180,11 +180,13 @@ export function groundMaterial(tex, low) {
           *smoothstep(788.,954.,distanceXZ);
         float frost=smoothstep(724.,933.,distanceXZ)
           *smoothstep(220.,412.,-position.x)*smoothstep(254.,449.,-position.z);
-        // Compute the southwest flood line once per vertex. Low mudflats
-        // reuse the damp rut, roughness and sedge layers of the water garden.
+        // The southwest wetlands and the high north are disjoint. A
+        // signed mask carries the two biomes without another varying.
+        float moon=smoothstep(923.,1092.,-position.z)
+          *(1.-smoothstep(255.,435.,abs(position.x-120.)));
         mistbank=smoothstep(520.,695.,-position.x)*smoothstep(662.,809.,position.z)
-          *smoothstep(1040.,1144.,distanceXZ)*(1.-smoothstep(53.,58.,position.y));
-        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east-postal-harvest,south-frost);
+          *smoothstep(1040.,1144.,distanceXZ)*(1.-smoothstep(53.,58.,position.y))-moon;
+        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east-postal-harvest,south-frost*(1.-moon));
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(terrainUv, 1.)).xy;
         #endif
@@ -224,9 +226,11 @@ export function groundMaterial(tex, low) {
         float track = 1.-smoothstep(1.37,2.23,edge);
         float waterline = 1.-smoothstep(.65,2.15,altitude);
         float south=max(0.,shelfUv.w);
-        float fen=max(mistbank,south*(1.-smoothstep(46.19,47.38,altitude)));
+        float moon=max(0.,-mistbank);
+        float reeds=max(0.,mistbank);
+        float fen=max(reeds,south*(1.-smoothstep(46.19,47.38,altitude)));
         float damp=max(fen,waterline);
-        float marshWet=max(mistbank*mistbank,fen*(1.-smoothstep(46.,46.72,altitude)));
+        float marshWet=max(reeds*reeds,fen*(1.-smoothstep(46.,46.72,altitude)));
         float wet=max(1.-smoothstep(.09,1.1,altitude),marshWet);
         float scree = max(face,max(track,waterline));
         float fibers = (layer.a-.5)*.89+(flecks.a-.5)*.38;
@@ -281,8 +285,19 @@ export function groundMaterial(tex, low) {
         diffuseColor.rgb*=1.-.49*groundCover.b*drift;
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(leaf,copper,autumn),leaves);
         float shelf=smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient));
-        shelf *= 1.+min(0.,shelfUv.z);
+        shelf *= (1.+min(0.,shelfUv.z))*(1.-moon);
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.59,.65,.72)*(.80+.4*grit.g),shelf);
+        if (moon>0.) {
+          // Blue schist interleaved with silver veins. Fallen petals use
+          // the existing filtered ground-cover mask at both quality tiers.
+          vec3 blue=mix(vec3(.024,.048,.115),vec3(.073,.201,.293),large.g);
+          vec3 quartz=stone*vec3(.58,.79,1.29)+vec3(.19,.28,.39)*vein;
+          vec3 path=dirt*vec3(.64,.88,1.28)+vec3(.058,.105,.144)*slab;
+          vec3 petals=mix(vec3(.086,.208,.685),vec3(.68,.96,1.),groundCover.g);
+          vec3 terrace=mix(mix(blue*(.68+gritValue),quartz,face),path,sod);
+          terrace=mix(terrace,petals,leaves)*(1.-.37*groundCover.b*drift);
+          diffuseColor.rgb=mix(diffuseColor.rgb,terrace,moon*.88);
+        }
         // Frostveil. Wind leaves fine granular snow on the lee side of
         // each bank. Glacial slate shows through in cracks and worn ruts.
         float ice=0.;

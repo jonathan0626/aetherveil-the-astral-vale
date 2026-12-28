@@ -80,8 +80,17 @@ export function socialPause(e, neighbour, p, distance2, hour, time, dt, sound) {
   if (e.response > 0) {
     other = e.ranger
     e.response = Math.max(0, e.response - dt)
+    if (e.home.habitat === 'moonrise') {
+      // The northern wolf leads as the rays descend. Its neighbour
+      // answers two seconds later unless the encounter was interrupted.
+      if (!neighbour?.alive || neighbour.hunting || neighbour.returning || neighbour.frozen) {
+        clearRoutine(e)
+        return false
+      }
+      const remaining = e.response - (e.reply ? 2 : 0)
+      if (remaining < 2.3 && remaining > 1.1) pose = 'call'
+    } else if (e.reply && e.response < 1.26 && e.response > 0.28) pose = 'call'
     if (e.response === 0) e.ranger = null
-    else if (e.reply && e.response < 1.26 && e.response > 0.28) pose = 'call'
   } else if (e.attention > 0) e.attention = Math.max(0, e.attention - dt)
   else if (
     e.species === 'frost' &&

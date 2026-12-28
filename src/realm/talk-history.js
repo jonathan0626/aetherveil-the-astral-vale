@@ -1,9 +1,13 @@
 import { landscape } from './talk-art.js'
+import { dial, readHour } from './daylight.js'
+import { village, mistfen, orchard, moonsail, sunpost } from './valley.js'
 
 const $ = (id) => document.getElementById(id)
 const rows =
   '#marketReplies button, #hallOptions button, #askTale, #taleChoices button, #innRest, #accept'
 const choices = '#marketReplies button, #hallRoutes button, #taleChoices button, #askTale'
+const numbered = '#marketReplies button, #taleChoices button[data-reply]'
+const districts = { luma: moonsail, reed: mistfen, bram: orchard, lark: sunpost }
 
 // Keep a short in-memory transcript of this visit only. Observe the two
 // dialogue text nodes while open. Never store free-form text from #topic.
@@ -36,6 +40,18 @@ export function talkHistory(settings) {
     if (text && !text.hidden) append('speaker', text.textContent)
   }
   const observer = new MutationObserver(record)
+  // Assign shortcuts once as a menu changes. The disabled rows keep
+  // their place so collecting a reward cannot renumber its neighbour.
+  const shortcuts = new MutationObserver(() => {
+    for (const box of [$('marketReplies'), $('taleChoices')]) {
+      let n = 1
+      for (const b of box.querySelectorAll('button[data-reply]')) {
+        if (n > 9) break
+        b.dataset.shortcut = String(n)
+        b.setAttribute('aria-keyshortcuts', String(n++))
+      }
+    }
+  })
   root.addEventListener(
     'click',
     (e) => {
@@ -87,6 +103,18 @@ export function talkHistory(settings) {
       return true
     }
     if (!log.hidden) return true
+    if (/^(Digit|Numpad)[1-9]$/.test(e.code) && !e.shiftKey && $('exchange').hidden) {
+      const number = e.code.at(-1)
+      const button = [...root.querySelectorAll(numbered)].find(
+        (b) => b.dataset.shortcut === number && !b.disabled && b.getClientRects().length,
+      )
+      if (button) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (!e.repeat) button.click()
+        return true
+      }
+    }
     if (e.target.closest('#talkTools') && (e.code === 'Space' || e.key === 'Enter')) return true
     if (!['ArrowUp', 'ArrowDown'].includes(e.code) || !$('exchange').hidden) return false
     const buttons = [...root.querySelectorAll(rows)].filter(
@@ -111,7 +139,16 @@ export function talkHistory(settings) {
       sky.innerHTML = landscape(id, settings.night)
       sky.classList.toggle('night', !!settings.night)
       recall.hidden = !person
+      const place = $('talkPlace')
+      place.hidden = !person
       if (!person) return
+      const site = districts[id] || village
+      place.querySelector('span').textContent = ['guide', 'healer', 'archivist'].includes(id)
+        ? tr('Starclock Hall', '星鐘大殿')
+        : tr(site.en, site.zh)
+      place.querySelector('time').textContent = dial(readHour(settings))
+      for (const el of [$('marketReplies'), $('taleChoices')])
+        shortcuts.observe(el, { childList: true })
       recall.title = $('historyTitle').textContent = tr('Conversation log', '對話回顧')
       recall.setAttribute('aria-label', recall.title)
       $('historyBack').textContent = tr('Resume conversation', '回到對話')
@@ -120,6 +157,7 @@ export function talkHistory(settings) {
     },
     clear() {
       observer.disconnect()
+      shortcuts.disconnect()
       list.replaceChildren()
       log.hidden = recall.hidden = true
       recall.setAttribute('aria-expanded', 'false')
