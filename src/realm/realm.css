@@ -21,6 +21,7 @@
 @import './conversation.css';
 @import './market-talk.css';
 @import './market-atlas.css';
+@import './fen-listen.css';
 @import './title.css';
 @font-face {
   font-family: Fraunces;
@@ -166,6 +167,7 @@ body[data-mode='transfer'] #shortcuts { display: none }
     linear-gradient(0deg, #05071873, transparent 25%);
   transition: opacity 0.6s;
 }
+body[data-mode='listening'] #shade,
 body[data-mode='song'] #shade,
 body[data-mode='play'] #shade,
 body[data-mode='map'] #shade,
@@ -1420,7 +1422,7 @@ body[data-mode='portrait'] #shade {
 #atlas:not(.spirits, .hunting, .challenges) #destinations button:last-child:nth-child(3n+2) {
   grid-column: span 3;
 }
-#atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline,.postal) {
+#atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline,.postal,.wetland) {
   color: var(--region);
   box-shadow: inset 0 -2px color-mix(in srgb, var(--region) 45%, transparent);
 }

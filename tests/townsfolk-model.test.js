@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Group, Texture, Vector3 } from 'three'
 import { townsfolk, townsfolkEyes } from '../src/realm/townsfolk.js'
+import { mistfen } from '../src/realm/valley.js'
 
 const camera = new Vector3(0, 1.42, 3)
 const actor = (id) => ({ id, x: 0, y: 0, z: 0, yaw: 0, activity: 'rest' })
@@ -25,7 +26,7 @@ for (const low of [true, false]) {
       (low ? 'low' : 'high'),
     () => {
       const { scene, people, update } = street(low)
-      assert.equal(people.length, 4)
+      assert.equal(people.length, 5)
       update()
       const materials = new Set()
       let triangles = 0
@@ -48,6 +49,7 @@ for (const low of [true, false]) {
           Math.abs(root.getObjectByName('Eyes').getWorldPosition(new Vector3()).y - h) < 0.01,
         )
         if (root.name === 'lark') assert.ok(g.index.count / 3 < (low ? 7500 : 15500))
+        else if (root.name === 'reed') assert.ok(g.index.count / 3 < (low ? 6000 : 13500))
         else triangles += g.index.count / 3
       }
       assert.equal(materials.size, 1)
@@ -95,6 +97,27 @@ test('A moving resident can work, greet, look at a passer-by and hold a reduced-
   })
 })
 
+test('Reed lifts the pipe to the bill, then lowers it on greeting or reduced motion', () => {
+  const { scene, people, update } = street(true)
+  const ranger = people.find((a) => a.id === 'reed')
+  const root = scene.getObjectByName('reed')
+  function gap() {
+    const mouthpiece = root.getObjectByName('Delivery').localToWorld(new Vector3(0, 0.31, 0))
+    const bill = root.getObjectByName('Face').localToWorld(new Vector3(0, -0.132, 0.493))
+    return mouthpiece.distanceTo(bill)
+  }
+  ranger.activity = 'work'
+  ranger.whistle = 1
+  update(1)
+  assert.ok(gap() < 0.004)
+  update(1, camera, false)
+  assert.ok(gap() > 0.3)
+  ranger.lookX = 0.5
+  ranger.lookZ = 1
+  update(1)
+  assert.ok(gap() > 0.3)
+})
+
 test('A sleeping or distant traveller is hidden. A close-up shows only its speaker.', () => {
   const { scene, people, update } = street(false)
   const visible = () => scene.children.filter((r) => r.visible).map((r) => r.name)
@@ -114,11 +137,19 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
   people[1].activity = 'sleep'
   people[3].x = 1050
   people[3].z = -915
+  const ranger = people.find((a) => a.id === 'reed')
+  const { x, y, z } = mistfen
+  Object.assign(ranger, { x, y, z })
   update(0.4, camera)
   assert.deepEqual(visible(), ['pip', 'wick'])
   assert.ok(!face.matrixWorld.equals(hiddenPose), 'refresh bones on the first visible frame')
   update(0.5, new Vector3(1050, 1.5, -911))
   assert.deepEqual(visible(), ['lark'])
+  update(0.6, new Vector3(x, y + 1.5, z + 3))
+  assert.deepEqual(visible(), ['reed'])
+  ranger.activity = 'sleep'
+  update(0.7, new Vector3(x, y + 1.5, z + 3))
+  assert.deepEqual(visible(), [])
   assert.equal(
     pip.children.find((o) => o.isSkinnedMesh),
     skin,

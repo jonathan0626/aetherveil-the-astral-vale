@@ -29,7 +29,7 @@ function enamel(boss, low) {
       `
       attribute vec4 panel;
       attribute vec4 state;
-      attribute float rage;
+      attribute vec2 rage;
       attribute float drake;
     ` +
       shader.vertexShader
@@ -39,7 +39,8 @@ function enamel(boss, low) {
       #include <beginnormal_vertex>
       vec3 moved = position;
       status=state;
-      fury=rage;
+      fury=rage.x;
+      float roost=rage.y;
       enamel=panel.y;
       vein=panel.zw/255.;
       crystal=position/.89;
@@ -60,7 +61,7 @@ function enamel(boss, low) {
         objectNormal.xy=rock*objectNormal.xy;
       } else if(panel.x>8.5){
         // The aureole only forms on a wind-up, outside the silhouette.
-        float angle=time*(.113+.047*rage);
+        float angle=time*(.113+.047*fury);
         mat2 drift=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
         moved.xy=drift*moved.xy*(1.22-.194*flex)*smoothstep(.02,.31,flex);
         objectNormal.xy=drift*objectNormal.xy;
@@ -69,9 +70,10 @@ function enamel(boss, low) {
         // cephalic fins move much less than the wing's trailing edge.
         float span=smoothstep(.63,3.65,reach);
         float phase=time*2.38-.72*reach+position.z*.35;
-        moved.y+=span*(.68*sin(phase)+.39*flex);
-        moved.z+=span*.29*cos(phase);
-        objectNormal.x+=side*span*.42*cos(phase)*objectNormal.y;
+        float undulate=span*(1.-.77*roost);
+        moved.y+=undulate*(.68*sin(phase)+.39*flex)-span*.39*roost;
+        moved.z+=undulate*.29*cos(phase);
+        objectNormal.x+=side*undulate*.42*cos(phase)*objectNormal.y;
       } else if(panel.x>6.5) {
         float a=sign(position.y)*(.044*sin(time*1.88)-flex*.235);
         mat2 close=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -106,9 +108,12 @@ function enamel(boss, low) {
           // quicker than the recovery, with a short glide at full span.
           float flap=sin(beat+.22*cos(beat));
           float travel=dragon ? .218 : .26;
-          moved.z+=hand*(.36*cos(beat)-.42*flex);
-          moved.x-=side*hand*.14*(1.-flap);
-          angle=side*(travel*flap+.19*flex-.116*state.z+.106*hand*sin(beat-.61));
+          // Fold the wrist behind the shoulder at rest. The leading
+          // edge still lifts a little, keeping the hovering body aloft.
+          float stroke=1.-.81*roost;
+          moved.z+=hand*(.36*cos(beat)*stroke-.42*flex-1.13*roost);
+          moved.x-=side*hand*(.14*(1.-flap)*stroke+.58*roost);
+          angle=side*(stroke*(travel*flap+.106*hand*sin(beat-.61))+.19*flex-.116*state.z-(.15+.31*hand)*roost);
           pivot=dragon ? vec2(.34*side,-.1) : vec2(.41*side,.16);
         }
         mat2 rotation=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
@@ -364,7 +369,7 @@ function orient(pose, e, rig, dt, dx, dy, dz, motion) {
 }
 
 export function wardens(root, low, boss, motion = true) {
-  const wildlife = !boss && groundArt(root, low)
+  const wildlife = !boss && groundArt(root, low, motion)
   const material = enamel(boss, low)
   const max = boss ? 1 : 2
   const phase = new WeakMap()
@@ -380,7 +385,8 @@ export function wardens(root, low, boss, motion = true) {
     const mesh = new T.InstancedMesh(g, material, max)
     const state = new T.InstancedBufferAttribute(new Float32Array(4 * max), 4)
     g.setAttribute('state', state.setUsage(T.DynamicDrawUsage))
-    const rage = new T.InstancedBufferAttribute(new Uint8Array(max), 1, true)
+    // Two normalized bytes hold fury and wing fold in one attribute.
+    const rage = new T.InstancedBufferAttribute(new Uint8Array(max * 2), 2, true)
     g.setAttribute('rage', rage.setUsage(T.DynamicDrawUsage))
     mesh.name = id + (boss ? ' boss' : ' wardens')
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -418,13 +424,21 @@ export function wardens(root, low, boss, motion = true) {
         }
         phase.set(e, rig)
       }
-      if (motion) rig.t += elapsed * (e.frozen > 0 ? 0.077 : e.roost ? 0.4 : 1)
+      const resting = e.roost && !e.returning && !e.charge && Number.isFinite(e.idleYaw) ? 1 : 0
+      if (!motion || rig.fold == null || elapsed < 0 || elapsed > 0.33 || e.charge)
+        rig.fold = resting
+      else if (rig.fold !== resting) {
+        rig.fold += (resting - rig.fold) * (1 - Math.exp(-elapsed * (resting ? 4 : 10)))
+        if (Math.abs(rig.fold - resting) < 1 / 510) rig.fold = resting
+      }
+      if (motion) rig.t += elapsed * (e.frozen > 0 ? 0.077 : 1 - 0.6 * rig.fold)
       orient(pose, e, rig, elapsed, dx, dy, dz, motion)
       mesh.setMatrixAt(mesh.count, pose.matrix)
       const rage = mesh.geometry.attributes.rage
       const fury = e.enraged ? 1 : 0
-      if (rage.getX(mesh.count) !== fury) {
-        rage.setX(mesh.count, fury)
+      const fold = Math.round(255 * rig.fold) / 255
+      if (rage.getX(mesh.count) !== fury || rage.getY(mesh.count) !== fold) {
+        rage.setXY(mesh.count, fury, fold)
         rage.needsUpdate = true
       }
       state.setXYZW(mesh.count++, e.charge, Math.min(1, e.frozen * 5), e.hit, rig.t)

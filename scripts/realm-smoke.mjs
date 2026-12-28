@@ -1139,6 +1139,11 @@ async function touchJourney() {
   assert.equal(await phone.locator('#destinations .lookout').count(), 2)
   assert.equal(await phone.locator('#destinations .skyline').count(), 8)
   assert.equal(await phone.locator('#destinations .postal').count(), 1)
+  assert.equal(await phone.locator('#destinations .wetland').count(), 1)
+  await phone.locator('#destinations .wetland').tap()
+  assert.match(await phone.innerText('#destination'), /霧鈴澤/)
+  assert.equal(await phone.innerText('#go'), '追蹤')
+  await visible(phone, 'go')
   await phone.locator('#destinations .skyline').last().tap()
   assert.match(await phone.innerText('#destination'), /霜蝶迴廊/)
   assert.equal(await phone.innerText('#go'), '追蹤')
@@ -1308,6 +1313,30 @@ async function touchJourney() {
   assert.ok(awakened.signals.includes('sunfall'))
   assert.ok(awakened.places.includes('sunfall'))
   console.log('Sunfall discovery and sun wheel activation passed.')
+  await resumeAt({ x: -1170, z: 1002, y: 55, pitch: 0 })
+  await visible(phone, 'activate')
+  assert.match(await phone.textContent('#actionName'), /蘆哨/)
+  await phone.tap('#activate')
+  assert.equal(await phone.getAttribute('body', 'data-mode'), 'listening')
+  // Read the visible cues, including two consecutive calls from one bank.
+  const sequence = await phone.evaluate(() => {
+    const root = document.getElementById('fenWatch')
+    const heard = []
+    for (let i = 0; i < 110 && root.dataset.phase !== 'reply'; i++) {
+      window.draw(1)
+      const note = root.querySelector('button.singing')
+      if (note) heard[root.querySelectorAll('li.done').length] = note.dataset.bank
+    }
+    return heard
+  })
+  assert.equal(sequence.length, 3)
+  for (const side of sequence) await phone.tap('#fenWatch [data-bank="' + side + '"]')
+  assert.equal(await phone.getAttribute('#fenWatch', 'data-phase'), 'complete')
+  assert.equal((await journal(phone)).fen, 'heard')
+  await phone.tap('#fenWatch .fenExit')
+  await step(phone, 2, true)
+  assert.equal(await phone.getAttribute('body', 'data-mode'), 'play')
+  console.log('Mistbell whistle, silent cues, touch response and saved encounter passed.')
   await resumeAt({ x: -668, z: 622, y: 78, pitch: 0.24 })
   await visible(phone, 'activate')
   assert.match(await phone.textContent('#actionName'), /呼喚星鯨/)

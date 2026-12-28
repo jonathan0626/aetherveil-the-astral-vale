@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 1464
+export const radius = 1624
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -276,7 +276,20 @@ export const sunpost = {
   padHeight: 0.06,
   pitch: 0.29,
 }
-export const ridgeSites = [...skyline, sunpost]
+export const mistfen = {
+  id: 'mistfen',
+  en: 'Mistbell Fen',
+  short: 'Mistbell',
+  zh: '霧鈴澤',
+  x: -1170,
+  z: 1000,
+  y: 55,
+  hue: 0x91e6cb,
+  entry: 21,
+  padHeight: 0.06,
+  pitch: 0.22,
+}
+export const ridgeSites = [...skyline, sunpost, mistfen]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
 export const landmarks = [village, falls, ...uplands, ...ridgeSites]
 export const sites = [home, ...seals, ...landmarks]
@@ -547,6 +560,13 @@ export function marshRadius(x, z) {
   return Math.hypot((x - 58) / 190, (z - 1030) / 126)
 }
 
+// The southwest basin opens below the whale cliffs. Share its footprint
+// with the travel chart and the ground shader's damp sedge banks.
+export function fenCover(x, z, dist) {
+  if (x >= -520 || z <= 662) return 0
+  return ease(520, 695, -x) * ease(662, 809, z) * ease(1040, 1144, dist)
+}
+
 // Share the snowline with the ground colour and conifer placement.
 export function snowCover(x, z, dist) {
   if (x >= -220 || z >= -254 || dist < 724) return 0
@@ -605,7 +625,8 @@ export function heightAt(x, z) {
         0.11 * noise(x / 1.8, z / 1.8)) *
       ease(0.9, 1.3, basin)
   let local,
-    postal = 0
+    postal = 0,
+    fen = 0
   if (dist > 190) {
     local = terrainGrid[terrainCell(x)]?.[terrainCell(z)]
     // The old backdrop is now traversable. Break its ridge into highland
@@ -653,6 +674,15 @@ export function heightAt(x, z) {
         9 * ease(858, 876, line) +
         9 * ease(897, 913, line)
       h = mix(h, shelf, coast)
+      fen = fenCover(x, z, dist)
+      if (fen) {
+        // Two raised banks bracket a winding channel. Uneven hummocks
+        // give the wet flats texture without forcing a climb at each bend.
+        const channel = z - 950 - 0.19 * (x + 947) + 18 * ridge + 5 * detail
+        const bluff = ease(33, 132, Math.abs(channel))
+        const wetland = 53 + 2 * ridge + detail + bluff * (13 + 5 * ridge + detail)
+        h = mix(h, wetland, fen)
+      }
     }
     // High cirques carved along two diagonal moraines. Keep the hanging
     // valley between them below the sightline from the last approach.
@@ -692,8 +722,7 @@ export function heightAt(x, z) {
   if (x > 179 && x < 372 && z < -39 && z > -290) h = gradeTrail(x, z, h, 1)
   if (dist > 280) h = ridgeHeight(x, z, h)
   // Beyond the old rim, a narrow saddle separates two traversable ridges.
-  // The glacial and postal passes replace the inner ridge. Neither band
-  // shapes the flatlands in between, so don't sample the crown there.
+  // The glacial and postal passes and the basin cut through the inner ridge.
   if ((dist > 1158 && dist < 1260) || dist > radius - 50) {
     const crown = 74 + 7 * noise(x / 55, z / 55) + 3 * noise(x / 16, z / 16)
     const weight =
@@ -702,7 +731,8 @@ export function heightAt(x, z) {
         : ease(1158, 1213, dist) *
           (1 - ease(1213, 1260, dist)) *
           (1 - snowCover(x, z, dist)) *
-          (1 - postal)
+          (1 - postal) *
+          (1 - fen)
     h = mix(h, crown, weight)
   }
   // Keep courtyards and lintels on a level foundation.

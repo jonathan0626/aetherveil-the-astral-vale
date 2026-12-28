@@ -9,7 +9,7 @@ import {
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
 import { terrainFocus } from './frame-budget.js'
-import { postRoad, skylineTrails, winterPass } from './high-road.js'
+import { fenRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
 import { prng as generator, skyline, surface, radius, pathDistance, snowCover } from './valley.js'
 
 const tau = 2 * Math.PI
@@ -158,6 +158,26 @@ function treeSet(scene, shape, palette, size, name) {
       refresh(leaves)
     },
   }
+}
+
+// Each visible stand centre lies in the eye's cell or one of its eight
+// neighbours, even at the larger exit range. Count the heaviest such
+// neighbourhood once instead of reserving the entire valley for each LOD.
+function standCapacity(copses, size) {
+  const stride = 2 * Math.ceil(radius / size) + 3
+  const loads = new Map()
+  let peak = 0
+  for (const { x, z, members } of copses) {
+    const cell = Math.floor(x / size) * stride + Math.floor(z / size)
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const key = cell + i * stride + j
+        const count = (loads.get(key) ?? 0) + members.length
+        loads.set(key, count)
+        peak = Math.max(peak, count)
+      }
+  }
+  return peak
 }
 
 function lanternBugs(scene, trees, low) {
@@ -468,7 +488,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const mist = [0x68b7ac, 0x5c8192, 0xa3cada, 0xd4b38a]
   const bay = skyline.find((site) => site.id === 'starbay')
   // Append each new ring after the existing bands.
-  const rings = [879, 966, 1084, 1208, 1328, radius]
+  const rings = [879, 966, 1084, 1208, 1328, 1464, radius]
   for (let i = 0; i < 260 + 120 * rings.length; i++) {
     const outer = i >= 92
     const rim = i >= 260
@@ -586,12 +606,15 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   // Separate seeds keep the original winter route stable. The post road mixes
   // copper deciduous groves with cool green firs above the wind-cut valley.
   const ice = [0x417991, 0x84abc2, 0x38637d, 0x529596]
+  const jade = [0x298f7f, 0x7aa575, 0x5cac94, 0xc4b569]
   const firs = generator(4218)
   const cedars = generator(10604)
+  const alders = generator(9174)
   for (const line of skylineTrails) {
     const postal = postRoad(line)
-    if (!postal && !winterPass(line)) continue
-    const randomBank = postal ? cedars : firs
+    const basin = fenRoad(line)
+    if (!postal && !basin && !winterPass(line)) continue
+    const randomBank = basin ? alders : postal ? cedars : firs
     for (let i = 1; i < line.length; i++) {
       const [a, b] = line[i - 1]
       const dx = line[i][0] - a,
@@ -607,16 +630,19 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
         const y = surface(x, z)
         if (y > 92 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.65) continue
         if (solids.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 7 ** 2)) continue
-        const pine = !postal || (j + i) % 3 === 0
-        const palette = postal ? (pine ? fern : copper) : ice
+        // A lower, broad canopy takes over as the trail descends into the fen.
+        const pine = basin ? y > 64 : !postal || (j + i) % 3 === 0
+        const palette = basin ? (pine ? mist : jade) : postal ? (pine ? fern : copper) : ice
         plant(x, z, pine, 0.55 + randomBank() * 0.82, palette[(j + i) % 4], false, members)
       }
       if (members.length) copses.push({ x: a + dx / 2, z: b + dz / 2, members, visible: false })
     }
   }
   // Size the instance buffers once. Colliders stay active even for culled stands.
+  const range = low ? 164 : 220
+  const exitRange = range + 21
   const coreCount = trees.length
-  const capacity = coreCount + copses.reduce((n, stand) => n + stand.members.length, 0)
+  const capacity = coreCount + standCapacity(copses, exitRange)
   const gap = { value: 0.5 }
   const wood = clearance(
     new T.MeshLambertMaterial({ map: barkPlate(random), vertexColors: true }),
@@ -644,7 +670,6 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const beds = meadow(scene, low, heightAt, isClear, time, bedAt)
   const view = visibility()
   const reach = low ? 43 : 68
-  const range = low ? 164 : 220
   const nearby = []
   let anchorX = Infinity,
     anchorZ = Infinity
@@ -670,7 +695,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
     }
     for (const stand of nearby) {
       const active =
-        (stand.x - p.x) ** 2 + (stand.z - p.z) ** 2 < (range + (stand.visible ? 21 : 0)) ** 2
+        (stand.x - p.x) ** 2 + (stand.z - p.z) ** 2 < (stand.visible ? exitRange : range) ** 2
       if (active === stand.visible) continue
       stand.visible = active
       changed = true

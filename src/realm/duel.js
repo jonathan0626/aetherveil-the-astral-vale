@@ -249,6 +249,10 @@ export function duels(
     vitals,
     clear,
     update,
+    watch(dt, eye) {
+      // The encounter clock, projectiles and combat inputs stay paused in the hide.
+      art.update(dt, state, eye)
+    },
     attack: casting.attack,
     cancelFire() {
       casting.cancel()

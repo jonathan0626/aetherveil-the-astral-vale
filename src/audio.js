@@ -165,6 +165,7 @@ export function createAudio() {
       juniper: [275, 510, 1790, 0.213],
       wick: [154, 390, 980, 0.241],
       lark: [224, 525, 1290, 0.212],
+      reed: [188, 479, 1120, 0.278],
     }[actor]
     if (!profile) return
     stopPreview()
@@ -319,6 +320,18 @@ export function createAudio() {
 
   function cue(name, number = 0) {
     if (!bus || !enabled || paused || ctx.state === 'closed' || voices.size >= 32) return
+    if (name === 'reedCall') {
+      // Breath through the carved reed followed by a short, bending overtone.
+      const air = ctx.createOscillator()
+      const now = ctx.currentTime
+      const f = number ? 526 : 394
+      air.frequency.setValueAtTime(f * 0.87, now)
+      air.frequency.exponentialRampToValueAtTime(f, now + 0.13)
+      air.frequency.exponentialRampToValueAtTime(f * 0.96, now + 0.46)
+      swish(1830, 770, 0.36, 0.08)
+      play(air, now, 0.5, 0.081, undefined, number ? .62 : -.62, 0.07)
+      return
+    }
     if (name === 'southDoors') {
       // Latch, two offset hinge creaks and the dead weight of the stops.
       // Schedule against the audio clock, so a slow frame can't stack them.

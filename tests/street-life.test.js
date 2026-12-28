@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Texture } from 'three'
-import { village, sunpost, obstacles } from '../src/realm/valley.js'
+import { village, sunpost, mistfen, obstacles } from '../src/realm/valley.js'
+import { mistfen as makeHide } from '../src/realm/mistfen.js'
 import { sunpost as makePost } from '../src/realm/sunpost.js'
 import { hamlet } from '../src/realm/hamlet.js'
 import { keepers } from '../src/realm/keepers.js'
@@ -49,6 +50,36 @@ test('the postmaster works a separate shift and can reach both shelves without b
   assert.equal(lark.activity, 'work')
   life.update(6, hero())
   assert.notEqual(life.nearby(hero()), lark)
+})
+
+test('Reed walks both banks, greets a visitor and goes off duty independently of Dawnwing', () => {
+  const life = streetLife()
+  const a = life.walkers.find((w) => w.id === 'reed')
+  const { solids, lintels } = makeHide(mistfen, true, new Texture(), new Texture())
+  const world = obstacles(solids, lintels)
+  const p = { ...mistfen, x: mistfen.x - 3.25, z: mistfen.z + 4, onGround: true, yaw: 0 }
+  life.update(4.99, p)
+  assert.equal(life.nearby(p), undefined)
+  const activities = new Set()
+  for (let i = 0; i < 1200; i++) {
+    life.update(6 + i / 600, p, 0.1, world)
+    if (!i) {
+      assert.equal(life.nearby(p), a)
+      assert.ok(a.greeting > 0)
+      assert.equal(a.lookX, p.x)
+    }
+    assert.ok(!world.blocked(a.x, a.y, a.z))
+    assert.ok(a.speed >= 0 && a.speed < 1.65)
+    activities.add(a.activity)
+  }
+  assert.deepEqual(activities, new Set(['work', 'walk', 'rest']))
+  life.update(22, p)
+  assert.equal(a.activity, 'sleep')
+  assert.equal(life.nearby(p), undefined)
+  life.update(9, sunpost)
+  assert.equal(a.activity, 'sleep', 'a distant schedule does no work')
+  life.update(9, p)
+  assert.equal(a.z, mistfen.z + 13)
 })
 
 const hero = (x = 0, z = 0) => ({

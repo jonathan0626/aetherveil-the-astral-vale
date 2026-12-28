@@ -171,6 +171,11 @@ const moonGate = [58, 1151, 46.5],
   lotus = [58, 1110, 46]
 const snowGate = [-770, -942, 87]
 const postGate = [1050, -865, 79]
+const fenGate = [-1170, 1042, 55]
+const spillway = [-421, 790, 63]
+export function fenRoad(line) {
+  return line.at(-1) === fenGate
+}
 export function postRoad(line) {
   return line.at(-1) === postGate
 }
@@ -357,7 +362,7 @@ export const skylineTrails = [
     [-309, 639, 55],
     [-331, 713, 57],
     [-397, 741, 59],
-    [-421, 790, 63],
+    spillway,
     [-480, 778, 66],
     [-529, 742, 70],
     [-584, 720, 72],
@@ -510,6 +515,45 @@ export const skylineTrails = [
     postGate,
   ],
   [postGate, [1050, -915, 79]],
+  // The ridge path from Starwhale Bay looks down over the marsh.
+  // Bend around the west bank so the herd keeps its own east shore.
+  [
+    pier,
+    [-710, 690, 78],
+    [-787, 691, 74],
+    [-831, 663, 73],
+    [-884, 698, 69],
+    [-898, 749, 66],
+    [-955, 779, 68],
+    [-1020, 765, 72],
+    [-1074, 816, 69],
+    [-1147, 841, 63],
+    [-1150, 892, 60],
+    [-1190, 944, 57],
+    [-1207, 977, 55],
+    [-1203, 1003, 55],
+    [-1193, 1022, 55],
+    fenGate,
+  ],
+  // The lower road runs along the flanks of the old tidal channels.
+  [
+    spillway,
+    [-463, 842, 66],
+    [-539, 873, 71],
+    [-591, 934, 66],
+    [-662, 954, 60],
+    [-695, 999, 58],
+    [-777, 1018, 56],
+    [-829, 988, 58],
+    [-893, 1011, 57],
+    [-920, 1067, 55],
+    [-993, 1080, 55],
+    [-1039, 1051, 56],
+    [-1076, 1065, 55],
+    [-1137, 1067, 55],
+    fenGate,
+  ],
+  [fenGate, [-1170, 1000, 55]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

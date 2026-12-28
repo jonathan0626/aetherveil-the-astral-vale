@@ -29,7 +29,7 @@ export const calls = {
   'ground:scorpion': call('click', 254, 4370, 1.82, 0.24, 0.11),
 }
 
-const interval = { aggro: 0.28, windup: 0.075, attack: 0.055, hurt: 0.14, death: 0.09, enrage: 0.3 }
+const interval = { aggro: 0.28, windup: 0.075, attack: 0.055, hurt: 0.14, death: 0.09, enrage: 0.3, call: 0.7 }
 
 export function monsterMix(enemy, listener) {
   const dx = enemy.x - listener.x
@@ -97,7 +97,12 @@ export function monsterChorus(ctx, noise, play, voices) {
       play(src, start, duration, volume * power, filter, mix.pan, rise)
     }
 
-    if (event === 'hurt') {
+    if (event === 'call') {
+      const duration = voice === 'howl' ? 1.21 : 0.72
+      sing(0.84, 1.48, 1.14, duration, 0.103, 0, 'sine')
+      sing(1.54, 2.94, 2.22, duration * 0.84, 0.04, 0.045, 'triangle')
+      breath(0.52, 0.9, duration * 0.8, 0.071, 0, 0.075)
+    } else if (event === 'hurt') {
       sing(1.7, 1.1, 0.74, 0.155, 0.064)
       breath(1.4, 0.5, 0.13, 0.14)
     } else if (event === 'windup') {

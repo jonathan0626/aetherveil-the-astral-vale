@@ -123,6 +123,12 @@
 #panel.inConversation:has([data-actor='juniper']) { --glow: #9cf0c6; }
 #panel.inConversation:has([data-actor='wick']) { --glow: #ccbdff; }
 #panel.inConversation:has([data-actor='lark']) { --glow: #ffb5d9; }
+#panel.inConversation:has([data-actor='reed']) { --glow: #96efd9; }
+#panel.inConversation [data-actor='reed'] #speakerSeal path:last-child {
+  d: path('M25 57Q41 48 49 30M30 51Q23 33 57 21Q55 38 48 41L42 42L44 45Q38 49 30 51Z');
+  fill: var(--glow);
+  stroke: #0b2439;
+}
 #panel.inConversation :is([data-actor='pip'], [data-actor='juniper'], [data-actor='wick'], [data-actor='lark']) #speakerSeal path:last-child {
   fill: var(--glow);
   stroke: #0b2439;

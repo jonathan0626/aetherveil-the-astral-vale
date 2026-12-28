@@ -1,4 +1,5 @@
-import { sunpost, falls, village } from './valley.js'
+import { sunpost, falls, village, mistfen } from './valley.js'
+import { claimFen } from './fen-watch.js'
 import { echoes } from './journey.js'
 import { shift } from './street-life.js'
 import { postage, received, pay, acceptLetter, addSeal, postText } from './dawn-mail.js'
@@ -76,6 +77,70 @@ function smallTalk(a, s) {
 
 export function streetStory(a, s, ui) {
   const { line, mark, back, choice, action, tr, save, follow, leave } = ui
+  if (a.id === 'reed') {
+    if (s.fen === 'heard') {
+      line([
+        'I heard a third voice out there. Was that you? Even the shy one turned to listen.',
+        '方才我聽見第三個聲音。是你吧？連那隻怕生的都轉過頭來了。',
+      ])
+      choice(
+        'take',
+        tr('Whistle their reply', '吹給鶴羽聽'),
+        () => {
+          if (!claimFen(s)) {
+            mark(tr('Make room for two shards.', '請先騰出兩份星砂的空間。'))
+            return
+          }
+          line(
+            [
+              'That’s them. Take these two shards. I found one in each hoofprint on the bank.',
+              '就是這個調子。送你兩粒星砂，我在岸上兩個蹄印裡各撿了一粒。',
+            ],
+            'joy',
+          )
+          mark(
+            tr('Shards +2', '星砂 +2') + (ui.paid(a) ? '' : tr(' · Session only', ' · 僅本次有效')),
+          )
+          back()
+        },
+        tr('2 shards', '星砂 ×2'),
+      )
+    } else if (s.fen === 'kept') {
+      line(
+        [
+          'They know your whistle now. Yesterday I tried it. Both of them went right on eating.',
+          '牠們認得你的哨聲了。昨天我也試了一次，結果兩隻都只顧著吃草。',
+        ],
+        'joy',
+      )
+    } else if (a.activity === 'walk' || a.activity === 'rest') {
+      line([
+        'Come along the bank with me. When one stag drinks, the other keeps an ear turned to the trail.',
+        '陪我沿岸走一段吧。一隻鹿低頭喝水時，另一隻總會把耳朵轉向小徑。',
+      ])
+    } else {
+      line(
+        s.hour < 12
+          ? [
+              'Hear that through the mist? They call across the water before the first drink.',
+              '聽見霧裡的聲音了嗎？牠們喝第一口水前，總要先隔著水面打聲招呼。',
+            ]
+          : [
+              'Wait for the wind to drop. When the little bells go quiet you can hear both stags.',
+              '等風小些。等樹上的鈴鐺靜下來，就能聽見兩隻鹿的聲音了。',
+            ],
+      )
+    }
+    choice('ask', tr('How can I answer them?', '怎麼回應鹿鳴？'), () => {
+      line([
+        'Try the whistle in the middle of the hide. Watch for three calls, left or right. Play them back in order, then come and tell me.',
+        '去試試亭子中央的蘆哨。看清楚三聲鹿鳴各自來自左岸或右岸，依序吹回去，再來告訴我。',
+      ])
+      back()
+    })
+    choice('back', tr('See you at the bank', '水邊見'), leave, shift(a))
+    return
+  }
   if (a.id === 'lark') {
     if (received(s)) {
       line([postText({ ...s, zh: false }), postText({ ...s, zh: true })], 'joy')
@@ -213,6 +278,16 @@ export function streetStory(a, s, ui) {
         )
       },
     )
+  }
+  if (a.id === 'wick' && s.fen !== 'kept') {
+    choice('fen', tr('Who lit the jade lamps?', '青色的燈是誰點的？'), () => {
+      line([
+        'Reed keeps those burning. Look southwest from Starwhale Bay and follow the bells. The ranger walks the bank from five until ten at night.',
+        '是鶴羽。從星鯨灣往西南看，跟著鈴聲走。每天清晨五點到晚上十點，他都在巡澤。',
+      ])
+      back()
+      action(tr('Track Mistbell Fen', '追蹤霧鈴澤'), () => follow(mistfen))
+    })
   }
   choice('back', tr('See you around', '改天見'), leave, shift(a))
   if (s.mail?.phase === 'carrying') route()

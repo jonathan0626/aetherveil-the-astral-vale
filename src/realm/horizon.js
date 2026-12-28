@@ -6,29 +6,30 @@ function compact(indices) {
   return { vertices, pattern: indices.map((index) => remap.get(index)) }
 }
 
-// Interior cells reuse one coarse grid. The trimmed outer edge keeps
-// every seam vertex and has a different index range in each cell.
-export function batchHorizon(scene, grid, size, paired, inView) {
-  const interior = compact(paired.array)
+// Most cells share the same coarse grid. Group the transition fans with
+// their adjacent trimmed rim, preserving each cell's exact edge indices.
+export function batchHorizon(scene, grid, size, coarse, inView) {
+  const layouts = coarse.map((index) => index && compact(index.array))
   const groups = new Map()
   for (const tile of grid) {
-    if (!tile) continue
-    // Leave mixed-resolution fans on either side of a detail change independent.
-    if (tile.geom && !(tile.west && tile.east && tile.north && tile.south)) continue
-    const key = tile.geom
-      ? Math.floor(tile.x / (3 * size)) + ',' + Math.floor(tile.z / (3 * size))
-      : Math.floor((Math.atan2(tile.z, tile.x) * 16) / Math.PI)
+    if (!tile || tile.horizonMask === 0) continue
+    const key =
+      tile.horizonMask === 15
+        ? Math.floor(tile.x / (3 * size)) + ',' + Math.floor(tile.z / (3 * size))
+        : Math.floor((Math.atan2(tile.z, tile.x) * 16) / Math.PI)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(tile)
   }
   for (const tiles of groups.values()) {
     if (tiles.length < 2) continue
-    const rim = !tiles[0].geom
+    const rim = tiles[0].horizonMask !== 15
     if (rim) tiles.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x))
     const first = tiles[0].mesh
     const geometry = new T.BufferGeometry()
     const slices = tiles.map((tile) =>
-      rim ? compact(tile.mesh.geometry.index.array.subarray(tile.horizon)) : interior,
+      tile.geom
+        ? layouts[tile.horizonMask]
+        : compact(tile.mesh.geometry.index.array.subarray(tile.horizon)),
     )
     let count = 0
     const starts = [0]

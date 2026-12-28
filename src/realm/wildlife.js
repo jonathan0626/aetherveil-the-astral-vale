@@ -1,7 +1,7 @@
-import { clearRoutine, forage, linkNeighbours } from './ecosystem.js'
+import { clearRoutine, forage, linkNeighbours, socialPause } from './ecosystem.js'
 import { wildWindup } from './attacks.js'
 import { cleaveReach } from './timing.js'
-import { gates, radius, surface } from './valley.js'
+import { gates, radius, surface, mistfen } from './valley.js'
 
 // The endpoints follow existing paths, well clear of the bridge spawn,
 // fast-travel landings and boss circles. Their midpoint is the map pin.
@@ -44,6 +44,10 @@ const routes = [
   // The pair ranges along the east wall, out of reach of the entry and seals.
   ['frost', -739, -998, 0, 3.6],
   ['frost', -739, -986, 0, 3.6],
+  // Separate lanes to the water. The western tip of each trail is still
+  // outside sight range of the blind and the fast travel pad.
+  ['briar', mistfen.x + 26.8, mistfen.z - 3.6, 3.4, -0.9, 'pond'],
+  ['briar', mistfen.x + 26.8, mistfen.z + 3.6, 3.4, 0.9, 'pond'],
 ]
 
 const recovery = 1.36
@@ -130,10 +134,10 @@ export const species = {
 
 // Elite species use an existing region's reward table, never its gate or
 // patrol model. Keep this distinction on the map as well as in battle.
-export const territories = routes.map(([id, x, z, dx, dz]) => {
+export const territories = routes.map(([id, x, z, dx, dz, habitat]) => {
   const kind = species[id]
   const gate = gates.find((g) => g.id === (kind.region ?? id))
-  return { species: id, hue: kind.hue ?? gate.hue, gate, x, z, dx, dz }
+  return { species: id, hue: kind.hue ?? gate.hue, gate, x, z, dx, dz, habitat }
 })
 
 export function createWildlife() {
@@ -282,8 +286,44 @@ function quake(e, world, p, eye, dt, trace, slash) {
 
 export const isArmored = (e) => e.kind?.attack === 'charge' && (e.charge > 0 || e.lunge > 0)
 
-function patrol(e, world, dt, hour, time, neighbour) {
+// The lookout draws the actual pair to separate water access points. It
+// never spawns stand-ins, revives a slain stag or moves through a collider.
+export function approachBank(e, world, dt, calling, answered) {
+  const bank = e.home
+  const dx = bank.x - bank.dx - e.x,
+    dz = bank.z - bank.dz - e.z
+  if (dx * dx + dz * dz > 0.15) {
+    e.activity = 'walk'
+    e.lower *= Math.exp(-dt * 6)
+    e.look = 0
+    walk(e, world, Math.atan2(dx, dz), dt, 2.25)
+    return false
+  }
+  const ease = 1 - Math.exp(-dt * 6)
+  const side = Math.sign(bank.dz)
+  turn(e, -Math.PI / 2 - side * (answered ? 0.58 : 0.32), dt)
+  e.activity = calling ? 'call' : answered ? 'drink' : 'listen'
+  e.speed *= 1 - ease
+  e.look += (side * (calling ? 0.27 : -0.12) - e.look) * ease
+  e.lower += ((!calling && answered ? 1 : 0) - e.lower) * ease
+  return true
+}
+
+export function resetAfterWatch(e) {
+  clearRoutine(e)
+  e.stuck = 0
+  e.speed = 0
+  e.side = 1
+}
+
+function patrol(e, world, dt, hour, time, neighbour, visitor, range2, monster) {
   const { x, z, dx, dz } = e.home
+  if (
+    !e.returning &&
+    Number.isFinite(hour) &&
+    socialPause(e, neighbour, visitor, range2, hour, time, dt, monster)
+  )
+    return
   const ax = x + dx * e.side - e.x,
     az = z + dz * e.side - e.z
   if (!e.pause) e.stuck += dt
@@ -296,6 +336,7 @@ function patrol(e, world, dt, hour, time, neighbour) {
   if (!e.returning && Number.isFinite(hour)) {
     const pace = forage(e, neighbour, hour, time, dt, arrived)
     if (pace) walk(e, world, Math.atan2(x + dx * e.side - e.x, z + dz * e.side - e.z), dt, pace)
+    else if (e.activity === 'drink') turn(e, -Math.PI / 2, dt)
   } else walk(e, world, Math.atan2(ax, az), dt, e.returning ? 3.6 : 1.34)
 }
 
@@ -357,6 +398,7 @@ export function advanceBeast(
     return
   }
   if (range2 > 74 ** 2 && !e.hunting) {
+    if (e.noticed || e.response) clearRoutine(e)
     // Off-screen only. Preserve damage if a returning animal is stranded
     // behind a wall or a shoreline on the way back to its patrol.
     if (e.returning && (p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2 > 74 ** 2) {
@@ -395,7 +437,7 @@ export function advanceBeast(
         provoke(e, monster)
     }
     if (!e.hunting) {
-      if (dt > 0) patrol(e, world, dt, hour, time, neighbour)
+      if (dt > 0) patrol(e, world, dt, hour, time, neighbour, p, range2, monster)
       return
     }
   }

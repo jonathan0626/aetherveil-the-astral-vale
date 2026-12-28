@@ -1,4 +1,4 @@
-import { village, sunpost } from './valley.js'
+import { village, sunpost, mistfen } from './valley.js'
 
 // One game minute is one second of play. Waypoints are minutes into a
 // two-hour round, then metres east and south of the dial. A held waypoint
@@ -125,6 +125,31 @@ const postmaster = {
     sunpost,
   ),
 }
+const ranger = {
+  id: 'reed',
+  en: 'Reed',
+  zh: '鶴羽',
+  role: ['Fen ranger', '巡澤員'],
+  hue: 0x8de6ca,
+  start: 5,
+  end: 22,
+  legs: stops(
+    [
+      [0, -3.25, 2, 'work', east],
+      [24, -3.25, 2],
+      [34, -3.25, 13, 'rest', 0],
+      [46, -3.25, 13],
+      [52, 3.25, 13, 'rest', east],
+      [70, 3.25, 13],
+      [80, 3.25, 2, 'work', east],
+      [108, 3.25, 2],
+      [110, 3.25, 4],
+      [117, -3.25, 4],
+      [120, -3.25, 2],
+    ],
+    mistfen,
+  ),
+}
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi))
 const wrap = (n) => Math.atan2(Math.sin(n), Math.cos(n))
 export const awakeAt = (a, hour) =>
@@ -133,6 +158,16 @@ export const shift = (a) =>
   String(a.start).padStart(2, '0') + ':00 – ' + String(a.end).padStart(2, '0') + ':00'
 export function activityName(a, zh) {
   if (a.activity === 'sleep') return zh ? '已休息' : 'Off duty'
+  if (a.id === 'reed') {
+    if (a.activity === 'walk') return zh ? '巡視澤畔' : 'Walking the bank'
+    return a.activity === 'work'
+      ? zh
+        ? '吹哨喚鹿'
+        : 'Calling the herd'
+      : zh
+        ? '觀察水岸'
+        : 'Watching the water'
+  }
   if (a.activity === 'chat') return zh ? '在廣場聊天' : 'In conversation'
   if (a.activity === 'rest') return zh ? '在街邊歇腳' : 'Taking a break'
   if (a.activity === 'walk') return zh ? '沿街散步' : 'On the move'
@@ -231,27 +266,53 @@ export function streetLife() {
     z: home.z,
   })
   const actors = calendars.map((a) => resident(a, village))
-  const staff = [resident(postmaster, sunpost)]
+  const staff = [resident(postmaster, sunpost), resident(ranger, mistfen)]
   const walkers = [...actors, ...staff]
   let lastHour,
-    lastPost,
-    near = false,
-    atPost = false
+    visitor,
+    caller,
+    near = false
   function update(hour, p, dt = 0, world, force = false) {
-    const station = !!p && !p.court && (p.x - sunpost.x) ** 2 + (p.z - sunpost.z) ** 2 < 85 ** 2
-    if (station) {
-      move(staff[0], hour, dt, p, world, !atPost || Math.abs(hour - lastPost) > 0.1)
-      lastPost = hour
+    const previousHour = lastHour
+    const jump = !Number.isFinite(lastHour) || Math.abs(hour - lastHour) > 0.1
+    lastHour = hour
+    let active
+    caller = undefined
+    if (p && !p.court) {
+      for (const a of staff) {
+        if ((p.x - a.home.x) ** 2 + (p.z - a.home.z) ** 2 >= 85 ** 2) continue
+        move(a, hour, dt, p, world, visitor !== a || jump)
+        if (a.id === 'reed') {
+          // Two short calls per round. Crossing the cue matters, so
+          // waiting at the inn or arriving mid-note never plays it twice.
+          const start = Math.floor(hour / 2) * 120 + (a.x < mistfen.x ? 11 : 91)
+          const elapsed = hour * 60 - start
+          const working = a.activity === 'work' && a.lookX == null
+          a.whistle = working ? clamp(Math.min(elapsed, 1.75 - elapsed) * 3, 0, 1) : 0
+          if (
+            working &&
+            !jump &&
+            visitor === a &&
+            dt > 0 &&
+            elapsed >= 0.6 &&
+            previousHour * 60 - start < 0.6 &&
+            (p.x - a.x) ** 2 + (p.z - a.z) ** 2 < 24 ** 2 &&
+            Math.abs(p.y - a.y) < 6
+          )
+            caller = a
+        }
+        active = a
+        break
+      }
     }
-    atPost = station
+    visitor = active
     const local = !!p && !p.court && (p.x - village.x) ** 2 + (p.z - village.z) ** 2 < 85 ** 2
     if (!local && !force) {
       near = false
-      return station
+      return !!visitor
     }
-    const snap = !near || !Number.isFinite(lastHour) || Math.abs(hour - lastHour) > 0.1
+    const snap = !near || jump
     near = local
-    lastHour = hour
     for (const a of actors) move(a, hour, dt, p, world, snap)
     const [pip, juniper] = actors
     for (let i = 0; i < 2; i++) {
@@ -276,17 +337,18 @@ export function streetLife() {
   }
   function nearby(p, tracked) {
     if (
-      (!near && !atPost) ||
+      (!near && !visitor) ||
       p.court ||
       p.flying ||
       p.landing ||
       !p.onGround ||
-      Math.abs(p.y - (atPost ? sunpost : village).y) > 1.3
+      Math.abs(p.y - (visitor?.home ?? village).y) > 1.3
     )
       return
     let best,
       score = -Infinity
-    for (const a of atPost ? staff : actors) {
+    for (const a of visitor ? staff : actors) {
+      if (visitor && a !== visitor) continue
       if (a.activity === 'sleep') continue
       const dx = a.x - p.x,
         dz = a.z - p.z,
@@ -301,7 +363,15 @@ export function streetLife() {
     }
     return best
   }
-  return { actors, walkers, update, nearby }
+  return {
+    actors,
+    walkers,
+    update,
+    nearby,
+    get caller() {
+      return caller
+    },
+  }
 }
 
 // South to north on Wick's evening round, reversed on his final morning

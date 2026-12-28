@@ -1,20 +1,24 @@
 import * as T from 'three'
 import { groundBeast } from './ground-beast.js'
 import { territories } from './wildlife.js'
-import { clamp, surface, prng, terrainSpacing } from './valley.js'
+import { clamp, surface, prng, radius, terrainSpacing } from './valley.js'
 
 // The simulation uses continuous heights. Sample the rendered triangles
 // near a beast instead, so hooves do not hover over the coarser mobile mesh.
 function visualFloor(low) {
   const step = terrainSpacing(low)
+  // Span the entire world plus the off-edge contact probes on both sides.
+  // A fixed 1024-row key aliases the north and south of the wider valley.
+  const stride = 2 * Math.ceil(radius / step) + 8
   const cache = new Map()
   function vertex(x, z) {
-    const key = x * 1024 + z
-    if (!cache.has(key)) {
-      if (cache.size >= 2048) cache.delete(cache.keys().next().value)
-      cache.set(key, surface(x * step, z * step))
-    }
-    return cache.get(key)
+    const key = x * stride + z
+    let height = cache.get(key)
+    if (height !== undefined) return height
+    if (cache.size >= 2048) cache.delete(cache.keys().next().value)
+    height = surface(x * step, z * step)
+    cache.set(key, height)
+    return height
   }
   function floor(x, z) {
     const u = x / step,
@@ -103,13 +107,14 @@ const vertex = `
   attribute vec4 motion;
   attribute vec4 feet;
   attribute vec3 anatomy;
-  attribute vec2 habit;
-  varying vec3 details;
+  attribute vec4 habit;
+  varying vec4 details;
   varying vec3 coat;
   varying vec2 strand;
   varying vec4 effects;
   varying float finish;
   uniform float clock;
+  uniform float flicker;
   mat2 bend(float t){
     float c=cos(t),s=sin(t);
     return mat2(c,s,-s,c);
@@ -120,7 +125,7 @@ const pose = `
   #include <beginnormal_vertex>
   vec3 moved=position;
   coat=position;
-  details=vec3(anatomy.x, (abs(position.x)-anatomy.z)*23., (position.y-anatomy.y-.048)*29.);
+  details=vec4(anatomy.x, (abs(position.x)-anatomy.z)*23., (position.y-anatomy.y-.048)*29.,0.);
   strand=rig.x>3.5 ? vec2(position.x+position.z*.8,position.y)
     : vec2(position.x*.72+position.y+sin(position.z*8.+position.y*7.)*.037,position.z+position.x*.31);
   if(position.z>1.02)strand=vec2(position.x,position.y+.71*position.z);
@@ -246,6 +251,12 @@ const pose = `
       }
     }
   }else{
+  // The two signed channels are exclusive pairs of idle gestures.
+  // Their easing is shared by all the vertices on this animal.
+  float call=max(habit.z,0.);
+  float groom=max(-habit.z,0.);
+  float listen=max(habit.w,0.);
+  float doze=max(-habit.w,0.);
   float shoulder=smoothstep(.56,1.24,moved.y);
   float roll=trot*motion.x*(.014+rush*.024);
   float front=smoothstep(-.9,.82,moved.z);
@@ -269,7 +280,7 @@ const pose = `
   if(ram)drop-=front*pounce*.35;
   if(lynx)drop-=crouch*.09;
   float thrust=pounce*(.082+.17*front)-crouch*.095;
-  if(rig.x>3.5){
+  if(rig.x>3.5 && rig.x<7.5){
     bool fore=rig.x<5.5;
     // Opposite limbs meet in diagonal pairs. In the stance half-cycle a
     // paw travels backwards at the body's ground speed, then lifts to swing.
@@ -295,28 +306,66 @@ const pose = `
     }
     objectNormal.yz=bend(-advance*joint)*objectNormal.yz;
   }else{
-    if(rig.x>2.5){
+    if(rig.x==3.){
       float tail=max(0.,-position.z-.81);
       moved.x+=sin(1.9*clock+tail*1.72+instanceMatrix[3].z)*tail*.22*(1.-state.z);
-      moved.y+=tail*(.07*breath+.14*trot+.14*flex*flex-crouch*.22);
+      moved.y+=tail*(.07*breath+.14*trot+.14*flex*flex-crouch*.22+.23*listen-.23*doze);
       objectNormal.xz=bend(.21*tail*flex)*objectNormal.xz;
     }else if(rig.x>.5){
-      if(rig.x>1.5){
-        mat2 jaw=bend(.034+rest*.05*(1.+flex)+.515*crouch+.37*pounce+.037*breath);
+      if(rig.x==2.){
+        float gape=stag ? .024*(1.+flex)*rest+.07*crouch : .034+rest*.05*(1.+flex)+.515*crouch+.37*pounce+.037*breath;
+        mat2 jaw=bend(gape+call*(.35+.066*breath));
         vec2 hinge=vec2(anatomy.y-.149,1.14);
         moved.yz=jaw*(moved.yz-hinge)+hinge;
         objectNormal.yz=jaw*objectNormal.yz;
       }
-      // Pin ears back during an attack without bending the horn roots.
-      if(rig.y==0. && moved.z>.72 && moved.z<1.09){
+      if(rig.y==3. || (rig.y==5. && position.y>anatomy.y-.026)){
+        // Both eyelids close on the same beat, staggered across the herd.
+        float phase=fract(.269*clock+instanceMatrix[3].x*.571+instanceMatrix[3].z*.037);
+        float blink=1.-smoothstep(.004,.032,abs(phase-.62));
+        details.w=max(doze,blink*flicker*(1.-state.z)*(1.-crouch));
+        float line=anatomy.y+.039+.37*(abs(position.x)-anatomy.z);
+        moved.y=mix(moved.y,line,.925*details.w);
+      }
+      // Flick the nearer ear towards a sound. Its root stays on the skull
+      // through the neck arc, independent of the branched antlers.
+      if(rig.x==8.){
+        float side=sign(position.x);
+        float phase=fract(.311*clock+instanceMatrix[3].z*.27+side*.23);
+        float flick=(1.-smoothstep(.0,.054,abs(phase-.43)))*flicker*(1.-state.z);
+        float turn=.27*watch*side+.25*listen-.29*flick-.44*crouch-.21*doze;
+        float perk=.21*listen+.24*flick-.38*doze-.32*crouch+.05*breath;
+        vec3 hinge=vec3(.14*side,anatomy.y+.12,1.04);
+        mat2 swivel=bend(side*turn);
+        mat2 lift=bend(side*perk);
+        moved.xz=swivel*(moved.xz-hinge.xz)+hinge.xz;
+        moved.xy=lift*(moved.xy-hinge.xy)+hinge.xy;
+        objectNormal.xz=swivel*objectNormal.xz;
+        objectNormal.xy=lift*objectNormal.xy;
+      }else if(!stag && anatomy.x!=4. && rig.y==0. && moved.z>.72 && moved.z<1.09){
         float ear=smoothstep(.23,.54,position.y-anatomy.y);
         moved.z-=ear*(.119*crouch+.038*flex);
         moved.y-=ear*.134*crouch;
       }
-      mat2 nod=bend((stag||ram?.79:.59)*rest+.052*trot*motion.w+.033*breath+(stag?.29:.38)*crouch+(ram?.58:stag?.52:-.18)*pounce-.29*max(0.,state.y));
+      // The stag bows from the withers. Counter-rotate at the poll so
+      // its muzzle reaches the water while the crown stays above it.
+      if(rig.x!=9. && (stag || anatomy.x==4.)){
+        float tilt=(stag?-.22*rest:0.)-.44*call+.08*groom-.09*listen;
+        mat2 poll=bend(tilt);
+        vec2 base=vec2(anatomy.y,1.01);
+        moved.yz=poll*(moved.yz-base)+base;
+        objectNormal.yz=poll*objectNormal.yz;
+      }
+      float bow=stag ? 1.41 : ram ? .79 : .59;
+      float nodAngle=bow*rest+.052*trot*motion.w+.033*breath+(stag?.29:.38)*crouch+(ram?.58:stag?.52:-.18)*pounce-.29*max(0.,state.y)-.24*call;
+      if(rig.x==9.)nodAngle*=smoothstep(.73,1.185,position.y)*smoothstep(.18,.735,position.z);
+      mat2 nod=bend(nodAngle);
       moved.yz=nod*(moved.yz-vec2(1.205,.568))+vec2(1.205,.568);
       objectNormal.yz=nod*objectNormal.yz;
-      mat2 sweep=bend(.38*watch+(!ram&&!lynx ? .19*crouch-.32*pounce : 0.)+.059*flex*(1.-rush)-roll*.55);
+      // The crest flattens over the shoulder blades instead of bulging
+      // outwards as the broad base of the neck rotates to the water.
+      if(rig.x==9.)moved.y-=.211*rest*smoothstep(1.3,1.51,position.y)*(1.-smoothstep(.62,.985,position.z));
+      mat2 sweep=bend((.38+.69*groom+.28*listen)*watch+(!ram&&!lynx ? .19*crouch-.32*pounce : 0.)+.059*flex*(1.-rush)-roll*.55);
       moved.xz=sweep*(moved.xz-vec2(0.,.72))+vec2(0.,.72);
       objectNormal.xz=sweep*objectNormal.xz;
     }
@@ -329,7 +378,7 @@ const pose = `
   moved.y*=1.-.83*death*death;
   moved.y+=dot(gait.zw,moved.xz)*(1.-.32*smoothstep(.14,1.4,moved.y));
 `
-function fur(clock, low) {
+function fur(clock, low, motion) {
   const hairs = fibres()
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -341,6 +390,7 @@ function fur(clock, low) {
   material.customProgramCacheKey = () => 'vale-wildlife'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.clock = clock
+    shader.uniforms.flicker = { value: motion ? 1 : 0 }
     shader.uniforms.hairs = { value: hairs }
     shader.vertexShader =
       vertex +
@@ -350,7 +400,7 @@ function fur(clock, low) {
     shader.fragmentShader =
       `
       varying vec3 coat;
-      varying vec3 details;
+      varying vec4 details;
       varying vec2 strand;
       varying vec4 effects;
       varying float finish;
@@ -390,7 +440,8 @@ function fur(clock, low) {
         if(details.x<.5){
           float spot=1.-smoothstep(.11,.236,spotRadius);
           outgoingLight*=1.+.56*(hair-.5);
-          outgoingLight+=flank*spot*fur.a*vec3(.86,.58,.28);
+          float dew=flank*spot*fur.a*smoothstep(.76,.98,coat.y);
+          outgoingLight+=dew*(vec3(.74,.57,.28)+.07*rim);
         }else if(details.x<1.5){
           // Wool gathers in scallops below the circular horn.
           outgoingLight*=.85+.21*tufts.g+.25*fur.b;
@@ -405,7 +456,8 @@ function fur(clock, low) {
           outgoingLight+=mask*ash*tufts.g*vec3(2.7,.207,.024)*(.28+1.7*effects.x);
         }else{
           outgoingLight*=1.-mask*back*.47;
-          outgoingLight+=flank*vec3(.127,.243,.28)*tufts.g;
+          outgoingLight+=flank*vec3(.086,.125,.173)*tufts.g;
+          outgoingLight+=smoothstep(.52,.86,hair)*vec3(.061,.136,.204)*rim;
         }
         outgoingLight*=.38+1.14*hair+.108*fur.a;
         outgoingLight+=rim*(.072+.32*hair)*(.5*sqrt(tint)+vec3(.27,.32,.39));
@@ -462,18 +514,26 @@ function fur(clock, low) {
         vec2 eye=details.yz;
         eye.y-=.45*eye.x;
         float feline=1.-step(.5,abs(details.x-2.));
-        float pupil=length(eye*mix(vec2(1.05,1.),vec2(1.85,.68),feline));
+        vec2 aperture=details.x<.5 ? vec2(.73,1.04) : mix(vec2(1.05,1.),vec2(1.85,.68),feline);
+        float pupil=length(eye*aperture);
         float iris=1.-smoothstep(.65,1.27,length(eye));
         vec2 lens=vec2(eye.x*sign(coat.x),eye.y);
         float shine=1.-smoothstep(.087,.261,length(lens-vec2(-.21,.24)));
         vec3 hue=mix(diffuseColor.rgb,fire,effects.x);
-        outgoingLight=glint*.17+iris*hue*(.03+1.86*smoothstep(.31,.49,pupil));
+        float fibre=1.-.21*rim;
+        #ifdef VALE_FINE
+        float angle=atan(eye.y,eye.x+.0001);
+        fibre*=.87+.13*sin(34.*angle+2.*cos(11.*angle)+pupil*5.);
+        #endif
+        outgoingLight=glint*.17+iris*hue*(.03+1.52*fibre*smoothstep(.31,.49,pupil));
         outgoingLight+=2.4*shine*vec3(.78,.95,1.);
         #ifdef VALE_FINE
         float lid=smoothstep(.0,.78,eye.y);
         outgoingLight*=1.-.48*lid;
         outgoingLight+=iris*(.66*sky+.22*hue*max(0.,-eye.y));
         #endif
+        float closed=smoothstep(.86,1.05,abs(eye.y)*.84+details.w*1.12);
+        outgoingLight=mix(outgoingLight,vec3(.008,.009,.014),closed);
       }else if(finish>1.5&&finish<2.5){
         outgoingLight=mix(diffuseColor.rgb*2.18,fire,effects.x);
       }else{
@@ -481,8 +541,15 @@ function fur(clock, low) {
         vec4 etched=texture2D(hairs,vec2(coat.x+coat.z*.67,coat.y)*2.72);
         outgoingLight*=.792+etched.r*.316;
         outgoingLight+=glint*(.22+polished*.16)+(.042+.336*polished)*keyLight*vec3(1.,.77,.59);
+        if(details.x<.5 && coat.y>1.97){
+          float vein=smoothstep(.27,.49,etched.b);
+          float tip=smoothstep(2.34,2.78,coat.y);
+          vec3 sap=vec3(.31,1.,.66);
+          outgoingLight+=tip*sap*(.17+.64*rim+.43*vein);
+          outgoingLight+=vec3(1.,.65,.16)*keyLight*.36;
+        }
       }
-      outgoingLight+=.088*diffuseColor.rgb+rim*(vec3(.025,.034,.048)+effects.x*.84*fire);
+      outgoingLight+=(1.-details.w)*(.088*diffuseColor.rgb+rim*(vec3(.025,.034,.048)+effects.x*.84*fire));
       outgoingLight=mix(outgoingLight,outgoingLight*.34+vec3(.24,1.,2.3)*(.38+rim),effects.z);
       outgoingLight+=max(0.,effects.y)*(.17+1.12*rim)*vec3(1.39,.84,.56);
       if(effects.y<0.){
@@ -534,9 +601,9 @@ function contact(step, capacity) {
   return { geometry, material }
 }
 
-export function groundArt(root, low) {
+export function groundArt(root, low, motion = true) {
   const clock = { value: 0 }
-  const material = fur(clock, low)
+  const material = fur(clock, low, motion)
   const capacity = territories.length
   const batches = []
   function batch(name, g, m) {
@@ -544,7 +611,9 @@ export function groundArt(root, low) {
     mesh.name = name
     mesh.visible = false
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    for (const attribute of m === material ? ['state', 'gait', 'motion', 'feet'] : ['gait']) {
+    for (const attribute of m === material
+      ? ['state', 'gait', 'motion', 'feet', 'habit']
+      : ['gait']) {
       g.setAttribute(
         attribute,
         new T.InstancedBufferAttribute(new Float32Array(4 * capacity), 4).setUsage(
@@ -552,13 +621,6 @@ export function groundArt(root, low) {
         ),
       )
     }
-    if (m === material)
-      g.setAttribute(
-        'habit',
-        new T.InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(
-          T.DynamicDrawUsage,
-        ),
-      )
     batches.push(mesh)
     root.add(mesh)
     return mesh
@@ -579,7 +641,7 @@ export function groundArt(root, low) {
   const cache = new WeakMap()
   const range = (low ? 54 : 73) ** 2
   return (time, battle, p) => {
-    clock.value = time
+    clock.value = motion ? time : 0
     for (const mesh of batches) {
       mesh.count = 0
       if (mesh !== shadows) mesh.geometry.setDrawRange(0, mesh.geometry.userData.coarse)
@@ -593,7 +655,15 @@ export function groundArt(root, low) {
         let state = cache.get(e)
         if (!state) {
           if (!e.alive) continue
-          state = { lastX: Infinity, lastZ: Infinity, dead: null, grid: new Float32Array(16) }
+          state = {
+            lastX: Infinity,
+            lastZ: Infinity,
+            dead: null,
+            grid: new Float32Array(16),
+            paws: new Float32Array(4),
+            signal: 0,
+            ears: 0,
+          }
           cache.set(e, state)
         }
         if (e.alive) state.dead = null
@@ -603,7 +673,7 @@ export function groundArt(root, low) {
         // One index stream per species. Keep its finer layer whenever one
         // group member is close, with hysteresis to avoid flicker at the edge.
         const detailRange = (low ? 15 : 23) + (state.near ? 3 : 0)
-        state.near = d < detailRange * detailRange
+        state.near = e.inspected === true || d < detailRange * detailRange
         if (state.near) group.geometry.setDrawRange(0, group.geometry.index.count)
         // Cache probes in world coordinates. Turning in place only rotates
         // the sampled gradient; distant animals never need height queries.
@@ -618,13 +688,29 @@ export function groundArt(root, low) {
           s = Math.sin(yaw)
         const dx = state.dx * c - state.dz * s,
           dz = state.dx * s + state.dz * c
-        pose.position.set(e.x, floor(e.x, e.z), e.z)
+        if (state.x !== e.x || state.z !== e.z) {
+          state.x = e.x
+          state.z = e.z
+          state.floor = floor(e.x, e.z)
+          state.pawYaw = null
+        }
+        pose.position.set(e.x, state.floor, e.z)
         pose.rotation.y = yaw
         pose.updateMatrix()
         group.setMatrixAt(group.count, pose.matrix)
         const a = group.geometry.attributes
         const frozen = Math.min(1, (e.frozen || 0) * 5)
-        a.habit.setXY(group.count, e.lower || 0, e.look || 0)
+        const dt = time - state.lastPose
+        state.lastPose = time
+        const activity = e.hunting || frozen || !e.alive ? null : e.activity
+        const signal = activity === 'call' ? 1 : activity === 'groom' ? -1 : 0
+        const ears = activity === 'listen' ? 1 : activity === 'rest' ? -1 : 0
+        const changing = Math.abs(state.signal - signal) + Math.abs(state.ears - ears) > 0.001
+        const weight =
+          changing && activity && motion && dt >= 0 && dt < 0.33 ? Math.exp(-dt * 8) : 0
+        state.signal = signal + (state.signal - signal) * weight
+        state.ears = ears + (state.ears - ears) * weight
+        a.habit.setXYZW(group.count, e.lower || 0, e.look || 0, state.signal, state.ears)
         a.state.setXYZW(group.count, e.charge || 0, fade ? -fade : e.hit || 0, frozen, e.lunge || 0)
         // Share stride values between the pose shader and the four terrain
         // probes. Keep a swinging paw's lift relative to its local surface.
@@ -645,15 +731,28 @@ export function groundArt(root, low) {
         )
         const plant = 1 - T.MathUtils.smoothstep(d, 16 ** 2, 30 ** 2)
         if (plant) {
-          for (let k = 0; k < 4; k++) {
-            const x = (k % 2 ? 1 : -1) * group.geometry.userData.pawWidth
-            const golem = kind === 5
-            const span = kind > 5 ? (k < 2 ? 1.24 : -1.24) : k < 2 ? 0.77 : -0.715
-            const z = (golem ? 0.18 : span) + (k === 0 || k === 3 ? advance : -advance)
-            const y = floor(e.x + c * x + s * z, e.z - s * x + c * z)
-            a.feet.array[4 * group.count + k] =
-              plant * clamp(y - pose.position.y - dx * x - dz * z, -0.22, 0.22)
+          // A stationary animal can listen, drink or sleep without probing
+          // the same four triangles again. Distance fade stays per frame.
+          const paws = state.paws
+          if (state.pawYaw !== yaw || state.advance !== advance) {
+            state.pawYaw = yaw
+            state.advance = advance
+            for (let k = 0; k < 4; k++) {
+              const x = (k % 2 ? 1 : -1) * group.geometry.userData.pawWidth
+              const golem = kind === 5
+              const span = kind > 5 ? (k < 2 ? 1.24 : -1.24) : k < 2 ? 0.77 : -0.715
+              const z = (golem ? 0.18 : span) + (k === 0 || k === 3 ? advance : -advance)
+              const y = floor(e.x + c * x + s * z, e.z - s * x + c * z)
+              paws[k] = clamp(y - pose.position.y - dx * x - dz * z, -0.22, 0.22)
+            }
           }
+          a.feet.setXYZW(
+            group.count,
+            plant * paws[0],
+            plant * paws[1],
+            plant * paws[2],
+            plant * paws[3],
+          )
         } else a.feet.setXYZW(group.count, 0, 0, 0, 0)
         a.gait.setXYZW(group.count++, advance, T.MathUtils.smoothstep(speed, 1.7, 6.5), dx, dz)
         const i = Math.floor(e.x / step),

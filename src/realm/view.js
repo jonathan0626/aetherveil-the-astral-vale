@@ -48,7 +48,8 @@ import { spring } from './spring.js'
 import { keepers } from './keepers.js'
 import { townsfolk, townsfolkEyes } from './townsfolk.js'
 import { sunpost as dawnwing } from './sunpost.js'
-import { sunpost } from './valley.js'
+import { sunpost, mistfen } from './valley.js'
+import { mistfen as fenLodge } from './mistfen.js'
 import { skyWhale } from './whale.js'
 
 // Synchronous entry for offline scene rendering. The game yields between
@@ -128,6 +129,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
   const photoSubjects = []
   const special = {
     sunpost: dawnwing,
+    mistfen: fenLodge,
     frostveil,
     lotusmere,
     sunfall,
@@ -159,6 +161,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     ...halls,
     ...skyline,
     sunpost,
+    mistfen,
   ]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
@@ -178,6 +181,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     }
     if (skyline.includes(site)) region.signal = site.id
     if (site === sunpost) region.post = true
+    if (site === mistfen) region.fen = true
     if (site.spell) region.district = site.id
     if (site.id === 'camp') region.camp = true
     outposts.push(region)
@@ -315,6 +319,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
   function updateOutposts(time, eye) {
     for (const region of outposts) {
       if (region.post) region.update(time, eye, frozenDusk, settings?.mail?.phase === 'sent')
+      else if (region.fen) region.update(time, eye, frozenDusk, street?.chime || 0)
       else if (region.signal)
         region.update(
           time,

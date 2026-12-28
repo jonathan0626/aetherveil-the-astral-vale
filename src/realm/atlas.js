@@ -3,6 +3,8 @@ import { rarityColor } from './rarity.js'
 import { chests } from './treasure.js'
 import {
   heightAt,
+  fenCover,
+  mistfen,
   snowCover,
   isClear,
   radius,
@@ -123,11 +125,18 @@ function relief(g) {
       heights[k + 1] + heights[k + n] - heights[k - 1] - heights[k - n]
     const shade = clamp(0.054 * slope, -1, 1)
     const high = clamp((h - 12) * 0.035, 0, 1)
-    const snow = snowCover(x, z, Math.hypot(x, z))
+    const distance = Math.hypot(x, z)
+    const snow = snowCover(x, z, distance)
     const grain = random() * 4 + 7 * noise(x / 78, z / 78)
     pixels.data[4 * k] = 14 + 20 * high + 18 * shade + grain + 31 * snow
     pixels.data[4 * k + 1] = 63 - 7 * high + 24 * shade + grain + 51 * snow
     pixels.data[4 * k + 2] = 69 + 7 * high + 22 * shade + grain + 77 * snow
+    if (z > 662 && x < -520) {
+      const reed = fenCover(x, z, distance) * clamp((69 - h) / 14, 0, 1)
+      pixels.data[4 * k] += 9 * reed
+      pixels.data[4 * k + 1] += 45 * reed
+      pixels.data[4 * k + 2] += 21 * reed
+    }
     if (x > 538 && z < -340) {
       const wind = clamp((x - 538) / 153, 0, 1) * clamp((-340 - z) / 205, 0, 1)
       pixels.data[4 * k] += (23 + 12 * noise(x / 48, z / 48)) * wind
@@ -478,7 +487,21 @@ function landmarks(g) {
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site === sunpost) {
+    if (site === mistfen) {
+      disk(g, 0, 0, 70, light(g, 0, 0, 70, color + '92', color + '00'))
+      for (const side of [-1, 1]) {
+        g.save()
+        g.scale(side, 1)
+        shape(g, [[10, 31], [34, 16], [44, -26]], null, gold, 3)
+        shape(g, [[45, -18], [43, -36], [52, -53], [54, -32]], ivory, ink, 2)
+        shape(g, [[28, 24], [44, 4], [63, -3], [49, 16]], '#458b75', gold, 2.4)
+        g.restore()
+      }
+      disk(g, 0, -32, 7, ink, gold, 3)
+      disk(g, 0, 21, 7, gold, ink, 2)
+      shape(g, [[-28, 15], [-19, 2], [-16, -18], [0, -29], [16, -18], [19, 2], [28, 15]], '#257c79', ivory, 3)
+      shape(g, [[-25, 37], [0, 41], [25, 37]], null, color, 3)
+    } else if (site === sunpost) {
       disk(g, 0, 0, 65, light(g, 0, 0, 65, color + '70', color + '00'))
       for (const side of [-1, 1]) {
         g.save()
@@ -1343,6 +1366,7 @@ function label(g, site, zh) {
     lotusmere: [174, 1116],
     frostveil: [-671, -998],
     sunpost: [948, -910],
+    mistfen: [-1057, 976],
   }[site.id]
   const text = zh ? site.zh : (site.short ?? site.en)
   g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'

@@ -50,8 +50,65 @@ export function linkNeighbours(herd) {
 }
 
 export function clearRoutine(e) {
+  e.ranger = null
+  e.response = 0
   e.pause = e.lower = e.look = 0
+  e.attention = 0
+  e.noticed = e.inspected = false
   e.activity = null
+}
+
+// Listen once on approach. A second startle needs a real departure and
+// return. The combat scan always runs first, including during a pack call.
+export function socialPause(e, neighbour, p, distance2, hour, time, dt, sound) {
+  if (distance2 > 30 ** 2) e.noticed = false
+  if (
+    !e.noticed &&
+    distance2 < 23 ** 2 &&
+    distance2 >= 17 ** 2 &&
+    Math.abs(p.y - e.floor) < 3.5 &&
+    e.activity !== 'flee' &&
+    !neighbour?.hunting
+  ) {
+    e.noticed = true
+    e.attention = 1.35
+  }
+  let other = p,
+    pose = 'listen'
+  if (e.response > 0) {
+    other = e.ranger
+    e.response = Math.max(0, e.response - dt)
+    if (e.response === 0) e.ranger = null
+    else if (e.reply && e.response < 1.26 && e.response > 0.28) pose = 'call'
+  } else if (e.attention > 0) e.attention = Math.max(0, e.attention - dt)
+  else if (
+    e.species === 'frost' &&
+    neighbour?.species === e.species &&
+    neighbour.alive &&
+    !neighbour.hunting &&
+    !neighbour.returning &&
+    !neighbour.frozen &&
+    active(ground.frost, hour) &&
+    (e.x - neighbour.x) ** 2 + (e.z - neighbour.z) ** 2 < 22 ** 2
+  ) {
+    // A pair on the same ridge shares one clock. The lower wolf leads,
+    // the other answers after a short silence. Ridges call out of phase.
+    const beat = (time + Math.abs(e.home.x) * 0.37) % 31
+    if (beat >= 4.1) return false
+    other = neighbour
+    const lead = e.home.z < other.home.z
+    if (lead ? beat < 1.45 : beat >= 2.05 && beat < 3.5) pose = 'call'
+  } else return false
+  if (pose === 'call' && e.activity !== 'call') sound?.('call', e)
+  e.activity = pose
+  const angle = Math.atan2(other.x - e.x, other.z - e.z) - e.yaw
+  const delta = Math.atan2(Math.sin(angle), Math.cos(angle))
+  const ease = 1 - Math.exp(-dt * 5)
+  e.yaw += delta * ease
+  e.look += (-Math.max(-1, Math.min(1, delta)) - e.look) * ease
+  e.lower *= 1 - ease
+  e.speed *= 1 - ease
+  return true
 }
 
 // Stop at the end of a familiar trail. A grazing herd always leaves a sentry.
@@ -88,13 +145,32 @@ export function forage(e, neighbour, hour, time, dt, arrived) {
   const sentry =
     nearby &&
     (neighbour.hunting ||
-      (prey && (neighbour.activity === 'graze' || neighbour.activity === 'rest')))
+      (prey &&
+        (neighbour.activity === 'graze' ||
+          neighbour.activity === 'rest' ||
+          neighbour.activity === 'drink')))
   if (!stopped) e.activity = threat ? 'flee' : 'walk'
   else if (sentry || threat) e.activity = 'watch'
+  else if (
+    awake &&
+    e.home.habitat === 'pond' &&
+    e.x < e.home.x &&
+    (!nearby || neighbour.activity !== 'drink')
+  )
+    e.activity = 'drink'
+  else if (awake && type === 'sniff' && !neighbour?.hunting && e.pause < 1.6 && e.side === 1)
+    e.activity = 'groom'
   else e.activity = awake ? type : 'rest'
   let lower = 0,
     look = 0
   switch (e.activity) {
+    case 'drink':
+      lower = 0.97 + 0.03 * Math.cos(phase * 3.2)
+      break
+    case 'groom':
+      lower = 0.52 + 0.11 * Math.sin(phase * 5)
+      look = 0.82 + 0.14 * Math.cos(phase * 3)
+      break
     case 'graze':
       lower = 0.9 + 0.1 * Math.sin(phase * 3.5)
       look = 0.38 * Math.sin(phase * 1.3)
@@ -130,14 +206,18 @@ export function forage(e, neighbour, hour, time, dt, arrived) {
 export function soar(e, p, world, time, dt, hour) {
   if ((p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2 > 98 ** 2) return
   e.roost = !active(flight[e.gate.id], hour)
-  const phase = time * 0.51 + e.index * 2.094 + e.level
-  const span = e.roost ? 0.25 : e.boss ? 1.95 : 2.62
+  // A thermal carries the whole flock. The front bird glides while the
+  // back pair catches up, with a shallower loop near the end of a shift.
+  const beat = time * 0.23 + e.level
+  const thermal = Math.sin(beat)
+  const phase = time * 0.51 + e.index * 2.094 + e.level + 0.32 * thermal
+  const span = e.roost ? 0.25 : (e.boss ? 1.95 : 2.62) + 0.18 * Math.cos(beat - e.index)
   const step = 1 - Math.exp(-dt * 1.7)
   const dx = (e.home.x + Math.sin(phase) * span - e.x) * step
   const dz = (e.home.z + Math.cos(phase) * span * 0.72 - e.z) * step
   const x = e.x + dx,
     z = e.z + dz
-  const lift = e.roost ? -0.62 : 0.95 + 0.72 * Math.cos(phase * 2)
+  const lift = e.roost ? -0.62 : 0.95 + 0.72 * Math.cos(phase * 2) + 0.41 * thermal
   const y = Math.max(surface(x, z) + (e.boss ? 3.85 : 2.35), e.y + (e.home.y + lift - e.y) * step)
   if (world.blocked(x, y - 0.8, z)) return
   e.x = x

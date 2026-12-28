@@ -10,11 +10,11 @@ import {
   farPlane,
   halls,
   skyline,
-  sunpost,
+  ridgeSites,
   radius,
   terrainSpacing,
 } from '../src/realm/valley.js'
-const clearings = [...havens, ...sanctuaries, ...halls, ...skyline, sunpost]
+const clearings = [...havens, ...sanctuaries, ...halls, ...ridgeSites]
 
 function checkHorizon(scene, tiles, stride) {
   const patches = scene.children.slice(tiles.length)
@@ -33,7 +33,8 @@ function checkHorizon(scene, tiles, stride) {
   above.rotation.x = -Math.PI / 2
   above.updateMatrixWorld()
   let arcs = 0,
-    rimTiles = 0
+    rimTiles = 0,
+    transitionFans = 0
   let checkedShade = false
   for (const patch of patches) {
     if (!patch.visible) continue
@@ -59,6 +60,7 @@ function checkHorizon(scene, tiles, stride) {
         const g = tile.geometry
         const { start, count } = g.drawRange
         assert.ok(count > 0 && start + count === g.index.count)
+        if (start === 0 && count > paired.length) transitionFans++
         for (let j = 0; j < count; j++) {
           const a = index.getX(cursor++),
             b = g.index.getX(start + j)
@@ -100,6 +102,7 @@ function checkHorizon(scene, tiles, stride) {
   }
   assert.ok(checkedShade)
   assert.ok(arcs > 0 && arcs * 3 < rimTiles)
+  assert.ok(transitionFans > 0, 'include full cells on the inside of the cut rim')
   assert.equal(missing.size, 0)
 
   // A reflected view can see an entirely different subset. Returning to the
