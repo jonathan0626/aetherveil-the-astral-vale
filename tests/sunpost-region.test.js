@@ -3,6 +3,7 @@ import test from 'node:test'
 import { Scene, Texture } from 'three'
 import { atlasHalfSpan } from '../src/realm/atlas.js'
 import { createForest } from '../src/realm/forest.js'
+import { forestCanvas } from './fixtures/forest-canvas.js'
 import { postRoad, skylineTrails } from '../src/realm/high-road.js'
 import { canTravel, journey } from '../src/realm/journey.js'
 import { readJournal, encodeJournal } from '../src/realm/journal.js'
@@ -95,23 +96,7 @@ test('the northeast pin and the arrival pad share a grounded visit, without earn
 })
 
 test('a runner can cover either mail road through the actual tree collisions on both presets', (t) => {
-  const original = globalThis.document
-  t.after(() => {
-    if (original === undefined) delete globalThis.document
-    else globalThis.document = original
-  })
-  const context = {
-    scale() {},
-    beginPath() {},
-    fill() {},
-    fillRect() {},
-    lineTo() {},
-    moveTo() {},
-    quadraticCurveTo() {},
-    stroke() {},
-    createRadialGradient: () => ({ addColorStop() {} }),
-  }
-  globalThis.document = { createElement: () => ({ getContext: () => context }) }
+  forestCanvas(t)
   for (const low of [true, false]) {
     const trees = createForest(new Scene(), { heightAt, isClear, low })
     const docks = skyport(port, low)

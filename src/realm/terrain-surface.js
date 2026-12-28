@@ -159,7 +159,7 @@ export function groundMaterial(tex, low) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.understory = { value: floor }
     shader.vertexShader =
-      'attribute vec3 trail; varying vec4 hill; varying vec4 shelfUv;\n' +
+      'attribute vec3 trail; varying vec4 hill; varying vec4 shelfUv; varying float mistbank;\n' +
       shader.vertexShader
         .replace(
           '#include <uv_vertex>',
@@ -173,8 +173,13 @@ export function groundMaterial(tex, low) {
         float south=1.-smoothstep(.83,1.55,length((position.xz-vec2(58.,1030.))/vec2(190.,126.)));
         // Opposite hemispheres share a signed channel. Match snowCover()
         // on the CPU without a new texture fetch or geometry attribute.
-        float frost=smoothstep(724.,933.,length(position.xz))
+        float distanceXZ=length(position.xz);
+        float frost=smoothstep(724.,933.,distanceXZ)
           *smoothstep(220.,412.,-position.x)*smoothstep(254.,449.,-position.z);
+        // Compute the southwest flood line once per vertex. Low mudflats
+        // reuse the damp rut, roughness and sedge layers of the water garden.
+        mistbank=smoothstep(520.,695.,-position.x)*smoothstep(662.,809.,position.z)
+          *smoothstep(1040.,1144.,distanceXZ)*(1.-smoothstep(53.,58.,position.y));
         shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east-postal,south-frost);
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(terrainUv, 1.)).xy;
@@ -189,7 +194,7 @@ export function groundMaterial(tex, low) {
           '#include <begin_vertex>\n hill=vec4(trail.xy * vec2(6.,2.),position.y,trail.z);',
         )
     shader.fragmentShader =
-      'varying vec4 hill; varying vec4 shelfUv; uniform sampler2D understory;\n' +
+      'varying vec4 hill; varying vec4 shelfUv; varying float mistbank; uniform sampler2D understory;\n' +
       shader.fragmentShader
         .replace('#include <map_fragment>', '')
         .replace(
@@ -215,9 +220,10 @@ export function groundMaterial(tex, low) {
         float track = 1.-smoothstep(1.37,2.23,edge);
         float waterline = 1.-smoothstep(.65,2.15,altitude);
         float south=max(0.,shelfUv.w);
-        float fen=south*(1.-smoothstep(46.19,47.38,altitude));
+        float fen=max(mistbank,south*(1.-smoothstep(46.19,47.38,altitude)));
         float damp=max(fen,waterline);
-        float wet=max(1.-smoothstep(.09,1.1,altitude),fen*(1.-smoothstep(46.,46.72,altitude)));
+        float marshWet=max(mistbank*mistbank,fen*(1.-smoothstep(46.,46.72,altitude)));
+        float wet=max(1.-smoothstep(.09,1.1,altitude),marshWet);
         float scree = max(face,max(track,waterline));
         float fibers = (layer.a-.5)*.89+(flecks.a-.5)*.38;
         float sod = 1.-smoothstep(1.35,2.25,edge+fibers*.94);

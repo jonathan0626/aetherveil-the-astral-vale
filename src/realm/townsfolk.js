@@ -3,7 +3,7 @@ import { townAtelier } from './town-art-atelier.js'
 import { outfit } from './town-art-outfits.js'
 import { clamp } from './valley.js'
 
-export const townsfolkEyes = { pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41 }
+export const townsfolkEyes = { pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41, reed: 1.45 }
 const { sin, cos, PI, atan2, acos, hypot } = Math
 
 function bone(parent, name, x, y, z) {
@@ -100,7 +100,13 @@ function pose(b, actor, time, camera, motion) {
     0.023 * sin(t * 1.7) + 0.037 * swing,
   )
   const greeting = motion ? actor.greeting || 0 : 0
-  const job = motion && activity === 'work' && !talking ? (0.5 + 0.5 * sin(t * 2.04)) ** 2 : 0
+  const ranger = id === 'reed'
+  // Give the reed pipe a sustained note. Lower it to greet a passer-by.
+  let job = 0
+  if (motion && activity === 'work' && !talking) {
+    if (!ranger) job = (0.5 + 0.5 * sin(t * 2.04)) ** 2
+    else if (!Number.isFinite(actor.lookX)) job = actor.whistle ?? 0
+  }
   const work = (b.work = smooth ? job + (b.work - job) * Math.exp(-dt * 12) : job)
   const reply = motion && (talking || activity === 'chat') ? sin(t * 5.4) * 0.083 : 0
   b.wave.rotation.set(-0.44 * swing - 0.76 * greeting - 0.083 * work, 0, -0.114 - 1.13 * greeting)
@@ -109,14 +115,23 @@ function pose(b, actor, time, camera, motion) {
     -0.046,
     greeting * (-1.36 + 0.31 * cos(t * 9)),
   )
-  const raise =
-    id === 'lark'
-      ? 0.51 * work - 0.17 * job ** 6
-      : (id === 'pip' ? 0.53 : id === 'juniper' ? 0.58 : 0.86) * work
-  const sway = 0.036 * sin(t * 2.3) + 0.098 * swing - raise - 0.075 * greeting
-  b.carry.rotation.set(sway, id === 'wick' ? 0.36 * work : -0.31 * work, 0.03 + 0.15 * work)
-  b.wrist.rotation.x =
-    id === 'pip' ? 0.35 * work : id === 'lark' ? -sway : -sway + 0.096 * sin(t * 2.27)
+  const bobArm = 0.036 * sin(t * 2.3) + 0.098 * swing - 0.075 * greeting
+  if (ranger) {
+    // The shoulder lifts the wing while the wrist turns the mouthpiece
+    // inwards. At full extension the pipe meets the tip of the bill.
+    const lift = bobArm * (1 - work) - 1.05 * work
+    b.carry.rotation.set(lift, -0.402 * work, 0.03 - 0.27 * work)
+    b.wrist.rotation.set(-lift + 0.945 * work, 0, 0.1 + 0.2 * work)
+  } else {
+    const raise =
+      id === 'lark'
+        ? 0.51 * work - 0.17 * job ** 6
+        : (id === 'pip' ? 0.53 : id === 'juniper' ? 0.58 : 0.86) * work
+    const sway = bobArm - raise
+    b.carry.rotation.set(sway, id === 'wick' ? 0.36 * work : -0.31 * work, 0.03 + 0.15 * work)
+    b.wrist.rotation.x =
+      id === 'pip' ? 0.35 * work : id === 'lark' ? -sway : -sway + 0.096 * sin(t * 2.27)
+  }
   b.tail.rotation.set(0.11 * swing, 0.22 * sin(t * 2.23) + 0.19 * swing, 0)
 
   const gazeX = talking ? camera.x : actor.lookX
@@ -139,10 +154,11 @@ function pose(b, actor, time, camera, motion) {
   }
   b.pan = smooth ? pan + (b.pan - pan) * Math.exp(-dt * 10) : pan
   b.tilt = smooth ? tilt + (b.tilt - tilt) * Math.exp(-dt * 10) : tilt
+  const free = ranger ? 1 - work : 1
   head.rotation.set(
-    b.tilt + reply + 0.044 * sin(t * 2.9),
-    b.pan + 0.054 * swing,
-    -0.098 * greeting + 0.041 * sin(t * 1.9),
+    (b.tilt + reply + 0.044 * sin(t * 2.9)) * free,
+    (b.pan + 0.054 * swing) * free,
+    (-0.098 * greeting + 0.041 * sin(t * 1.9)) * free,
     'YXZ',
   )
   const blink = Math.abs(((t + 0.14 * sin(t * 1.3)) % 3.43) - 1.36)

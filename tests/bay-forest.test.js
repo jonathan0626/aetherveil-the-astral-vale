@@ -2,28 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Matrix4, PerspectiveCamera, Scene } from 'three'
 import { createForest } from '../src/realm/forest.js'
-import { farPlane, heightAt, isClear, skyline } from '../src/realm/valley.js'
+import { forestCanvas } from './fixtures/forest-canvas.js'
+import { farPlane, heightAt, isClear, mistfen, skyline } from '../src/realm/valley.js'
 
 test('the bay keeps a clear sightline and refreshes groves on jumps, pans and photo zoom', (t) => {
-  const original = globalThis.document
-  t.after(() => {
-    if (original === undefined) delete globalThis.document
-    else globalThis.document = original
-  })
-  // Only texture painting requires a canvas. Exercise real instance
-  // transforms, camera frusta and trunk placement on both presets.
-  const context = {
-    scale() {},
-    beginPath() {},
-    fill() {},
-    fillRect() {},
-    lineTo() {},
-    moveTo() {},
-    quadraticCurveTo() {},
-    stroke() {},
-    createRadialGradient: () => ({ addColorStop() {} }),
-  }
-  globalThis.document = { createElement: () => ({ getContext: () => context }) }
+  forestCanvas(t)
   const bay = skyline.find((s) => s.id === 'starbay')
   const abbey = skyline.find((s) => s.id === 'carillon')
   for (const low of [true, false]) {
@@ -33,22 +16,28 @@ test('the bay keeps a clear sightline and refreshes groves on jumps, pans and ph
       if (z < bay.z && z > bay.z - 95) assert.ok(Math.abs(x - bay.x) >= 23)
     }
     const batches = scene.children.filter((m) => m.name.endsWith('· bark'))
+    assert.ok(batches.length > 0)
+    for (const mesh of batches) assert.ok(mesh.instanceMatrix.count < solids.length / 2)
     const matrix = new Matrix4()
     function grove(eye) {
       update(0, eye)
       const trunks = new Set()
-      for (const mesh of batches)
+      for (const mesh of batches) {
+        assert.ok(mesh.count <= mesh.instanceMatrix.count)
         for (let i = 0; i < mesh.count; i++) {
           mesh.getMatrixAt(i, matrix)
           const x = matrix.elements[12],
             z = matrix.elements[14]
           if (Math.hypot(x, z) > 790) trunks.add(x + ',' + z)
         }
+      }
       return trunks
     }
     const first = grove(bay),
       next = grove(abbey)
     assert.ok(first.size > 0 && next.size > 0 && first.isDisjointFrom(next))
+    const alders = grove(mistfen)
+    assert.ok(alders.size > 0 && alders.isDisjointFrom(first) && alders.isDisjointFrom(next))
     assert.deepEqual(grove(bay), first)
     const lens = new PerspectiveCamera(61, 1.6, 0.05, farPlane)
     lens.position.set(bay.x, bay.y + 14, bay.z)

@@ -1,5 +1,5 @@
 import { hosts, echoes } from './journey.js'
-import { falls, sunpost } from './valley.js'
+import { falls, sunpost, mistfen } from './valley.js'
 import { items } from './treasure.js'
 import { wares } from './market-trade.js'
 import { itemArt } from './item-art.js'
@@ -143,7 +143,7 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   }
   function menu(returning = false) {
     if (speaker.resident)
-      return streetStory(speaker, s, {line, mark, back, choice, action, tr, save, follow, leave})
+      return streetStory(speaker, s, {line, mark, back, choice, action, tr, save, follow, leave, paid})
     const id = speaker.id, v = voices[id], phase = favorPhase(s, id)
     const greeting = id === 'fox' && hasCutting(s)
       ? v.harvest
@@ -189,11 +189,23 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   }
   function ledger(fromTitle) {
     const book = $('favorBook')
-    book.hidden = fromTitle || (!s.favors && !s.mail)
+    const ranger = s.fen || s.met?.includes('reed')
+    book.hidden = fromTitle || (!s.favors && !s.mail && !ranger)
     if (book.hidden) return
     book.querySelector('summary').textContent = tr('Lamplight · ', '暮燈委託 · ') + tally()
     const list = book.querySelector('div')
     list.replaceChildren()
+    if (ranger) {
+      const done = s.fen === 'kept'
+      const note = document.createElement(done ? 'div' : 'button')
+      const title = document.createElement('strong')
+      title.textContent = tr('The reed whistle', '蘆哨與鹿鳴')
+      note.append(title, done ? tr('Completed', '已完成') : s.fen === 'heard'
+        ? tr('Find Reed · 05:00–22:00', '找鶴羽 · 05:00–22:00')
+        : tr('Listen at Mistbell Fen', '到霧鈴澤聽鹿鳴'))
+      if (!done) note.onclick = () => follow(mistfen)
+      list.append(note)
+    }
     if (s.mail) {
       const done = received(s)
       const letter = document.createElement(done ? 'div' : 'button')

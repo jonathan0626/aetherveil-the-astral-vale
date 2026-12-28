@@ -247,6 +247,13 @@ export function observer(engine, settings, p) {
   }
   return {
     draw,
+    watchFen(dt, eye, fov) {
+      clock += dt
+      guide.dismiss()
+      rider.root.visible = false
+      friend.update(p, dt, clock, true)
+      engine.paint(clock, eye, Math.PI / 2, -0.055, settings.found, dusk, fov)
+    },
     watchBay(dt, spot, note) {
       clock += dt
       const v = lookout(innerWidth / innerHeight, clock, motion)

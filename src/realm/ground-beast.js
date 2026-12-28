@@ -7,7 +7,9 @@ const BODY = 0,
   HEAD = 1,
   JAW = 2,
   TAIL = 3,
-  LEG = 4
+  LEG = 4,
+  EAR = 8,
+  NECK = 9
 const FUR = 0,
   HORN = 1,
   FIRE = 2,
@@ -157,7 +159,7 @@ function surface(low) {
         z = xyz[i * 3 + 2]
       const smooth = T.MathUtils.smoothstep
       let light = 0.68 + 0.32 * smooth(y, 0, 0.22)
-      if (part >= LEG) {
+      if (part >= LEG && part < EAR) {
         light *= 0.62 + 0.38 * smooth(x, 0.09, 0.32)
         light *= 1 - 0.23 * smooth(y, 0.87, 1.21)
       } else if (part === BODY) {
@@ -167,7 +169,7 @@ function surface(low) {
           0.31 *
             (1 - smooth(Math.abs(Math.abs(z) - 0.65), 0.11, 0.345)) *
             (1 - smooth(y, 1.06, 1.39))
-      } else if (part === HEAD) {
+      } else if (part === HEAD || part === EAR || part === NECK) {
         light *= 0.68 + 0.32 * smooth(z, 0.76, 1.11)
         light *= 1 - 0.28 * smooth(z, 1.13, 1.32) * (1 - smooth(x, 0.074, 0.235))
       } else if (part === JAW) light *= 0.64
@@ -233,6 +235,198 @@ function winterRuff({ sweep }, s, low) {
   )
 }
 
+// A cupped pinna with a pale lip and a darker, warm hollow. The section
+// running along the rim is contiguous with the shell as the ear swivels.
+function pinna({ sweep }, s, low, stag, head, coat) {
+  const rim = stag ? 0xdce4b7 : 0xbedff5
+  const shade = stag ? 0x5e3b39 : 0x263551
+  const rose = stag ? 0xd28d70 : 0x947a92
+  const rows = stag
+    ? [
+        [0.112, 0.101, 1.047, 0.046, 0.048],
+        [0.204, 0.114, 1.024, 0.058, 0.073],
+        [0.299, 0.148, 0.983, 0.068, 0.128],
+        [0.394, 0.21, 0.976, 0.057, 0.139],
+        [0.492, 0.286, 0.957, 0.041, 0.098],
+        [0.566, 0.357, 0.936, 0.025, 0.046],
+        [0.619, 0.399, 0.937, 0.001],
+      ]
+    : [
+        [0.109, 0.083, 1.015, 0.086, 0.062],
+        [0.172, 0.171, 1.0, 0.133, 0.071],
+        [0.221, 0.244, 0.967, 0.122, 0.058],
+        [0.272, 0.347, 0.945, 0.096, 0.048],
+        [0.315, 0.453, 0.931, 0.052, 0.029],
+        [0.335, 0.536, 0.921, 0.001],
+      ]
+  sweep(
+    EAR,
+    coat.back,
+    rows.map(([x, y, z, a, b]) => [s * x, head + y, z, a, b]),
+    low ? 8 : 16,
+    FUR,
+    (i, v, x) => {
+      const inside = stag ? x : -v
+      if (i === rows.length - 1) return coat.back
+      if (inside > 0.91) return i < 3 ? shade : rose
+      if (inside > 0.62) return rose
+      if (inside > 0.31) return rim
+      if (inside > -0.3 || i < 2) return coat.back
+      return coat.pelt
+    },
+  )
+}
+
+// The tines unfold outwards like young leaves. Their undercolour and
+// ridged beam catch the light before the small details enter the draw range.
+function thornCrown({ sweep }, s, low, head, coat) {
+  const moss = 0x3d8067,
+    brass = 0xe9bd70,
+    moon = 0xfff0ba
+  const branch = (rows, n) => {
+    sweep(
+      HEAD,
+      coat.back,
+      rows.map(([x, y, z, r, c]) => [s * x, head + y, z, r, r * 0.94, c]),
+      n,
+      HORN,
+      (i, v, u, c) =>
+        i === 0 || i === rows.length - 1
+          ? c
+          : v < -0.3
+            ? i >= rows.length - 3
+              ? coat.guard
+              : coat.collar
+            : c,
+    )
+  }
+  branch(
+    [
+      [0.105, 0.163, 1.058, 0.063, coat.back],
+      [0.165, 0.269, 1.036, 0.078, moss],
+      [0.191, 0.309, 1.024, 0.081, brass],
+      [0.215, 0.354, 1.005, 0.061, coat.back],
+      [0.342, 0.469, 0.954, 0.059, moss],
+      [0.548, 0.531, 0.875, 0.056, moss],
+      [0.694, 0.599, 0.795, 0.048, coat.guard],
+      [0.81, 0.711, 0.71, 0.037, coat.guard],
+      [0.868, 0.863, 0.628, 0.026, moon],
+      [0.857, 0.989, 0.574, 0.001, moon],
+    ],
+    low ? 7 : 12,
+  )
+  branch(
+    [
+      [0.215, 0.354, 1.005, 0.048, coat.back],
+      [0.264, 0.47, 1.096, 0.041, moss],
+      [0.254, 0.594, 1.191, 0.032, coat.guard],
+      [0.218, 0.675, 1.223, 0.018, moon],
+      [0.167, 0.727, 1.22, 0.001, moon],
+    ],
+    low ? 6 : 10,
+  )
+  branch(
+    [
+      [0.524, 0.526, 0.881, 0.046, moss],
+      [0.594, 0.642, 0.937, 0.039, moss],
+      [0.59, 0.758, 0.969, 0.032, coat.guard],
+      [0.54, 0.875, 0.971, 0.02, moon],
+      [0.465, 0.957, 0.925, 0.001, moon],
+    ],
+    low ? 6 : 10,
+  )
+  // Drop tine curls out behind the plane of the crown.
+  branch(
+    [
+      [0.694, 0.599, 0.795, 0.038, coat.guard],
+      [0.817, 0.602, 0.711, 0.026, coat.guard],
+      [0.934, 0.642, 0.641, 0.014, moon],
+      [1.017, 0.713, 0.584, 0.001, moon],
+    ],
+    low ? 5 : 9,
+  )
+}
+
+function mantle({ sweep, thorn }, s, low, head) {
+  const { guard, bib, back, collar } = coats.briar
+  // The pale mantle turns with the neck but its shorter locks end
+  // above the moving shoulder, leaving the foreleg free to extend.
+  sweep(
+    NECK,
+    collar,
+    [
+      [s * 0.131, 1.661, 0.912, 0.071, 0.074],
+      [s * 0.217, 1.512, 0.846, 0.097, 0.149, guard],
+      [s * 0.243, 1.285, 0.849, 0.086, 0.113, bib],
+      [s * 0.254, 1.107, 0.841, 0.047, 0.062, bib],
+      [s * 0.256, 0.988, 0.771, 0.001, 0.001, bib],
+    ],
+    low ? 6 : 10,
+    FUR,
+    (i, v, x, c) => (v < -0.18 && i < 3 ? back : c),
+  )
+  thorn(
+    NECK,
+    bib,
+    [s * 0.123, 1.432, 0.995],
+    [s * 0.189, 1.185, 1.02],
+    [s * 0.152, 0.923, 0.956],
+    0.085,
+  )
+  thorn(
+    TAIL,
+    bib,
+    [s * 0.05, 1.187, -0.942],
+    [s * 0.093, 1.235, -1.105],
+    [s * 0.075, 1.314, -1.246],
+    0.06,
+  )
+  // A vein of old gold on each side of the forehead blaze.
+  sweep(
+    HEAD,
+    0xe2aa54,
+    [
+      [s * 0.102, head + 0.248, 1.151, 0.001],
+      [s * 0.081, head + 0.238, 1.204, 0.012, 0.009],
+      [s * 0.052, head + 0.206, 1.267, 0.009, 0.008, bib],
+      [0, head + 0.118, 1.356, 0.001, 0.001, bib],
+    ],
+    low ? 4 : 7,
+    HORN,
+  )
+  if (low) return
+  for (let i = 0; i < 3; i++) {
+    const y = 1.56 - i * 0.095,
+      z = 0.773 - i * 0.09
+    thorn(
+      NECK,
+      i === 2 ? back : guard,
+      [s * 0.15, y, z],
+      [s * 0.204, y - 0.063, z - 0.142],
+      [s * (0.21 + i * 0.012), y - 0.152, z - 0.223],
+      0.057 + i * 0.012,
+    )
+  }
+  // Small branches bud close to the fork, clear of the listening ear.
+  for (const [x, y, z, dx, dy, dz] of [
+    [0.566, 0.656, 0.943, -0.104, 0.048, 0.023],
+    [0.56, 0.664, 0.934, -0.038, 0.084, 0.022],
+    [0.824, 0.665, 0.704, 0.074, 0.078, 0.012],
+  ]) {
+    sweep(
+      HEAD,
+      back,
+      [
+        [s * x, head + y, z, 0.013, 0.007],
+        [s * (x + dx * 0.5), head + y + dy * 0.45, z + dz * 0.5, 0.024, 0.009, guard],
+        [s * (x + dx), head + y + dy, z + dz, 0.001, 0.001, bib],
+      ],
+      6,
+      HORN,
+    )
+  }
+}
+
 export function groundBeast(species, low) {
   const api = surface(low)
   if (!Object.hasOwn(coats, species)) return groundRelic(api, species, low)
@@ -281,7 +475,7 @@ export function groundBeast(species, low) {
   // A swept throat and full breast taper into the spine behind the ears.
   const size = stag ? 0.239 : ram ? 0.396 : lynx ? 0.294 : hound ? 0.359 : 0.341
   sweep(
-    HEAD,
+    stag ? NECK : HEAD,
     collar,
     [
       [0, 0.972, 0.302, 0.092, 0.19, pelt],
@@ -297,7 +491,7 @@ export function groundBeast(species, low) {
     (_, v, x, base) => (v < -0.45 ? bib : v > 0.6 ? back : base),
   )
   sweep(
-    HEAD,
+    stag ? NECK : HEAD,
     bib,
     [
       [0, head - 0.024, 1.154, 0.093, 0.084],
@@ -365,17 +559,7 @@ export function groundBeast(species, low) {
         r = ram ? 0.096 : stag ? 0.061 : hound ? 0.103 : 0.091
       const bend = k ? -0.156 : 0.017
       const sock = hound ? back : bib
-      const muscle = k
-        ? lynx
-          ? 0.199
-          : stag
-            ? 0.134
-            : 0.18
-        : stag
-          ? 0.123
-          : hound
-            ? 0.197
-            : 0.167
+      const muscle = k ? (lynx ? 0.199 : stag ? 0.134 : 0.18) : stag ? 0.123 : hound ? 0.197 : 0.167
       sweep(
         limb,
         pelt,
@@ -458,6 +642,11 @@ export function groundBeast(species, low) {
     low ? 12 : 20,
     FUR,
     (i, v, x, c) => {
+      if (stag && i < 7) {
+        if (v < -0.18) return bib
+        if (Math.abs(x) < 0.23 && v > 0.45 && i > 1) return guard
+        if (v > 0.39) return i === 4 ? collar : back
+      }
       if (wolf && i < 7) {
         if (v < -0.12) return bib
         if (Math.abs(x) < 0.16 && i > 1) return guard
@@ -480,13 +669,43 @@ export function groundBeast(species, low) {
     HORN,
   )
   if (hoofed) {
-    sweep(HEAD, bib, [
+    sweep(stag ? JAW : HEAD, bib, [
       [0, head - 0.125, 1.123, 0.087],
       [0, head - 0.175, 1.284, 0.119, 0.085],
       [0, tip - 0.182, muzzle - 0.111, 0.108, 0.068],
       [0, tip - 0.193, muzzle - 0.071, 0.086, 0.051],
       [0, tip - 0.211, muzzle - 0.018, 0.003],
     ])
+    if (stag) {
+      // The mouth cavity stays under the upper muzzle while the tongue
+      // follows the lower jaw. Both surfaces meet inside the cheeks.
+      sweep(
+        HEAD,
+        0x301721,
+        [
+          [0, head - 0.093, 1.205, 0.001],
+          [0, head - 0.129, 1.332, 0.092, 0.039],
+          [0, head - 0.199, 1.456, 0.084, 0.041],
+          [0, head - 0.252, 1.557, 0.065, 0.02],
+          [0, head - 0.261, 1.576, 0.001],
+        ],
+        low ? 8 : 12,
+        CAVITY,
+      )
+      sweep(
+        JAW,
+        0x602634,
+        [
+          [0, head - 0.158, 1.174, 0.014, 0.026],
+          [0, head - 0.13, 1.293, 0.086, 0.06],
+          [0, tip - 0.137, muzzle - 0.124, 0.087, 0.023],
+          [0, tip - 0.158, muzzle - 0.079, 0.053, 0.02],
+          [0, tip - 0.182, muzzle - 0.066, 0.001],
+        ],
+        low ? 6 : 11,
+        FUR,
+      )
+    }
   } else {
     sweep(JAW, bib, [
       [0, head - 0.15, 1.039, 0.097],
@@ -527,11 +746,11 @@ export function groundBeast(species, low) {
     // The iris is shaded in head space, so the pupils never float off the face.
     const socket = s * cheek * 0.635
     for (const i of [0, 1]) {
-      const w = i ? 0.045 : 0.061,
+      const w = stag ? (i ? 0.052 : 0.073) : i ? 0.045 : 0.061,
         z = 1.279 + i * 0.026
       sweep(
         HEAD,
-        i ? glow : dark,
+        i ? (stag ? 0xf7ba53 : glow) : dark,
         [
           [socket - s * 0.064, head + 0.025, z + 0.034, 0.001],
           [socket - s * 0.023, head + 0.042, z + 0.026, w * 0.63, w * 0.72],
@@ -570,31 +789,26 @@ export function groundBeast(species, low) {
 
     // Pin the ear base to the skull. A contrasting inner surface follows
     // the same section rings, avoiding an extra floating ear shell.
-    const ex = s * (stag ? 0.55 : ram ? 0.51 : hound ? 0.379 : 0.336),
-      ey = head + (ram ? 0.044 : stag ? 0.329 : lynx ? 0.504 : 0.507)
-    sweep(
-      HEAD,
-      back,
-      [
-        [s * 0.118, head + 0.103, 1.064, 0.078, 0.053],
-        [s * (hoofed ? 0.297 : 0.213), head + (hoofed ? 0.13 : 0.193), 1.031, 0.119, 0.082, pelt],
+    const ex = s * (ram ? 0.51 : hound ? 0.379 : 0.336),
+      ey = head + (ram ? 0.044 : lynx ? 0.504 : 0.507)
+    if (stag || wolf) pinna(api, s, low, stag, head, coats[species])
+    else
+      sweep(
+        HEAD,
+        back,
         [
-          ex * (wolf ? 0.81 : 0.877),
-          ey - (hoofed ? 0.01 : 0.111),
-          0.982,
-          0.069,
-          wolf ? 0.028 : 0.047,
+          [s * 0.118, head + 0.103, 1.064, 0.078, 0.053],
+          [s * (hoofed ? 0.297 : 0.213), head + (hoofed ? 0.13 : 0.193), 1.031, 0.119, 0.082, pelt],
+          [ex * 0.877, ey - (hoofed ? 0.01 : 0.111), 0.982, 0.069, 0.047],
+          [ex, ey, 0.92, 0.001],
         ],
-        [ex, ey, 0.92, 0.001],
-      ],
-      low ? 7 : 12,
-      FUR,
-      (_, v, x, c) => {
-        if (wolf) return -v > 0.7 ? dark : -v > 0.12 ? guard : c
-        const inner = hoofed ? s * x : -v
-        return inner > 0.63 ? collar : inner > 0.15 ? guard : c
-      },
-    )
+        low ? 7 : 12,
+        FUR,
+        (_, v, x, c) => {
+          const inner = hoofed ? s * x : -v
+          return inner > 0.63 ? collar : inner > 0.15 ? guard : c
+        },
+      )
     if (lynx)
       thorn(
         HEAD,
@@ -605,47 +819,7 @@ export function groundBeast(species, low) {
         0.029,
       )
     if (stag) {
-      // Two long swept beams. Branches share the beam centreline.
-      sweep(
-        HEAD,
-        back,
-        [
-          [s * 0.108, head + 0.163, 1.051, 0.068],
-          [s * 0.223, head + 0.343, 1.017, 0.071],
-          [s * 0.394, head + 0.45, 0.943, 0.061, 0.061, collar],
-          [s * 0.617, head + 0.514, 0.849, 0.047, 0.048, guard],
-          [s * 0.743, head + 0.597, 0.768, 0.041, 0.043, guard],
-          [s * 0.817, head + 0.696, 0.71, 0.034, 0.036, guard],
-          [s * 0.869, head + 0.837, 0.636, 0.021, 0.023, guard],
-          [s * 0.881, head + 0.994, 0.554, 0.001, 0.001, glow],
-        ],
-        low ? 7 : 12,
-        HORN,
-      )
-      sweep(
-        HEAD,
-        guard,
-        [
-          [s * 0.223, head + 0.343, 1.017, 0.049, 0.051, back],
-          [s * 0.251, head + 0.527, 1.138, 0.035],
-          [s * 0.231, head + 0.617, 1.18, 0.021, 0.021, guard],
-          [s * 0.194, head + 0.684, 1.205, 0.001, 0.001, glow],
-        ],
-        low ? 6 : 9,
-        HORN,
-      )
-      sweep(
-        HEAD,
-        guard,
-        [
-          [s * 0.519, head + 0.481, 0.881, 0.046],
-          [s * 0.551, head + 0.674, 0.956, 0.029],
-          [s * 0.531, head + 0.781, 0.952, 0.021, 0.021, guard],
-          [s * 0.456, head + 0.919, 0.932, 0.001, 0.001, glow],
-        ],
-        low ? 6 : 9,
-        HORN,
-      )
+      thornCrown(api, s, low, head, coats.briar)
     } else if (ram) {
       // A continuous spiral untwists outwards as the radius decreases.
       const rows = [
@@ -716,6 +890,21 @@ export function groundBeast(species, low) {
   }
   // Small features are last so the distant draw range can end here.
   const coarse = geometryCount()
+  if (stag) {
+    sweep(
+      HEAD,
+      guard,
+      [
+        [0, head + 0.278, 1.159, 0.001],
+        [0, head + 0.235, 1.24, 0.045, 0.018, bib],
+        [0, head + 0.187, 1.31, 0.027, 0.012],
+        [0, head + 0.117, 1.356, 0.001],
+      ],
+      low ? 5 : 8,
+      HORN,
+    )
+    stone(HEAD, glow, 0, head + 0.216, 1.288, 0.018, 0.026, 0.011, FIRE)
+  }
   if (wolf) {
     // A narrow shard pressed into the white blaze above the eyes.
     sweep(
@@ -733,6 +922,7 @@ export function groundBeast(species, low) {
   }
   for (const s of [-1, 1]) {
     const socket = s * cheek * 0.635
+    if (stag) mantle(api, s, low, head)
     if (wolf) {
       // Tapered locks follow the breast and the tail's own moving joints.
       thorn(
@@ -772,24 +962,41 @@ export function groundBeast(species, low) {
       0.017,
       HORN,
     )
-    thorn(
-      HEAD,
-      back,
-      [s * 0.105, head + 0.014, 1.32],
-      [socket * 0.94, head - 0.05, 1.293],
-      [s * cheek * 0.848, head - 0.127, 1.202],
-      0.019,
-    )
-
-    for (const i of [-1, 1])
+    if (stag || wolf) {
+      // Tear line follows the bridge of the nose. It ends before
+      // the jaw hinge, so the mouth is free to open during a call.
+      sweep(
+        HEAD,
+        collar,
+        [
+          [s * 0.115, head + 0.034, 1.322, 0.008],
+          [s * 0.116, head - 0.002, 1.345, 0.015],
+          [s * (stag ? 0.107 : 0.135), head - 0.039, 1.413, 0.009],
+          [s * (stag ? 0.095 : 0.125), head - (stag ? 0.119 : 0.071), 1.512, 0.001],
+        ],
+        low ? 4 : 7,
+        FUR,
+      )
+    } else
       thorn(
         HEAD,
         back,
-        [s * 0.094, tip - 0.124, muzzle - 0.121],
-        [s * 0.12, tip - 0.119 + i * 0.009, muzzle - 0.069],
-        [s * 0.13, tip - 0.111 + i * 0.012, muzzle - 0.057],
-        0.009,
+        [s * 0.105, head + 0.014, 1.32],
+        [socket * 0.94, head - 0.05, 1.293],
+        [s * cheek * 0.848, head - 0.127, 1.202],
+        0.019,
       )
+
+    if (!stag && !wolf)
+      for (const i of [-1, 1])
+        thorn(
+          HEAD,
+          back,
+          [s * 0.094, tip - 0.124, muzzle - 0.121],
+          [s * 0.12, tip - 0.119 + i * 0.009, muzzle - 0.069],
+          [s * 0.13, tip - 0.111 + i * 0.012, muzzle - 0.057],
+          0.009,
+        )
     if (wolf)
       sweep(
         HEAD,

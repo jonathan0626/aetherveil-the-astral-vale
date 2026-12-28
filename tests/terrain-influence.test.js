@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { districts, halls, heightAt, retreats, skyline } from '../src/realm/valley.js'
+import { districts, halls, heightAt, retreats, ridgeSites } from '../src/realm/valley.js'
 
 test('landmark foundations remain level across neighbouring terrain cells', () => {
-  for (const site of [...skyline, ...halls, ...districts, ...retreats]) {
+  for (const site of [...ridgeSites, ...halls, ...districts, ...retreats]) {
     const radius = (site.clear ?? 35) - 0.01
     for (let i = 0; i < 32; i++) {
       const angle = (Math.PI * i) / 16

@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { postRoad, skylineTrails, winterPass } from './high-road.js'
+import { fenRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
 import {
   halls,
   landmarks,
+  mistfen,
   pathDistance,
   retreats,
   ridgeSites,
@@ -22,14 +23,17 @@ export function ridgeMarkers() {
   const lotus = skyline.find((s) => s.id === 'lotusmere')
   const frost = skyline.find((s) => s.id === 'frostveil')
   const port = skyline.find((s) => s.id === 'skyport')
+  const bay = skyline.find((s) => s.id === 'starbay')
   for (const line of skylineTrails) {
     // The three winter forks carry the same emblem from the first turn.
     const icePass = winterPass(line)
     const mail = postRoad(line)
-    // At the two busy airship forks, share the existing marker rather
-    // than doubling the lights along adjacent stretches of paving.
-    const spacing = mail ? 38 : 31
-    let ahead = mail ? spacing : spacing / 2,
+    const basin = fenRoad(line)
+    // At busy road forks, share the existing marker rather than doubling
+    // the lights along adjacent stretches of paving.
+    const remote = mail || basin
+    const spacing = remote ? 38 : 31
+    let ahead = remote ? spacing : spacing / 2,
       shoulder = 2.94
     for (let n = 1; n < line.length; n++) {
       const [x, z] = line[n - 1]
@@ -43,17 +47,18 @@ export function ridgeMarkers() {
         }
         if (
           clearings.some((s) => dist2(s, mark) < 42 ** 2) ||
-          marks.some((p) => dist2(p, mark) < (mail ? 28 : 18) ** 2) ||
+          marks.some((p) => dist2(p, mark) < (remote ? 28 : 18) ** 2) ||
           pathDistance(mark.x, mark.z) < 2.67
         )
           continue
         shoulder *= -1
         // The shore trail starts at the south rim, well before the
         // water garden becomes the nearest landmark in a straight line.
-        // Keep airship lanterns within sight of the anchorage. Beyond
-        // the first turn, follow the wax seals all the way to the post.
+        // Keep the emblem of the port in sight of its landing. Beyond it,
+        // follow wax seals to the post or jade bells into the fen.
         let site
-        if (mail) site = dist2(mark, port) > 206 ** 2 ? sunpost : port
+        if (basin) site = dist2(mark, bay) > 206 ** 2 ? mistfen : bay
+        else if (mail) site = dist2(mark, port) > 206 ** 2 ? sunpost : port
         else if (icePass) site = frost
         else if (mark.z > 648 && mark.x > -246 && mark.x < 230) site = lotus
         else site = skyline.reduce((a, b) => (dist2(a, mark) < dist2(b, mark) ? a : b))
@@ -131,7 +136,20 @@ function lantern(site, low) {
       site.hue,
     )
 
-  if (site === sunpost) {
+  if (site === mistfen) {
+    // A jade bell suspended between twin reed stems. Keep the clapper
+    // free of the base so the icon reads from either side of the pass.
+    turn(glass, [
+      [0, 1.531], [0.193, 1.531], [0.114, 1.613], [0.102, 1.739], [0, 1.79],
+    ], site.hue)
+    place(glass, drop, 0xffce75, 1.471, 0, 0.049, 0.093, 0.049)
+    for (const s of [-1, 1]) {
+      place(body, drop, bronze, 1.647, s * 0.235, 0.054, 0.418, 0.047, 0, -s * 0.24)
+      place(body, drop, brass, 1.811, s * 0.139, 0.054, 0.205, 0.057, 0, s * 1.03)
+      place(body, drop, 0x319f85, 1.543, s * 0.321, 0.063, 0.215, 0.044, 0, -s * 0.62)
+      if (!low) place(glass, drop, 0xffda76, 2.01, s * 0.32, 0.044, 0.115, 0.045, 0, -s * 0.24)
+    }
+  } else if (site === sunpost) {
     // A two-sided folded letter and a red crystal seal. The swept
     // copper feathers match the emblem on the travel chart.
     const box = new T.BoxGeometry()

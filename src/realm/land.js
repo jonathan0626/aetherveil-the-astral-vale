@@ -26,6 +26,7 @@ const skirt = -28
 const tileSize = 72
 const edge = radius + 30
 const pigments = {
+  mistfen: 0x396e63,
   sunpost: 0x4d7761,
   frostveil: 0x45728d,
   lotusmere: 0x30595a,
@@ -50,6 +51,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  mistfen: 0x9da854,
   sunpost: 0xc2934a,
   frostveil: 0x94bedc,
   lotusmere: 0x749862,
@@ -357,6 +359,10 @@ function* buildTerrain(scene, low, texture, pass) {
     tile.east = interior(key + tileStride)
     tile.north = interior(key - 1)
     tile.south = interior(key + 1)
+    // At the outer boundary the missing neighbour never requests a
+    // coarse seam. Use that tile's own fully distant shape in the arc.
+    tile.horizonMask =
+      (tile.west ? 1 : 0) | (tile.south ? 2 : 0) | (tile.east ? 4 : 0) | (tile.north ? 8 : 0)
     tile.mask = 0
   }
   function stitch(tile) {
@@ -368,7 +374,8 @@ function* buildTerrain(scene, low, texture, pass) {
         (tile.north?.far ? 8 : 0)
       : 0
     if (mask !== tile.mask) {
-      if (tile.mask === 15 || mask === 15) tile.pairedChanged?.(mask === 15)
+      if (tile.mask === tile.horizonMask || mask === tile.horizonMask)
+        tile.pairedChanged?.(mask === tile.horizonMask)
       tile.mask = mask
       tile.geom.setIndex(coarse[mask] ?? shared.index)
     }
@@ -385,7 +392,7 @@ function* buildTerrain(scene, low, texture, pass) {
     activeView = null
     if (!eye) return
     // The districts finish baking ground shade before the first camera update.
-    if (lastX === undefined) batchHorizon(scene, grid, size, coarse[15], inView)
+    if (lastX === undefined) batchHorizon(scene, grid, size, coarse, inView)
     const focus = terrainFocus(camera)
     if (eye.x === lastX && eye.z === lastZ && lastFocus === focus && lastPressure === pressure)
       return

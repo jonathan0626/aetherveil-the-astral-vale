@@ -3,6 +3,7 @@ import { readPrelude } from './first-light.js'
 import { readFavors } from './market-favors.js'
 import { readMint } from './mint-site.js'
 import { readMail } from './dawn-mail.js'
+import { rememberFen } from './fen-watch.js'
 import { readHour, dark } from './daylight.js'
 import { readHalls } from './hall-quests.js'
 import { readLesson } from './lessons.js'
@@ -91,6 +92,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   readFavors(settings, data?.favors)
   readMint(settings, data?.mintBed)
   readMail(settings, data?.mail)
+  rememberFen(settings, data?.fen)
   return settings
 }
 export function encodeJournal(settings) {

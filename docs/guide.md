@@ -215,7 +215,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley extends **1,464 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley extends **1,624 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -224,6 +224,16 @@ The valley extends **1,464 m** from its center. Follow the **4.8 km outer loop**
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Mistbell Fen
+
+Ask Wick about the jade lamps in Lamplight or track **Mistbell Fen** on the map. Follow the chimes southwest from Starwhale Bay. Land at the willow to unlock return travel.
+
+1. Look for **Reed** between **05:00 and 22:00**. The ranger walks between the porch and the whistle stand. Across the pond, one stag keeps watch while the other drinks.
+2. Use **E** or tap the whistle prompt in the center of the hide. Watch the two banks and remember which stag calls each of the three times. Ripples and button highlights work with sound off.
+3. Repeat the order with **A / D** or tap left and right. **R** plays it again. Leave with **E** or **Esc** and report back to Reed for **two shards** once per journey.
+
+The stags are wild. If you disturb them, leave the bank and return after they settle. On nights away from the fen, listen for a second wolf answering the first on the ridge.
 
 ### Dawnwing Post
 

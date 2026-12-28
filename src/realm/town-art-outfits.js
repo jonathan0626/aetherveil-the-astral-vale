@@ -1,3 +1,5 @@
+import { reed } from './reed-art.js'
+
 // The market's material palette uses the same surface IDs as the shopkeepers.
 const iris = 1,
   ink = 2,
@@ -682,6 +684,11 @@ function boots(id, a, b) {
 }
 
 export function outfit(id, a, b) {
+  if (id === 'reed') {
+    reed(a, b)
+    boots(id, a, b)
+    return
+  }
   face(id, a, b)
   tunic(id, a, b)
   a.bind(b.wrist)
