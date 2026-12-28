@@ -172,6 +172,11 @@ const moonGate = [58, 1151, 46.5],
 const snowGate = [-770, -942, 87]
 const postGate = [1050, -865, 79]
 const fenGate = [-1170, 1042, 55]
+const orchardGate = [1250, 1178, 68]
+const terraceFork = [923, 202, 65]
+export function orchardRoad(line) {
+  return line.at(-1) === orchardGate
+}
 const spillway = [-421, 790, 63]
 export function fenRoad(line) {
   return line.at(-1) === fenGate
@@ -391,7 +396,7 @@ export const skylineTrails = [
     [731, 233, 50],
     [789, 199, 55],
     [854, 221, 62],
-    [923, 202, 65],
+    terraceFork,
     [948, 147, 67],
     [906, 120, 62],
     junction,
@@ -554,13 +559,61 @@ export const skylineTrails = [
     fenGate,
   ],
   [fenGate, [-1170, 1000, 55]],
+  // Tidebell's low road skirts the sheep pastures. The Sunfall spur
+  // takes the taller eastern shoulder and descends to the same avenue.
+  [
+    bell,
+    [476, 681, 41],
+    [536, 688, 45],
+    [588, 739, 50],
+    [628, 735, 52],
+    [694, 789, 53],
+    [697, 850, 48],
+    [762, 883, 53],
+    [788, 943, 58],
+    [856, 953, 57],
+    [891, 1014, 62],
+    [958, 1028, 62],
+    [1008, 1086, 59],
+    [1071, 1079, 56],
+    [1113, 1142, 60],
+    [1171, 1149, 65],
+    [1210, 1173, 68],
+    orchardGate,
+  ],
+  [
+    terraceFork,
+    [974, 234, 61],
+    [979, 297, 55],
+    [1041, 340, 57],
+    [1064, 408, 63],
+    [1051, 452, 60],
+    [1104, 508, 64],
+    [1170, 513, 69],
+    [1209, 578, 72],
+    [1177, 643, 68],
+    [1186, 701, 72],
+    [1244, 737, 75],
+    [1252, 788, 71],
+    [1301, 836, 69],
+    [1282, 915, 75],
+    [1329, 963, 74],
+    [1337, 1029, 69],
+    [1301, 1065, 68],
+    [1295, 1130, 68],
+    [1276, 1162, 68],
+    orchardGate,
+  ],
+  [orchardGate, [1250, 1130, 68]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.
 // Sampling the rest of the world never walks the list of road segments.
-const grid = new Map()
+const grid = []
 const span = 23
-const cell = (x) => Math.floor(x / 40)
+// Keep negative world coordinates in ordinary array slots. Two axes
+// avoid aliasing buckets as future paths grow beyond ±50 cells.
+const cell = (x) => Math.floor(x / 40) + 64
 for (const line of [...highRoad, ...districtRoads, ...hallRoads, ...skylineTrails]) {
   for (let i = 1; i < line.length; i++) {
     const [x, z, y] = line[i - 1],
@@ -570,9 +623,9 @@ for (const line of [...highRoad, ...districtRoads, ...hallRoads, ...skylineTrail
     const segment = { x, z, y, dx, dz, dy: h - y, inv: 1 / (dx * dx + dz * dz) }
     for (let a = cell(Math.min(x, b) - span); a <= cell(Math.max(x, b) + span); a++)
       for (let c = cell(Math.min(z, d) - span); c <= cell(Math.max(z, d) + span); c++) {
-        const key = a * 100 + c
-        if (!grid.has(key)) grid.set(key, [])
-        grid.get(key).push(segment)
+        const column = (grid[a] ??= [])
+        const segments = (column[c] ??= [])
+        segments.push(segment)
       }
   }
 }
@@ -582,7 +635,7 @@ function smooth(t) {
   return t * t * (3 - 2 * t)
 }
 export function ridgeHeight(x, z, h) {
-  const nearby = grid.get(cell(x) * 100 + cell(z))
+  const nearby = grid[cell(x)]?.[cell(z)]
   if (nearby) {
     let best = span ** 2,
       sum = 0,

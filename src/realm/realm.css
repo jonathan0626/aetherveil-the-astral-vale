@@ -18,8 +18,8 @@
 @import './whale-desk.css';
 @import './mini-map.css';
 @import './field-tools.css';
-@import './conversation.css';
 @import './market-talk.css';
+@import './conversation.css';
 @import './market-atlas.css';
 @import './fen-listen.css';
 @import './title.css';
@@ -1422,7 +1422,7 @@ body[data-mode='portrait'] #shade {
 #atlas:not(.spirits, .hunting, .challenges) #destinations button:last-child:nth-child(3n+2) {
   grid-column: span 3;
 }
-#atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline,.postal,.wetland) {
+#atlas:not(.spirits, .hunting, .challenges) #destinations :is(.lookout,.district,.skyline,.postal,.wetland,.orchard) {
   color: var(--region);
   box-shadow: inset 0 -2px color-mix(in srgb, var(--region) 45%, transparent);
 }

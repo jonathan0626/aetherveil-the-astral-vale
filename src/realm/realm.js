@@ -5,6 +5,8 @@ import { objective, title as taleTitle } from './bell-scenes.js'
 import { whaleDesk } from './whale-desk.js'
 import { atFlute, rangerCall } from './fen-watch.js'
 import { listenAtFen } from './fen-listen.js'
+import { farmHint, farmAction, harvest, finishedPress } from './orchard-life.js'
+import { feedFlock, flockStage } from './wildlife.js'
 import { signalName, ringSignal, skylineNear, trailCount, frostveil, traceWing, frostHint } from './signals.js'
 import { courtUI } from './court-ui.js'
 import { conversation } from './conversation.js'
@@ -17,7 +19,7 @@ import {
   fennel, streetFocus, streetArrival, afterVisit, speakingDistance, streetStep, isStreetGoal, talkPrompt,
 } from './lamplight.js'
 import { moonMint, pickMint, ripeMint } from './mint-site.js'
-import { firstDeparture } from './first-light.js'
+import { firstDeparture, greetings } from './first-light.js'
 import { arriveInCourt, leaveCourt, walkInCourt, outsideDoor } from './court.js'
 import { frameBudget } from './frame-budget.js'
 import { snare, returnDelay, spiritTier } from './snare.js'
@@ -73,6 +75,7 @@ import {
   village,
   sunpost,
   mistfen,
+  orchard,
   falls,
   seals,
   home,
@@ -487,6 +490,7 @@ const chamber = courtUI(p, settings, {
     dialogue.start(speaker.id, () => {
       field.renderLesson()
       ready()
+      if (greetings[speaker.id]) audio.dialogue(speaker.id, 3)
     })
   },
   depart() {
@@ -584,6 +588,7 @@ function begin() {
       tip = map + (settings.zh ? ' → 尋找居民' : ' → Residents')
     } else if (byPost(settings, p, 32)) tip = postPrompt(settings)
     else if (atFlute(settings, p, 32)) tip = settings.zh ? '循著青燈找到蘆哨' : 'Find the reed whistle by the jade lamps'
+    else tip = farmHint(settings, p) || tip
     notice(name(here), tip, 4)
   }
 }
@@ -620,6 +625,7 @@ function openSaves() {
   panel.scrollTop = 0
 }
 function closeModal() {
+  if (mode === 'story' && panel.open && dialogue.closeHistory()) return
   if (mode === 'saves') {
     if (panel.open && library.cancel()) return
     transition(fromPause ? 'paused' : 'title')
@@ -776,6 +782,7 @@ function renderAtlas(site) {
       b.textContent =
         (settings.signals?.has(s.id) ||
         (s === mistfen && settings.fen === 'kept') ||
+        (s === orchard && finishedPress(settings)) ||
         (settings.photos?.has(s.id) && sanctuaries.includes(s)) ||
         (s.spell && settings.awakened?.has(s.id))
           ? '✦ '
@@ -784,9 +791,9 @@ function renderAtlas(site) {
             : challenges && !settings.victories.has(s.id)
               ? '✧ '
               : '✓ ') + (!settings.zh && s.short ? s.short : name(s))
-      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost || s === mistfen) {
+      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost || s === mistfen || s === orchard) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
-        b.className = s === mistfen ? 'wetland' : s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
+        b.className = s === orchard ? 'orchard' : s === mistfen ? 'wetland' : s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
         b.title = name(s) + (skyline.includes(s) ? ' · ' + signalName(settings, s) : '')
         b.setAttribute('aria-label', b.textContent.replace(s.short, name(s)))
       }
@@ -975,7 +982,27 @@ function cast() {
   if (mode !== 'play' || clock - lastCast < 0.45) return
   lastCast = clock
   if (p.court) return chamber.interact()
-  if (!hostile() && atFlute(settings,p)) {
+  if (!hostile() && farmAction(settings, p)) {
+    const ok = harvest(settings, p, () => {
+      const herd = duel.state.wildlife
+      const stage = flockStage(herd)
+      return stage === 'feeding' || stage === 'approach' || feedFlock(herd)
+    })
+    if (!ok) return notice(name(orchard), settings.zh
+      ? '羊群還沒回來。先收好果渣，稍後再試。'
+      : 'The flock is away. Keep the pulp and return later.')
+    if (tracked === orchard) tracked = null
+    player.flourish()
+    spells.emit('collect', p.x, p.y + 1.2, p.z, p.yaw)
+    audio.cue(settings.harvest === 'fed' ? 'finish' : 'star', 1)
+    const results = {
+      basket: ['Wind apples picked', '已採集風蘋果'],
+      pressed: ['Fresh juice bottled', '果汁已裝瓶'],
+      fed: ['The twins have their share', '已餵食岩羊'],
+    }
+    return notice(results[settings.harvest][+settings.zh], save() ? '' : t('unavailable'), 2)
+  }
+  if (!hostile() && atFlute(settings, p)) {
     fenSession = listenAtFen(settings, duel, engine.world, audio, input.touch, save, begin)
     if (!fenSession)
       return notice(name(mistfen), settings.zh
@@ -1910,7 +1937,8 @@ function compass(guidance) {
         ? signalName(settings, beacon)
         : !hostile() && atFlute(settings, p)
           ? settings.zh ? '吹響蘆哨' : 'Use the reed whistle'
-          : !hostile() && byPost(settings, p) ? postPrompt(settings) : hallAction(settings, stop, playing)
+          : !hostile() && byPost(settings, p) ? postPrompt(settings)
+          : (!hostile() && farmAction(settings, p)) || hallAction(settings, stop, playing)
   const ready =
     prompt || offer || cutting || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
@@ -1937,7 +1965,8 @@ function compass(guidance) {
               ? settings.zh ? '沿廊道走到翼形信箱' : 'Walk inside to the winged post box'
               : atFlute(settings, p, 29) && !prompt && !speaker && !hostile()
                 ? settings.zh ? '走到亭裡的蘆哨台' : 'Find the reed whistle inside the hide'
-                : hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
+                : (!hostile() && !prompt && !speaker && farmHint(settings, p)) ||
+                  hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
   show('chimeHint', (calling && !$('nova').disabled) || !!tip)
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
   $('nova').classList.toggle('calling', calling)
@@ -2105,7 +2134,10 @@ function frame(now) {
     )
     if (mode === 'transfer') return
     streetLifeSim.update(settings.hour, p, dt, engine.world, !!tracked?.resident)
-    if (streetLifeSim.caller && !hostile()) rangerCall(streetLifeSim.caller, duel.state.wildlife, audio)
+    if (streetLifeSim.caller && !hostile()) {
+      if (streetLifeSim.caller.id === 'bram') feedFlock(duel.state.wildlife)
+      else rangerCall(streetLifeSim.caller, duel.state.wildlife, audio)
+    }
     if (tracked?.resident && tracked.activity === 'sleep') {
       const hours = shift(tracked)
       notice(name(tracked), (settings.zh ? '已收工 · ' : 'Off duty · ') + hours)
@@ -2129,7 +2161,7 @@ function frame(now) {
       duel.state.wildlife,
     )
     const townGoal = isStreetGoal(tracked)
-    const marketTrip = townGoal || tracked?.resident || tracked === moonMint || tracked === falls || tracked === sunpost || tracked === mistfen
+    const marketTrip = townGoal || tracked?.resident || tracked === moonMint || tracked === falls || tracked === sunpost || tracked === mistfen || tracked === orchard
     const guidance = marketTrip && !settings.departure ? null : lessonPath
     if (
       hud &&

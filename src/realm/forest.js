@@ -9,8 +9,8 @@ import {
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
 import { terrainFocus } from './frame-budget.js'
-import { fenRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
-import { prng as generator, skyline, surface, radius, pathDistance, snowCover } from './valley.js'
+import { fenRoad, orchardRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
+import { prng as generator, skyline, surface, radius, pathDistance, snowCover, orchardCover } from './valley.js'
 
 const tau = 2 * Math.PI
 const up = new T.Vector3(0, 1, 0)
@@ -486,9 +486,10 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   // original woods. Leave the ridgeline itself open for navigation.
   const larch = [0xeecc82, 0xc1894e, 0x98b9bd, 0x6a7b99]
   const mist = [0x68b7ac, 0x5c8192, 0xa3cada, 0xd4b38a]
+  const autumn = [0xdc7434, 0xffc469, 0xa9a74d, 0xae4227]
   const bay = skyline.find((site) => site.id === 'starbay')
   // Append each new ring after the existing bands.
-  const rings = [879, 966, 1084, 1208, 1328, 1464, radius]
+  const rings = [879, 966, 1084, 1208, 1328, 1464, 1624, radius]
   for (let i = 0; i < 260 + 120 * rings.length; i++) {
     const outer = i >= 92
     const rim = i >= 260
@@ -501,6 +502,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
     const a = range * Math.cos(angle),
       b = range * Math.sin(angle)
     const frost = snowCover(a, b, range) > 0.42
+    const harvest = orchardCover(a, b, range) > 0.47
     const color = frost
       ? silver
       : rim && b > 838 && Math.abs(a - 58) < 275
@@ -535,9 +537,9 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
       plant(
         x,
         z,
-        (color !== copper && color !== petal) || j % 3 === 0,
+        harvest ? j === 0 : (color !== copper && color !== petal) || j % 3 === 0,
         0.7 + randomStand() * 0.61,
-        color[(i + j) % 4],
+        (harvest ? autumn : color)[(i + j) % 4],
         false,
         members,
       )
@@ -610,11 +612,13 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const firs = generator(4218)
   const cedars = generator(10604)
   const alders = generator(9174)
+  const mapleseed = generator(42641)
   for (const line of skylineTrails) {
     const postal = postRoad(line)
     const basin = fenRoad(line)
-    if (!postal && !basin && !winterPass(line)) continue
-    const randomBank = basin ? alders : postal ? cedars : firs
+    const fruit = orchardRoad(line)
+    if (!postal && !basin && !fruit && !winterPass(line)) continue
+    const randomBank = fruit ? mapleseed : basin ? alders : postal ? cedars : firs
     for (let i = 1; i < line.length; i++) {
       const [a, b] = line[i - 1]
       const dx = line[i][0] - a,
@@ -631,8 +635,8 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
         if (y > 92 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.65) continue
         if (solids.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 7 ** 2)) continue
         // A lower, broad canopy takes over as the trail descends into the fen.
-        const pine = basin ? y > 64 : !postal || (j + i) % 3 === 0
-        const palette = basin ? (pine ? mist : jade) : postal ? (pine ? fern : copper) : ice
+        const pine = fruit ? y > 73 && j % 2 === 0 : basin ? y > 64 : !postal || (j + i) % 3 === 0
+        const palette = fruit ? autumn : basin ? (pine ? mist : jade) : postal ? (pine ? fern : copper) : ice
         plant(x, z, pine, 0.55 + randomBank() * 0.82, palette[(j + i) % 4], false, members)
       }
       if (members.length) copses.push({ x: a + dx / 2, z: b + dz / 2, members, visible: false })

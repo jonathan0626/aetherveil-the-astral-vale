@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Group, Texture, Vector3 } from 'three'
 import { townsfolk, townsfolkEyes } from '../src/realm/townsfolk.js'
-import { mistfen } from '../src/realm/valley.js'
+import { mistfen, orchard } from '../src/realm/valley.js'
 
 const camera = new Vector3(0, 1.42, 3)
 const actor = (id) => ({ id, x: 0, y: 0, z: 0, yaw: 0, activity: 'rest' })
@@ -26,7 +26,7 @@ for (const low of [true, false]) {
       (low ? 'low' : 'high'),
     () => {
       const { scene, people, update } = street(low)
-      assert.equal(people.length, 5)
+      assert.equal(people.length, 6)
       update()
       const materials = new Set()
       let triangles = 0
@@ -50,6 +50,7 @@ for (const low of [true, false]) {
         )
         if (root.name === 'lark') assert.ok(g.index.count / 3 < (low ? 7500 : 15500))
         else if (root.name === 'reed') assert.ok(g.index.count / 3 < (low ? 6000 : 13500))
+        else if (root.name === 'bram') assert.ok(g.index.count / 3 < (low ? 6300 : 14600))
         else triangles += g.index.count / 3
       }
       assert.equal(materials.size, 1)
@@ -118,6 +119,29 @@ test('Reed lifts the pipe to the bill, then lowers it on greeting or reduced mot
   assert.ok(gap() > 0.3)
 })
 
+test('Bram tips the fruit basket only at feeding time, then greets the player safely', () => {
+  const { scene, people, update } = street(true)
+  const bram = people.find((a) => a.id === 'bram')
+  const hand = scene.getObjectByName('bram').getObjectByName('Delivery')
+  const upright = () => new Vector3(0, 1, 0).transformDirection(hand.matrixWorld)
+  Object.assign(bram, { x: orchard.x - 11, y: orchard.y, z: orchard.z + 4.5, activity: 'work' })
+  const eye = new Vector3(bram.x, bram.y + 1.5, bram.z + 3)
+  update(1, eye)
+  assert.ok(upright().y > 0.98)
+  bram.pour = 1
+  update(2, eye)
+  assert.ok(upright().z > 0.9)
+  update(2, eye, false)
+  assert.ok(upright().y > 0.98)
+  bram.talking = true
+  update(3, eye)
+  assert.ok(upright().y > 0.98)
+  bram.talking = false
+  bram.x = eye.x = orchard.x + 9
+  update(4, eye)
+  assert.ok(upright().y > 0.98)
+})
+
 test('A sleeping or distant traveller is hidden. A close-up shows only its speaker.', () => {
   const { scene, people, update } = street(false)
   const visible = () => scene.children.filter((r) => r.visible).map((r) => r.name)
@@ -140,6 +164,7 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
   const ranger = people.find((a) => a.id === 'reed')
   const { x, y, z } = mistfen
   Object.assign(ranger, { x, y, z })
+  Object.assign(people[5], { x: orchard.x, y: orchard.y, z: orchard.z })
   update(0.4, camera)
   assert.deepEqual(visible(), ['pip', 'wick'])
   assert.ok(!face.matrixWorld.equals(hiddenPose), 'refresh bones on the first visible frame')
@@ -150,6 +175,8 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
   ranger.activity = 'sleep'
   update(0.7, new Vector3(x, y + 1.5, z + 3))
   assert.deepEqual(visible(), [])
+  update(0.8, new Vector3(orchard.x, orchard.y + 1.5, orchard.z + 3))
+  assert.deepEqual(visible(), ['bram'])
   assert.equal(
     pip.children.find((o) => o.isSkinnedMesh),
     skin,

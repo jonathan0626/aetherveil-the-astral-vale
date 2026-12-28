@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PerspectiveCamera, Scene } from 'three'
 import { terrain } from '../src/realm/land.js'
+import { horizonBand } from '../src/realm/horizon.js'
 import { distantGrid } from '../src/realm/terrain-lod.js'
 import { peaks } from '../src/realm/terrain-surface.js'
 import {
@@ -74,9 +75,15 @@ function checkHorizon(scene, tiles, stride) {
       assert.equal(cursor, index.count)
       continue
     }
-    assert.ok(index.count >= 2 * paired.length && index.count <= 9 * paired.length)
+    const xBand = horizonBand(p.getX(0) + 36, 72)
+    const zBand = horizonBand(p.getZ(0) + 36, 72)
+    const width = (band) => (band >= -3 && band < 3 ? 3 : 4)
+    const capacity = width(xBand) * width(zBand)
+    assert.ok(index.count >= 2 * paired.length && index.count <= capacity * paired.length)
     for (let start = 0; start < index.count; start += paired.length) {
       const first = index.getX(start)
+      assert.equal(horizonBand(p.getX(first) + 36, 72), xBand)
+      assert.equal(horizonBand(p.getZ(first) + 36, 72), zBand)
       const key = p.getX(first) + ',' + p.getZ(first)
       const tile = byOrigin.get(key)
       assert.ok(missing.delete(tile))
@@ -108,7 +115,11 @@ function checkHorizon(scene, tiles, stride) {
   // A reflected view can see an entirely different subset. Returning to the
   // main camera must restore its range even without moving the player.
   const patch = patches.find(
-    (m) => m.name === 'Horizon' && m.visible && m.geometry.index.count === 9 * paired.length,
+    (m) =>
+      m.name === 'Horizon' &&
+      m.visible &&
+      m.geometry.index.count === 9 * paired.length &&
+      m.geometry.boundingSphere.center.length() < 800,
   )
   const { position } = patch.geometry.attributes
   const eye = new PerspectiveCamera(15, 1, 0.05, farPlane)

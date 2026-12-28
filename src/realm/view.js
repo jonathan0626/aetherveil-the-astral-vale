@@ -48,7 +48,9 @@ import { spring } from './spring.js'
 import { keepers } from './keepers.js'
 import { townsfolk, townsfolkEyes } from './townsfolk.js'
 import { sunpost as dawnwing } from './sunpost.js'
-import { sunpost, mistfen } from './valley.js'
+import { sunpost, mistfen, orchard } from './valley.js'
+import { orchard as orchardMill } from './orchard.js'
+import { pressStage } from './orchard-life.js'
 import { mistfen as fenLodge } from './mistfen.js'
 import { skyWhale } from './whale.js'
 
@@ -130,6 +132,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
   const special = {
     sunpost: dawnwing,
     mistfen: fenLodge,
+    orchard: orchardMill,
     frostveil,
     lotusmere,
     sunfall,
@@ -162,6 +165,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     ...skyline,
     sunpost,
     mistfen,
+    orchard,
   ]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
@@ -182,6 +186,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     if (skyline.includes(site)) region.signal = site.id
     if (site === sunpost) region.post = true
     if (site === mistfen) region.fen = true
+    if (site === orchard) region.orchard = true
     if (site.spell) region.district = site.id
     if (site.id === 'camp') region.camp = true
     outposts.push(region)
@@ -320,6 +325,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     for (const region of outposts) {
       if (region.post) region.update(time, eye, frozenDusk, settings?.mail?.phase === 'sent')
       else if (region.fen) region.update(time, eye, frozenDusk, street?.chime || 0)
+      else if (region.orchard) region.update(time, eye, frozenDusk, settings ? pressStage(settings) : 0)
       else if (region.signal)
         region.update(
           time,

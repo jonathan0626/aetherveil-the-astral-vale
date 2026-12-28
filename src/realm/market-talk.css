@@ -9,7 +9,6 @@
   text-align: left;
   padding: 3px 0;
 }
-#panel #marketReplies button,
 #favorBook > div > * {
   display: flex;
   justify-content: flex-start;
@@ -25,36 +24,6 @@
   color: #f6f3ed;
   text-align: left;
   box-shadow: none;
-}
-#panel #marketReplies [data-reply='back'],
-#panel #marketReplies [data-reply='shop'] {
-  background: none;
-  color: #c4d9f2;
-  border-color: transparent;
-  justify-content: center;
-  min-height: 41px;
-}
-#panel #marketReplies [data-reply='favor'],
-#panel #marketReplies [data-reply='take'] {
-  border-color: #f1c88263;
-  color: #ffe2a5;
-  background: linear-gradient(100deg, #ac774632, #957b490a);
-}
-#marketReplies [data-reply='favor']::before,
-#marketReplies [data-reply='take']::before {
-  content: '';
-  width: 9px;
-  height: 9px;
-  flex: none;
-  rotate: 45deg;
-  border: 1px solid;
-  outline: 1px solid #ffc57878;
-  outline-offset: 2px;
-  margin: 0 5px 0 2px;
-}
-#marketReplies [data-stage='ready']::before {
-  background: var(--glow);
-  box-shadow: 0 0 12px var(--glow);
 }
 #marketReplies button small {
   text-wrap: balance;
@@ -72,15 +41,6 @@
   height: 38px;
   flex-shrink: 0;
 }
-#marketReplies button:is([data-reply='back'], [data-reply='shop'])::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  rotate: 45deg;
-  border: solid currentColor;
-  border-width: 0 0 1px 1px;
-}
-#panel #marketReplies button:is(:hover,:focus-visible):enabled,
 #favorBook button:is(:hover,:focus-visible) {
   border-color: #ffdf9f;
   background-color: #b4965d33;

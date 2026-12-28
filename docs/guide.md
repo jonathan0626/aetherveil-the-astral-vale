@@ -16,6 +16,8 @@
 
 **Listening to residents**　Each speaker has a distinct, short synthesized voice cue. Use the speaker button in the conversation to mute or restore all game sound. Every line stays readable with sound off.
 
+**Conversation log**　Use **↑ / ↓** to move between replies. During a conversation, press **H** or tap the book icon to reread the last 36 lines. Press **Esc** or tap **Resume conversation** to return to your choices. The log clears when you leave.
+
 ### Around the hall
 
 Choose **Ask for directions** with Lyra to visit another room. Follow the lights around the pillars. Press **E** or tap **End guidance** to stop early.
@@ -215,7 +217,7 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ### The skyline trail
 
-The valley extends **1,624 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley extends **1,782 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -224,6 +226,16 @@ The valley extends **1,624 m** from its center. Follow the **4.8 km outer loop**
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Amberwind Orchard
+
+Ask **Juniper** in Lamplight where the apples grow. Follow the low road southeast from Tidebell Sanctuary or take the high trail south from Sunfall Terraces. Land by the mill to unlock return travel.
+
+1. Press **E** or tap the prompt under the copper-leaved tree east of the mill to gather wind apples.
+2. Work the press under the mill roof, then empty the pulp into the stone trough to the west. Listen for two Thunder rams calling back and forth.
+3. Find **Bram** at the orchard from **06:00 to 20:00**. Choose **two Ember elixirs** or take the juice to **Juniper** in Lamplight during the same hours for **35 gold**. You get one harvest per journey.
+
+Stay by the trough to avoid startling the twins. Bram feeds them at **06:15, 10:15, 14:15 and 18:15**. At **07:23, 11:23 and 15:23** they paw the ground and lock horns. At night they take turns keeping watch.
 
 ### Mistbell Fen
 

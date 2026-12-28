@@ -50,6 +50,8 @@ export function linkNeighbours(herd) {
 }
 
 export function clearRoutine(e) {
+  e.meal = null
+  e.mealTime = 0
   e.ranger = null
   e.response = 0
   e.pause = e.lower = e.look = 0

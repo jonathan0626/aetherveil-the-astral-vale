@@ -5,6 +5,8 @@ import { wares } from './market-trade.js'
 import { itemArt } from './item-art.js'
 import { voices } from './market-lines.js'
 import { streetStory } from './street-stories.js'
+import { replyIcon } from './talk-art.js'
+import { finishedPress, pressNote, pressTarget } from './orchard-life.js'
 import { pay, received } from './dawn-mail.js'
 import { harvests, hasCutting, canBrew, brew, moonMint } from './mint-site.js'
 import {
@@ -56,6 +58,7 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
     button.dataset.reply = kind
     const title = document.createElement('span')
     title.textContent = label
+    if (kind !== 'claim' && kind !== 'brew') button.innerHTML = replyIcon(kind)
     button.append(title)
     if (note) {
       const detail = document.createElement('small')
@@ -148,7 +151,7 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
     const greeting = id === 'fox' && hasCutting(s)
       ? v.harvest
       : phase === 'done' ? v.after : s.night ? v.night : v.day
-    line(greeting, returning ? 'quiet' : null)
+    line(greeting, returning ? 'quiet' : 'joy')
     if (id === 'fox') {
       for (const cutting of harvests) {
         if (s.mintBed?.[cutting.id] !== 'picked') continue
@@ -190,11 +193,21 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   function ledger(fromTitle) {
     const book = $('favorBook')
     const ranger = s.fen || s.met?.includes('reed')
-    book.hidden = fromTitle || (!s.favors && !s.mail && !ranger)
+    const harvest = s.harvest || s.met?.includes('bram')
+    book.hidden = fromTitle || (!s.favors && !s.mail && !ranger && !harvest)
     if (book.hidden) return
     book.querySelector('summary').textContent = tr('Lamplight · ', '暮燈委託 · ') + tally()
     const list = book.querySelector('div')
     list.replaceChildren()
+    if (harvest) {
+      const done = finishedPress(s)
+      const note = document.createElement(done ? 'div' : 'button')
+      const title = document.createElement('strong')
+      title.textContent = tr('First press', '初榨之約')
+      note.append(title, pressNote(s))
+      if (!done) note.onclick = () => follow(pressTarget(s))
+      list.append(note)
+    }
     if (ranger) {
       const done = s.fen === 'kept'
       const note = document.createElement(done ? 'div' : 'button')

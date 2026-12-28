@@ -7,12 +7,17 @@ export function forestCanvas(t) {
     else globalThis.document = original
   })
   const context = {
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
     scale() {},
     beginPath() {},
     fill() {},
     fillRect() {},
     lineTo() {},
     moveTo() {},
+    bezierCurveTo() {},
     quadraticCurveTo() {},
     stroke() {},
     createRadialGradient: () => ({ addColorStop() {} }),

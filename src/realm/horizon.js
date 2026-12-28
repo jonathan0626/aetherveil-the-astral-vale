@@ -6,6 +6,15 @@ function compact(indices) {
   return { vertices, pattern: indices.map((index) => remap.get(index)) }
 }
 
+// Keep short strips around the central lake, where both the main view and
+// the reflection frequently cross LOD thresholds. Past the ninth tile the
+// outer valley fits into four wider bands on each side of the axis.
+export function horizonBand(position, size) {
+  const cell = Math.floor(Math.abs(position) / size)
+  const band = cell < 9 ? Math.floor(cell / 3) : 3 + Math.floor((cell - 9) / 4)
+  return position < 0 ? -1 - band : band
+}
+
 // Most cells share the same coarse grid. Group the transition fans with
 // their adjacent trimmed rim, preserving each cell's exact edge indices.
 export function batchHorizon(scene, grid, size, coarse, inView) {
@@ -15,7 +24,7 @@ export function batchHorizon(scene, grid, size, coarse, inView) {
     if (!tile || tile.horizonMask === 0) continue
     const key =
       tile.horizonMask === 15
-        ? Math.floor(tile.x / (3 * size)) + ',' + Math.floor(tile.z / (3 * size))
+        ? horizonBand(tile.x, size) + ',' + horizonBand(tile.z, size)
         : Math.floor((Math.atan2(tile.z, tile.x) * 16) / Math.PI)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(tile)

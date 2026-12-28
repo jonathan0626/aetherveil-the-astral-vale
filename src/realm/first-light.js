@@ -3,7 +3,7 @@ import { surface } from './valley.js'
 // A prelude to lesson zero, not an extra lesson index. Existing saves can
 // keep their lesson numbers even if the player never met a resident.
 export function readPrelude(data) {
-  const met = ['guide', 'healer', 'archivist', 'owl', 'fox', 'hare', 'pip', 'juniper', 'wick', 'lark', 'reed'].filter(
+  const met = ['guide', 'healer', 'archivist', 'owl', 'fox', 'hare', 'pip', 'juniper', 'wick', 'lark', 'reed', 'bram'].filter(
     (id) => Array.isArray(data?.met) && data.met.includes(id),
   )
   const result = met.length ? { met } : {}
@@ -53,6 +53,7 @@ export function nextLight(p, chest) {
 }
 
 export const greetings = {
+  bram: [['Hold out your hand. Feel that little thump? An apple just fell on the mill roof. That’s our breakfast bell.', '手放上來，感覺到那一下了嗎？蘋果剛好砸在屋頂上。那是我們的開飯鈴。']],
   reed: [['Soft steps. See the antlers beyond the lilies? I’m Reed. I know those two by ear.', '腳步輕一點。看見睡蓮後面的鹿角了嗎？我是鶴羽。那兩隻啊，我聽聲音就認得。']],
   pip: [['Mind the ink! I’m Pip. Have you ever sent a letter by paper bird?', '小心，墨水還沒乾！我是皮普。你寄過紙鳥信嗎？']],
   juniper: [['Juniper, at your service. Would you mind holding this basket while I tie the ribbon?', '我是杜松。可以幫我提一下花籃嗎？我把緞帶繫好。']],

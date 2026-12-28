@@ -2,6 +2,7 @@ import { sunpost, falls, village, mistfen } from './valley.js'
 import { claimFen } from './fen-watch.js'
 import { echoes } from './journey.js'
 import { shift } from './street-life.js'
+import { orchardTalk, juniperOrchard } from './orchard-story.js'
 import { postage, received, pay, acceptLetter, addSeal, postText } from './dawn-mail.js'
 
 const lantern = echoes.find((n) => n.id === 'lantern')
@@ -39,6 +40,14 @@ function smallTalk(a, s) {
         ]
   }
   if (a.id === 'juniper') {
+    if (s.harvest === 'shared') return [
+      'I left a cup for Pip. By the time he came back from his round, the bees had claimed it.',
+      '我留了一杯給皮普。等他送完信回來，蜜蜂已經搶先喝了。',
+    ]
+    if (s.harvest === 'delivery') return [
+      'Is that Bram’s seal on the stopper? I could smell those apples from across the square.',
+      '壺塞上是伯朗的印記嗎？我在廣場另一頭就聞到蘋果香了。',
+    ]
     if (a.activity === 'chat')
       return [
         'Pip keeps asking what spring smells like. His sister lives above the snow line.',
@@ -76,6 +85,7 @@ function smallTalk(a, s) {
 }
 
 export function streetStory(a, s, ui) {
+  if (a.id === 'bram') return orchardTalk(a, s, ui)
   const { line, mark, back, choice, action, tr, save, follow, leave } = ui
   if (a.id === 'reed') {
     if (s.fen === 'heard') {
@@ -168,6 +178,7 @@ export function streetStory(a, s, ui) {
     return
   }
   line(smallTalk(a, s))
+  if (a.id === 'juniper') juniperOrchard(a, s, ui)
   const route = () => action(tr('Track Dawnwing Post', '帶路至晨翼驛站'), () => follow(sunpost))
   const detail = () => {
     const bits = [tr('Letter for the ridge', '寄往山上的家書')]

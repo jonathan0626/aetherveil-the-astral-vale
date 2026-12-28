@@ -166,6 +166,7 @@ export function createAudio() {
       wick: [154, 390, 980, 0.241],
       lark: [224, 525, 1290, 0.212],
       reed: [188, 479, 1120, 0.278],
+      bram: [127, 395, 925, 0.298],
     }[actor]
     if (!profile) return
     stopPreview()

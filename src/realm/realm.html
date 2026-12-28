@@ -526,16 +526,27 @@
       </section>
       <section id="meeting" hidden></section>
       <section id="story" hidden>
-        <button type="button" id="dialogueSound" aria-pressed="true" hidden><svg aria-hidden="true"><use href="#speaker"/></svg></button>
+        <div id="talkSky" aria-hidden="true"></div>
+        <div id="talkTools">
+          <button type="button" id="recall" aria-expanded="false" aria-controls="talkHistory" hidden><svg aria-hidden="true"><use href="#book"/></svg></button>
+          <button type="button" id="dialogueSound" aria-pressed="true" hidden><svg aria-hidden="true"><use href="#speaker"/></svg></button>
+        </div>
+        <section id="talkHistory" hidden aria-labelledby="historyTitle">
+          <h2 id="historyTitle"></h2>
+          <ol tabindex="0"></ol>
+          <button type="button" id="historyBack"></button>
+        </section>
         <div id="greeting">
-          <svg id="speakerSeal" viewBox="0 0 80 80" aria-hidden="true" hidden>
-            <circle cx="40" cy="40" r="32"/><circle cx="40" cy="40" r="27" stroke-dasharray="1 4.3"/>
-            <path d="M40 1 51 25 79 40 53 51 40 79 27 51 1 40 27 27Z"/>
-            <path d="M40 13 45 34 64 40 45 45 40 67 35 45 16 40 35 34Z" fill="currentColor"/>
-            <path d="M40 29 46 40 40 51 34 40Z" fill="#124565"/>
-          </svg>
-          <small id="courtRole" hidden></small>
-          <h2 id="speakerName"></h2>
+          <header id="talkHead">
+            <svg id="speakerSeal" viewBox="0 0 80 80" aria-hidden="true" hidden>
+              <circle cx="40" cy="40" r="32"/><circle cx="40" cy="40" r="27" stroke-dasharray="1 4.3"/>
+              <path d="M4 40 10 34 16 40 10 46ZM64 40 70 34 76 40 70 46ZM40 2 45 10 40 16 35 10ZM40 64 45 70 40 78 35 70Z" fill="currentColor"/>
+              <path d="M40 17 45 34 63 40 45 45 40 63 35 45 17 40 35 34Z" fill="currentColor"/>
+              <path d="M40 29 46 40 40 51 34 40Z" fill="#124565"/>
+            </svg>
+            <small id="courtRole" hidden></small>
+            <h2 id="speakerName"></h2>
+          </header>
           <p id="words" aria-live="polite"></p>
           <div id="exchange" hidden>
             <div id="lineMarks" aria-hidden="true"></div>

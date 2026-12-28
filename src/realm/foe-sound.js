@@ -29,7 +29,16 @@ export const calls = {
   'ground:scorpion': call('click', 254, 4370, 1.82, 0.24, 0.11),
 }
 
-const interval = { aggro: 0.28, windup: 0.075, attack: 0.055, hurt: 0.14, death: 0.09, enrage: 0.3, call: 0.7 }
+const interval = {
+  aggro: 0.28,
+  windup: 0.075,
+  attack: 0.055,
+  hurt: 0.14,
+  death: 0.09,
+  enrage: 0.3,
+  call: 0.7,
+  clash: 1.1,
+}
 
 export function monsterMix(enemy, listener) {
   const dx = enemy.x - listener.x
@@ -97,7 +106,18 @@ export function monsterChorus(ctx, noise, play, voices) {
       play(src, start, duration, volume * power, filter, mix.pan, rise)
     }
 
-    if (event === 'call') {
+    if (event === 'clash') {
+      // A hollow crack, with a short second knock as the horns separate.
+      breath(3.4, 0.67, 0.092, 0.24, 0, 0.004)
+      sing(2.18, 0.86, 0.71, 0.143, 0.146, 0, 'triangle')
+      sing(3.91, 2.84, 1.72, 0.093, 0.069, 0.075, 'sine')
+    } else if (event === 'call' && enemy.species === 'storm') {
+      // A nasal bleat. The far side of the fold answers in a higher register.
+      const accent = enemy.home?.dz > 0 ? 1.18 : 0.96
+      sing(1.1, 1.48 * accent, 1, 0.57, 0.106, 0, 'sawtooth')
+      sing(2.2, 2.96 * accent, 2.1, 0.49, 0.061, 0.065, 'triangle')
+      breath(0.86, 0.46, 0.47, 0.078, 0.1, 0.066)
+    } else if (event === 'call') {
       const duration = voice === 'howl' ? 1.21 : 0.72
       sing(0.84, 1.48, 1.14, duration, 0.103, 0, 'sine')
       sing(1.54, 2.94, 2.22, duration * 0.84, 0.04, 0.045, 'triangle')

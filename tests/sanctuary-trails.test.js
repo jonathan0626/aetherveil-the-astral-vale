@@ -44,6 +44,15 @@ test('trail lookup matches the nearest segment at grid boundaries, along curves 
     const z = i % 3 === 0 ? 48 * ((i % 27) - 13) : random() * 1200 - 600
     assert.ok(Math.abs(reference(x, z) - pathDistance(x, z)) < 1e-8)
   }
+  // Probe both sides of every 4×4 block seam, including the outer roads.
+  const span = Math.ceil((radius + 32) / 48)
+  for (let i = -span; i <= span; i += 4)
+    for (let j = -span; j <= span; j += 4)
+      for (const delta of [-1e-6, 1e-6]) {
+        const x = i * 48 + delta,
+          z = j * 48 - delta
+        assert.ok(Math.abs(reference(x, z) - pathDistance(x, z)) < 1e-8)
+      }
 })
 test('the photo album migrates old saves and ignores unvisited sites and duplicate records', () => {
   const [one, two] = sanctuaries

@@ -174,13 +174,17 @@ export function groundMaterial(tex, low) {
         // Opposite hemispheres share a signed channel. Match snowCover()
         // on the CPU without a new texture fetch or geometry attribute.
         float distanceXZ=length(position.xz);
+        // Share the mail pass's copper litter and shaded limestone.
+        // Sunfall ends at z=338, before the orchard canopy starts.
+        float harvest=smoothstep(454.,616.,position.x)*smoothstep(340.,525.,position.z)
+          *smoothstep(788.,954.,distanceXZ);
         float frost=smoothstep(724.,933.,distanceXZ)
           *smoothstep(220.,412.,-position.x)*smoothstep(254.,449.,-position.z);
         // Compute the southwest flood line once per vertex. Low mudflats
         // reuse the damp rut, roughness and sedge layers of the water garden.
         mistbank=smoothstep(520.,695.,-position.x)*smoothstep(662.,809.,position.z)
           *smoothstep(1040.,1144.,distanceXZ)*(1.-smoothstep(53.,58.,position.y));
-        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east-postal,south-frost);
+        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east-postal-harvest,south-frost);
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(terrainUv, 1.)).xy;
         #endif
