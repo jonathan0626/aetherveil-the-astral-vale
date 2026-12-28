@@ -1028,8 +1028,11 @@ async function touchJourney() {
   await phone.tap('#go')
   await step(phone, 1, true)
   assert.match(await phone.textContent('#goal'), /雲母/)
+  assert.equal(await phone.textContent('#actionName'), '星光寶石坊')
   await phone.tap('#activate')
   await visible(phone, 'shop')
+  assert.equal(await phone.textContent('#marketTitle'), '星光寶石坊')
+  await phone.tap('[data-stall=herb]')
   const goods = () =>
     phone.locator('#wares [data-buy]').evaluateAll((rows) => rows.map((row) => row.dataset.buy))
   const sign = phone.locator('#shop .marketSign svg')

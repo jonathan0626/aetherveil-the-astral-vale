@@ -1051,12 +1051,12 @@ function cast() {
   const speaker = !hostile() && speakingDistance(p, tracked)
   if (nearShop(p) && !hostile() && !speaker) {
     transition('shop')
-    shop.open(p)
+    shop.open(p, tracked?.id)
     panel.scrollTop = 0
     return
   }
   if (speaker) {
-    if (speaker.id !== 'owl') shop.open(p, speaker.id)
+    if (speaker.id !== 'owl') shop.open(p, speaker.id, true)
     talk(speaker)
     return
   }
@@ -1892,7 +1892,7 @@ function compass(guidance) {
         (cutting && !offer && cutting.action[+settings.zh]) ||
         (speaker && !offer && talkPrompt(speaker, settings.zh)) ||
         (trading && !offer
-          ? shop.prompt(p)
+          ? shop.prompt(p, tracked?.id)
           : visitor && !offer && !speaker
             ? t(
                 { offer: 'greeting', active: 'trial', ready: 'invite' }[phaseOf(settings, visitor)],

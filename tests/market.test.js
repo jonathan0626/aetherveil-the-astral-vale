@@ -44,6 +44,10 @@ test('aiming across the plaza selects the sign, but nearby counters take priorit
   assert.equal(stallAt({ ...village, yaw: aim(gem.z) }), gem)
   assert.equal(stallAt({ ...village, yaw: aim(herb.z) }), herb)
   assert.equal(stallAt({ ...village, yaw: aim(0.1) }), herb)
+  assert.equal(stallAt({ ...village, yaw: aim(0.1) }, 'hare'), gem)
+  assert.equal(stallAt({ ...village, yaw: 0 }, 'hare'), gem)
+  assert.equal(stallAt({ ...village, yaw: aim(herb.z) }, 'hare'), herb)
+  assert.equal(stallAt({ ...village, z: village.z + 2, yaw: 0 }, 'fox'), gem)
   assert.equal(stallAt({ ...village, z: village.z + 2, yaw: 0 }), gem)
   assert.equal(stallAt({
     ...village, x: village.x - 6.5, z: village.z + gem.z, yaw: Math.atan2(-2.5, 6.6),
