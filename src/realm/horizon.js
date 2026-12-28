@@ -42,6 +42,7 @@ export function batchHorizon(scene, grid, size, paired, inView) {
     geometry.setIndex(index)
     geometry.computeBoundingSphere()
     const patch = new T.Mesh(geometry, first.material)
+    patch.matrixAutoUpdate = patch.matrixWorldAutoUpdate = false
     patch.name = 'Horizon'
     patch.receiveShadow = first.receiveShadow
     patch.renderOrder = first.renderOrder

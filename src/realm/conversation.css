@@ -119,6 +119,26 @@
 #panel.inConversation [data-actor='owl'] #speakerSeal path:last-child {
   d: path('M47 25A16 16 0 1 0 54 49A14 14 0 0 1 47 25Z');
 }
+#panel.inConversation:has([data-actor='pip']) { --glow: #ffcd85; }
+#panel.inConversation:has([data-actor='juniper']) { --glow: #9cf0c6; }
+#panel.inConversation:has([data-actor='wick']) { --glow: #ccbdff; }
+#panel.inConversation:has([data-actor='lark']) { --glow: #ffb5d9; }
+#panel.inConversation :is([data-actor='pip'], [data-actor='juniper'], [data-actor='wick'], [data-actor='lark']) #speakerSeal path:last-child {
+  fill: var(--glow);
+  stroke: #0b2439;
+}
+#panel.inConversation [data-actor='pip'] #speakerSeal path:last-child {
+  d: path('M23 29H57V51H23ZM23 29L40 43 57 29M23 51L36 40M57 51L44 40');
+}
+#panel.inConversation [data-actor='lark'] #speakerSeal path:last-child {
+  d: path('M20 28L60 39 41 46 36 55 32 42ZM20 28L41 46M32 42L60 39');
+}
+#panel.inConversation [data-actor='juniper'] #speakerSeal path:last-child {
+  d: path('M40 41C19 42 21 23 34 30C32 18 48 18 46 30C60 23 61 42 40 41M40 41V57Q25 57 25 46ZM40 54Q55 54 55 43Z');
+}
+#panel.inConversation [data-actor='wick'] #speakerSeal path:last-child {
+  d: path('M25 33H55L40 22ZM28 35L31 52H49L52 35ZM28 54H52M40 47Q34 46 40 37Q46 46 40 47Z');
+}
 #panel.inConversation #courtRole {
   margin-left: 75px;
   color: var(--glow);

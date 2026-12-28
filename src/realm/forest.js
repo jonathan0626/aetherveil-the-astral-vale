@@ -9,7 +9,7 @@ import {
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
 import { terrainFocus } from './frame-budget.js'
-import { skylineTrails, winterPass } from './high-road.js'
+import { postRoad, skylineTrails, winterPass } from './high-road.js'
 import { prng as generator, skyline, surface, radius, pathDistance, snowCover } from './valley.js'
 
 const tau = 2 * Math.PI
@@ -468,7 +468,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const mist = [0x68b7ac, 0x5c8192, 0xa3cada, 0xd4b38a]
   const bay = skyline.find((site) => site.id === 'starbay')
   // Append each new ring after the existing bands.
-  const rings = [879, 966, 1084, 1208, radius]
+  const rings = [879, 966, 1084, 1208, 1328, radius]
   for (let i = 0; i < 260 + 120 * rings.length; i++) {
     const outer = i >= 92
     const rim = i >= 260
@@ -582,11 +582,16 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   ])
     plant(court.x + dx, court.z + dz, false, size, tint, false, blossom)
   copses.push({ x: court.x, z: court.z, members: blossom, visible: false })
-  // Uneven groups of firs frame the route from the open moraine through
-  // the wooded saddle. Keep the final aisle and the moth silhouette clear.
+  // Break up each shoulder with small stands on alternating sides of the road.
+  // Separate seeds keep the original winter route stable. The post road mixes
+  // copper deciduous groves with cool green firs above the wind-cut valley.
   const ice = [0x417991, 0x84abc2, 0x38637d, 0x529596]
   const firs = generator(4218)
-  for (const line of skylineTrails.filter(winterPass)) {
+  const cedars = generator(10604)
+  for (const line of skylineTrails) {
+    const postal = postRoad(line)
+    if (!postal && !winterPass(line)) continue
+    const randomBank = postal ? cedars : firs
     for (let i = 1; i < line.length; i++) {
       const [a, b] = line[i - 1]
       const dx = line[i][0] - a,
@@ -594,15 +599,17 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
       const step = (i % 2 ? -1 : 1) / Math.hypot(dx, dz)
       const members = []
       for (let j = 0; j < 8; j++) {
-        const gap = (j < 5 ? 1 : -1) * (9 + firs() * 12) * step
-        const t = 0.22 + firs() * 0.59
+        const gap = (j < 5 ? 1 : -1) * (9 + randomBank() * 12) * step
+        const t = 0.22 + randomBank() * 0.59
         const x = a + t * dx - gap * dz,
           z = b + t * dz + gap * dx
         if (isClear(x, z, 6)) continue
         const y = surface(x, z)
         if (y > 92 || Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.65) continue
         if (solids.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 7 ** 2)) continue
-        plant(x, z, true, 0.55 + firs() * 0.82, ice[(j + i) % 4], false, members)
+        const pine = !postal || (j + i) % 3 === 0
+        const palette = postal ? (pine ? fern : copper) : ice
+        plant(x, z, pine, 0.55 + randomBank() * 0.82, palette[(j + i) % 4], false, members)
       }
       if (members.length) copses.push({ x: a + dx / 2, z: b + dz / 2, members, visible: false })
     }

@@ -10,10 +10,11 @@ import {
   farPlane,
   halls,
   skyline,
+  sunpost,
   radius,
   terrainSpacing,
 } from '../src/realm/valley.js'
-const clearings = [...havens, ...sanctuaries, ...halls, ...skyline]
+const clearings = [...havens, ...sanctuaries, ...halls, ...skyline, sunpost]
 
 function checkHorizon(scene, tiles, stride) {
   const patches = scene.children.slice(tiles.length)

@@ -1,9 +1,11 @@
 import { hosts, echoes } from './journey.js'
-import { falls } from './valley.js'
+import { falls, sunpost } from './valley.js'
 import { items } from './treasure.js'
 import { wares } from './market-trade.js'
 import { itemArt } from './item-art.js'
 import { voices } from './market-lines.js'
+import { streetStory } from './street-stories.js'
+import { pay, received } from './dawn-mail.js'
 import { harvests, hasCutting, canBrew, brew, moonMint } from './mint-site.js'
 import {
   favors, keepers, favorPhase, completed, takeFavor, claimFavor, canClaim,
@@ -18,12 +20,16 @@ function destination(id, phase) {
   return cast[id]
 }
 
-export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge, paid }) {
+export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge, paid, leave }) {
   const tr = (en, zh) => s.zh ? zh : en
   const replies = $('marketReplies'), words = $('words'), accept = $('accept')
   let speaker, reaction
   function close() {
     if (!speaker) return
+    if (speaker.resident) {
+      speaker.talking = false
+      speaker.yaw = speaker.walkYaw
+    }
     speaker = reaction = null
     replies.replaceChildren()
     replies.hidden = true
@@ -136,6 +142,8 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
     back()
   }
   function menu(returning = false) {
+    if (speaker.resident)
+      return streetStory(speaker, s, {line, mark, back, choice, action, tr, save, follow, leave})
     const id = speaker.id, v = voices[id], phase = favorPhase(s, id)
     const greeting = id === 'fox' && hasCutting(s)
       ? v.harvest
@@ -181,11 +189,21 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   }
   function ledger(fromTitle) {
     const book = $('favorBook')
-    book.hidden = fromTitle || !s.favors
+    book.hidden = fromTitle || (!s.favors && !s.mail)
     if (book.hidden) return
     book.querySelector('summary').textContent = tr('Lamplight · ', '暮燈委託 · ') + tally()
     const list = book.querySelector('div')
     list.replaceChildren()
+    if (s.mail) {
+      const done = received(s)
+      const letter = document.createElement(done ? 'div' : 'button')
+      const title = document.createElement('strong')
+      title.textContent = tr('A letter home', '一封家書')
+      letter.append(title, done ? tr('Delivered', '已投遞') :
+        tr('Dawnwing Post · ', '晨翼驛站 · ') + pay(s) + tr(' gold', ' 金幣'))
+      if (!done) letter.onclick = () => follow(sunpost)
+      list.append(letter)
+    }
     for (const id of keepers) {
       const phase = favorPhase(s, id)
       const v = voices[id]
@@ -204,9 +222,15 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   return {
     open(host, dialogue) {
       speaker = host
-      $('speakerName').textContent = tr(...voices[host.id].name)
+      if (host.resident) {
+        host.walkYaw = host.yaw
+        host.yaw = host.facing * Math.PI / 2
+        host.talking = true
+        host.greeting = 0
+      }
+      $('speakerName').textContent = host.resident ? tr(host.en, host.zh) : tr(...voices[host.id].name)
       $('courtRole').hidden = false
-      $('courtRole').textContent = tr(...voices[host.id].role)
+      $('courtRole').textContent = tr(...(host.resident ? host.role : voices[host.id].role))
       accept.onclick = null
       dialogue.start(host.id, menu)
     },

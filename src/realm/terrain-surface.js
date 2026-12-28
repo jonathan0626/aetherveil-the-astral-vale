@@ -167,12 +167,15 @@ export function groundMaterial(tex, low) {
         // Planar coordinates also drift with elevation on the cliff walls.
         vec2 terrainUv = (position.xz + position.y * vec2(.49,.36)) * .25;
         float east=smoothstep(716.,880.,position.x)*(1.-smoothstep(185.,306.,abs(position.z-32.)));
+        // Store the northeast road in the unused negative side of the
+        // east channel. Its larch banks sit above the usual snowline.
+        float postal=smoothstep(538.,691.,position.x)*smoothstep(340.,545.,-position.z);
         float south=1.-smoothstep(.83,1.55,length((position.xz-vec2(58.,1030.))/vec2(190.,126.)));
         // Opposite hemispheres share a signed channel. Match snowCover()
         // on the CPU without a new texture fetch or geometry attribute.
         float frost=smoothstep(724.,933.,length(position.xz))
           *smoothstep(220.,412.,-position.x)*smoothstep(254.,449.,-position.z);
-        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east,south-frost);
+        shelfUv=vec4(terrainUv * mat2(.61,.31,-.31,.61),east-postal,south-frost);
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(terrainUv, 1.)).xy;
         #endif
@@ -234,7 +237,8 @@ export function groundMaterial(tex, low) {
         stone *= .54+small.b*.71+.48*(large.r-.5)+.37*(large.b-.5);
         stone *= mix(vec3(1.),vec3(.84,.74,.68),vein);
         // Warm sandstone where the eastern steps break through the turf.
-        stone *= mix(vec3(1.),vec3(1.53,1.02,.71),shelfUv.z);
+        float autumn=abs(shelfUv.z);
+        stone *= mix(vec3(1.),vec3(1.53,1.02,.71),autumn);
         float lichen=(1.-smoothstep(.38,.82,gradient))*smoothstep(.54,.68,pattern+split*.083);
         stone=mix(stone,vec3(.107,.154,.054)*(.48+small.g),lichen*.72);
         stone *= 1.-split*.44;
@@ -259,14 +263,15 @@ export function groundMaterial(tex, low) {
         diffuseColor.rgb *= (.57+.38*grit.r+.47*small.r) * (1.+(gritValue-.5)*scree*1.29);
         // Leave wheel ruts readable, with drifts gathering on their edges.
         float drift=(1.-face)*(1.-waterline)*(.15+.85*smoothstep(.97,2.27,edge));
-        drift*=smoothstep(.29,.68,large.b+.13*shelfUv.z);
+        drift*=smoothstep(.29,.68,large.b+.13*autumn);
         float leaves=smoothstep(.21,.89,groundCover.r)*drift;
         vec3 leaf=mix(vec3(.037,.062,.018),vec3(.45,.36,.076),groundCover.g);
         vec3 copper=mix(vec3(.25,.031,.008),vec3(.97,.49,.058),groundCover.g);
         leaf=mix(leaf,mix(vec3(.36,.063,.133),vec3(.91,.46,.47),groundCover.g),south);
         diffuseColor.rgb*=1.-.49*groundCover.b*drift;
-        diffuseColor.rgb=mix(diffuseColor.rgb,mix(leaf,copper,shelfUv.z),leaves);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(leaf,copper,autumn),leaves);
         float shelf=smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient));
+        shelf *= 1.+min(0.,shelfUv.z);
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.59,.65,.72)*(.80+.4*grit.g),shelf);
         // Frostveil. Wind leaves fine granular snow on the lee side of
         // each bank. Glacial slate shows through in cracks and worn ruts.

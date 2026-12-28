@@ -1,6 +1,15 @@
 import * as T from 'three'
-import { skylineTrails, winterPass } from './high-road.js'
-import { halls, landmarks, pathDistance, retreats, skyline, surface } from './valley.js'
+import { postRoad, skylineTrails, winterPass } from './high-road.js'
+import {
+  halls,
+  landmarks,
+  pathDistance,
+  retreats,
+  ridgeSites,
+  skyline,
+  sunpost,
+  surface,
+} from './valley.js'
 import { assembleStatic } from './static-batch.js'
 
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
@@ -10,13 +19,17 @@ const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
 export function ridgeMarkers() {
   const clearings = [...landmarks, ...retreats, ...halls]
   const marks = []
-  const spacing = 31
   const lotus = skyline.find((s) => s.id === 'lotusmere')
   const frost = skyline.find((s) => s.id === 'frostveil')
+  const port = skyline.find((s) => s.id === 'skyport')
   for (const line of skylineTrails) {
     // The three winter forks carry the same emblem from the first turn.
     const icePass = winterPass(line)
-    let ahead = spacing / 2,
+    const mail = postRoad(line)
+    // At the two busy airship forks, share the existing marker rather
+    // than doubling the lights along adjacent stretches of paving.
+    const spacing = mail ? 38 : 31
+    let ahead = mail ? spacing : spacing / 2,
       shoulder = 2.94
     for (let n = 1; n < line.length; n++) {
       const [x, z] = line[n - 1]
@@ -30,18 +43,20 @@ export function ridgeMarkers() {
         }
         if (
           clearings.some((s) => dist2(s, mark) < 42 ** 2) ||
-          marks.some((p) => dist2(p, mark) < 18 ** 2) ||
+          marks.some((p) => dist2(p, mark) < (mail ? 28 : 18) ** 2) ||
           pathDistance(mark.x, mark.z) < 2.67
         )
           continue
         shoulder *= -1
         // The shore trail starts at the south rim, well before the
         // water garden becomes the nearest landmark in a straight line.
-        const site = icePass
-          ? frost
-          : mark.z > 648 && mark.x > -246 && mark.x < 230
-            ? lotus
-            : skyline.reduce((a, b) => (dist2(a, mark) < dist2(b, mark) ? a : b))
+        // Keep airship lanterns within sight of the anchorage. Beyond
+        // the first turn, follow the wax seals all the way to the post.
+        let site
+        if (mail) site = dist2(mark, port) > 206 ** 2 ? sunpost : port
+        else if (icePass) site = frost
+        else if (mark.z > 648 && mark.x > -246 && mark.x < 230) site = lotus
+        else site = skyline.reduce((a, b) => (dist2(a, mark) < dist2(b, mark) ? a : b))
         marks.push({ ...mark, y: surface(mark.x, mark.z), yaw: Math.atan2(dx, dz), id: site.id })
       }
       ahead -= length
@@ -116,9 +131,35 @@ function lantern(site, low) {
       site.hue,
     )
 
-  if (site.id === 'skyport') {
+  if (site === sunpost) {
+    // A two-sided folded letter and a red crystal seal. The swept
+    // copper feathers match the emblem on the travel chart.
+    const box = new T.BoxGeometry()
+    place(body, box, bronze, 1.581, 0, 0.576, 0.423, 0.127)
+    place(glass, box, site.hue, 1.581, 0, 0.514, 0.363, 0.152)
+    place(glass, drop, 0xff4f43, 1.569, 0, 0.083, 0.086, 0.175)
+    for (const side of [-1, 1]) {
+      place(body, box, bronze, 1.651, side * 0.127, 0.323, 0.035, 0.165, 0, side * 0.62)
+      for (let j = 0; j < (low ? 2 : 3); j++)
+        place(
+          body,
+          drop,
+          j ? bronze : brass,
+          1.718 - 0.101 * j,
+          side * (0.365 - j * 0.029),
+          0.065,
+          0.21 - j * 0.032,
+          0.063,
+          0,
+          -side * 0.84,
+        )
+    }
+    place(body, drop, brass, 1.867, 0, 0.069, 0.131, 0.069)
+  } else if (site.id === 'skyport') {
     // Airship compass, with swept wings and a glowing needle.
-    const ring = new T.TorusGeometry(0.31, 0.028, 5, low ? 14 : 24)
+    // Square brass wire keeps the thin section readable even on the
+    // busiest fork, without reducing the compass silhouette resolution.
+    const ring = new T.TorusGeometry(0.31, 0.028, 4, low ? 14 : 24)
     place(body, ring, brass, 1.588)
     place(glass, drop, site.hue, 1.59, 0, 0.142, 0.284, 0.142)
     for (const sign of [-1, 1]) {
@@ -269,7 +310,7 @@ export function skylineLights(scene, low) {
   const marks = ridgeMarkers()
   const metal = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.47, roughness: 0.49 })
   const lens = new T.MeshBasicMaterial({ vertexColors: true })
-  const lamps = skyline.map((site) => {
+  const lamps = ridgeSites.map((site) => {
     const positions = marks.filter((m) => m.id === site.id)
     const [body, glass] = lantern(site, low)
     function batch(g, m) {

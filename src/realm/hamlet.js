@@ -1,5 +1,6 @@
 import { awning, casing, innArch, windowBox } from './market-trim.js'
 import { lanternGlass } from './market-glass.js'
+import { tendLamps } from './street-life.js'
 import { dressInn } from './inn-joinery.js'
 import { festival } from './market-festival.js'
 import * as T from 'three'
@@ -413,6 +414,7 @@ export function hamlet(scene, texture, site, low) {
   // Swing each halo with its lantern, without rebuilding the glow buffer.
   // At the height of the suspension cable displacement falls to zero.
   const wind = { value: 0 }
+  const rows = { value: new Float32Array(4) }
   for (const m of [
     materials.cloth,
     materials.wood,
@@ -423,6 +425,24 @@ export function hamlet(scene, texture, site, low) {
   ]) {
     m.onBeforeCompile = (shader) => {
       shader.uniforms.marketTime = wind
+      // The lamp glass and halos share a four-value uniform. Windows,
+      // stall lighting and metalwork keep their own material response.
+      if (m === materials.panes || m === light) {
+        shader.uniforms.lampRows = rows
+        shader.vertexShader = 'uniform vec4 lampRows; varying float vLantern;\n' +
+          shader.vertexShader.replace('#include <begin_vertex>', `
+            #include <begin_vertex>
+            vLantern = 1.;
+            if(abs(position.x)<4.7 && position.y>3.4 && abs(position.z)>8. && abs(position.z)<20.) {
+              float lit = position.z>14. ? lampRows.x : position.z>0. ? lampRows.y :
+                           position.z>-14. ? lampRows.z : lampRows.w;
+              vLantern = mix(.24, 1.18, lit);
+            }
+          `)
+        shader.fragmentShader = 'varying float vLantern;\n' +
+          shader.fragmentShader.replace('#include <opaque_fragment>',
+            'outgoingLight *= vLantern;\n#include <opaque_fragment>')
+      }
       shader.vertexShader =
         'uniform float marketTime;\n' +
         shader.vertexShader.replace(
@@ -441,7 +461,8 @@ export function hamlet(scene, texture, site, low) {
   return {
     solids,
     lintels,
-    update(t, dusk = 0) {
+    update(t, dusk = 0, hour = dusk > 0.5 ? 21 : 9) {
+      tendLamps(hour, rows.value)
       wind.value = t
       lighting.update(t, dusk)
       light.opacity = 0.66 + 0.29 * dusk + 0.045 * Math.sin(t * 3.2)

@@ -170,6 +170,10 @@ const steps = [982, 70, 62],
 const moonGate = [58, 1151, 46.5],
   lotus = [58, 1110, 46]
 const snowGate = [-770, -942, 87]
+const postGate = [1050, -865, 79]
+export function postRoad(line) {
+  return line.at(-1) === postGate
+}
 export function winterPass(line) {
   return line.at(-1) === snowGate
 }
@@ -472,6 +476,40 @@ export const skylineTrails = [
     snowGate,
   ],
   [snowGate, [-770, -992, 87]],
+  // The older mail road climbs from Zephyr's southern fork. The return
+  // route follows the far shoulder and rejoins the ring above the falls.
+  [
+    port,
+    [544, -532, 69],
+    [577, -578, 73],
+    [616, -583, 72],
+    [674, -635, 67],
+    [735, -630, 69],
+    [765, -685, 76],
+    [820, -700, 74],
+    [847, -748, 70],
+    [913, -766, 76],
+    [930, -817, 81],
+    [976, -859, 79],
+    postGate,
+  ],
+  [
+    [625, -370, 53],
+    [691, -389, 59],
+    [746, -420, 64],
+    [803, -410, 60],
+    [842, -462, 65],
+    [887, -480, 70],
+    [943, -523, 73],
+    [942, -594, 68],
+    [985, -617, 71],
+    [1022, -688, 77],
+    [999, -731, 74],
+    [1031, -769, 79],
+    [1086, -820, 83],
+    postGate,
+  ],
+  [postGate, [1050, -915, 79]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

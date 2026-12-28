@@ -161,6 +161,10 @@ export function createAudio() {
       fox: [213, 660, 1460, 0.16],
       owl: [142, 410, 850, 0.26],
       hare: [285, 735, 1940, 0.135],
+      pip: [234, 675, 1490, 0.147],
+      juniper: [275, 510, 1790, 0.213],
+      wick: [154, 390, 980, 0.241],
+      lark: [224, 525, 1290, 0.212],
     }[actor]
     if (!profile) return
     stopPreview()
