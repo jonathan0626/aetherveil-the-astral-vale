@@ -65,12 +65,18 @@ function surface(low) {
   const xyz = [],
     rgb = [],
     tags = [],
-    indices = []
+    indices = [],
+    horizon = []
   const col = new T.Color(),
     tangent = new T.Vector3(),
     right = new T.Vector3(),
     up = new T.Vector3()
   const ring = low ? 7 : 10
+  let detailing = false
+  function finishBase() {
+    detailing = true
+    return indices.length
+  }
   // Loft sections along a spine. A row is [x,y,z,halfWidth,halfHeight,colour?].
   // Each cross-section uses the adjacent tangents so tapered horns, fur tufts
   // and the hock all curve continuously with very few vertices.
@@ -80,7 +86,13 @@ function surface(low) {
     const sideways = finish !== CURL && Math.abs(last[0] - x) > Math.hypot(last[1] - y, last[2] - z)
     // A single tip on a lock, tooth or gem replaces a ring of almost
     // coincident points. Spend those triangles on the animal's silhouette.
-    let previous = -1
+    // Reuse the same vertex, colour and joint data at skyline scale.
+    // Omit whiskers and small ornaments, and sample fewer rings per limb.
+    const visible = !detailing && rows.some((v) => v[3] >= 0.052)
+    const sides = n > 9 ? 6 : Math.min(n, 4)
+    let previous = -1,
+      anchor = -1,
+      tip = false
     for (let i = 0; i < rows.length; i++) {
       const v = rows[i],
         before = rows[i - 1] || v,
@@ -120,6 +132,18 @@ function surface(low) {
         }
       }
       previous = start
+      if (visible && (rows.length < 5 || i % 2 === 0 || i === rows.length - 1)) {
+        if (anchor >= 0) {
+          for (let j = 0; j < sides; j++) {
+            const a = Math.round((j * n) / sides)
+            const b = Math.round((((j + 1) % sides) * n) / sides)
+            if (!tip) horizon.push(anchor + a, anchor + b, pole ? start : start + b)
+            if (!pole) horizon.push(tip ? anchor : anchor + a, start + b, start + a)
+          }
+        }
+        anchor = start
+        tip = pole
+      }
     }
   }
   function thorn(part, color, base, bend, tip, r, finish = FUR) {
@@ -181,11 +205,12 @@ function surface(low) {
     g.setAttribute('color', new T.Uint8BufferAttribute(rgb, 3, true))
     g.setAttribute('rig', new T.Uint8BufferAttribute(tags, 2))
     g.setIndex(indices)
+    g.userData.horizon = new T.Uint16BufferAttribute(horizon, 1)
     g.computeVertexNormals()
     g.computeBoundingSphere()
     return g
   }
-  return { sweep, thorn, stone, geometry, geometryCount: () => indices.length }
+  return { sweep, thorn, stone, geometry, finishBase }
 }
 
 // Two overlapping locks split behind the jaw. A dark root, a silver edge
@@ -473,7 +498,7 @@ function thunderHorn({ sweep }, s, low, head, { bib, back, guard }) {
 export function groundBeast(species, low) {
   const api = surface(low)
   if (!Object.hasOwn(coats, species)) return groundRelic(api, species, low)
-  const { sweep, thorn, stone, geometry, geometryCount } = api
+  const { sweep, thorn, stone, geometry, finishBase } = api
   const stag = species === 'briar',
     wolf = species === 'frost',
     hound = species === 'ember',
@@ -932,7 +957,7 @@ export function groundBeast(species, low) {
     }
   }
   // Small features are last so the distant draw range can end here.
-  const coarse = geometryCount()
+  const coarse = finishBase()
   if (ram) {
     // Amber seam between the horn roots, tapered under the eyes.
     sweep(

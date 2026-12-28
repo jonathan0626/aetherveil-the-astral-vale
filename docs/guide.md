@@ -20,7 +20,7 @@
 
 ### Around the hall
 
-Choose **Ask for directions** with Lyra to visit another room. Follow the lights around the pillars. Press **E** or tap **End guidance** to stop early.
+Choose **Ask for directions** with Lyra. Each illustration shows a destination and what you can do there. Pick a room and follow the lights around the pillars, or select **Back** to continue the conversation. Press **E** or tap **End guidance** to stop early.
 
 | Where | What to try |
 | --- | --- |
@@ -263,6 +263,8 @@ The stags are wild. If you disturb them, leave the bank and return after they se
 
 At **18:50**, look for a red panda and a lamb talking in the square. On foot in Lamplight, open **M → Residents** to see where everyone is. Select **Guide me** to follow someone on their rounds, then press **E** or tap to talk. The three shopkeepers stay at their posts.
 
+Each conversation follows one topic at a time. If Juniper is waiting for a juice delivery, choose **Can I ask you something else?** to bring up the letter. Postage and directions appear in the letter conversation.
+
 1. Ask **Pip** (06:00–22:00) about his sister and take the letter. You can resume the route from Lamplight in your spellbook.
 2. **Juniper** (06:00–20:00) can press a petal into the fold. **Wick** (17:00–07:00) can seal an ember in the wax. Each adds 8 gold to the 24 gold postage. Both are optional.
 3. Take either ridge trail beyond Zephyr Anchorage. Follow the copper wings to the post and land to unlock fast travel. Post the letter in the winged box and look up. You can reread the reply at any hour, but the postage is paid once.
@@ -385,7 +387,9 @@ Check **I → Bestiary** for active hours. Between **05:00 and 18:00**, watch th
 
 ![Five roaming beasts and their health, from the Thorn stag to the Eclipse lynx](./patrols.jpg)
 
-Follow the paw prints on **M → Gates** to find 23 patrols. Each beast grants XP and gold, with a chance to drop a regional crest.
+Follow the paw prints on **M → Gates** to find 42 patrols. Each beast grants XP and gold, with a chance to drop a regional crest.
+
+Watch from a ridge. Grazers pick their way between tufts and hunters lower their noses to follow scents. At each gate two scouts take turns swooping for food while the larger guardian keeps watch. Off duty they settle into a low formation and occasionally stretch. Check the bestiary for local hours.
 
 - **Thorn stag, Cinder hound and Rime wolf** · Roll past the shoulder as the beast swipes. Look for the stag west of the bridge.
 - **Thunder ram** · On the trail to Tidal Cloister, leave the glowing ring before the stomp or roll through the shockwave.

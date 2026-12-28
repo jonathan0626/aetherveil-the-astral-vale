@@ -179,6 +179,7 @@ let pins = [],
   last = 0,
   noticeEnd = 0,
   lastCast = -1,
+  lastConversation = -1,
   hud = true
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const previous = { x: 0, y: 0, z: 0, flying: false }
@@ -489,6 +490,7 @@ const chamber = courtUI(p, settings, {
   },
   sleep: restUntilDawn,
   talk(speaker, ready) {
+    if (mode !== 'play') return
     transition('story')
     panel.scrollTop = 0
     dialogue.start(speaker.id, () => {
@@ -565,6 +567,9 @@ function switchCourt(enter, pose, crossing = false) {
   nextPicture = nextSave = clock
 }
 function begin() {
+  // Let the world refresh its interaction target before a second cast.
+  // The simulation clock stands still while a conversation owns focus.
+  if (mode === 'story') lastConversation = clock
   if (mode === 'story' || mode === 'shop' || mode === 'pack') lastCast = -1
   const arrival = atTitle()
   started = true
@@ -1027,7 +1032,7 @@ function visitScope(station) {
 }
 function cast() {
   if (hunt.phase === 'reel' || hunt.phase === 'cast') return
-  if (mode !== 'play' || clock - lastCast < 0.45) return
+  if (mode !== 'play' || clock === lastConversation || clock - lastCast < 0.45) return
   lastCast = clock
   if (p.court) return chamber.interact()
   const station = !hostile() && instrument(settings, p)
@@ -1251,6 +1256,7 @@ function streetSpeaker() {
   return streetLifeSim.nearby(p, tracked) || host
 }
 function talk(speaker) {
+  if (!speaker || (mode !== 'play' && mode !== 'shop')) return
   if (tracked === speaker) tracked = null
   transition('story')
   panel.scrollTop = 0

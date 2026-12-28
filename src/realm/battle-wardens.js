@@ -2,6 +2,7 @@ import * as T from 'three'
 import { beast } from './beast-forms.js'
 import { groundArt } from './ground-art.js'
 import { gates } from './valley.js'
+import { skyRange } from './ecosystem.js'
 
 const { sin } = Math
 // Only the dragon has a second jaw pivot and leathery wings.
@@ -373,6 +374,7 @@ export function wardens(root, low, boss, motion = true) {
   const material = enamel(boss, low)
   const max = boss ? 1 : 2
   const phase = new WeakMap()
+  const reach = skyRange(low)
   const batches = new Map()
   let previous = 0
   // Share one shader across all regions. Hidden batches do not submit draws.
@@ -406,8 +408,8 @@ export function wardens(root, low, boss, motion = true) {
       const dx = p.x - e.x,
         dy = p.y + 1.6 - e.y,
         dz = p.z - e.z
-      const range = Math.hypot(dx, dy, dz)
-      if (range > (low ? 65 : 95)) continue
+      const range2 = dx * dx + dy * dy + dz * dz
+      if (range2 > reach * reach) continue
       const mesh = batches.get(e.gate.id)
       if (!mesh || mesh.count === max) continue
       const state = mesh.geometry.attributes.state
@@ -433,6 +435,11 @@ export function wardens(root, low, boss, motion = true) {
       }
       if (motion) rig.t += elapsed * (e.frozen > 0 ? 0.077 : 1 - 0.6 * rig.fold)
       orient(pose, e, rig, elapsed, dx, dy, dz, motion)
+      if (range2 > (reach - 12) ** 2) {
+        const fade = (reach - Math.sqrt(range2)) / 12
+        pose.scale.multiplyScalar(Math.max(.001, fade * fade * (3 - 2 * fade)))
+        pose.updateMatrix()
+      }
       mesh.setMatrixAt(mesh.count, pose.matrix)
       const rage = mesh.geometry.attributes.rage
       const fury = e.enraged ? 1 : 0

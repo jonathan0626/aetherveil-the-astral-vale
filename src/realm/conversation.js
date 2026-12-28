@@ -1,4 +1,5 @@
 import { greetings, meet } from './first-light.js'
+import { dialogueInput, lineFadeMs } from './dialogue-input.js'
 import { talkHistory } from './talk-history.js'
 
 const $ = (id) => document.getElementById(id)
@@ -6,10 +7,12 @@ const $ = (id) => document.getElementById(id)
 // One owner for dialogue controls, including the two speakers in Lamplight.
 // Only the last explicit response commits a meeting to the current journey.
 export function conversation(settings, actions) {
-  const history = talkHistory(settings)
   const root = $('story'),
     exchange = $('exchange'),
     next = $('nextLine')
+  // Reject duplicate delivery before the transcript records the reply.
+  const clearInput = dialogueInput(root)
+  const history = talkHistory(settings)
   const sound = $('dialogueSound'),
     words = $('words')
   const tr = (en, zh) => (settings.zh ? zh : en)
@@ -52,7 +55,7 @@ export function conversation(settings, actions) {
           { opacity: 0.35, transform: 'translateY(5px)' },
           { opacity: 1, transform: 'none' },
         ],
-        { duration: 230 },
+        { duration: lineFadeMs },
       )
     }
     next.focus({ preventScroll: true })
@@ -94,9 +97,11 @@ export function conversation(settings, actions) {
     if (e.code !== 'KeyE' && e.key !== 'Enter' && e.code !== 'Space') return
     if (e.target === sound && e.code !== 'KeyE') return
     e.preventDefault()
+    e.stopPropagation()
     if (!e.repeat) next.click()
   })
   function start(id, done) {
+    if (actor != null) return
     actor = id
     reveal = done
     step = 0
@@ -113,6 +118,7 @@ export function conversation(settings, actions) {
     showLine()
   }
   function clear() {
+    clearInput()
     history.clear()
     actor = lines = reaction = reveal = null
     delete root.dataset.actor

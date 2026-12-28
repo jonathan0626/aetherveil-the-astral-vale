@@ -203,6 +203,8 @@ export function combat(
     for (const e of enemies)
       Object.assign(e, e.home, {
         idleYaw: undefined,
+        glide: null,
+        activity: null,
         roost: false,
         frozen: 0,
         freezeReady: 0,
@@ -263,6 +265,7 @@ export function combat(
     for (const e of enemies) {
       if (e.gate !== g) continue
       e.idleYaw = undefined
+      e.glide = e.activity = null
       e.roost = false
       e.timer = 1.84 + e.index * 0.89
       if (e.alive && !e.returning && (!closest || distance(e, p) < distance(closest, p)))
@@ -693,7 +696,7 @@ export function combat(
         pilot.vx = p.vx
         pilot.vz = p.vz
       }
-      advance(pilot, tickLength, aim, touch, last)
+      advance(pilot, tickLength, aim, touch, last, dt)
       battle.immune = countdown(battle.immune, tickLength)
       battle.sunshield = countdown(battle.sunshield, tickLength)
       battle.ward = countdown(battle.ward, tickLength)
@@ -706,7 +709,7 @@ export function combat(
       if (!battle.hp) return
     }
   }
-  function advance(p, dt, aim, touch, last) {
+  function advance(p, dt, aim, touch, last, frameTime) {
     battle.time += dt
     for (const k in cooldown) cooldown[k] = countdown(cooldown[k], dt)
     for (const k of ['grace', 'hurt', 'marked', 'power']) battle[k] = countdown(battle[k], dt)
@@ -786,8 +789,10 @@ export function combat(
         continue
       }
       if (e.gate !== battle.active) {
-        if (!battle.active && !battle.hunter && dt > 0 && Number.isFinite(settings.hour))
-          soar(e, p, world, time, dt, settings.hour)
+        // A fight must not freeze neighbouring flocks. Idle patrols run once
+        // per rendered frame, never once per projectile substep.
+        if (last && frameTime > 0 && Number.isFinite(settings.hour))
+          soar(e, p, world, time, frameTime, settings.hour)
         continue
       }
       // A short sprint or dodge keeps aggro. A sustained separation gives

@@ -909,6 +909,23 @@ async function touchJourney() {
   await phone.tap('#taleBack')
   await phone.tap('#askLyra')
   await step(phone, 10, true)
+  await visible(phone, 'routeQuestion')
+  assert.ok(await phone.isHidden('#askTale'))
+  assert.ok(await phone.isHidden('#accept'))
+  assert.ok(await phone.isHidden('#words'))
+  assert.ok(await phone.evaluate(() => {
+    const box = (id) => document.getElementById(id).getBoundingClientRect()
+    return box('askLyra').top - box('talkHead').bottom >= 12 &&
+      box('close').left - box('dialogueSound').right >= 7 &&
+      box('dialogueSound').left - box('recall').right >= 7
+  }), 'Lyra’s directory and tools need space below and between controls')
+  assert.equal(await phone.locator('#hallRoutes .hallPlate').count(), 5)
+  await phone.tap('#recall')
+  await phone.tap('#historyBack')
+  await phone.tap('#askLyra')
+  await visible(phone, 'askTale')
+  assert.ok(await phone.isHidden('#hallRoutes'))
+  await phone.tap('#askLyra')
   assert.equal(await phone.textContent('#valeTime'), stoppedAt)
   assert.equal(await phone.locator('#hallRoutes button').count(), 5)
   assert.deepEqual((await slotTwo()).position, beforeTalk.position)
@@ -1104,6 +1121,8 @@ async function touchJourney() {
   assert.ok(await phone.isDisabled('[data-sell=tonic]'))
   await phone.tap('#meetFennel')
   await phone.tap('#nextLine')
+  assert.ok(await phone.isHidden('#accept'))
+  await phone.tap('#marketReplies [data-reply=ask]')
   assert.match(await phone.textContent('#accept'), /月瀑/)
   await phone.tap('#close')
   await phone.keyboard.press('Tab')

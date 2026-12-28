@@ -5,9 +5,10 @@
   --glow: #92ddff;
   --metal: #ffe2a3;
   --sky: var(--glow);
-  --head: 122px;
+  --head: 136px;
   --tool: 41px;
-  --edge-gap: 10px;
+  --edge-gap: 16px;
+  --tool-gap: 10px;
   --seal: 74px;
   width: min(568px, 49vw);
   margin: auto max(5.5vw, env(safe-area-inset-right)) max(8dvh, env(safe-area-inset-bottom)) auto;
@@ -116,9 +117,9 @@
 #talkTools {
   position: absolute;
   top: var(--edge-gap);
-  right: calc(var(--tool) + var(--edge-gap) + 4px);
+  right: calc(var(--tool) + var(--edge-gap) + var(--tool-gap));
   display: flex;
-  gap: 4px;
+  gap: var(--tool-gap);
   z-index: 2;
 }
 #panel.inConversation #close,
@@ -127,6 +128,7 @@
   place-items: center;
   position: relative;
   width: var(--tool);
+  min-width: var(--tool);
   height: var(--tool);
   min-height: 0;
   padding: 0;
@@ -168,7 +170,7 @@
   justify-content: center;
   flex-direction: column;
   min-height: var(--head);
-  padding: 6px 0 6px calc(var(--seal) + 12px);
+  padding: 6px 0 6px calc(var(--seal) + 19px);
   text-shadow: 0 2px 5px #061222;
 }
 #panel.inConversation #talkHead:has(#speakerSeal[hidden]) {
@@ -296,7 +298,7 @@
 }
 #panel.inConversation #speakerName,
 #panel.inConversation #historyTitle {
-  margin: 5px 0 0;
+  margin: 8px 0 0;
   font: 540 clamp(27px, 2.7vw, 37px) / 1.17 var(--serif);
   letter-spacing: 0.035em;
   color: #ffebbf;
@@ -383,7 +385,6 @@
   :is(
     #askTale,
     #askLyra,
-    #hallRoutes button,
     #taleChoices button[data-reply],
     #marketReplies button
   ) {
@@ -483,7 +484,7 @@
 #panel.inConversation #talkPlace {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   color: #e6f1fc;
   text-shadow:
     0 1px 3px #071121,
@@ -491,7 +492,7 @@
   font:
     650 13px/1.4 Nunito,
     sans-serif;
-  margin-top: 6px;
+  margin-top: 9px;
 }
 #panel.inConversation #talkPlace svg {
   width: 13px;
@@ -511,7 +512,7 @@
   height: 4px;
   transform: rotate(45deg);
   background: var(--metal);
-  margin: 0 9px 0 5px;
+  margin: 0 13px 0 6px;
 }
 #panel.inConversation #talkHead:after {
   content: '';
@@ -689,7 +690,7 @@
   opacity: 0.32;
 }
 #panel.inConversation #talePanel header {
-  padding: 10px calc(3 * var(--tool) + 8px) 5px 0;
+  padding: 10px calc(3 * var(--tool) + 2 * var(--tool-gap) + 5px) 5px 0;
   min-height: 62px;
 }
 #panel.inConversation #talePanel header button {
@@ -713,17 +714,19 @@
 }
 @media (max-height: 650px), (max-width: 860px) {
   #panel.inConversation {
-    --head: 98px;
+    --head: 105px;
     --seal: 52px;
-    --tool: 38px;
-    --edge-gap: 6px;
+    --tool: 40px;
+    --edge-gap: 10px;
+    --tool-gap: 8px;
   }
   #panel.inConversation #talkHead {
-    padding-left: calc(var(--seal) + 5px);
+    padding-left: calc(var(--seal) + 10px);
   }
   #panel.inConversation #speakerName,
   #panel.inConversation #historyTitle {
     font-size: 25px;
+    margin-top: 4px;
   }
   #panel.inConversation #courtRole {
     font-size: 11px;
@@ -741,7 +744,6 @@
     :is(
       #askTale,
       #askLyra,
-      #hallRoutes button,
       #taleChoices button[data-reply],
       #marketReplies button
     ) {
@@ -759,7 +761,7 @@
     padding: 3px;
   }
   #panel.inConversation #talePanel header {
-    padding-right: calc(3 * var(--tool) + 6px);
+    padding-right: calc(3 * var(--tool) + 2 * var(--tool-gap) + 3px);
   }
 }
 @media (max-width: 365px) {
@@ -784,7 +786,7 @@
 @media (max-height: 530px) and (min-aspect-ratio: 11/10) {
   #panel.inConversation {
     --gutter: 15px;
-    --head: 75px;
+    --head: 80px;
     --tool: 36px;
     --seal: 46px;
     width: min(52vw, 470px);
@@ -816,7 +818,7 @@
 @media (max-height: 650px), (max-width: 860px) {
   #panel.inConversation #talkPlace {
     font-size: 11px;
-    margin-top: 4px;
+    margin-top: 6px;
   }
   #panel.inConversation #talkSky svg {
     mask-image: linear-gradient(90deg, transparent 24%, #000 78%);

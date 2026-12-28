@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { groundBeast } from './ground-beast.js'
-import { territories } from './wildlife.js'
+import { territories, wildlifeDistance } from './wildlife.js'
 import { clamp, surface, prng, radius, terrainSpacing } from './valley.js'
 
 // The simulation uses continuous heights. Sample the rendered triangles
@@ -403,6 +403,7 @@ function fur(clock, low, motion) {
     shader.uniforms.clock = clock
     shader.uniforms.flicker = { value: motion ? 1 : 0 }
     shader.uniforms.hairs = { value: hairs }
+    shader.uniforms.horizon = { value: wildlifeDistance(low) }
     shader.vertexShader =
       vertex +
       shader.vertexShader
@@ -416,12 +417,19 @@ function fur(clock, low, motion) {
       varying vec4 effects;
       varying float finish;
       uniform sampler2D hairs;
+      uniform float horizon;
     ` +
       shader.fragmentShader
         .replace(
           '#include <roughnessmap_fragment>',
           `
       #include <roughnessmap_fragment>
+      float far2=dot(vViewPosition,vViewPosition);
+      float start=(horizon-18.)*(horizon-18.);
+      if(far2>start){
+        float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
+        if(grain<smoothstep(start,horizon*horizon,far2))discard;
+      }
       roughnessFactor=finish>6.5?.315:finish>5.5?.76:finish<.5?.91:finish>2.5?.278:.464;
     `,
         )
@@ -585,7 +593,7 @@ function fur(clock, low, motion) {
 
 // One draw for every contact shadow. Match the local 3x3 cells exactly,
 // including their diagonals, so the ellipse never cuts through a hillside.
-function contact(step, capacity) {
+function contact(step, capacity, limit) {
   const geometry = new T.PlaneGeometry(3 * step, 3 * step, 3, 3).rotateX(-Math.PI / 2)
   const heights = new T.InstancedBufferAttribute(new Float32Array(16 * capacity), 16)
   geometry.setAttribute('heights', heights.setUsage(T.DynamicDrawUsage))
@@ -596,7 +604,10 @@ function contact(step, capacity) {
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    uniforms: { limit: { value: limit } },
     vertexShader: `
+      uniform float limit;
+      varying float shade;
       attribute vec4 gait;
       attribute mat4 heights;
       attribute vec2 extent;
@@ -607,13 +618,15 @@ function contact(step, capacity) {
         vec4 point=instanceMatrix*vec4(position,1.);
         point.y=heights[cell.y][cell.x]+.011;
         gl_Position=projectionMatrix*modelViewMatrix*point;
+        shade=1.-smoothstep(limit-14.,limit,length((modelViewMatrix*point).xyz));
       }
     `,
     fragmentShader: `
       varying vec2 coord;
+      varying float shade;
       void main(){
         float d=dot(coord,coord);
-        gl_FragColor=vec4(.016,.011,.04,.74*(1.-smoothstep(.02,1.,d)));
+        gl_FragColor=vec4(.016,.011,.04,.74*shade*(1.-smoothstep(.02,1.,d)));
       }
     `,
   })
@@ -644,21 +657,29 @@ export function groundArt(root, low, motion = true) {
     root.add(mesh)
     return mesh
   }
-  const models = {}
+  const models = {},
+    silhouettes = {}
   for (const id of new Set(territories.map(({ species, gate }) => species ?? gate.id))) {
     const body = groundBeast(id, low)
     const anatomy = new T.InstancedBufferAttribute(new Float32Array(capacity * 3), 3)
     for (let i = 0; i < capacity; i++) anatomy.setXYZ(i, ...body.userData.anatomy)
     body.setAttribute('anatomy', anatomy)
+    const outline = new T.BufferGeometry()
+    for (const key of Object.keys(body.attributes)) outline.setAttribute(key, body.attributes[key])
+    outline.setIndex(body.userData.horizon)
+    outline.userData = { ...body.userData, coarse: outline.index.count }
+    outline.boundingSphere = body.boundingSphere
+    silhouettes[id] = batch(id + ' silhouettes', outline, material)
     models[id] = batch(id + ' prowlers', body, material)
   }
   const { floor, vertex, step } = visualFloor(low)
-  const { geometry, material: shade } = contact(step, capacity)
+  const limit = low ? 54 : 73
+  const { geometry, material: shade } = contact(step, capacity, limit)
   const shadows = batch('Paw shadows', geometry, shade)
   const spot = new T.Matrix4()
   const pose = new T.Object3D()
   const cache = new WeakMap()
-  const range = (low ? 54 : 73) ** 2
+  const range = wildlifeDistance(low) ** 2
   return (time, battle, p) => {
     clock.value = motion ? time : 0
     for (const mesh of batches) {
@@ -667,10 +688,11 @@ export function groundArt(root, low, motion = true) {
     }
     if (battle.wildlife)
       for (const e of battle.wildlife) {
-        const group = models[e.species ?? e.gate.id]
-        if (!group || group.count === capacity || shadows.count === capacity) continue
         const d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2 + (p.y - e.floor) ** 2
         if (d > range) continue
+        const far = d > limit * limit
+        const group = (far ? silhouettes : models)[e.species ?? e.gate.id]
+        if (!group || group.count === capacity || shadows.count === capacity) continue
         let state = cache.get(e)
         if (!state) {
           if (!e.alive) continue
@@ -692,28 +714,32 @@ export function groundArt(root, low, motion = true) {
         // One index stream per species. Keep its finer layer whenever one
         // group member is close, with hysteresis to avoid flicker at the edge.
         const detailRange = (low ? 15 : 23) + (state.near ? 3 : 0)
-        state.near = e.inspected === true || d < detailRange * detailRange
+        state.near = !far && (e.inspected === true || d < detailRange * detailRange)
         if (state.near) group.geometry.setDrawRange(0, group.geometry.index.count)
-        // Cache probes in world coordinates. Turning in place only rotates
-        // the sampled gradient; distant animals never need height queries.
-        if ((state.lastX - e.x) ** 2 + (state.lastZ - e.z) ** 2 > 0.0625) {
-          state.dx = clamp((floor(e.x + 0.68, e.z) - floor(e.x - 0.68, e.z)) / 1.36, -0.72, 0.72)
-          state.dz = clamp((floor(e.x, e.z + 0.68) - floor(e.x, e.z - 0.68)) / 1.36, -0.72, 0.72)
-          state.lastX = e.x
-          state.lastZ = e.z
+        // Distance ticks keep both poses on tested terrain. Smooth out
+        // the position and the joint animation together between checks.
+        const trail = e.trail
+        const blend = trail ? Math.min(1, trail.age / trail.period) : 1
+        const px = trail ? T.MathUtils.lerp(trail.x, e.x, blend) : e.x
+        const pz = trail ? T.MathUtils.lerp(trail.z, e.z, blend) : e.z
+        if ((state.lastX - px) ** 2 + (state.lastZ - pz) ** 2 > (far ? 0.64 : 0.0625)) {
+          state.dx = clamp((floor(px + 0.68, pz) - floor(px - 0.68, pz)) / 1.36, -0.72, 0.72)
+          state.dz = clamp((floor(px, pz + 0.68) - floor(px, pz - 0.68)) / 1.36, -0.72, 0.72)
+          state.lastX = px
+          state.lastZ = pz
         }
-        const yaw = e.yaw || 0,
+        const yaw = trail ? T.MathUtils.lerp(trail.yaw, e.yaw, blend) : e.yaw || 0,
           c = Math.cos(yaw),
           s = Math.sin(yaw)
         const dx = state.dx * c - state.dz * s,
           dz = state.dx * s + state.dz * c
-        if (state.x !== e.x || state.z !== e.z) {
-          state.x = e.x
-          state.z = e.z
-          state.floor = floor(e.x, e.z)
+        if (state.x !== px || state.z !== pz) {
+          state.x = px
+          state.z = pz
+          state.floor = floor(px, pz)
           state.pawYaw = null
         }
-        pose.position.set(e.x, state.floor, e.z)
+        pose.position.set(px, state.floor, pz)
         pose.rotation.y = yaw
         pose.updateMatrix()
         group.setMatrixAt(group.count, pose.matrix)
@@ -729,12 +755,14 @@ export function groundArt(root, low, motion = true) {
           changing && activity && motion && dt >= 0 && dt < 0.33 ? Math.exp(-dt * 8) : 0
         state.signal = signal + (state.signal - signal) * weight
         state.ears = ears + (state.ears - ears) * weight
-        a.habit.setXYZW(group.count, e.lower || 0, e.look || 0, state.signal, state.ears)
+        const lower = trail ? T.MathUtils.lerp(trail.lower, e.lower, blend) : e.lower || 0
+        const look = trail ? T.MathUtils.lerp(trail.look, e.look, blend) : e.look || 0
+        a.habit.setXYZW(group.count, lower, look, state.signal, state.ears)
         a.state.setXYZW(group.count, e.charge || 0, fade ? -fade : e.hit || 0, frozen, e.lunge || 0)
         // Share stride values between the pose shader and the four terrain
         // probes. Keep a swinging paw's lift relative to its local surface.
-        const stride = e.stride || 0,
-          speed = e.speed || 0
+        const stride = trail ? T.MathUtils.lerp(trail.stride, e.stride, blend) : e.stride || 0,
+          speed = trail ? T.MathUtils.lerp(trail.speed, e.speed, blend) : e.speed || 0
         const sweep = Math.sin(stride),
           stroke = Math.cos(stride)
         const trot = T.MathUtils.smoothstep(speed, 0, 1.33) * (1 - frozen)
@@ -774,8 +802,9 @@ export function groundArt(root, low, motion = true) {
           )
         } else a.feet.setXYZW(group.count, 0, 0, 0, 0)
         a.gait.setXYZW(group.count++, advance, T.MathUtils.smoothstep(speed, 1.7, 6.5), dx, dz)
-        const i = Math.floor(e.x / step),
-          j = Math.floor(e.z / step)
+        if (far) continue
+        const i = Math.floor(px / step),
+          j = Math.floor(pz / step)
         if (i !== state.i || j !== state.j) {
           state.i = i
           state.j = j
@@ -791,7 +820,7 @@ export function groundArt(root, low, motion = true) {
           kind === 5 ? 1.562 : kind > 5 ? 1.634 : 0.925,
           kind === 5 ? 1.12 : kind > 5 ? 1.77 : 1.49,
         )
-        geometry.attributes.gait.setXYZW(shadows.count++, c, s, x - e.x, z - e.z)
+        geometry.attributes.gait.setXYZW(shadows.count++, c, s, x - px, z - pz)
       }
     for (const mesh of batches) {
       mesh.visible = !!mesh.count
