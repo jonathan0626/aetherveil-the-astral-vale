@@ -104,13 +104,23 @@ const step = (page, n = 1, test = false) =>
   page.evaluate(([n, test]) => window.draw(n, test), [n, test])
 const click = (page, id) => page.locator('#' + id).dispatchEvent('click')
 async function load(page) {
-  let steps = 0
-  // The terrain builder yields as often as every 16 survey rows on a slow
-  // CPU. Batch only the loading callbacks, stopping at the first title frame.
-  while ((await page.getAttribute('body', 'data-mode')) === 'loading' && steps++ < 40)
-    await page.evaluate(() => {
+  // A cold runner can exhaust the 12 ms budget on each terrain strip.
+  // Stop immediately at the title, and fail if loading stops advancing.
+  const deadline = Date.now() + 120_000
+  let previous, stalled = 0
+  for (;;) {
+    const { mode, progress } = await page.evaluate(() => {
       for (let i = 0; i < 10 && document.body.dataset.mode === 'loading'; i++) window.draw(1)
+      return {
+        mode: document.body.dataset.mode,
+        progress: document.querySelector('#loadProgress i')?.style.transform,
+      }
     })
+    if (mode !== 'loading') break
+    stalled = progress === previous ? stalled + 1 : 0
+    assert.ok(stalled < 5 && Date.now() < deadline, 'World loading stalled at ' + progress)
+    previous = progress
+  }
   assert.equal(await page.getAttribute('body', 'data-mode'), 'title')
   await step(page, 1, true)
 }
