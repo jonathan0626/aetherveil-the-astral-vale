@@ -3,6 +3,8 @@ import test from 'node:test'
 import { Box3, Group, Texture, Vector3 } from 'three'
 import { townsfolk, townsfolkEyes } from '../src/realm/townsfolk.js'
 import { mistfen, orchard, moonsail } from '../src/realm/valley.js'
+import { habitats } from '../src/realm/habitat-data.js'
+import { keepers, keeperById } from '../src/realm/constellations.js'
 
 const camera = new Vector3(0, 1.42, 3)
 const actor = (id) => ({ id, x: 0, y: 0, z: 0, yaw: 0, activity: 'rest' })
@@ -26,7 +28,7 @@ for (const low of [true, false]) {
       (low ? 'low' : 'high'),
     () => {
       const { scene, people, update } = street(low)
-      assert.equal(people.length, 7)
+      assert.equal(people.length, 19)
       update()
       const materials = new Set()
       let triangles = 0
@@ -51,7 +53,10 @@ for (const low of [true, false]) {
         if (root.name === 'lark') assert.ok(g.index.count / 3 < (low ? 7500 : 15500))
         else if (root.name === 'reed') assert.ok(g.index.count / 3 < (low ? 6000 : 13500))
         else if (root.name === 'bram') assert.ok(g.index.count / 3 < (low ? 6300 : 14600))
-        else if (root.name === 'luma') assert.ok(g.index.count / 3 < (low ? 6800 : 15500))
+        else if (['luma', 'niva', 'sorrel', 'pavo', 'flint'].includes(root.name))
+          assert.ok(g.index.count / 3 < (low ? 6800 : 15500), root.name)
+        else if (keeperById[root.name])
+          assert.ok(g.index.count / 3 < (low ? 6800 : 15500), root.name + ' ' + g.index.count / 3)
         else triangles += g.index.count / 3
       }
       assert.equal(materials.size, 1)
@@ -167,6 +172,11 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
   Object.assign(ranger, { x, y, z })
   Object.assign(people[5], { x: orchard.x, y: orchard.y, z: orchard.z })
   Object.assign(people[6], { x: moonsail.x, y: moonsail.y, z: moonsail.z })
+  for (const { home, wardens } of habitats)
+    for (const id of wardens)
+      Object.assign(people.find((a) => a.id === id), { x: home.x, y: home.y, z: home.z })
+  for (const { id, home } of keepers)
+    Object.assign(people.find(a => a.id === id), { x: home.x, y: home.y, z: home.z })
   update(0.4, camera)
   assert.deepEqual(visible(), ['pip', 'wick'])
   assert.ok(!face.matrixWorld.equals(hiddenPose), 'refresh bones on the first visible frame')
@@ -185,6 +195,17 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
   )
   update(0.9, new Vector3(moonsail.x, moonsail.y + 2, moonsail.z + 2))
   assert.deepEqual(visible(), ['luma'])
+  for (const { home, wardens } of habitats) {
+    const eye = new Vector3(home.x, home.y + 1.6, home.z + 3)
+    update(1, eye)
+    assert.deepEqual(visible(), wardens)
+    update(1.1, eye, true, wardens[0])
+    assert.deepEqual(visible(), [wardens[0]])
+  }
+  for (const { id, home } of keepers) {
+    update(0.7, new Vector3(home.x, home.y + 1.6, home.z + 3))
+    assert.deepEqual(visible(), [id])
+  }
   people.length = 0
   update(0.5)
   assert.deepEqual(visible(), [])

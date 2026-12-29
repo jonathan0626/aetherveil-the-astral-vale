@@ -5,8 +5,11 @@ import { objective, title as taleTitle } from './bell-scenes.js'
 import { whaleDesk } from './whale-desk.js'
 import { atFlute, rangerCall } from './fen-watch.js'
 import { listenAtFen } from './fen-listen.js'
-import { farmHint, farmAction, harvest, finishedPress } from './orchard-life.js'
-import { instrument, starPrompt, lightPrism, stargazeHint, inviteRays } from './star-watch.js'
+import { farmHint, farmAction, harvest } from './orchard-life.js'
+import { fieldHint, fieldNotes } from './field-notes.js'
+import { instrument, prisms, starPrompt, lightPrism, stargazeHint, inviteRays } from './star-watch.js'
+import { atSpringPost, openSluice, springGold, flowCount, springPrompt, springHint, nextSluice } from './prism-springs.js'
+import { advanceTrail, planTrail, trailRemaining } from './trail-route.js'
 import { showDial } from './star-dial.js'
 import { feedFlock, flockStage, moonCall } from './wildlife.js'
 import { signalName, ringSignal, skylineNear, trailCount, frostveil, traceWing, frostHint } from './signals.js'
@@ -45,6 +48,13 @@ import { beastName } from './hunts.js'
 import { duels } from './duel.js'
 import { battleSpells } from './combat.js'
 import { buildRealm } from './view.js'
+import { starPoint } from './sky-sign.js'
+import { stationAt, stationReading } from './artisan-stations.js'
+import { keeperFor } from './constellations.js'
+import { lit } from './star-trails.js'
+import { starJournal } from './star-journal.js'
+import { starRoute, localLandmark } from './star-route.js'
+import { lastMile } from './last-mile.js'
 import { journey, echoes, hosts, spellbook, canTravel } from './journey.js'
 import {
   roomVicinity,
@@ -79,12 +89,14 @@ import {
   mistfen,
   orchard,
   moonsail,
+  aqueduct,
   falls,
   seals,
   home,
   surface,
 } from './valley.js'
 import { drawAtlas, prepareAtlas } from './atlas.js'
+import { chartPan } from './chart-pan.js'
 import { wardrobe } from './portrait.js'
 import { market, nearShop, defeatCost } from './market.js'
 import { inn } from './market-inn.js'
@@ -96,6 +108,7 @@ import { labels } from './copy.js'
 import { spellPages } from './spell-pages.js'
 import { fieldbook, folioModes } from './fieldbook.js'
 import { patrolPoint } from './bestiary.js'
+import { gateReport } from './gate-report.js'
 import { recordMonster } from './achievements.js'
 import { journeys } from './journeys.js'
 import { saveMenu } from './save-menu.js'
@@ -119,6 +132,7 @@ const linkLanguage = new URL(location.href).searchParams.get('lang')
 if (['en', 'zh', 'zh-TW', 'zh-Hant'].includes(linkLanguage)) settings.zh = linkLanguage !== 'en'
 const quest = journey(settings)
 const streetLifeSim = streetLife()
+const expedition = starRoute(settings, streetLifeSim)
 const bay = skyline.find((site) => site.id === 'starbay')
 let desk, fenSession
 const abbey = skyline.find((site) => site.id === 'carillon')
@@ -133,6 +147,7 @@ let spells,
   hunt,
   field,
   lightPath,
+  approach,
   fieldGuide,
   bag,
   transit,
@@ -161,7 +176,9 @@ if (
   !settings.chronicle
 )
   settings.departure = 'meet'
-const miniMap = createMiniMap({ p, settings, openMap: atlas })
+const miniMap = createMiniMap({
+  p, settings, openMap: atlas, streetLife: streetLifeSim, getWorld: () => engine.world,
+})
 const rooms = hallQuests(settings)
 let mode = 'loading',
   engine,
@@ -174,6 +191,10 @@ let mode = 'loading',
   ambient
 let selected = seals[0],
   tracked = trailPoint(settings) || threadTarget() || seals.find((s) => !found.has(s.id)) || null
+let walking, previewTrail, seeking, closeChart = false, fullWatch = false
+const chart = chartPan($('chart'), $('centerChart'), () => {
+  if (mode === 'map' && previewTrail) paintChart()
+})
 let pins = [],
   clock = 0,
   last = 0,
@@ -275,7 +296,8 @@ const heading = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((text) => {
   return el
 })
 const bearings = headingStrip(heading)
-function notice(title, detail = '', length = 3) {
+function notice(title, detail = '', length = 3, reading = false) {
+  $('notice').classList.toggle('craft-note', reading)
   $('notice').firstElementChild.textContent = title
   $('notice').lastElementChild.textContent = detail
   $('notice').classList.add('visible')
@@ -342,6 +364,21 @@ const pages = fieldbook(settings, {
 })
 function transition(next, keepPointer = false) {
   if (mode === 'play' && next !== 'play') saveOnExit()
+  if (next === 'transfer' || next === 'title') {
+    walking = skyTurn = null
+    engine?.projectSign()
+    if ($('notice').classList.contains('craft-note')) noticeEnd = 0
+  }
+  if (next === 'title') {
+    seeking = null
+    expedition.stop()
+  }
+  if (next !== 'map') {
+    journal.hide()
+    if (closeChart) chart.reset()
+    closeChart = false
+    previewTrail = null
+  }
   if (mode === 'meeting') renderMeeting.cancel()
   if (mode === 'listening') {
     fenSession.destroy()
@@ -409,6 +446,7 @@ function atTitle() {
 function followThread() {
   const id = nextThread(settings)
   if (!id) return
+  expedition.stop()
   // Only replace a pinned spirit if the player explicitly follows the quest.
   if (!p.court || id === 'carillon') {
     if (settings.trail) {
@@ -443,6 +481,11 @@ const dialogue = conversation(settings, { save, toggleSound, voice: audio.dialog
 const lodging = inn(settings, p, () => hostile(), restUntilDawn)
 const neighbors = marketTalk(settings, {
   lodging, save, follow, voice: audio.dialogue,
+  openStars(site) {
+    locate(site)
+    journal.open(site)
+  },
+  lookUp,
   leave: begin,
   next: () => quest.next(p),
   trade: returnToMarket,
@@ -592,12 +635,15 @@ function begin() {
     if (!$('lesson').hidden) return
     const here = restored ? checkpointSite(p) || home : home
     let tip = settings.opened.has('landing') ? t('battleTip') : t(input.touch ? 'touchTip' : 'arrivalTip')
-    if (onMarketStreet(p)) {
-      const map = input.touch ? t('map') : 'M'
+    const keeper = restored && !p.flying && distance(here) < 28 && keeperFor(here)
+    const map = input.touch ? t('map') : 'M'
+    if (keeper?.home === here) {
+      tip = name(keeper) + '  ·  ' + map + (settings.zh ? ' → 星路手札' : ' → Star trails')
+    } else if (onMarketStreet(p)) {
       tip = map + (settings.zh ? ' → 尋找居民' : ' → Residents')
     } else if (byPost(settings, p, 32)) tip = postPrompt(settings)
     else if (atFlute(settings, p, 32)) tip = settings.zh ? '循著青燈找到蘆哨' : 'Find the reed whistle by the jade lamps'
-    else tip = stargazeHint(settings, p) || farmHint(settings, p) || tip
+    else tip = springHint(settings, p) || stargazeHint(settings, p) || farmHint(settings, p) || tip
     notice(name(here), tip, 4)
   }
 }
@@ -634,6 +680,7 @@ function openSaves() {
   panel.scrollTop = 0
 }
 function closeModal() {
+  if (mode === 'map' && panel.open && journal.back()) return
   if (mode === 'story' && panel.open && dialogue.closeHistory()) return
   if (mode === 'saves') {
     if (panel.open && library.cancel()) return
@@ -673,15 +720,146 @@ function openBag(forge, fromMarket) {
   $('bagCoins').append(back)
   $(forge ? 'forgeTab' : 'gearTab').focus({ preventScroll: true })
 }
+function startExpedition(site) {
+  if (expedition.site === site) {
+    expedition.stop()
+    tracked = walking = null
+    begin()
+    notice(name(site), settings.zh ? '已取消引路' : 'Trail cleared', 1.8)
+    return
+  }
+  if (!expedition.start(site)) return
+  if (settings.trail) {
+    pinTrail(settings, null)
+    save()
+  }
+  seeking = null
+  tracked = expedition.place
+  walking = planTrail(onMap(), tracked)
+  if (p.court) chamber.guideTo('door')
+  begin()
+  audio.cue('choose')
+  if (!p.court && !p.flying && distance(tracked) < 28 && site === tracked) {
+    noticeEnd = 0
+    return
+  }
+  notice(name(tracked), p.court ? (settings.zh ? '從南門離開' : 'Leave through the south doors') :
+    name(site) === name(tracked) ? t('target') + '  ·  ' + distance(tracked) + ' m' :
+    (settings.zh ? '先到這裡，再前往' : 'First stop on the way to ') + name(site), 2.4)
+}
+function advanceExpedition() {
+  const old = expedition.place
+  if (tracked && tracked !== old) return expedition.stop()
+  const wasHere = expedition.point || expedition.asleep
+  expedition.update(p)
+  tracked = expedition.place
+  if (!tracked || expedition.point || expedition.asleep) walking = null
+  else if (tracked !== old || wasHere) walking = planTrail(onMap(), tracked)
+}
+const report = gateReport(settings, chest => {
+  renderAtlas(chest)
+  $('go').focus({ preventScroll: true })
+})
+const journal = starJournal(settings, {
+  expedition, guide: startExpedition,
+  showSite: renderAtlas,
+  lookUp,
+  nearby: site => !p.court && distance(site) < 28,
+  meet(k) {
+    expedition.stop()
+    // Follow the real paths until the character is in simulation range.
+    // Selecting a different target wins, even during the last approach.
+    if (settings.trail) {
+      pinTrail(settings, null)
+      save()
+    }
+    tracked = k.home
+    walking = planTrail(onMap(), k.home)
+    seeking = k
+    if (p.court && !settings.departure) chamber.guideTo('door')
+    begin()
+    audio.cue('choose')
+    // Once in the workshop, the moving needle and interaction prompt are
+    // enough. Keep the travel banner from covering the artisan's face.
+    if (p.court || distance(k.home) >= 28)
+      notice(name(k), name(k.home) + '  ·  ' + distance(k.home) + ' m', 2.5)
+    else noticeEnd = 0
+  },
+})
 function locate(site) {
   field.event('map')
   transition('map')
   renderAtlas(site)
   panel.scrollTop = 0
 }
+// Keep whole, touch-sized rows between the chart and the fixed controls.
+function fitTrailList() {
+  if (!previewTrail) return
+  const list = $('destinations')
+  const height = list.clientHeight
+  if (!height) return
+  const rows = Math.max(1, Math.min(Math.ceil(sites.length / 3), Math.floor(height / (input.touch ? 46 : 42))))
+  list.style.setProperty('--rows', rows)
+  const button = list.querySelector('[aria-pressed="true"]')
+  if (!button || list.scrollHeight <= height) return
+  const y = button.offsetTop
+  if (y < list.scrollTop - 1 || y + button.offsetHeight > list.scrollTop + height + 1)
+    list.scrollTop = y - Math.floor(rows / 2) * height / rows
+}
+function chartTools(site) {
+  const world = sites.includes(site)
+  $('atlas').classList.toggle('wayfinding', world)
+  show('mapTools', world)
+  show('gateExtent', gates.includes(site))
+  if (!gates.includes(site)) fullWatch = false
+  chart.reset(world && closeChart ? site : null, settings.zh)
+  show('walkRoute', false)
+  if (!world) {
+    closeChart = false
+    previewTrail = null
+    return
+  }
+  previewTrail = planTrail(onMap(), site)
+  const zoom = $('zoomChart')
+  press('zoomChart', closeChart)
+  zoom.title = closeChart ? (settings.zh ? '顯示全境' : 'Whole valley')
+    : (settings.zh ? '放大目的地周邊' : 'Zoom in on destination')
+  zoom.setAttribute('aria-label', zoom.title)
+  $('mapScale').textContent = closeChart ? '100 m' : '500 m'
+  $('mapCount').textContent = (settings.zh ? '已探索 ' : 'Visited ') + sites.filter(accessible).length + '/' + sites.length
+  $('panNote').textContent = settings.zh ? '拖曳移動' : 'Drag to pan'
+  $('chart').setAttribute('aria-label', name(site) + (closeChart ? ' · ' + $('chart').title : ''))
+}
+function atDestination(site) {
+  return previewTrail && accessible(site) && p.onGround && !p.flying && !p.landing &&
+    (distance(site) <= 14 || previewTrail.direct < 3)
+}
+function paintChart() {
+  if (gates.includes(selected)) {
+    press('gateExtent', fullWatch)
+    $('gateExtent').textContent = fullWatch ? (settings.zh ? '據點近圖' : 'Gate detail')
+      : (settings.zh ? '全境巡邏' : 'Patrol map')
+  }
+  pins = drawAtlas(
+    $('chart'),
+    onMap(),
+    new Set([...found, ...settings.places, home.id]),
+    selected,
+    settings.zh,
+    chests.includes(selected) ? settings.opened : null,
+    !gates.includes(selected) && tracked?.type ? tracked : null,
+    settings.victories,
+    atDestination(selected) ? null : previewTrail,
+    chart.view, fullWatch,
+  )
+}
 function renderAtlas(site) {
+  journal.hide()
+  journal.label(expedition.pageFor(site))
+  report(site)
   const focusDestination = $('destinations').contains(document.activeElement)
   selected = site
+  chartTools(site)
   const street = hosts.includes(site) || !!site.resident
   $('atlas').classList.toggle('street', street)
   show('streetDirectory', street)
@@ -722,16 +900,7 @@ function renderAtlas(site) {
     if (focusDestination)
       $('destinations').querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true })
   }
-  pins = drawAtlas(
-    $('chart'),
-    onMap(),
-    new Set([...found, ...settings.places, home.id]),
-    site,
-    settings.zh,
-    hunting ? settings.opened : null,
-    !challenges && tracked?.type ? tracked : null,
-    settings.victories,
-  )
+  paintChart()
   if (hunting) {
     const done = settings.opened.has(site.id)
     const sealed = locked(site, settings)
@@ -763,6 +932,7 @@ function renderAtlas(site) {
     return
   }
   const busy = accessible(site) && travelBlocked()
+  const here = atDestination(site)
   $('go').disabled = busy
   $('destination').textContent =
     (challenges
@@ -771,7 +941,7 @@ function renderAtlas(site) {
         ? name(site) + ' · ' + name(species[site.species])
         : name(site)) +
     '  ·  ' +
-    distance(site) +
+    (previewTrail && !here ? Math.round(previewTrail.direct) : distance(site)) +
     ' m' +
     (site.spell && accessible(site)
       ? '  ·  ' +
@@ -784,37 +954,47 @@ function renderAtlas(site) {
         : sanctuaries.includes(site) && accessible(site)
           ? '  ·  ' + t('fieldPhotos') + ' ' + (settings.photos?.size ?? 0) + '/2'
           : '')
+  if (site === aqueduct && accessible(site))
+    $('destination').textContent += (settings.zh ? ' · 引水 ' : ' · Sluices ') + flowCount(settings.sluices) + '/3'
   $('go').textContent = busy ? travelReason() : t(accessible(site) ? 'warp' : 'target')
+  if (previewTrail) {
+    const cancel = walking?.site === site
+    const length = Math.round(previewTrail.length)
+    const note = document.createElement('small')
+    note.textContent = here ? (settings.zh ? '已抵達' : 'Here')
+      : (settings.zh ? '沿路 ' : 'By trail ') + (length >= 1000 ? (length / 1000).toFixed(2) + ' km' : length + ' m')
+    $('destination').append(note)
+    show('walkRoute', cancel || (accessible(site) && !here && !busy))
+    $('walkRoute').textContent = cancel ? (settings.zh ? '取消引路' : 'Stop') : (settings.zh ? '循路' : 'Walk')
+  }
   $('destinations').replaceChildren(
     ...(challenges ? regions : sites).map((s) => {
       const b = document.createElement('button')
-      b.textContent =
-        (settings.signals?.has(s.id) ||
-        (s === mistfen && settings.fen === 'kept') ||
-        (s === orchard && finishedPress(settings)) ||
-        (s === moonsail && settings.chart === 'kept') ||
-        (settings.photos?.has(s.id) && sanctuaries.includes(s)) ||
-        (s.spell && settings.awakened?.has(s.id))
-          ? '✦ '
-          : !accessible(s)
-            ? '◇ '
-            : challenges && !settings.victories.has(s.id)
-              ? '✧ '
-              : '✓ ') + (!settings.zh && s.short ? s.short : name(s))
-      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost || s === mistfen || s === orchard || s === moonsail) {
+      const mark = lit(settings, s) ? '✦' : !accessible(s) ? '◇'
+        : challenges && !settings.victories.has(s.id) ? '✧' : '✓'
+      b.textContent = (challenges ? mark + ' ' : '') + (!settings.zh && s.short ? s.short : name(s))
+      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost || s === mistfen || s === orchard || s === moonsail || s === aqueduct) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
-        b.className = s === moonsail || s === orchard ? s.id : s === mistfen ? 'wetland' : s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
+        b.className = s === moonsail || s === orchard || s === aqueduct ? s.id : s === mistfen ? 'wetland' : s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
         b.title = name(s) + (skyline.includes(s) ? ' · ' + signalName(settings, s) : '')
-        b.setAttribute('aria-label', b.textContent.replace(s.short, name(s)))
       }
       if (s.species) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
         b.className = 'outerSite'
         b.title = name(s) + ' · ' + name(species[s.species])
       }
+      if (!challenges) {
+        b.dataset.mark = mark
+        const state = accessible(s) ? (settings.zh ? '已探索' : 'Visited') : (settings.zh ? '未探索' : 'Unvisited')
+        const activity = mark === '✦' ? (settings.zh ? ' · 星路已亮' : ' · Star lit') : ''
+        b.setAttribute('aria-label', name(s) + ' · ' + state + activity)
+      }
       if (challenges) {
         const level = document.createElement('small')
-        level.textContent = 'Lv.' + s.rank + ' · ' + beastName(s, true, settings.zh)
+        level.textContent = 'Lv.' + s.rank
+        const foe = document.createElement('span')
+        foe.textContent = ' · ' + beastName(s, true, settings.zh)
+        level.append(foe)
         b.append(level)
       }
       b.setAttribute('aria-pressed', String(s === site))
@@ -823,6 +1003,7 @@ function renderAtlas(site) {
     }),
   )
   retainFocus()
+  fitTrailList()
 }
 function showTrails() {
   if (mode === 'map' && dens.includes(selected)) return closeModal()
@@ -830,6 +1011,7 @@ function showTrails() {
 }
 function trackSpirit(d, site) {
   if (site && (!accessible(site) || travelBlocked())) return
+  expedition.stop()
   tracked = pinTrail(settings, d)
   const ok = save()
   if (site) transfer(site)
@@ -851,8 +1033,11 @@ function atlas() {
   transition('map')
   const mark = target()
   const local = onMarketStreet(p) ? mark?.resident ? mark : streetFocus(settings, p, mark) : null
-  const place = hosts.includes(mark) || mark?.resident ? village : mark === moonMint ? falls : mark
-  renderAtlas(duel.state.active || local || (sites.includes(place) || chests.includes(place) ? place : home))
+  const place = mark?.keeper ? mark.home : hosts.includes(mark) || mark?.resident ? village : mark === moonMint ? falls : mark
+  const court = !walking && !p.court && (distance(aqueduct) < 38 || atSpringPost(p)) ? aqueduct : null
+  const goal = chests.includes(place) || mark?.resident || mark === moonMint ? place : null
+  renderAtlas(duel.state.active || expedition.place || local || walking?.site || court || goal ||
+    (!p.court && localLandmark(p)) || (sites.includes(place) ? place : home))
   panel.scrollTop = 0
 }
 function cameraLabel() {
@@ -1001,14 +1186,28 @@ function summonFamily(dial) {
   const z = moonsail.z + 12 - p.z
   const yaw = Math.atan2(x, -z) + (p.front ? Math.PI : 0)
   const pitch = p.third ? 0.51 : 0.32
+  turnSky(moonsail, yaw, pitch)
+  if (!save()) notice(t('unavailable'))
+}
+function lookUp(site) {
+  const point = starPoint(site)
+  if (!point || p.court || distance(site) >= 28) return
+  if (mode !== 'play') begin()
+  const x = point.x - p.x, z = point.z - p.z
+  const yaw = Math.atan2(x, -z) + (p.front ? Math.PI : 0)
+  const pitch = Math.atan2(point.y - p.y - 1.6, Math.hypot(x, z))
+  const elevation = p.front ? Math.min(0.9, (pitch + 0.11) / 0.68) : p.third ? pitch + 0.18 : pitch
+  turnSky(site, yaw, elevation)
+  audio.cue('star', 2)
+}
+function turnSky(site, yaw, pitch) {
   if (reducedMotion.matches) {
     p.yaw = yaw
     p.pitch = pitch
   } else {
-    skyTurn = { from: p.yaw, pitch: p.pitch, x: p.yaw, y: p.pitch,
+    skyTurn = { site, from: p.yaw, pitch: p.pitch, x: p.yaw, y: p.pitch,
       delta: relativeAngle(yaw - p.yaw), rise: pitch - p.pitch, elapsed: 0 }
   }
-  if (!save()) notice(t('unavailable'))
 }
 let skyTurn
 function visitScope(station) {
@@ -1025,16 +1224,56 @@ function visitScope(station) {
   if (!lightPrism(settings, p)) return
   player.flourish()
   audio.cue('star', station === 'east' ? 2 : 1)
-  spells.emit('collect', moonsail.x + (station === 'east' ? 10 : -10), moonsail.y + 1.4, moonsail.z + 3, p.yaw)
+  const prism = prisms[station]
+  spells.emit('collect', prism.x, prism.y + 1.4, prism.z, p.yaw)
   notice(settings.chart === 'ready'
     ? (settings.zh ? '星盤已甦醒' : 'The astrolabe stirs')
     : (settings.zh ? '第一束星光' : 'First light'), save() ? '' : t('unavailable'), 2)
+}
+function nearbyDesk() {
+  if (!settings.departure && !hostile()) return stationAt(p, streetLifeSim.present[0])
+}
+function useDesk(desk) {
+  if (settings.skies?.has(desk.keeper.id)) return lookUp(desk.keeper.home)
+  const reading = stationReading(settings, desk)
+  engine.projectSign(reading)
+  player.flourish()
+  audio.cue('workshop', desk.keeper.id)
+  notice(reading.title, reading.note, 5, true)
 }
 function cast() {
   if (hunt.phase === 'reel' || hunt.phase === 'cast') return
   if (mode !== 'play' || clock === lastConversation || clock - lastCast < 0.45) return
   lastCast = clock
   if (p.court) return chamber.interact()
+  // Explicitly followed speakers win when sharing a spot with an instrument.
+  const requested = expedition.point?.resident ? expedition.point : tracked?.keeper && tracked
+  if (requested && !hostile() && streetSpeaker() === requested) return talk(requested)
+  const desk = nearbyDesk()
+  if (desk) return useDesk(desk)
+  if (!hostile() && duel.state.habitats.use(p)) {
+    const b = duel.state.habitats.local
+    if (tracked === b.home) tracked = null
+    const job = fieldNotes[b.id]
+    player.flourish()
+    audio.cue('star', 1)
+    return notice(job.title[+settings.zh], save() ? job.steps[1][+settings.zh] : t('unavailable'), 3)
+  }
+  if (!hostile() && !walking && atSpringPost(p)) return atlas()
+  const valve = hostile() ? undefined : openSluice(settings, p)
+  if (valve === false) return notice(name(aqueduct), settings.zh
+    ? '錢袋已滿，騰出空間後再開閘' : 'Make room for the reward before opening the last sluice')
+  if (valve) {
+    if (tracked === aqueduct) tracked = null
+    const done = settings.sluices === 7
+    player.flourish()
+    audio.cue(done ? 'finish' : 'star', flowCount(settings.sluices))
+    spells.emit('collect', valve.point.x, valve.point.y + 1.35, valve.point.z, p.yaw)
+    if (done) bag.sync(0)
+    const message = done ? '+' + springGold + (settings.zh ? ' 金幣' : ' gold') : springHint(settings, p)
+    return notice(done ? (settings.zh ? '虹泉再湧' : 'The springs flow again') : name(valve),
+      save() ? message : t('unavailable'), 3)
+  }
   const station = !hostile() && instrument(settings, p)
   if (station === 'call' && streetLifeSim.skyFlight) return
   if (station) return visitScope(station)
@@ -1251,9 +1490,10 @@ function book(battle = false) {
   panel.scrollTop = 0
 }
 function streetSpeaker() {
-  const host = speakingDistance(p, tracked)
-  if (host && host === tracked) return host
-  return streetLifeSim.nearby(p, tracked) || host
+  const preferred = expedition.point?.resident ? expedition.point : tracked
+  const host = speakingDistance(p, preferred)
+  if (host && host === preferred) return host
+  return streetLifeSim.nearby(p, preferred) || host
 }
 function talk(speaker) {
   if (!speaker || (mode !== 'play' && mode !== 'shop')) return
@@ -1265,6 +1505,7 @@ function talk(speaker) {
 function follow(point) {
   begin()
   if (!point) return
+  expedition.stop()
   if (!point.type && settings.trail) {
     pinTrail(settings, null)
     save()
@@ -1495,6 +1736,7 @@ function travelReason() {
 function transfer(site, defeated = false) {
   if (!defeated && travelBlocked()) return
   if (mode === 'transfer' || !accessible(site)) return
+  if (defeated || site !== expedition.place) expedition.stop()
   chamber.cancelRoute()
   transition('transfer', defeated)
   const cost = defeated ? defeatCost(settings.progress) : null
@@ -1518,7 +1760,7 @@ function advanceTransfer() {
     lastCast = -1
     $('hud').classList.remove('indoors')
     show('chimeHint', false)
-    tracked = trailPoint(settings) || (site === village && tracked?.resident && tracked) ||
+    tracked = expedition.place || trailPoint(settings) || (site === village && tracked?.resident && !tracked.keeper && tracked) ||
       (site === sunpost && settings.mail?.phase === 'carrying' && sunpost) || streetArrival(settings, site, tracked) ||
       (site === threadTarget() ? null : threadTarget())
     hud = true
@@ -1752,11 +1994,11 @@ function wire() {
   actionButton('roll', dodge)
   for (const id of Object.keys(battleSpells)) actionButton(id, () => attack(id))
   click('atlasGates', () => renderAtlas(duel.state.active || gates[0]))
-  click('atlasSites', () => renderAtlas(home))
+  click('atlasSites', () => renderAtlas(expedition.place || walking?.site || localLandmark(onMap()) || home))
   click('showResidents', () => {
     if (selected.resident) return renderAtlas(streetFocus(settings,p,tracked))
     const { actors } = streetLifeSim
-    renderAtlas(tracked?.resident ? tracked : actors.find(a=>a.activity!=='sleep') || actors[0])
+    renderAtlas(actors.includes(tracked) ? tracked : actors.find(a=>a.activity!=='sleep') || actors[0])
   })
   click('streetView', () => {
     if (selected === village) renderAtlas(streetFocus(settings, p, tracked))
@@ -1769,6 +2011,12 @@ function wire() {
   click('journeySlot', openSaves)
   click('pauseSaves', openSaves)
   click('openMap', atlas)
+  new ResizeObserver(fitTrailList).observe($('destinations'))
+  new ResizeObserver(() => {
+    if (mode === 'map' && !previewTrail && (gates.includes(selected) || chests.includes(selected)))
+      paintChart()
+  }).observe($('chart'))
+  click('openStars', () => journal.open(expedition.pageFor(selected)))
   click('trailShortcut', showTrails)
   click('close', closeModal)
   click('chart', (e) => {
@@ -1780,6 +2028,37 @@ function wire() {
       )
     const pin = pins.filter((pin) => d(pin) < 0.068).sort((a, b) => d(a) - d(b))[0]
     if (pin) renderAtlas(pin.site)
+  })
+  click('gateExtent', () => {
+    fullWatch = !fullWatch
+    paintChart()
+  })
+  click('zoomChart', () => {
+    if (!sites.includes(selected)) return
+    closeChart = !closeChart
+    renderAtlas(selected)
+  })
+  function walkToPin() {
+    expedition.stop()
+    if (settings.trail) {
+      pinTrail(settings, null)
+      save()
+    }
+    tracked = selected
+    walking = previewTrail
+    const meters = walking ? Math.round(walking.length) : distance(selected)
+    begin()
+    audio.cue('choose')
+    notice(name(selected), (walking ? (settings.zh ? '循路' : 'By trail') : t('target')) + '  ·  ' + meters + ' m', 2.5)
+  }
+  click('walkRoute', () => {
+    if (!previewTrail) return
+    if (walking?.site !== selected) return walkToPin()
+    expedition.stop()
+    walking = null
+    if (tracked === selected) tracked = null
+    begin()
+    notice(name(selected), settings.zh ? '已取消引路' : 'Trail cleared', 1.8)
   })
   click('go', () => {
     if (selected?.resident) {
@@ -1796,14 +2075,7 @@ function wire() {
       transfer(selected)
       return
     }
-    if (settings.trail) {
-      pinTrail(settings, null)
-      save()
-    }
-    tracked = selected
-    begin()
-    audio.cue('choose')
-    notice(name(selected), t('target') + '  ·  ' + distance(selected) + ' m', 2.5)
+    walkToPin()
   })
   click('returnHome', () => {
     save()
@@ -1916,8 +2188,15 @@ function trackingHint() {
   }
   return ''
 }
-function skylineTip(site) {
+function skylineTip(site, following) {
   const { zh, signals } = settings
+  // The needle already shows distance to the exact target. A second
+  // distance to the centre is especially misleading on Frostveil's wings.
+  if (following && !signals?.has(site.id)) {
+    if (site === frostveil && settings.wings !== 3)
+      return (zh ? '走過兩枚翼印' : 'Cross both wing inlays') + (settings.wings ? '  ·  1/2' : '  ·  0/2')
+    return signalName(settings, site)
+  }
   if (site === frostveil) return hostile() ? '' : frostHint(settings, p)
   if (!signals?.has(site.id)) return signalName(settings, site) + ' · ' + distance(site) + ' m'
   if (site === bay) return zh ? '星鯨已回應' : 'The whale answered'
@@ -1927,21 +2206,27 @@ function skylineTip(site) {
   return (zh ? '天際巡禮' : 'Skyline trail') + ' · ' + trailCount(settings) + ' / 3'
 }
 
-function compass(guidance) {
+function compass(guidance, route) {
   bearings(p.yaw)
+  const following = guidance && guidance === expedition.point
   const lessonGoal =
+    following ||
     guidance === village ||
+    guidance?.type === 'path' ||
     guidance?.ground ||
     (guidance &&
       (settings.departure || (guidance === echoes[0] && settings.met?.includes('guide'))))
   const outer = skylineNear(p, 30)
-  const place = roomVicinity(p) || outer
+  const findingKeeper = !guidance && tracked?.keeper
+  const place = !following && !findingKeeper && (roomVicinity(p) || outer)
   $('hud').classList.toggle('atHall', !!place)
+  const bend = !guidance && !place && route?.points[route.index]
   const s = place || (lessonGoal ? guidance : target())
   show('needle', !!s && !place)
   show('trailShortcut', settings.trail)
   if (s && !place) {
-    const dx = relativeAngle(Math.atan2(s.x - p.x, p.z - s.z) - p.yaw)
+    const aim = (following && route?.points[0]) || bend || s
+    const dx = relativeAngle(Math.atan2(aim.x - p.x, p.z - aim.z) - p.yaw)
     placeMarker($('needle'), clamp(31.83 * dx, -48, 48))
     display('needle', dx > 1.51 ? '▶' : dx < -1.51 ? '◀' : '◆')
   }
@@ -1950,7 +2235,8 @@ function compass(guidance) {
       'goal',
       place
         ? name(s)
-        : (lessonGoal && s.ground ? name(s.kind) : name(s)) + '  ·  ' + distance(s) + ' m',
+        : (lessonGoal && s.ground ? name(s.kind) : name(s)) + '  ·  ' +
+          (bend ? Math.round(trailRemaining(route, p)) : distance(s)) + ' m',
     )
   } else display('goal', t('free'))
   const nearby = seals[inReach(p)]
@@ -1985,8 +2271,16 @@ function compass(guidance) {
   const beacon =
     outer && !hostile() && (outer === bay || !settings.signals?.has(outer.id)) &&
     (outer !== frostveil || settings.wings === 3) && skylineNear(p, outer === frostveil ? 2.1 : 4.2)
+  const patch = duel.state.habitats
+  const desk = nearbyDesk()
   const prompt =
-    beacon === bay && settings.signals?.has(bay.id)
+    speaker && ((speaker.keeper && speaker === tracked) || speaker === expedition.point) ? '' :
+    desk ? (settings.skies?.has(desk.keeper.id)
+      ? (settings.zh ? '仰望' : 'Look up · ') + desk.keeper.sign[+settings.zh]
+      : name(desk)) :
+    !hostile() && patch.objective(p)
+      ? fieldNotes[patch.local.id].plant[+settings.zh]
+      : beacon === bay && settings.signals?.has(bay.id)
       ? settings.zh
         ? '編寫星鯨之歌'
         : 'Write a whale song'
@@ -1995,7 +2289,9 @@ function compass(guidance) {
         : !hostile() && atFlute(settings, p)
           ? settings.zh ? '吹響蘆哨' : 'Use the reed whistle'
           : !hostile() && byPost(settings, p) ? postPrompt(settings)
-          : (!hostile() && (starPrompt(settings, p, streetLifeSim.skyFlight) || farmAction(settings, p))) || hallAction(settings, stop, playing)
+          : !hostile() && !walking && atSpringPost(p)
+            ? settings.zh ? '查看虹泉路標' : 'Read the aqueduct sign'
+            : (!hostile() && (springPrompt(settings, p) || starPrompt(settings, p, streetLifeSim.skyFlight) || farmAction(settings, p))) || hallAction(settings, stop, playing)
   const ready =
     prompt || offer || cutting || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
@@ -2010,12 +2306,14 @@ function compass(guidance) {
   const tip =
     settings.departure === 'road' && guidance
       ? ''
+      : expedition.asleep && !hostile()
+        ? name(expedition.asleep) + '  ·  ' + shift(expedition.asleep)
       : outsideDoor(p) && !hostile()
         ? settings.zh
           ? '穿過南門進入星鐘大殿'
           : 'Walk through to Starclock Hall'
-        : outer && !beacon
-          ? skylineTip(outer)
+        : outer && !beacon && !desk && !findingKeeper
+          ? skylineTip(outer, following && expedition.place === outer)
           : playing
             ? ''
             : byPost(settings, p, 29) && !prompt && !speaker
@@ -2023,7 +2321,8 @@ function compass(guidance) {
               : atFlute(settings, p, 29) && !prompt && !speaker && !hostile()
                 ? settings.zh ? '走到亭裡的蘆哨台' : 'Find the reed whistle inside the hide'
                 : (!hostile() && !prompt && !speaker && clock >= noticeEnd &&
-                    ((!streetLifeSim.skyFlight && stargazeHint(settings, p)) || farmHint(settings, p))) ||
+                    ((!walking && springHint(settings, p)) || fieldHint(settings, patch.local, p) ||
+                     (!streetLifeSim.skyFlight && stargazeHint(settings, p)) || farmHint(settings, p))) ||
                   hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
   show('chimeHint', (calling && !$('nova').disabled) || !!tip)
   if (tip || calling) display('chimeHint', tip || t(input.touch ? 'firstCall' : 'callDesktop'))
@@ -2167,7 +2466,7 @@ function frame(now) {
     clock += dt
     state = input.read(dt)
     if (skyTurn && (Math.abs(relativeAngle(p.yaw - skyTurn.x)) > 0.001 ||
-        Math.abs(p.pitch - skyTurn.y) > 0.001 || distance(moonsail) > 20)) skyTurn = null
+        Math.abs(p.pitch - skyTurn.y) > 0.001 || distance(skyTurn.site) > 32)) skyTurn = null
     if (skyTurn) {
       const k = Math.min(1, (skyTurn.elapsed += dt) / 0.98)
       const u = k * k * (3 - 2 * k)
@@ -2201,7 +2500,24 @@ function frame(now) {
     )
     if (mode === 'transfer') return
     const raysArriving = streetLifeSim.skyFlight
-    streetLifeSim.update(settings.hour, p, dt, engine.world, !!tracked?.resident)
+    const local = duel.state.habitats.local
+    streetLifeSim.update(settings.hour, p, dt, engine.world, !!tracked?.resident && !tracked.keeper, local)
+    if (seeking) {
+      if (tracked !== seeking.home) seeking = null
+      else if (distance(seeking.home) < 28 && streetLifeSim.present[0]?.keeper === seeking) {
+        tracked = streetLifeSim.present[0]
+        walking = seeking = null
+      }
+    } else if (tracked?.keeper && !streetLifeSim.present.includes(tracked)) {
+      seeking = tracked.keeper
+      tracked = seeking.home
+    }
+    if (local?.witnessed) {
+      local.witnessed = false
+      const job = fieldNotes[local.id]
+      audio.cue('finish', 1)
+      notice(job.title[+settings.zh], save() ? job.steps[2][+settings.zh] : t('unavailable'), 3.6)
+    }
     if (!raysArriving && streetLifeSim.skyFlight && !hostile()) moonCall(duel.state.wildlife)
     if (streetLifeSim.caller && !hostile()) {
       if (streetLifeSim.caller.id === 'bram') feedFlock(duel.state.wildlife)
@@ -2229,25 +2545,40 @@ function frame(now) {
       dens[0],
       duel.state.wildlife,
     )
+    if (expedition.site) advanceExpedition()
     const townGoal = isStreetGoal(tracked)
-    const marketTrip = townGoal || tracked?.resident || tracked === moonMint || tracked === falls || tracked === sunpost || tracked === mistfen || tracked === orchard || tracked === moonsail
-    const guidance = marketTrip && !settings.departure ? null : lessonPath
+    if (walking) {
+      if (walking.site !== tracked) walking = null
+      else {
+        walking = advanceTrail(walking, p, clock)
+        if (!walking && accessible(tracked)) tracked = null
+      }
+    }
+    const path = walking && !p.flying && !p.landing && !hostile() ? walking : null
+    const bend = path?.points[path.index]
+    const localGoal = !walking && !tracked?.keeper && !hostile() &&
+      (expedition.point || nextSluice(settings, p)?.point)
+    const directed = walking || townGoal || tracked?.resident || tracked === moonMint || tracked === falls ||
+      tracked === sunpost || tracked === mistfen || tracked === orchard || tracked === moonsail || tracked === aqueduct || expedition.site || localGoal
+    const guidance = directed && !settings.departure ? null : lessonPath
+    const turns = approach(p, !guidance && expedition.point && localGoal, clock)
     if (
       hud &&
       settings.departure !== 'meet' &&
-      (guidance || settings.trail || marketTrip) &&
+      (guidance || settings.trail || directed) &&
       !duel.state.active &&
       !duel.state.hunter
     )
       lightPath.update(
         p,
-        guidance || (townGoal ? streetStep(p, tracked) : tracked),
+        guidance || localGoal || bend || (townGoal ? streetStep(p, tracked) : tracked),
         reducedMotion.matches ? 0 : clock,
         dt,
+        turns,
       )
     else lightPath.hide()
-    compass(guidance)
-    if (hud) miniMap.update(dt, guidance || target())
+    compass(guidance || localGoal, turns || path)
+    if (hud) miniMap.update(dt, guidance || localGoal || target(), guidance ? null : turns || path)
     audio.update(Math.hypot(p.vx, p.vz) * 0.32, state.fast)
     ambient ||= audio.layer(ambience)
     ambient?.(p, clock, duskAt(settings.hour))
@@ -2310,9 +2641,11 @@ function prepare(now) {
         () => transfer(home, true),
         () => field?.event('hunt'),
       )
+      streetLifeSim.habitats = duel.state.habitats
       wild = wildSpirits(engine, settings)
       hunt = snare(engine, settings, wild, spiritEvent)
       lightPath = starlight(engine)
+      approach = lastMile(engine.world)
       treasure = chestArt(engine, chests, settings.opened)
       treasure.update(0, p, settings.victories)
       restored = restoreCheckpoint(p, slots.info.position, engine.world)

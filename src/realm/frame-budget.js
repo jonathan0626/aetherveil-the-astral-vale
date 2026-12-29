@@ -43,3 +43,37 @@ export function terrainFocus(camera) {
     Math.max(1, camera.projectionMatrix.elements[5] * Math.tan((61 * Math.PI) / 360)),
   )
 }
+
+// A sphere about the world origin is safely out of the main pass when
+// *its nearest surface* has < 0.1% transmission in exponential-squared fog.
+// Use view depth like Three's fog shader, not radial distance at the edges.
+export function behindValleyFog(camera, fog, radius) {
+  return !!fog?.isFogExp2 && (-camera.matrixWorldInverse.elements[14] - radius) * fog.density > 2.64
+}
+
+// Three resolves uniform locations lazily, even for a previously linked
+// program. Only touch programs whose driver has reported completion. The
+// transfer owns this small snapshot, never mutate the renderer's program list.
+export function prepareLandingShaders(pending) {
+  let count = 0
+  for (const program of pending) {
+    if (!program.program) continue
+    const ready = program.isReady?.()
+    if (ready === false) pending[count++] = program
+    else if (ready === true) program.getUniforms?.()
+  }
+  pending.length = count
+  return count === 0
+}
+
+// Protect local tells and player input. Only observation, sensing and
+// decorative detail can slow down. Physics and quest clocks never do.
+export const habitatBudget = Object.freeze({
+  slots: 4, workers: 2, beds: 2, radius: 120,
+  near: 24, middle: 56, shadows: 34,
+})
+export function sensePeriod(distance2, pressure = 0) {
+  if (distance2 < habitatBudget.near ** 2) return 0.12
+  if (distance2 < habitatBudget.middle ** 2) return pressure ? 0.38 : 0.25
+  return pressure >= 2 ? 1.2 : 0.68
+}

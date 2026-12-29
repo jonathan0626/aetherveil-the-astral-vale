@@ -317,7 +317,21 @@ export const moonsail = {
   pitch: 0.22,
   clear: 48,
 }
-export const ridgeSites = [...skyline, sunpost, mistfen, orchard, moonsail]
+export const aqueduct = {
+  id: 'aqueduct',
+  en: 'Prism Aqueduct',
+  short: 'Prism',
+  zh: '虹泉水廊',
+  x: -1570,
+  z: 44,
+  y: 76,
+  hue: 0x64e5df,
+  entry: 23,
+  padHeight: 0.06,
+  pitch: 0.16,
+  clear: 44,
+}
+export const ridgeSites = [...skyline, sunpost, mistfen, orchard, moonsail, aqueduct]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
 export const landmarks = [village, falls, ...uplands, ...ridgeSites]
 export const sites = [home, ...seals, ...landmarks]
@@ -623,6 +637,12 @@ export function snowCover(x, z, dist) {
   return ease(724, 933, dist) * ease(220, 412, -x) * ease(254, 449, -z)
 }
 
+// Limestone gives way to the old snowline and reed beds at either pass.
+export function springCover(x, z) {
+  if (x >= -790 || z < -640 || z > 740) return 0
+  return ease(790, 1030, -x) * (1 - ease(394, 690, Math.abs(z - 50)))
+}
+
 // Bucket each outer landmark once, including the entire blended shoulder.
 // Preserve the original layering order where two shoulders overlap.
 const terrainCell = (n) => cellCount + Math.floor(n / cellSize)
@@ -673,6 +693,42 @@ function valleyFloor(x, z, dist) {
         0.42 * noise(x / 5.4, z / 5.4) +
         0.11 * noise(x / 1.8, z / 1.8)) *
       ease(0.9, 1.3, basin)
+  return h
+}
+
+// Ease only the footpath and its shoulders across the steepest foothill
+// crests. Match the endpoints of the existing roads so neighbouring
+// settlements, battle clearings and the highland saddles stay level.
+function cutPass(x, z, h) {
+  if (z > 195 && z < 266 && x > 54 && x < 116) {
+    const path = z <= 222 ? 66 + (z - 196) * 6 / 26 : 72 + (z - 222) * 25 / 37
+    const verge = 1 - ease(3.5, 11, Math.abs(x - path))
+    const grade = 15 + 18.8 * ease(195, 243, z)
+    return mix(h, grade, verge * ease(195, 199, z) * (1 - ease(244, 266, z)))
+  }
+  if (z < -164 && z > -246 && x > -77 && x < -30) {
+    const path = z >= -184 ? -48 + (z + 184) * 8 / 34
+      : z >= -222 ? -48 + (z + 184) * 17 / 38 : -65 - (z + 222) * 6 / 31
+    const verge = 1 - ease(3.5, 11, Math.abs(x - path))
+    const grade = 13 + 30 * ease(173, 232, -z)
+    return mix(h, grade, verge * ease(164, 177, -z) * (1 - ease(232, 246, -z)))
+  }
+  if (x < -187 && x > -293 && z > -66 && z < -20) {
+    const path = x < -258 ? -54 - (x + 258) * 13 / 35
+      : x < -221 ? -32 + (x + 221) * 22 / 37 : -32 - (x + 221) * 9 / 50
+    const verge = 1 - ease(3.5, 11, Math.abs(z - path))
+    const rise = 14.5 + 30 * ease(190, 284, -x)
+    return mix(h, rise, verge * ease(187, 201, -x) * (1 - ease(280, 293, -x)))
+  }
+  if (x > -152 && x < -115 && z > 18 && z < 76) {
+    const grade = ease(19, 68, z)
+    const verge = 1 - ease(3.5, 9, Math.abs(x + 121 + 0.3 * (z - 6)))
+    return mix(h, 11 + 13 * grade, verge * ease(18, 25, z) * (1 - ease(67, 76, z)))
+  }
+  if (x > -72 && x < -40 && z < -124 && z > -162) {
+    const verge = 1 - ease(4, 10, Math.abs(z + 135 + (x + 72) * 15 / 32))
+    return mix(h, 14 - 1.6 * ease(-72, -40, x), verge * ease(-72, -65, x) * (1 - ease(-49, -40, x)))
+  }
   return h
 }
 
@@ -788,6 +844,15 @@ export function heightAt(x, z) {
       const ravine = (1 - ease(28, 148, Math.abs(run))) * (1 - ease(1460, 1720, -z))
       h = mix(h, ledges - 24 * ravine + 5 * ridge + 2 * detail, moon)
     }
+    if (x < -790 && z > -640 && z < 740) {
+      // Limestone shelves bend around two dry gullies. Keep the last terrace
+      // low so the crown of the aqueduct is visible from the trail junction.
+      const run = z + 0.17 * (x + 1400) + 35 * noise(x / 128, 5) + 12 * ridge
+      const spur = Math.abs(Math.abs(run) - 218)
+      const shelf = 59 + 15 * ease(880, 1320, -x) + 12 * (1 - ease(26, 112, spur))
+      const cut = 16 * (1 - ease(5, 83, Math.abs(run + 58)))
+      h = mix(h, shelf - cut + 5 * ridge + 2 * detail, springCover(x, z))
+    }
     if (local) {
       for (const site of local.meadows) {
         const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
@@ -819,7 +884,8 @@ export function heightAt(x, z) {
           (1 - postal) *
           (1 - fen) *
           (1 - moon) *
-          (1 - harvest)
+          (1 - harvest) *
+          (1 - springCover(x, z))
     h = mix(h, crown, weight)
   }
   // Keep courtyards and lintels on a level foundation.
@@ -830,6 +896,7 @@ export function heightAt(x, z) {
       if (d2 < site.outer ** 2) h = mix(site.y, h, ease(site.flat, site.outer, Math.sqrt(d2)))
     }
   }
+  if (x < 116 && x > -293 && z > -246 && z < 266) h = cutPass(x, z, h)
   if (dist > 230) return h
   for (let i = 1; i < seals.length; i++) h = levelGround(x, z, h, seals[i], 13, 40)
   h = levelGround(x, z, h, village, 31, 47)
@@ -838,6 +905,15 @@ export function heightAt(x, z) {
     const g = gates[i]
     const d2 = (x - g.x) ** 2 + (z - g.z + 12) ** 2
     if (d2 < 32 ** 2) h = mix(g.y, h, ease(16 ** 2, 32 ** 2, d2))
+  }
+  // The east edge of Ember's arena used to produce a steep roll-off at
+  // the bridge fork. Feather it only outside the encounter's flat center.
+  if (z > 106 && z < 138 && x > -28 && x < 14) {
+    const path = 3 - (z - 108) * 24 / 34
+    const verge = 1 - ease(3, 9, Math.abs(x - path))
+    const grade = 3 + 12 * ease(111, 136, z)
+    const outside = ease(16 ** 2, 19 ** 2, (x + 32) ** 2 + (z - 148) ** 2)
+    h = mix(h, grade, outside * verge * ease(106, 113, z) * (1 - ease(135, 138, z)))
   }
   return h
 }
@@ -1033,7 +1109,24 @@ export function obstacles(solids, lintels = []) {
       }
     return floor
   }
-  return { nearby, barrier, blocked, support, add, remove }
+  // The walking dial requests one local floor plan when it changes
+  // districts. Collect each overlapping shape once from the same collision
+  // cells, excluding overhanging arches and objects below the landing.
+  function footprints(site, r) {
+    const visible = new Set()
+    const { x, z, y } = site
+    function include(shape) {
+      if (shape.top <= y + .18 || shape.bottom >= y + 1.65) return
+      const dx = shape.r ?? shape.w/2, dz = shape.r ?? shape.d/2
+      if (Math.abs(shape.x-x) <= r+dx && Math.abs(shape.z-z) <= r+dz) visible.add(shape)
+    }
+    visit({ x,z,r }, k => {
+      cells.get(k)?.forEach(include)
+      roofs.get(k)?.forEach(include)
+    })
+    return visible
+  }
+  return { nearby, barrier, blocked, support, add, remove, footprints }
 }
 const course = { x: 0, z: 0 }
 export function move(p, input, dt, world) {
@@ -1121,6 +1214,13 @@ export function move(p, input, dt, world) {
       p.vy = 0
     }
     const ground = surface(x, z)
+    // Follow a downhill stride at walking or sprint speed. Never attach
+    // an airborne jump, a landing or a step off a raised roof to the road.
+    if (p.onGround && !supported && !p.flying && !p.landing && p.vy <= 0 && y > ground) {
+      const drop = p.y - ground
+      if (drop <= 0.018 || (drop <= 0.075 && pathDistance(x, z) < 3.65 &&
+          p.y <= surface(p.x, p.z) + 0.01)) y = ground
+    }
     p.onGround = supported || y <= ground + 0.01
     if (y <= ground) {
       y = ground

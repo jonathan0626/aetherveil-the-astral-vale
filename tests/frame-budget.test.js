@@ -1,7 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
-import { frameBudget, terrainFocus } from '../src/realm/frame-budget.js'
+import { frameBudget, prepareLandingShaders, terrainFocus } from '../src/realm/frame-budget.js'
+
+test('a landing primes ready bindings before slow links finish, without rechecking finished programs', () => {
+  const calls = []
+  let linked = false
+  const entry = (id, ready) => ({
+    program: {},
+    isReady: ready,
+    getUniforms: () => calls.push(id),
+  })
+  const slow = entry('new', () => linked)
+  const renderer = [slow, entry('resident', () => true), entry('water', () => true)]
+  const pending = renderer.slice()
+  assert.equal(prepareLandingShaders(pending), false)
+  assert.deepEqual(pending, [slow])
+  assert.deepEqual(calls, ['resident', 'water'])
+  linked = true
+  assert.equal(prepareLandingShaders(pending), true)
+  assert.equal(prepareLandingShaders(pending), true)
+  assert.deepEqual(calls, ['resident', 'water', 'new'])
+  assert.equal(renderer.length, 3)
+})
+
+test('disposed shaders and unavailable readiness queries never force a synchronous lookup', () => {
+  const pending = [
+    { program: undefined, isReady: () => assert.fail('disposed') },
+    { program: {}, getUniforms: () => assert.fail('unknown state') },
+    { program: {}, isReady: () => true },
+  ]
+  assert.equal(prepareLandingShaders(pending), true)
+  assert.equal(pending.length, 0)
+})
 
 test('a slow burst sheds distant work before changing the render target, and sustained headroom restores it', () => {
   const samples = [],

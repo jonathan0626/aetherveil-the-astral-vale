@@ -1,9 +1,11 @@
 import { surface } from './valley.js'
+import { keepers } from './constellations.js'
 
 // A prelude to lesson zero, not an extra lesson index. Existing saves can
 // keep their lesson numbers even if the player never met a resident.
 export function readPrelude(data) {
-  const met = ['guide', 'healer', 'archivist', 'owl', 'fox', 'hare', 'pip', 'juniper', 'wick', 'lark', 'reed', 'bram', 'luma'].filter(
+  const met = ['guide', 'healer', 'archivist', 'owl', 'fox', 'hare', 'pip', 'juniper', 'wick',
+    'lark', 'reed', 'bram', 'luma', 'niva', 'sorrel', 'pavo', 'flint', ...keepers.map(k => k.id)].filter(
     (id) => Array.isArray(data?.met) && data.met.includes(id),
   )
   const result = met.length ? { met } : {}
@@ -53,6 +55,11 @@ export function nextLight(p, chest) {
 }
 
 export const greetings = {
+  ...Object.fromEntries(keepers.map(k => [k.id, [k.greeting]])),
+  niva: [['Niva. Ridge watch. See those tracks? The short pairs are paws. The long line is where a wing brushed the snow.', '我是雪芮，在這裡巡山。看雪上那兩行腳印，旁邊那道長痕是翅膀掃過的。']],
+  sorrel: [['Hold still. There’s a whole garden on your sleeve. Look at all that pollen!', '別動！你袖口沾了一整座花園呢。瞧，都是花粉！我是栗芽。']],
+  pavo: [['I trim these lamps at dusk. The little wings know their way home by the last one.', '我叫靛羽。黃昏得把燈芯修短一點，小傢伙們會循著最後一盞燈回巢。']],
+  flint: [['Name’s Flint. I mend vents. I also settle arguments between things with tails.', '叫我烏炭。我的工作是修火口，偶爾也得幫長尾巴的傢伙們勸架。']],
   luma: [
     ['Can you hold this end of my chart? The wind is trying to send it back to the stars.', '能幫我壓著星圖的這一角嗎？風一直想把它送回天上。'],
     ['I’m Luma. See that little streak? I’ve rubbed it out three times and it keeps coming back.', '我叫露瑪。看到那道小小的光痕了嗎？我已經擦掉三次了，它還是會冒出來。'],

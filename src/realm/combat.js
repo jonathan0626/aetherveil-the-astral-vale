@@ -1,4 +1,6 @@
-import { soar } from './ecosystem.js'
+import { skyRange, soar } from './ecosystem.js'
+import { patrolGrid } from './patrol-grid.js'
+import { createHabitats } from './habitats.js'
 import { assist, earn, tintOf } from './bond.js'
 import { wardDuration, perfectWard } from './timing.js'
 import { afterchime, hushveil, learned } from './bell-techniques.js'
@@ -13,6 +15,7 @@ import {
 } from './attacks.js'
 import {
   createWildlife,
+  wildlifeDistance,
   advanceBeast,
   resetBeast,
   provoke,
@@ -148,7 +151,9 @@ export function combat(
 ) {
   const enemies = gates.flatMap((g) => homeOffsets.map((_, k) => enemy(g, k, g.rank - 1)))
   const wildlife = createWildlife()
-  const targets = [...enemies, ...wildlife]
+  const patrols = patrolGrid(enemies, wildlife, wildlifeDistance(false) + 8, skyRange(false) + 9)
+  const { targets } = patrols
+  const habitats = createHabitats(settings)
   const orbs = Array.from({ length: orbCapacity }, () => ({ alive: false }))
   const cooldown = { bolt: 0, frost: 0, arc: 0, pulse: 0, ward: 0, roll: 0 }
   const startPosition = {}
@@ -158,6 +163,8 @@ export function combat(
   const battle = {
     enemies,
     wildlife,
+    patrols,
+    habitats,
     hunter: null,
     orbs,
     charge: 0,
@@ -275,7 +282,7 @@ export function combat(
     signal('engage', g)
   }
   function eligible(e, p) {
-    if (!e.alive || e.returning) return false
+    if (!e.alive || e.returning || (e.ground && (e.arrival || habitats.safe))) return false
     if (battle.active) return !e.ground && e.gate === battle.active
     return !e.ground || withinWildReach(e, p)
   }
@@ -449,6 +456,8 @@ export function combat(
     const wand = settings.gear?.wand === 'moon' ? 'moon' : 'oak'
     if (!Object.hasOwn(colors[wand], kind) || cooldown[kind] > 0 || battle.roll > 0) return false
     cooldown[kind] = delays[kind]
+    patrols.refresh(p, battle.active)
+    if (kind !== 'ward') habitats.disturb(p)
     const hue = colors[wand][kind]
     signal(kind, hue)
     const eye = rig(p)
@@ -506,12 +515,10 @@ export function combat(
     } else if (kind === 'arc') {
       let last = target
       arcHit(target, spellPower.arc, tag, bonus)
-      for (const e of target.ground ? wildlife : enemies) {
+      for (const e of target.ground ? patrols.ground : patrols.sky) {
         if (
           e === target ||
-          !e.alive ||
-          e.returning ||
-          (e.ground && !withinWildReach(e, p)) ||
+          !eligible(e, p) ||
           (!target.ground && e.gate !== target.gate) ||
           distance(e, last) > 19 ||
           trace(world, last, e)
@@ -561,12 +568,10 @@ export function combat(
     const fox = source === 'fox'
     const hue = fox ? tintOf(settings, 'fox') : colors.moon.arc
     let left = 2
-    for (const e of target.ground ? wildlife : enemies) {
+    for (const e of target.ground ? patrols.ground : patrols.sky) {
       if (
         e === target ||
-        !e.alive ||
-        e.returning ||
-        (e.ground && !withinWildReach(e, p)) ||
+        !eligible(e, p) ||
         (!target.ground && e.gate !== target.gate) ||
         distance(e, target) > skill.radius ||
         trace(world, target, e)
@@ -616,6 +621,7 @@ export function combat(
     signal('hushveil')
   }
   function receive(source, amount, point, contact = tickLength, eye = point) {
+    if (source?.ground && habitats.safe) return
     // These three windows tick down after collision resolution. Sample
     // them when the projectile reaches the player, not at frame end.
     const ward = battle.ward - contact
@@ -677,6 +683,8 @@ export function combat(
     if (fireStings(orbs, e)) launch(e)
   }
   function update(p, dt, aim = false, touch = false) {
+    patrols.refresh(p, battle.active)
+    habitats.update(p, dt)
     battle.aim = aim
     const moving = steered === p
     steered = null
@@ -738,7 +746,7 @@ export function combat(
       for (const g of gates) {
         if (
           Math.hypot(p.x - g.x, p.z - g.z + 12, p.y - g.y) < 25 &&
-          enemies.some((e) => e.gate === g && e.alive && !e.returning)
+          patrols.sky.some((e) => e.gate === g && e.alive && !e.returning)
         ) {
           start(g, p)
           break
@@ -750,15 +758,17 @@ export function combat(
     const previous = battle.hunter
     battle.hunter = null
     let soonest = Infinity
-    for (const e of wildlife) {
+    for (const e of patrols.ground) {
+      const distant = !e.hunting && !e.returning && (p.x - e.x) ** 2 + (p.z - e.z) ** 2 > 64 ** 2
+      if (distant && !last) continue
       advanceBeast(
         e,
         world,
         p,
         eye,
         time,
-        dt,
-        !!battle.active || battle.grace > 0,
+        distant ? frameTime : dt,
+        !!battle.active || battle.grace > 0 || habitats.safe,
         trace,
         slash,
         countershot,
@@ -781,7 +791,7 @@ export function combat(
       }
     }
     if (!previous && battle.hunter) signal('engage', battle.hunter.gate)
-    for (const e of enemies) {
+    for (const e of patrols.sky) {
       if (!e.alive) continue
       if (e.returning) {
         if (flyHome(e, dt, world) && (e.gate !== battle.active || distance(e, eye) < 25))
@@ -834,7 +844,7 @@ export function combat(
     }
     if (
       battle.active &&
-      !enemies.some((e) => e.gate === battle.active && e.alive && !e.returning)
+      !patrols.sky.some((e) => e.gate === battle.active && e.alive && !e.returning)
     ) {
       battle.active = null
       for (const o of orbs) o.alive = false

@@ -1,4 +1,5 @@
 import { village, sunpost, mistfen, orchard, moonsail } from './valley.js'
+import { fieldCrew } from './field-crew.js'
 
 // One game minute is one second of play. Waypoints are minutes into a
 // two-hour round, then metres east and south of the dial. A held waypoint
@@ -205,6 +206,17 @@ export const shift = (a) =>
   String(a.start).padStart(2, '0') + ':00 – ' + String(a.end).padStart(2, '0') + ':00'
 export function activityName(a, zh) {
   if (a.activity === 'sleep') return zh ? '已休息' : 'Off duty'
+  if (a.keeper) {
+    if (a.activity === 'work') return a.keeper.duty[+zh]
+    if (a.activity === 'walk') return zh ? '沿路巡看' : 'On rounds'
+    if (a.activity === 'look') return zh ? '觀測天象' : 'Watching the sky'
+    return zh ? '稍事歇息' : 'Taking a break'
+  }
+  if (a.field) {
+    if (a.offDuty) return zh ? '在營地歇腳' : 'Resting at camp'
+    if (a.activity === 'chat') return zh ? '交換花種' : 'Trading seeds'
+    return a.duty[+zh]
+  }
   if (a.id === 'luma') {
     if (a.activity === 'walk') return zh ? '巡查觀星臺' : 'On her rounds'
     if (a.activity === 'rest') return zh ? '觀察星海魟' : 'Watching the rays'
@@ -249,7 +261,7 @@ function sidestep(a, p, world, dt) {
     const cross = dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)
     a.side = cross > 0 ? -1 : 1
   }
-  const amount = a.side * clamp((1.85 - distance) * 1.15, 0, 0.95)
+  const amount = a.side * clamp((1.85 - distance) * 1.15, 0, a.id === 'nori' ? 0.48 : 0.95)
   const rate = 1 - Math.exp(-dt * 7)
   a.offsetX += (amount * Math.cos(a.yaw) - a.offsetX) * rate
   a.offsetZ += (-amount * Math.sin(a.yaw) - a.offsetZ) * rate
@@ -263,7 +275,9 @@ function sidestep(a, p, world, dt) {
 
 function move(a, hour, dt, p, world, snap) {
   const active = awakeAt(a, hour)
-  if (!active) {
+  const circuit = a.field || a.keeper
+  if (circuit) a.offDuty = !active
+  if (!active && !circuit) {
     a.activity = 'sleep'
     a.greeting = a.speed = 0
     a.x = a.legs[0].x
@@ -272,9 +286,10 @@ function move(a, hour, dt, p, world, snap) {
     return
   }
   snap ||= a.activity === 'sleep'
-  const t = (hour * 60) % 120
-  let leg = a.legs[0]
-  for (let i = 1; i < a.legs.length && t >= leg.end; i++) leg = a.legs[i]
+  const t = (hour * 60) % (circuit ? 60 : 120)
+  const legs = a.offDuty ? a.camp : a.legs
+  let leg = legs[0]
+  for (let i = 1; i < legs.length && t >= leg.end; i++) leg = legs[i]
   const f = (t - leg.start) / (leg.end - leg.start)
   a.x = leg.x + leg.dx * f
   a.z = leg.z + leg.dz * f
@@ -296,7 +311,10 @@ function move(a, hour, dt, p, world, snap) {
       z = p.z - a.z,
       d = x * x + z * z
     if (d > 25) a.met = false
-    if (d < 12.25) {
+    // Don't swivel away mid-exchange or point a working tool at a passerby.
+    // Starting dialogue still turns the speaker towards the portrait lens.
+    const busy = circuit && (leg.activity === 'chat' || leg.activity === 'work')
+    if (!busy && d < 12.25) {
       if (!a.met) {
         a.met = true
         a.waveAge = 0
@@ -313,6 +331,8 @@ function move(a, hour, dt, p, world, snap) {
   a.yaw += wrap(heading - a.yaw) * (1 - Math.exp(-dt * 9))
   // A portrait lens across the width of the street keeps façades behind the subject.
   a.facing = a.x > a.home.x ? -1 : 1
+  // The outdoor artisans stand beside the vista, facing down the approach.
+  if (a.keeper) a.facing *= a.id === 'nori' ? 0.09 : 0.17
 }
 
 export function streetLife() {
@@ -328,17 +348,21 @@ export function streetLife() {
   const actors = calendars.map((a) => resident(a, village))
   const staff = [resident(postmaster, sunpost), resident(ranger, mistfen), resident(grower, orchard), resident(astronomer, moonsail)]
   const observer = staff.at(-1)
+  const crew = fieldCrew(stops, resident, move)
+  const vacant = []
+  let team
   let flight = 0
-  const walkers = [...actors, ...staff]
+  const walkers = [...actors, ...staff, ...crew.all]
   let lastHour,
     visitor,
     caller,
     near = false
-  function update(hour, p, dt = 0, world, force = false) {
+  function update(hour, p, dt = 0, world, force = false, habitat) {
     const previousHour = lastHour
     const elapsedHours = (hour - lastHour + 24) % 24
     const jump = !Number.isFinite(lastHour) || Math.min(elapsedHours, 24 - elapsedHours) > 0.1
     lastHour = hour
+    team = crew.update(hour, p, dt, world, jump, habitat)
     let active
     caller = undefined
     if (p && !p.court) {
@@ -397,7 +421,7 @@ export function streetLife() {
     const local = !!p && !p.court && (p.x - village.x) ** 2 + (p.z - village.z) ** 2 < 85 ** 2
     if (!local && !force) {
       near = false
-      return !!visitor
+      return !!visitor || !!team
     }
     const snap = !near || jump
     near = local
@@ -425,17 +449,17 @@ export function streetLife() {
   }
   function nearby(p, tracked) {
     if (
-      (!near && !visitor) ||
+      (!near && !visitor && !team) ||
       p.court ||
       p.flying ||
       p.landing ||
       !p.onGround ||
-      Math.abs(p.y - (visitor?.home ?? village).y) > 1.3
+      Math.abs(p.y - (team?.[0].home ?? visitor?.home ?? village).y) > 1.3
     )
       return
     let best,
       score = -Infinity
-    for (const a of visitor ? staff : actors) {
+    for (const a of team ?? (visitor ? staff : actors)) {
       if (visitor && a !== visitor) continue
       if (a.activity === 'sleep') continue
       const dx = a.x - p.x,
@@ -454,6 +478,7 @@ export function streetLife() {
   return {
     actors,
     walkers,
+    get present() { return team ?? (visitor ? staff : near ? actors : vacant) },
     update,
     nearby,
     get observer() {

@@ -93,6 +93,8 @@ export function starlight({ scene, world, low }) {
   // Only the first few metres are surveyed. Sample at pilot height so that
   // low beams, pillars and the bridge parapet end the stream before impact.
   const heights = new Float32Array(samples + 1)
+  const offsetsX = new Float32Array(samples + 1), offsetsZ = new Float32Array(samples + 1)
+  let revision
   const origin = new T.Vector3(),
     goal = new T.Vector3(),
     bounds = new T.Box3(),
@@ -105,22 +107,38 @@ export function starlight({ scene, world, low }) {
     count,
     opacity,
     clock
-  function survey(p, target, air, length) {
+  function survey(p, target, air, length, detour) {
+    revision = detour?.revision
     origin.copy(p)
     goal.copy(target)
     airborne = air
     kind = target.type
-    dx = (target.x - p.x) / length
-    dz = (target.z - p.z) / length
+    const bends = detour?.points
+    let leg = 0, along = 0, a = p, b = bends?.[0] ?? target
+    let span = bends ? Math.hypot(b.x-a.x, b.z-a.z) : length
+    dx = (b.x-a.x) / Math.max(0.001, span)
+    dz = (b.z-a.z) / Math.max(0.001, span)
     let previous = p.y
     heights[0] = p.y + 0.6
     reach = 0
     bounds.makeEmpty()
     for (let i = 1; i <= samples; i++) {
       const d = i * step
-      if (d > length) break
-      const x = p.x + dx * d,
-        z = p.z + dz * d
+      while (bends && d > along + span && leg + 1 < bends.length) {
+        a = b
+        b = bends[++leg]
+        along += span
+        span = Math.hypot(b.x-a.x, b.z-a.z)
+        dx = (b.x-a.x) / Math.max(0.001, span)
+        dz = (b.z-a.z) / Math.max(0.001, span)
+      }
+      if (d > along + span) break
+      const x = a.x + dx * (d-along),
+        z = a.z + dz * (d-along)
+      if (bends) {
+        offsetsX[i] = x-p.x
+        offsetsZ[i] = z-p.z
+      }
       const floor = surface(x, z)
       const y = air ? Math.max(floor, mix(p.y, target.y, d / length)) : floor
       if (Math.abs(y - previous) > 0.7 || world.blocked(x, y, z)) break
@@ -145,8 +163,8 @@ export function starlight({ scene, world, low }) {
     side += 0.132 * Math.sin(wave)
     const y = mix(heights[i], heights[i + 1], u - i) + 0.09 * Math.cos(wave) + lift
     const fade = ease(1.35, 2.65, d) * ease(reach, reach - 1.45, d)
-    const x = origin.x + dx * d - dz * side,
-      z = origin.z + dz * d + dx * side
+    const x = origin.x + (revision ? mix(offsetsX[i], offsetsX[i+1], u-i) : dx*d) - dz*side,
+      z = origin.z + (revision ? mix(offsetsZ[i], offsetsZ[i+1], u-i) : dz*d) + dx*side
     spark.setXYZW(count, x, y, z, size)
     if (previous < 0) link.setXYZ(count, 0, 0, 0)
     else
@@ -165,16 +183,17 @@ export function starlight({ scene, world, low }) {
     airborne = undefined
   }
   // Only the supplied clock drives motion, so the caller can freeze it.
-  function update(p, target, time, _dt) {
+  function update(p, target, time, _dt, detour) {
     if (!target) return hide()
     const distance = Math.hypot(target.x - p.x, target.y - p.y, target.z - p.z)
-    const near = arrival[target.type] ?? 5
+    const near = target.resident ? 2.75 : arrival[target.type] ?? 5
     const air = !!(p.flying || p.landing || target.type === 'fly')
     const length = air ? distance : Math.hypot(target.x - p.x, target.z - p.z)
     if (!(distance > near && length > 2)) return hide()
     tint.set(target.hue ?? 0xffd278)
-    if (air !== airborne || target.type !== kind || !goal.equals(target) || !origin.equals(p))
-      survey(p, target, air, length)
+    if (air !== airborne || target.type !== kind || !goal.equals(target) || !origin.equals(p) ||
+        revision !== detour?.revision)
+      survey(p, target, air, length, detour)
     else if (clock === time) return
     opacity = ease(near, near + 1.6, distance)
     clock = time

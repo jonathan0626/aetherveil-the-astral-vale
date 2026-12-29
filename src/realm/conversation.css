@@ -469,6 +469,34 @@
   outline: 2px solid #f8d998;
   outline-offset: 2px;
 }
+#panel.inConversation:has([data-actor='niva']) {
+  --sky: #71afe7;
+  --glow: #aadfff;
+}
+#panel.inConversation:has([data-actor='sorrel']) {
+  --sky: #73ad7c;
+  --glow: #f5d686;
+}
+#panel.inConversation:has([data-actor='pavo']) {
+  --sky: #8e76db;
+  --glow: #8eead8;
+}
+#panel.inConversation:has([data-actor='flint']) {
+  --sky: #bd6342;
+  --glow: #ffbf84;
+}
+#panel.inConversation [data-actor='niva'] #speakerSeal path:last-child {
+  d: path('M16 30Q32 29 40 39Q50 29 64 30L49 40L53 39L43 46L40 55L37 46L27 39L31 40Z');
+}
+#panel.inConversation [data-actor='sorrel'] #speakerSeal path:last-child {
+  d: path('M26 54Q20 24 58 22Q55 57 29 54L50 31Z');
+}
+#panel.inConversation [data-actor='pavo'] #speakerSeal path:last-child {
+  d: path('M40 36C18 9 11 42 28 41Q23 62 38 48L40 55L42 48Q57 62 52 41C69 42 62 9 40 36Z');
+}
+#panel.inConversation [data-actor='flint'] #speakerSeal path:last-child {
+  d: path('M38 17Q54 29 46 38L54 32Q66 52 43 59Q54 46 40 39Q31 45 36 59Q18 54 25 35L32 41Q42 31 38 17Z');
+}
 #panel.inConversation:has([data-actor='luma']) {
   --glow: #9feaf4;
   --sky: #9f98fc;

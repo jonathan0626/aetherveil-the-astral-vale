@@ -5,6 +5,7 @@ import { canTravel, journey, padRadius } from '../src/realm/journey.js'
 import { encodeJournal, readJournal } from '../src/realm/journal.js'
 import { gates, home, landmarks, newPilot, seals, travel } from '../src/realm/valley.js'
 import { waystones } from '../src/realm/waystones.js'
+import { sigils } from '../src/realm/place-sigils.js'
 
 const read = (raw = {}) => readJournal({ getItem: () => JSON.stringify(raw) }, 'en')
 const reload = (s) => read(JSON.parse(encodeJournal(s)))
@@ -89,10 +90,25 @@ test('portal lights respond to discovery, never proximity of a camera or a boss 
     const s = read()
     const scene = new Scene()
     const tick = waystones(scene, s)
+    const covers = [home, ...seals, ...landmarks, ...gates].map(place => sigils[place.id])
+    assert.ok(covers.every(path => typeof path === 'string' && path.length > 16))
+    assert.equal(new Set(covers).size, covers.length)
+    const runes = new Set()
+    const page = scene.children[0].material.map
+    assert.equal(page.image.width, 1024)
+    const meshes = scene.children.slice()
     for (const [i, site] of [...gates, ...landmarks].entries()) {
       const p = newPilot()
       travel(p, site)
       const pad = scene.children[i]
+      assert.equal(pad.material.map, page)
+      assert.equal(pad.geometry.index.count, 12)
+      assert.equal(pad.material.forceSinglePass, true)
+      const uv = pad.geometry.getAttribute('uv')
+      const u = uv.getX(4), v = uv.getY(4)
+      assert.ok(u >= 0 && v <= 1 && u + 0.125 <= 1 && v - 0.125 >= 0)
+      assert.ok(u >= 0.5 || v <= 0.5)
+      runes.add(u + ',' + v)
       assert.ok(pad.position.distanceTo(p) < 0.1)
       tick(1, p)
       assert.ok(pad.visible && pad.material.opacity < 0.3)
@@ -101,7 +117,18 @@ test('portal lights respond to discovery, never proximity of a camera or a boss 
       tick(2, p)
       assert.ok(pad.material.opacity > 0.6 && pad.rotation.z > 0)
     }
-    tick(3, { x: 900, y: 0, z: 900 })
+    assert.equal(runes.size, meshes.length)
+    const pos = newPilot()
+    travel(pos, gates[0])
+    const base = scene.children[0].material.color.getHex()
+    s.victories.add(gates[0].id)
+    tick(3, pos)
+    assert.notEqual(scene.children[0].material.color.getHex(), base)
+    s.victories.clear()
+    tick(4, pos)
+    assert.equal(scene.children[0].material.color.getHex(), base)
+    assert.ok(scene.children.every((child, i) => child === meshes[i]))
+    tick(5, { x: 900, y: 0, z: 900 })
     assert.ok(scene.children.every((pad) => !pad.visible))
   } finally {
     if (original === undefined) delete globalThis.document

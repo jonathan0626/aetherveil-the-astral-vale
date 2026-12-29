@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { fenRoad, moonsailRoad, orchardRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
+import { fenRoad, moonsailRoad, orchardRoad, postRoad, prismRoad, skylineTrails, winterPass } from './high-road.js'
 import {
+  aqueduct,
   halls,
   landmarks,
   mistfen,
@@ -14,6 +15,7 @@ import {
   surface,
 } from './valley.js'
 import { assembleStatic } from './static-batch.js'
+import { homeGrid } from './patrol-grid.js'
 
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
 
@@ -26,6 +28,7 @@ export function ridgeMarkers() {
   const frost = skyline.find((s) => s.id === 'frostveil')
   const port = skyline.find((s) => s.id === 'skyport')
   const bay = skyline.find((s) => s.id === 'starbay')
+  const root = skyline.find((s) => s.id === 'moonroot')
   for (const line of skylineTrails) {
     // The three winter forks carry the same emblem from the first turn.
     const icePass = winterPass(line)
@@ -35,7 +38,8 @@ export function ridgeMarkers() {
     const moon = moonsailRoad(line)
     // At busy road forks, share the existing marker rather than doubling
     // the lights along adjacent stretches of paving.
-    const remote = mail || basin || harvest || moon
+    const water = prismRoad(line)
+    const remote = mail || basin || harvest || moon || water
     const spacing = remote ? 38 : 31
     let ahead = remote ? spacing : spacing / 2,
       shoulder = 2.94
@@ -61,7 +65,12 @@ export function ridgeMarkers() {
         // Keep the emblem of the port in sight of its landing. Beyond it,
         // follow wax seals to the post or jade bells into the fen.
         let site
-        if (basin) site = dist2(mark, bay) > 206 ** 2 ? mistfen : bay
+        if (water) {
+          // Retain the local landmark's motif until its lights fall out of view.
+          site = dist2(mark, root) < 206 ** 2 ? root :
+            dist2(mark, mistfen) < 206 ** 2 ? mistfen : aqueduct
+        }
+        else if (basin) site = dist2(mark, bay) > 206 ** 2 ? mistfen : bay
         else if ((harvest || moon) && Math.hypot(mark.x - line[0][0], mark.z - line[0][1]) > 206)
           site = moon ? moonsail : orchard
         else if (mail) site = dist2(mark, port) > 206 ** 2 ? sunpost : port
@@ -142,7 +151,13 @@ function lantern(site, low) {
       site.hue,
     )
 
-  if (site === moonsail) {
+  if (site === aqueduct) {
+    // A suspended glass drop between two brass horns.
+    const arch = new T.TorusGeometry(0.253, 0.032, 4, low ? 9 : 16, Math.PI * 1.62)
+    place(body, arch, brass, 1.592, 0, 1, 1, 1, 0, Math.PI * 0.69)
+    turn(glass, [[0, 1.43], [0.106, 1.48], [0.123, 1.58], [0.04, 1.71], [0, 1.84]], site.hue)
+    place(body, drop, brass, 1.94, 0, 0.061, 0.1, 0.061)
+  } else if (site === moonsail) {
     // A suspended pole star in a split silver crescent. Both faces
     // stay readable from the opposite end of a switchback.
     const arc = new T.TorusGeometry(0.251, 0.036, low ? 4 : 6, low ? 9 : 14, Math.PI * 1.4)
@@ -369,11 +384,23 @@ export function skylineLights(scene, low) {
       scene.add(mesh)
       return mesh
     }
-    return { positions, frame: batch(body, metal), bulb: batch(glass, lens), nearest: Infinity }
+    const lamp = { nearby: [], frame: batch(body, metal), bulb: batch(glass, lens), nearest: Infinity }
+    for (const mark of positions) mark.lamp = lamp
+    return lamp
   })
   const previous = { x: Infinity, z: Infinity }
   const transform = new T.Matrix4()
   const range = low ? 136 : 196
+  // Reuse the fixed-position patrol grid. A long detour on the west pass
+  // should never require checking lamps on the opposite side of the world.
+  const query = homeGrid(marks, range, (m) => m)
+  function collect(mark) {
+    const d = dist2(mark, previous)
+    if (d > range * range) return
+    const lamp = mark.lamp
+    lamp.nearby.push(mark)
+    lamp.nearest = Math.min(lamp.nearest, d)
+  }
   return (eye, dusk) => {
     lens.color.setScalar(1.18 + 2.29 * dusk)
     if (dist2(eye, previous) < 9 ** 2) return
@@ -381,27 +408,29 @@ export function skylineLights(scene, low) {
     previous.z = eye.z
     // Only the closest two sets of emblems need geometry at a fork. Bias
     // the previous pair slightly so crossing their bisector doesn't flicker.
+    for (const lamp of lamps) {
+      lamp.nearby.length = 0
+      lamp.nearest = Infinity
+    }
+    query(previous, range, collect)
     let first, second
     for (const lamp of lamps) {
-      let d = Infinity
-      for (const mark of lamp.positions) d = Math.min(d, dist2(mark, eye))
-      lamp.nearest = Math.sqrt(d) - (lamp.frame.visible ? 6 : 0)
-      if (d > range ** 2) continue
+      if (!lamp.nearby.length) continue
+      lamp.nearest = Math.sqrt(lamp.nearest) - (lamp.frame.visible ? 6 : 0)
       if (!first || lamp.nearest < first.nearest) {
         second = first
         first = lamp
       } else if (!second || lamp.nearest < second.nearest) second = lamp
     }
     for (const lamp of lamps) {
-      const { positions, frame, bulb } = lamp
+      const { nearby, frame, bulb } = lamp
       if (lamp !== first && lamp !== second) {
         frame.visible = bulb.visible = false
         frame.count = bulb.count = 0
         continue
       }
       let count = 0
-      for (const mark of positions) {
-        if (dist2(mark, eye) > range ** 2) continue
+      for (const mark of nearby) {
         transform.makeRotationY(mark.yaw).setPosition(mark.x, mark.y, mark.z)
         frame.setMatrixAt(count, transform)
         bulb.setMatrixAt(count, transform)

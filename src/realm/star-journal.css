@@ -1,0 +1,441 @@
+/* The atlas entry has a row of its own. It never covers a pin or a chart
+   control, and the destination list still scrolls by complete rows. */
+#panel #atlas.wayfinding:not(.readingStars) {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+#panel #atlas.wayfinding:not(.readingStars) #mapWindow { grid-row: 1 / 5 }
+#panel #openStars {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 6px 11px;
+  min-height: 45px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 4px 12px 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--tint) 42%, transparent);
+  background: linear-gradient(106deg, color-mix(in srgb, var(--tint) 14%, #112437), #10223a);
+  color: #fff0cc;
+  box-shadow: inset 0 0 0 3px #0a172877;
+  font-weight: 750;
+  font-size: 14px;
+  outline-offset: -3px;
+}
+#openStars b { font-weight: 740; letter-spacing: .035em }
+#openStars svg:first-child { height: 25px; width: 25px; color: var(--tint) }
+#openStars svg:last-child { height: 15px; width: 10px; color: var(--tint) }
+#openStars span {
+  color: var(--tint);
+  font-family: var(--serif);
+  font-size: 13px;
+  margin-left: auto;
+}
+#openStars small { color: #e4e9f2; font-variant-numeric: tabular-nums; font-size: 13px }
+#panel #openStars:is(:hover,:focus-visible,.ready) { border-color: var(--tint); filter: brightness(1.12) }
+
+#panel #atlas.wayfinding.readingStars {
+  display: block;
+  height: min(655px, calc(94dvh - 2 * var(--atlas-pad) - 6px));
+}
+#panel #atlas.readingStars > :not(#starJournal) { display: none !important }
+#panel #starJournal {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: clamp(8px, 1.7dvh, 15px);
+  padding: 0 2px 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #a6b7cc55 transparent;
+  overscroll-behavior: contain;
+  text-align: left;
+  color: #f4ecde;
+  font-variant-numeric: tabular-nums;
+}
+#starJournal :is(h2,h3,h4,p) { margin: 0; line-height: 1.3; text-wrap: pretty }
+#panel #starJournal button {
+  border-radius: 5px;
+  background: none;
+  box-shadow: none;
+  font-family: inherit;
+  color: inherit;
+  min-width: 0;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 720;
+  text-align: center;
+  line-height: 1.16;
+  border: 1px solid transparent;
+  padding: 4px 7px;
+  outline-offset: -3px;
+  transition: background-color .15s, border-color .15s;
+}
+#panel #starJournal button:focus-visible { outline: 2px solid #fff1c9 }
+#panel #starJournal header {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 23px);
+  padding-right: 58px;
+  min-height: 42px;
+}
+#panel #atlas #starHeading {
+  display: block;
+  margin: 0;
+  color: #ffedc5;
+  font: 580 clamp(21px, 2.5vw, 30px)/1.22 var(--serif);
+  letter-spacing: .055em;
+}
+#panel #starJournal #starBack {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding-inline: 12px;
+  color: #d5dfed;
+  border: 1px solid #ccdae336;
+}
+#starBack svg { width: 19px; height: 19px }
+#skyCount {
+  margin-left: auto;
+  color: #c7d8e3;
+  font-size: 13px;
+  font-weight: 650;
+}
+#starGroups {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0,1fr));
+  gap: 5px;
+  padding: 0;
+}
+#panel #starGroups button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5px;
+  min-height: 54px;
+  color: var(--tint);
+  gap: clamp(3px, .8vw, 11px);
+  border-color: #bccada24;
+  background-color: #050f1d52;
+}
+#panel #starGroups button[aria-pressed=true] {
+  border-color: color-mix(in srgb, var(--tint) 76%, transparent);
+  background-color: color-mix(in srgb, var(--tint) 11%, transparent);
+  box-shadow: inset 0 -2px var(--tint);
+}
+#starGroups svg { width: clamp(34px, 4vw, 53px); stroke: none; height: auto; overflow: visible }
+#starGroups small { font-size: 12px }
+#starPages {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  gap: clamp(14px, 2vw, 26px);
+  flex: 1 0 auto;
+}
+#starPortrait {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border: 1px solid #d8ccb642;
+  background: #0a1b2d;
+  border-radius: 6px 6px 16px 6px;
+  color: var(--tint);
+  padding: 18px;
+  text-align: center;
+}
+#starPortrait::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border: 1px solid #cfdee318;
+  border-radius: 3px 3px 12px 3px;
+  pointer-events: none;
+}
+#starArt {
+  background: linear-gradient(#061328, #132b47 46%, #0a1b2d 85%);
+  margin: -18px -18px 0;
+  min-height: 156px;
+  position: relative;
+  flex: 1;
+  z-index: -2;
+}
+#starArt svg {
+  stroke: none;
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#starCaption { margin: 0 0 17px }
+#panel #signTitle {
+  display: block;
+  color: #fff1d9;
+  letter-spacing: .035em;
+  font: 560 clamp(25px, 3.1vw, 39px)/1.12 var(--serif);
+  margin: 6px 0 9px;
+}
+#signStatus { font-size: 13px; font-weight: 740; letter-spacing: .055em }
+#starHost { font-size: 15px; color: #c3d3df; font-weight: 600 }
+#panel #starPortrait #starMeet {
+  border-color: color-mix(in srgb, var(--tint) 43%, transparent);
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 6%, transparent);
+  min-height: 46px;
+}
+#starTasks { display: flex; flex-direction: column; gap: clamp(11px, 2.2dvh, 20px); }
+#starSteps {
+  display: grid;
+  grid-auto-rows: minmax(44px, 1fr);
+  gap: clamp(2px, .5dvh, 5px);
+  flex: 1;
+  max-height: 322px;
+}
+#panel #starSteps button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  font-size: clamp(14px, 1.4vw, 16px);
+  padding-inline: 12px;
+  background: #b9d7f408;
+  color: #c4d4e5;
+}
+#starSteps i {
+  width: 25px;
+  height: 25px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #a9c8e35c;
+  font: 650 13px/1 Nunito, sans-serif;
+}
+#starSteps i svg { width: 17px; height: 17px; stroke-width: 1.75 }
+#starSteps .lit i { border-color: #ffd58670; color: #ffdb8e; background: #d9ad4d16 }
+#starSteps b { color: #ffdb8e; font-size: 14px; margin-left: 1px }
+#panel #starSteps button[aria-pressed=true] {
+  border-color: color-mix(in srgb, var(--tint) 44%, transparent);
+  background: linear-gradient(98deg,color-mix(in srgb, var(--tint) 18%, transparent), #13273b);
+  color: #fff1da;
+}
+#starSteps button[aria-pressed=true]::after {
+  content: '';
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background-color: var(--tint);
+  box-shadow: 0 0 8px var(--tint);
+}
+#reading { min-height: 102px; border-top: 1px solid #c8dcf03d; padding: 13px 3px 0 }
+#reading h4 { font: 630 19px/1.2 var(--serif); color: var(--tint); margin-bottom: 6px }
+#reading p { color: #d7e1ee; font-size: 14.5px; font-weight: 540; line-height: 1.5 }
+#starActions { display: flex; gap: 10px; margin-top: auto }
+#panel #starActions button {
+  min-width: 0;
+  min-height: 46px;
+  padding: 6px;
+  color: var(--tint);
+  border-color: var(--tint);
+  flex: 1;
+  text-wrap: balance;
+}
+#panel #starJournal :is(#starGuide, #skyLook, #starMeet.ready),
+#panel #starJournal #starActions:not(:has(button:not(#starPin):not([hidden]))) #starPin {
+  flex: 1 0 0;
+  color: #251804;
+  background: linear-gradient(108deg,#dba558,#ffe2a6 54%,#edc888);
+  border-color: #f9dc9c;
+  box-shadow: inset 0 0 0 2px #845e314d;
+}
+#panel #starJournal #starMeet.ready { flex: 0 0 auto }
+#panel #starJournal button:is(:hover,:focus-visible) {
+  border-color: var(--tint);
+  background-color: #6cb8ff14;
+  filter: brightness(1.14);
+}
+@media (max-height: 680px), (max-width: 860px) {
+  #panel #starJournal { gap: 8px }
+  #starSteps { gap: 2px; max-height: 250px }
+  #starTasks { gap: 9px }
+  #reading { min-height: 0; padding-top: 8px }
+  #reading h4 { font-size: 17px }
+  #reading p { font-size: 13.5px; line-height: 1.35 }
+  #panel #starSteps button { padding-inline: 8px; gap: 9px }
+  #panel #starGroups button { min-height: 45px }
+  #starCaption { margin-bottom: 9px }
+  #panel #signTitle { font-size: 25px; margin: 4px 0 6px }
+  #panel #openStars { font-size: 13px; gap: 6px; min-height: 42px; padding: 3px 7px }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #panel #atlas.wayfinding:not(.readingStars) {
+    grid-template-rows: auto auto auto minmax(0,1fr) auto;
+  }
+  #panel #atlas.wayfinding:not(.readingStars) #mapWindow { grid-row: 2 }
+  #panel #atlas.wayfinding:not(.readingStars) #openStars { grid-row: 3 }
+  #panel #atlas.wayfinding:not(.readingStars) #destinations { grid-row: 4 }
+  #panel #atlas.wayfinding:not(.readingStars) #route { grid-row: 5 }
+  #panel #atlas.wayfinding.readingStars { height: calc(94dvh - 2 * var(--atlas-pad) - 6px) }
+  #panel #starJournal header { padding-right: 43px; gap: 11px }
+  #panel #starJournal #starBack { padding-inline: 7px; gap: 4px; font-size: 13px }
+  #panel #atlas #starHeading { font-size: 20px }
+  #skyCount { font-size: 12px }
+  #starPages { display: flex; flex-direction: column; flex: 1 0 auto; gap: 12px }
+  #starPortrait {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-rows: minmax(78px, auto) auto;
+    column-gap: 6px;
+    padding: 8px;
+    align-items: center;
+    justify-content: center;
+  }
+  #starArt { margin: -8px 0 -8px -8px; grid-area: 1 / 1 / 3; min-height: 117px; align-self: stretch }
+  #starCaption { margin: 5px 1px 7px; grid-area: 1 / 2 }
+  #starHost { font-size: 12px }
+  #signStatus { font-size: 11px; letter-spacing: .015em }
+  #panel #signTitle { font-size: 22px }
+  #panel #starPortrait #starMeet { font-size: 12px; min-height: 43px; padding: 4px; grid-column: 2 }
+  #starSteps { grid-auto-rows: minmax(44px, 1fr); gap: 4px; max-height: none; flex: 1 0 auto }
+  #starTasks { gap: 12px; flex: 1 0 auto }
+  #panel #starSteps button { font-size: 14px; padding-inline: 8px; gap: 12px }
+  #reading { padding: 11px 3px 0 }
+  #reading h4 { font-size: 17px }
+  #reading p { font-size: 14px; line-height: 1.45 }
+  #starActions { margin-top: 2px }
+  #panel #starActions button { font-size: 13px }
+}
+@media (max-width: 705px) {
+  #starGroups { gap: 2px }
+  #panel #starGroups button { flex-direction: column; gap: 1px; padding: 4px 0 6px; min-height: 50px }
+  #starGroups svg { width: min(36px, 8.5vw) }
+  #starGroups small { font-size: 10px }
+}
+@media (max-height: 710px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
+  #starSteps { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px; grid-auto-rows: minmax(42px,1fr) }
+  #panel #starSteps button { padding: 2px 5px; font-size: 12.5px; gap: 5px; line-height: 1.17 }
+  #starSteps button:nth-child(odd):last-child { grid-column: 1 / -1 }
+  #panel #starSteps i { width: 20px; height: 20px }
+  #panel #starSteps b { font-size: 12px }
+  #reading { padding: 5px 1px 0 }
+  #reading p { font-size: 13px; line-height: 1.3 }
+  #reading h4 { font-size: 15px; margin-bottom: 4px }
+  #panel #starActions button { min-height: 42px; font-size: 13px }
+  #starPages, #starTasks { gap: 6px }
+}
+@media (max-height: 710px) and (orientation: portrait) {
+  #panel #starJournal { gap: 6px }
+  #starPortrait { grid-template-rows: auto auto; padding: 5px 6px }
+  #starArt { min-height: 98px }
+  #panel #starJournal #signTitle { font-size: 18px; margin: 2px }
+  #starCaption { margin: 0 0 4px }
+  #starHost { font-size: 11px }
+  #panel #starPortrait #starMeet { min-height: 41px }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #panel #starJournal { display: grid; grid-template-rows: auto auto minmax(0,1fr); gap: 5px }
+  #panel #starPages {
+    overflow: auto;
+    grid-template-columns: 39% 1fr;
+    grid-template-rows: auto 1fr auto;
+    gap: 6px 12px;
+    align-items: stretch;
+  }
+  #starTasks { display: contents }
+  #starPortrait { grid-area: 1 / 1 / 3; padding: 7px }
+  #starArt { min-height: 56px; margin: -6px -6px 0 }
+  #starHost { font-size: 11px }
+  #signStatus { font-size: 11px }
+  #panel #starJournal #signTitle { font-size: 18px; margin: 1px 0 }
+  #starCaption { margin-bottom: 3px }
+  #panel #starPortrait #starMeet { min-height: 37px; padding: 3px; font-size: 12px }
+  #starActions { grid-area: 3 / 1; gap: 5px }
+  #reading { grid-area: 2 / 2 / 4 }
+  #starSteps { grid-area: 1 / 2 }
+  #panel #starJournal #starBack { min-height: 36px }
+  #panel #starJournal #starHeading { font-size: 20px }
+  #starGroups svg { width: 31px }
+  #panel #starGroups button { min-height: 40px; flex-direction: row; gap: 3px }
+  #starGroups small { display: none }
+  #panel #openStars { min-height: 36px }
+}
+@media (min-height: 740px) and (max-width: 760px) and (orientation: portrait) {
+  #starArt { min-height: 157px }
+  #starPortrait { grid-template-columns: 45% minmax(0,1fr) }
+  #panel #starPortrait #starMeet { min-height: 48px }
+  #panel #starSteps button { font-size: 15px }
+  #reading { min-height: 104px }
+}
+@media (max-width: 360px) {
+  #panel #starJournal #starBack span { display: none }
+  #panel #starJournal #starBack { padding: 8px 10px }
+  #panel #starJournal #starHeading { font-size: 18px }
+  #panel #starJournal header { gap: 6px }
+  #panel #openStars span { font-size: 12px }
+}
+
+/* Keep the central sight line clear for the instrument and its projection. */
+#hud #notice.craft-note {
+  top: max(calc(env(safe-area-inset-top) + 104px),17%);
+  left: auto;
+  right: max(23px,env(safe-area-inset-right));
+  width: clamp(216px,23vw,304px);
+  padding: 14px 17px;
+  text-align: left;
+  text-wrap: pretty;
+  background:
+    linear-gradient(90deg, #ffc877, #ffedb1 58%, #b98143) 0 50% / 2px 100% no-repeat,
+    radial-gradient(ellipse at 0 0,#1a425bcc,transparent 80%),
+    linear-gradient(125deg,#07132cf2,#0a152ce3);
+  box-shadow: inset 0 0 0 1px #b8dcff45, 0 4px 18px #03091b45;
+  border-radius: 1px 13px 1px 13px;
+}
+#hud #notice.craft-note h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(15px,1.32vw,21px);
+  line-height: 1.34;
+  color: #ffe3a0;
+  letter-spacing: .03em;
+}
+#hud #notice.craft-note h2::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  background: #ffd986;
+  box-shadow: inset 0 0 0 2px #12283d, 0 0 0 1px #ffd986;
+  transform: rotate(45deg);
+}
+#hud #notice.craft-note span {
+  font-size: clamp(13px,1.17vw,17px);
+  font-weight: 600;
+  line-height: 1.48;
+  letter-spacing: .01em;
+  color: #eef5ff;
+}
+@media (max-width: 820px), (max-height: 520px) {
+  .touch #hud #notice.craft-note, #hud #notice.craft-note {
+    right: max(env(safe-area-inset-right),12px);
+    top: calc(env(safe-area-inset-top) + 89px);
+    padding: 10px 13px;
+    width: min(234px,calc(100% - 126px));
+  }
+  #hud #notice.craft-note span { font-size: 13px; line-height: 1.36; margin-top: 4px }
+  #hud #notice.craft-note h2 { font-size: 14px }
+}
+@media (max-width: 520px) {
+  #hud:has(#notice.craft-note.visible) #compass :is(#goal, #chimeHint, #trailShortcut) { visibility: hidden }
+}
+@media (max-height: 485px) {
+  .touch #hud #notice.craft-note, #hud #notice.craft-note {
+    top: calc(env(safe-area-inset-top) + 67px);
+    width: 30vw;
+  }
+  #hud #notice.craft-note span { font-size: 12px }
+}

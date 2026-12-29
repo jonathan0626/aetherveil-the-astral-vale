@@ -1,5 +1,6 @@
 import { atlasHalfSpan, prepareAtlas } from './atlas.js'
 import { bed } from './court-decor.js'
+import { districtLookup, localMotion, walkingDial, walkRange } from './district-dial.js'
 import { courtResidents } from './court-people.js'
 import { door } from './court.js'
 import { hasCutting } from './mint-site.js'
@@ -154,7 +155,51 @@ function drawHall(g, plan, focus, route, p) {
   }
 }
 
-function drawVale(g, p, settings, target) {
+// The hall and street use their own plans. Only stroke the next visible
+// bends of the outdoor route, clipped before any off-screen backtracking.
+function drawTrail(g, p, route, range) {
+  if (!route || route.index >= route.points.length) return
+  const unit = rim / range
+  g.save()
+  g.beginPath()
+  g.arc(0, 0, rim, 0, tau)
+  g.clip()
+  g.beginPath()
+  g.moveTo(0, 0)
+  let x = 0, y = 0
+  for (let i = route.index; i < route.points.length; i++) {
+    const v = route.points[i]
+    const u = (v.x - p.x) * unit, w = (v.z - p.z) * unit
+    if (u * u + w * w > rim * rim) {
+      // Place the diamond where the actual road leaves the dial, even
+      // when the final destination lies on the other side of a hairpin.
+      const dx = u - x, dy = w - y, a = dx * dx + dy * dy
+      const b = x * dx + y * dy, c = x * x + y * y - rim * rim
+      const t = (Math.sqrt(b * b - a * c) - b) / a
+      x += dx * t
+      y += dy * t
+      g.lineTo(x, y)
+      break
+    }
+    x = u
+    y = w
+    g.lineTo(x, y)
+  }
+  g.strokeStyle = ink
+  g.lineWidth = 5.3
+  g.stroke()
+  g.strokeStyle = brass
+  g.lineWidth = 2.75
+  g.stroke()
+  g.setLineDash([1.9, 4.52])
+  g.strokeStyle = pearl
+  g.lineWidth = 1.7
+  g.stroke()
+  g.restore()
+  return { x, y }
+}
+
+function drawVale(g, p, settings, target, route) {
   const range = p.flying ? 236 : 132
   const chart = prepareAtlas()
   const scale = chart.width / (2 * atlasHalfSpan)
@@ -174,6 +219,7 @@ function drawVale(g, p, settings, target) {
     144,
     144,
   )
+  const exit = drawTrail(g, p, route, range)
   for (const site of sites) {
     if (!knownPlace(site, settings) || site === target) continue
     const spot = mapPoint(p, site, range)
@@ -181,7 +227,7 @@ function drawVale(g, p, settings, target) {
     disk(g, spot.x, spot.y, 4.8, ink, '#a4eadf', 1.4)
     disk(g, spot.x, spot.y, 2, '#b2faec')
   }
-  drawTarget(g, mapPoint(p, target, range, true))
+  drawTarget(g, exit || mapPoint(p, target, range, true))
 }
 
 function drawTarget(g, spot) {
@@ -284,7 +330,9 @@ function pilot(g, p, street) {
   g.restore()
 }
 
-export function createMiniMap({ p, settings, openMap }) {
+export function createMiniMap({ p, settings, openMap, streetLife, getWorld }) {
+  const district = districtLookup(), survey = walkingDial()
+  let sheet, motion, opened
   const button = document.createElement('button')
   button.id = 'miniMap'
   button.type = 'button'
@@ -308,19 +356,29 @@ export function createMiniMap({ p, settings, openMap }) {
     zh,
     elapsed = 0,
     dirty = true
-  let x, z, yaw, tx, tz, departure, flying, found, places, badges, brewing
+  let x, z, yaw, tx, tz, departure, flying, found, places, badges, brewing, path, leg
   return {
     trace(points) {
       route = points
       dirty = true
     },
-    update(dt, target) {
+    update(dt, target, trail) {
       elapsed += dt
       const changed = indoors !== !!p.court || zh !== settings.zh
       // Independent of render FPS. Avoid canvas work entirely while stationary.
       if (!dirty && !changed && elapsed < 1 / 15) return
       elapsed = 0
       const local = onMarketStreet(p, street)
+      const here = !local && streetLife && district(p,settings)
+      const sheetChanged = sheet !== here
+      const moved = here && localMotion(streetLife.present,here)
+      const taken = here && settings.opened?.size
+      if (sheetChanged || motion !== moved || opened !== taken) {
+        sheet = here
+        motion = moved
+        opened = taken
+        dirty = true
+      }
       // Talking or forging can change a favor without moving the player.
       // Only invalidate the dial when the visible marks actually change.
       let marks = ''
@@ -328,7 +386,7 @@ export function createMiniMap({ p, settings, openMap }) {
         for (const sign of marketSigns) marks += favorGlyph(settings, sign.host.id) || ' '
       }
       const harvest = local && hasCutting(settings)
-      if (changed || street !== local || badges !== marks || brewing !== harvest) {
+      if (changed || sheetChanged || street !== local || badges !== marks || brewing !== harvest) {
         badges = marks
         brewing = harvest
         indoors = !!p.court
@@ -339,7 +397,8 @@ export function createMiniMap({ p, settings, openMap }) {
         else {
           const label = zh ? '開啟世界地圖' : 'Open world map'
           const district = zh ? '開啟暮燈市集街道圖' : 'Open Lamplight street plan'
-          button.title = street ? district : label
+          const title = sheet && (zh ? sheet.zh + '近圖' : sheet.en + ' detail')
+          button.title = street ? district : title ? title + ' · ' + label : label
         }
         const hints = street && streetLabel(zh, badges, brewing)
         button.setAttribute('aria-label', hints ? button.title + ' · ' + hints : button.title)
@@ -355,7 +414,8 @@ export function createMiniMap({ p, settings, openMap }) {
         tz === target?.z &&
         departure === settings.departure &&
         found === settings.found.size &&
-        places === settings.places.size
+        places === settings.places.size &&
+        path === trail && leg === trail?.index
       )
         return
       dirty = false
@@ -368,13 +428,19 @@ export function createMiniMap({ p, settings, openMap }) {
       flying = p.flying
       found = settings.found.size
       places = settings.places.size
+      path = trail
+      leg = trail?.index
       let spot
       if (indoors) drawHall(g, (plan ??= hallPlan()), hallDestination(departure), route, p)
       else if (street) {
         market ??= marketPlan()
         spot = streetPilot(p)
         drawStreet(g, market, spot, target, badges)
-      } else drawVale(g, p, settings, target)
+      } else if (sheet) {
+        survey(g, p, sheet, getWorld(), streetLife.present, opened, rim / walkRange)
+        const exit = drawTrail(g, p, trail, walkRange)
+        drawTarget(g, exit || mapPoint(p, target, walkRange, true))
+      } else drawVale(g, p, settings, target, trail)
       pilot(g, p, spot)
     },
   }

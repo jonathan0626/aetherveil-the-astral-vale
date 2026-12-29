@@ -2,7 +2,7 @@
 
 [Overview](../README.md)　·　[Enter the Vale](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en)　·　[繁體中文](./guide.zh-TW.md)
 
-[First steps](#first-steps) · [The Missing Hour](#the-missing-hour) · [Field guide](#field-guide) · [Companions](#companions-of-the-vale) · [Skyline trail](#the-skyline-trail) · [Frontiers](#outer-frontiers) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
+[First steps](#first-steps) · [Star trails](#star-trails) · [Prism Aqueduct](#prism-aqueduct) · [Field requests](#field-requests) · [Companions](#companions-of-the-vale) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
 
 ## First steps
 
@@ -13,6 +13,8 @@
 ![Lyra greets a new traveler in Starclock Hall](./lyra.jpg)
 
 **Reading the minimap**　Look in the lower left, above the joystick on touchscreens. Inside, the floor plan shows the hall and your route. Outside, the blue arrow shows which way you face and a gold diamond marks your target. A diamond on the rim points toward a distant goal. The view widens in flight. Tap the outdoor minimap or press **M** to open the atlas.
+
+**Close to a landmark**　On foot, the dial zooms in at a known landing. Mint faces show nearby residents, hollow diamonds mark workshops and small gold dots mark controls. The filled gold diamond still points to your goal. Lamplight keeps its street plan.
 
 **Listening to residents**　Each speaker has a distinct, short synthesized voice cue. Use the speaker button in the conversation to mute or restore all game sound. Every line stays readable with sound off.
 
@@ -215,6 +217,27 @@ Clear a gate again after looting its vault for one of each potion. Unused potion
 
 ## Outer frontiers
 
+### Star trails
+
+Try the wind lyre at **Wind Harps**. Face it and press **E** or tap the action prompt. Hollow circles mark stops you have yet to finish. A bright star means the valley remembers what you did there, even on an older save.
+
+1. After leaving the hall, open **M → Sites → Star trails** or tap the minimap. Choose a stop for its clue. **Follow trail** lights the way along roads and switches to the next person or object when you arrive. You still have to play the instrument, tend the habitat or complete the errand yourself.
+2. **Find** leads to the travelling artisan. They take breaks and change their route after hours. You can still speak with them. If an errand leads to a sleeping shopkeeper, the compass shows when they return.
+3. Light a whole constellation in any order, then ask its artisan for the riddle. A miss gives you a clue. A correct answer earns **4 gold per star**, once per journey. Return to the instrument or choose **Look up** at any of its stops to see your constellation above the landscape.
+
+| Constellation | Artisan and workshop | Instrument | Stars |
+| --- | --- | --- | ---: |
+| Lyre | Marlow · Wind Harps | Wind lyre | 4 |
+| Crescent | Fia · Vesper Arch | Moon mirror | 4 |
+| Quill | Ori · Cloudspire Roost | Brass scope | 5 |
+| Glasswing | Fern · Glasswing Conservatory | Silk loom | 4 |
+| Sunwheel | Tavi · Sunfall Terraces | Sun lens | 4 |
+| Lotus | Nori · Lotusmere Pavilion | Lotus lantern | 3 |
+| Sounding | Brine · Starwhale Bay | Tide horn | 3 |
+| Cascade | Rivet · Prism Aqueduct | Sluice gauge | 4 |
+
+For a short route, light the seal at **Tidal Cloister**, ring the bell at **Tidebell Sanctuary** and release a lantern at **Lotusmere Pavilion**. Look for Nori by the boardwalk to solve the Lotus riddle.
+
 ### The skyline trail
 
 The valley extends **1,914 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
@@ -226,6 +249,16 @@ The valley extends **1,914 m** from its center. Follow the **4.8 km outer loop**
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Prism Aqueduct
+
+[![Swifts circle the terraces as three cascades feed the wheel at Prism Aqueduct](./prism-aqueduct.png)](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=39)
+
+From **Moonroot Garden**, take the western fork past the turquoise teardrop sign. Trails from **Frostveil Cloister** and **Mistbell Fen** also lead to the waterwheel. Read a sign with **E** or tap the prompt to see the route.
+
+1. Open **M → Sites → Prism → Track**, or tap the minimap. The first distance is straight to the arrival point. **By trail** includes the bends. Zoom in and drag to inspect the contours, then tap the crosshair to return to your destination. With the chart focused, arrow keys pan and **Home** recenters it.
+2. Walk the gold line on the minimap. The compass points to your next turn. Land on the round stone at the entrance or walk into the court to unlock return travel. From farther away, choose **Walk** to follow the road again or **Travel** to return immediately.
+3. Approach the **Amber**, **Sky** and **Jade** sluices in any order. Press **E** or tap the prompt at each brass handle. Each gate starts a waterfall and saves separately. Open all three to earn **21 gold** once per journey. Watch for swifts above the waterwheel.
 
 ### Moonsail Observatory
 
@@ -381,13 +414,25 @@ On **M → Sites**, select a colored landmark and follow the compass on foot or 
 | East · Jade Canopy | Jade scarab · 260 HP | Dodge sideways. Its armor halves incoming damage during the wind-up and charge. Strike during recovery. |
 | Southwest · Cinder Vale | Cinder scorpion · 285 HP | Move across the fan of three stingers, shield or take cover behind basalt. |
 
+### Field requests
+
+Land by the seal and approach a keeper. Press **E** or tap the conversation prompt. Ask what to look for to learn the animals’ active hours. You can still find the keepers at camp after their shifts.
+
+| Stop | What to watch | Request |
+| :--- | :--- | :--- |
+| Starfrost · Niva | An aurora kite spreads its wings before a dive. One startled drift hare can scatter its neighbours. | Lay clover in the west bed. Wait for a hare to feed. **12 gold** |
+| Jade Canopy · Sorrel or Pavo | A veil mantis holds still behind an orchid. At **17:30** the two keepers meet and exchange seeds for lamp oil. | Open the west bloom. Follow the gold on the jewelwing’s beak to the east bloom. **15 gold** |
+| Cinder Vale · Flint | Crown newts flare their gills at a contested vent. A shale pangolin digging for grubs can open another one. | Clear the east vent and wait until each newt has a warm stone. **14 gold** |
+
+Use the marked bed, then step back to the central seal. Sprinting or casting nearby can interrupt the animals. Wait for the field note, then return to a keeper to collect the reward once. Open **G → Spellbook** to pick up a request after travelling or loading a save. These animals are for observation and cannot be hunted or captured.
+
 ## On the trail
 
 Check **I → Bestiary** for active hours. Between **05:00 and 18:00**, watch the stags east of Moonroot Garden trade sentry duty as they graze. After **18:00**, a wolf on the eastern edge of Zephyr Anchorage can scatter a ram. At the gates, flying guards circle in formation and settle lower when resting. Even resting creatures defend themselves.
 
 ![Five roaming beasts and their health, from the Thorn stag to the Eclipse lynx](./patrols.jpg)
 
-Follow the paw prints on **M → Gates** to find 42 patrols. Each beast grants XP and gold, with a chance to drop a regional crest.
+Follow the paw prints on **M → Gates → Patrol map** to find 42 patrols. Each beast grants XP and gold, with a chance to drop a regional crest.
 
 Watch from a ridge. Grazers pick their way between tufts and hunters lower their noses to follow scents. At each gate two scouts take turns swooping for food while the larger guardian keeps watch. Off duty they settle into a low formation and occasionally stretch. Check the bestiary for local hours.
 
@@ -398,6 +443,8 @@ Watch from a ridge. Grazers pick their way between tufts and hunters lower their
 Hovering invites a countershot. Watch for a **0.75 s** wind-up and move sideways or cast a shield. With more than **9 m** of vertical separation, you and a ground beast can no longer target each other.
 
 ## Six battle gates
+
+Select a gate to compare its **Warden** and **Boss**. The card shows health, the opening move and a dodge cue. After a win, **Find chest** selects that boss’s vault on the treasure map. You still need to walk up to the chest to claim it.
 
 ![The six flying bosses, from Tideweaver at Glasswater to the Eclipse Regent at Northwatch](./guardians.jpg)
 

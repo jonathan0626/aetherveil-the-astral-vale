@@ -9,6 +9,8 @@ import { streetStory } from './street-stories.js'
 import { replyIcon } from './talk-art.js'
 import { finishedPress, pressNote, pressTarget } from './orchard-life.js'
 import { pay, received } from './dawn-mail.js'
+import { habitats, fieldStage } from './habitat-data.js'
+import { fieldNotes } from './field-notes.js'
 import { harvests, hasCutting, canBrew, brew, moonMint } from './mint-site.js'
 import {
   favors, keepers, favorPhase, completed, takeFavor, claimFavor, canClaim,
@@ -23,7 +25,7 @@ function destination(id, phase) {
   return cast[id]
 }
 
-export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge, paid, leave }) {
+export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge, paid, leave, openStars, lookUp }) {
   const tr = (en, zh) => s.zh ? zh : en
   const replies = $('marketReplies'), words = $('words'), accept = $('accept')
   let speaker, reaction
@@ -151,7 +153,7 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
   }
   function menu(returning = false) {
     if (speaker.resident)
-      return streetStory(speaker, s, {line, mark, back, choice, action, tr, save, follow, leave, paid})
+      return streetStory(speaker, s, { line, mark, back, choice, action, tr, save, follow, leave, paid, openStars, lookUp })
     const id = speaker.id, v = voices[id], phase = favorPhase(s, id)
     const greeting = id === 'fox' && hasCutting(s)
       ? v.harvest
@@ -198,11 +200,31 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
     const book = $('favorBook')
     const ranger = s.fen || s.met?.includes('reed')
     const harvest = s.harvest || s.met?.includes('bram')
-    book.hidden = fromTitle || (!s.favors && !s.mail && !ranger && !harvest && !s.chart)
+    book.hidden = fromTitle || (!s.favors && !s.mail && !ranger && !harvest && !s.chart && !s.fieldwork)
     if (book.hidden) return
-    book.querySelector('summary').textContent = tr('Lamplight · ', '暮燈委託 · ') + tally()
+    const fields = habitats.filter(({ home }) => fieldStage(s, home.id) === 4).length
+    book.querySelector('summary').textContent = s.fieldwork
+      ? tr('Field requests ', '棲地委託 ') + fields + '/' + habitats.length +
+        tr('  ·  Lamplight ', '  ·  暮燈委託 ') + completed(s) + '/' + keepers.length
+      : tr('Lamplight · ', '暮燈委託 · ') + tally()
     const list = book.querySelector('div')
     list.replaceChildren()
+    for (const { home } of habitats) {
+      const stage = fieldStage(s, home.id)
+      if (!stage) continue
+      const job = fieldNotes[home.id]
+      const row = document.createElement(stage === 4 ? 'div' : 'button')
+      row.className = 'field-entry'
+      const title = document.createElement('strong')
+      title.textContent = tr(...job.title)
+      const location = document.createElement('span')
+      location.textContent = tr(home.en, home.zh)
+      const step = document.createElement('span')
+      step.textContent = stage === 4 ? tr('Completed', '已完成') : tr(...job.steps[stage - 1])
+      row.append(title, location, step)
+      if (stage !== 4) row.onclick = () => follow(home)
+      list.append(row)
+    }
     if (s.chart) {
       const done = s.chart === 'kept'
       const note = document.createElement(done ? 'div' : 'button')
@@ -241,6 +263,12 @@ export function marketTalk(s, { lodging, save, voice, follow, next, trade, forge
         tr('Dawnwing Post · ', '晨翼驛站 · ') + pay(s) + tr(' gold', ' 金幣'))
       if (!done) letter.onclick = () => follow(sunpost)
       list.append(letter)
+    }
+    if (s.fieldwork) {
+      const rate = document.createElement('small')
+      rate.className = 'inn-rate'
+      rate.textContent = tr('Lamplight · ', '暮燈委託 · ') + tally()
+      list.append(rate)
     }
     for (const id of keepers) {
       const phase = favorPhase(s, id)

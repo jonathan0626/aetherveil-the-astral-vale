@@ -1,0 +1,223 @@
+/* The other atlas pages keep their existing grid areas and direct canvas. */
+#mapWindow {
+  display: contents;
+}
+#panel:has(#atlas.wayfinding:not([hidden])) {
+  overflow: hidden;
+  border-color: #b69865;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 18% 47%, #1b3b4e, #0d2035 46%, #071424 91%);
+}
+#panel #atlas.wayfinding {
+  --atlas-height: min(585px, calc(94dvh - 2 * var(--atlas-pad) - 6px));
+  --atlas-gap: clamp(7px, 1.72dvh, 14px);
+  height: var(--atlas-height);
+  grid-template-columns: min(53%, var(--atlas-height)) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#panel .wayfinding #mapWindow {
+  display: block;
+  grid-area: 1 / 1 / 4 / 2;
+  position: relative;
+  place-self: center;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+#panel #atlas.wayfinding #chart {
+  max-width: none;
+  display: block;
+  border-radius: 10px;
+  background: #07192b;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+#mapTools {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #b9daee30, inset 0 0 22px #05101c85;
+  color: #f7dfa9;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
+}
+#chart.zoomed { touch-action: none; cursor: grab }
+#chart.zoomed.panning { cursor: grabbing }
+#chart.zoomed:focus-visible { outline: 2px solid #f2d28f; outline-offset: 2px }
+#zoomChart, #centerChart {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e9c47776;
+  border-radius: 50%;
+  background: #0b1d2dea;
+  pointer-events: auto;
+  box-shadow: inset 0 0 0 3px #061322, 0 2px 6px #0005;
+}
+#centerChart { top: auto; bottom: 7px; color: #ffdc98 }
+#panNote {
+  position: absolute;
+  bottom: 12px;
+  right: 13px;
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: #e8dfca;
+  text-shadow: 0 1px 3px #000;
+}
+#zoomChart[aria-pressed='false'] ~ #panNote, #centerChart:not([hidden]) ~ #panNote { display: none }
+#zoomChart[aria-pressed='true'] svg path:last-child { display: none }
+#mapCount, #mapScale {
+  position: absolute;
+  text-shadow: 0 1px 3px #000;
+  letter-spacing: .04em;
+}
+#mapCount { top: 12px; left: 13px }
+#mapScale {
+  left: 13px;
+  bottom: 11px;
+  width: 12.967%;
+  text-align: left;
+  font-size: 11px;
+  color: #d3e3e3;
+  white-space: nowrap;
+}
+#mapScale::after {
+  content: '';
+  display: block;
+  margin-top: 2px;
+  height: 4px;
+  border: 1px solid;
+  border-top: 0;
+}
+#mapTools:has([aria-pressed='true']) #mapScale { width: 10.373% }
+#panel #atlas.wayfinding #destinations {
+  min-height: 0;
+  align-content: start;
+  --gap: 4px;
+  grid-auto-rows: calc((100% + var(--gap)) / var(--rows, 8) - var(--gap));
+  gap: var(--gap);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #c7ab7185 transparent;
+  scroll-snap-type: y mandatory;
+  position: relative;
+}
+#panel #atlas.wayfinding #destinations button {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #b2cce90e;
+  border-radius: 5px;
+  background: #bdd9ed09;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  text-align: left;
+  padding-inline: clamp(5px, .8vw, 12px) 4px;
+  color: #c4d3e8;
+  font-size: clamp(12px, 1.2vw, 13px);
+  font-weight: 680;
+  touch-action: pan-y;
+  outline-offset: -3px;
+  scroll-snap-align: start;
+}
+#panel #atlas.wayfinding #destinations button::before {
+  content: attr(data-mark);
+  color: var(--region, #adcee9);
+  font-size: 14px;
+  line-height: 1;
+  flex: 0 0 13px;
+  text-align: center;
+}
+#panel #atlas.wayfinding #destinations [data-mark='✓'] { color: #f1f5fc }
+#panel #atlas.wayfinding #destinations [data-mark='✦']::before { color: #ffda88 }
+#panel #atlas.wayfinding #destinations button[aria-pressed='true'] {
+  background: linear-gradient(101deg,#94703a57,#d7b16313);
+  color: #ffe5aa;
+  box-shadow: inset 3px 0 #efbf71;
+  border-color: #f2cf8679;
+}
+#panel #atlas.wayfinding #destinations button:last-child:nth-child(3n+1) {
+  justify-content: center;
+}
+#panel #atlas.wayfinding #destinations button:is(:focus-visible,:hover) {
+  background-color: #8cb9e21e;
+  border-color: #bcddfa80;
+}
+#panel .wayfinding #route {
+  min-height: 58px;
+  padding-top: 10px;
+  border-top: 1px solid #ddbc8244;
+  line-height: 1.25;
+  color: #fff0cd;
+  font-variant-numeric: tabular-nums;
+}
+#panel .wayfinding #destination {
+  flex: 1;
+  text-wrap: balance;
+  font-weight: 760;
+}
+#panel .wayfinding #destination small {
+  display: block;
+  color: #a7c8d8;
+  font-size: 12px;
+  font-weight: 640;
+  margin-top: 3px;
+}
+#panel .wayfinding #route button {
+  padding: 5px 13px;
+  border-radius: 5px;
+  min-height: 43px;
+  flex: 0 0 auto;
+}
+#panel .wayfinding #route :is(#walkRoute,#streetView) {
+  background: linear-gradient(140deg,#1c4255,#122a40);
+  border: 1px solid #6993a7;
+  color: #dafffc;
+}
+@media (max-height: 595px), (max-width: 820px) {
+  #panel #atlas.wayfinding {
+    grid-template-columns: min(45%, var(--atlas-height), max(34%, 100% - 310px)) minmax(0, 1fr);
+  }
+  #panel #atlas.wayfinding #destinations {
+    --gap: 3px;
+  }
+  #panel #atlas.wayfinding #destinations button { gap: 4px; font-size: 12px; padding-inline: 7px 3px }
+  #panel .wayfinding #route button { padding: 4px 10px; min-width: 55px }
+  #panel .wayfinding #route { gap: 5px; min-height: 49px; padding-top: 6px }
+  #panel .wayfinding #route #go { min-width: 70px }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #panel #atlas.wayfinding {
+    height: calc(94dvh - 2 * var(--atlas-pad) - 6px);
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto auto minmax(0,1fr) auto;
+    --atlas-gap: clamp(6px,1.1dvh,12px);
+  }
+  #panel .wayfinding #mapWindow {
+    grid-area: 2 / 1;
+    width: min(100%, 39dvh);
+  }
+  #panel .wayfinding #tabs { grid-area: 1 / 1; min-height: 35px; padding-right: 42px }
+  #panel #atlas.wayfinding #destinations { grid-area: 3 / 1 }
+  #panel .wayfinding #route { grid-area: 4 / 1 }
+}
+@media (max-width: 369px), (max-width: 670px) and (orientation: landscape) {
+  #panel #atlas.wayfinding #destinations button { font-size: 11.5px }
+  #panel .wayfinding #route button { padding: 3px 6px; min-width: 44px }
+  #panel .wayfinding #route #go { min-width: 52px }
+  #panel .wayfinding #destination { font-size: 11.5px }
+  #panel .wayfinding #destination small { font-size: 11px }
+  #panel .wayfinding #tabs { padding-right: 39px; gap: 3px }
+  #panel .wayfinding #tabs button { font-size: 11.5px; padding-inline: 1px }
+}

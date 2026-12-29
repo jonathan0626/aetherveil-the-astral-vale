@@ -402,8 +402,9 @@ export function wardens(root, low, boss, motion = true) {
     previous = time
     if (wildlife) wildlife(time, battle, p)
     for (const mesh of batches.values()) mesh.count = 0
-    for (let i = 0; i < battle.enemies.length; i++) {
-      const e = battle.enemies[i]
+    const sky = battle.patrols?.sky ?? battle.enemies
+    for (let i = 0; i < sky.length; i++) {
+      const e = sky[i]
       if (!e.alive || e.ground || !!e.boss !== boss) continue
       const dx = p.x - e.x,
         dy = p.y + 1.6 - e.y,

@@ -122,6 +122,7 @@ export function spiritArt(scene, preview = false) {
     seal.quaternion.copy(camera.quaternion)
   }
   return {
+    seal,
     trigger,
     tick,
     clear: () => {

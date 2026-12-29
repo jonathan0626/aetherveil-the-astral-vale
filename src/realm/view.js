@@ -35,6 +35,7 @@ import { lens } from './light.js'
 import { createFauna } from './fauna.js'
 import { firmament } from './sky.js'
 import { buildLandscape } from './land.js'
+import { behindValleyFog, prepareLandingShaders } from './frame-budget.js'
 import { createForest } from './forest.js'
 import { createCitadel } from './citadel.js'
 import { createCauseway } from './causeway.js'
@@ -47,11 +48,15 @@ import { hamlet } from './hamlet.js'
 import { spring } from './spring.js'
 import { keepers } from './keepers.js'
 import { townsfolk, townsfolkEyes } from './townsfolk.js'
+import { localSky } from './sky-sign.js'
+import { artisanTables } from './station-art.js'
+import { habitatArt } from './habitat-art.js'
 import { sunpost as dawnwing } from './sunpost.js'
 import { moonsail as dome } from './moonsail.js'
 import { prismLights } from './star-watch.js'
 import { starRays } from './moonsail-rays.js'
-import { sunpost, mistfen, orchard, moonsail } from './valley.js'
+import { sunpost, mistfen, orchard, moonsail, aqueduct } from './valley.js'
+import { prismAqueduct, springWaymarks } from './prism-aqueduct.js'
 import { orchard as orchardMill } from './orchard.js'
 import { pressStage } from './orchard-life.js'
 import { mistfen as fenLodge } from './mistfen.js'
@@ -111,13 +116,15 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
   yield 0.08
   const land = yield* buildLandscape(scene, low)
   yield 0.21
-  const bridge = createCauseway(scene, { low })
+  const heart = new T.Group()
+  scene.add(heart)
+  const bridge = createCauseway(heart, { low })
   yield 0.28
-  const city = createCitadel(scene, { low })
+  const city = createCitadel(heart, { low })
   yield 0.39
   const trees = createForest(scene, { low, heightAt, isClear, bedAt: land.bedAt })
   yield 0.5
-  const magic = sanctuaries(scene, tex, low)
+  const magic = sanctuaries(heart, tex, low)
   const fauna = createFauna(scene, low)
   yield 0.58
   const market = new T.Group(),
@@ -125,7 +132,12 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
   scene.add(market, springbank)
   const town = hamlet(market, tex, village, low)
   const locals = keepers(market, tex, low)
-  const passers = street && townsfolk(scene, tex, low)
+  const neighbours = new T.Group()
+  if (street) scene.add(neighbours)
+  const passers = street && townsfolk(neighbours, tex, low, true)
+  if (passers) for (const fraction of passers.prepare()) yield 0.59 + 0.095 * fraction
+  const terraces = street && habitatArt(neighbours, tex, low)
+  const tables = street && artisanTables(neighbours, low)
   if (street) for (const actor of street.walkers) actor.eyeLevel = townsfolkEyes[actor.id]
   yield 0.7
   const grotto = spring(springbank, tex, falls, low)
@@ -133,12 +145,14 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
   const rays = starRays(moonsail, low)
   scene.add(rays.root)
   const outposts = []
+  const landings = []
   const photoSubjects = []
   const special = {
     sunpost: dawnwing,
     mistfen: fenLodge,
     orchard: orchardMill,
     moonsail: dome,
+    aqueduct: prismAqueduct,
     frostveil,
     lotusmere,
     sunfall,
@@ -173,9 +187,13 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     mistfen,
     orchard,
     moonsail,
+    aqueduct,
   ]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
+    landings.push({ site, group: region.group })
+    const desk = tables?.prepare(site)
+    if (desk) region.solids.push(desk)
     land.shade(region.solids)
     scene.add(region.group)
     if (halls.includes(site)) {
@@ -195,6 +213,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     if (site === mistfen) region.fen = true
     if (site === orchard) region.orchard = true
     if (site === moonsail) region.moonsail = true
+    if (site === aqueduct) region.aqueduct = true
     if (site.spell) region.district = site.id
     if (site.id === 'camp') region.camp = true
     outposts.push(region)
@@ -207,6 +226,10 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     }
     yield 0.78 + outposts.length * 0.004
   }
+  const posts = springWaymarks(low)
+  scene.add(posts.group)
+  land.shade(posts.solids)
+  outposts.push(posts)
   const lanterns = lanternPaths(scene, low)
   yield 0.89
   const districts = [
@@ -225,7 +248,50 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     d.pending = [...maps]
     d.active = false
   }
+  // Queue only the destination's nearby shaders before the camera turns.
+  // The low preset draws directly to the canvas, but reflections use the
+  // linear target. Reuse the lake's own target without drawing another frame.
+  let wardens, lakePrimed = false, waiting, deadline, remaining
+  const primed = new Set()
+  function warmLanding(pos) {
+    if (!renderer.extensions.has('KHR_parallel_shader_compile')) return
+    const nearLake = pos.x ** 2 + pos.z ** 2 < 156 ** 2
+    const roots = []
+    for (const { site, group } of landings) {
+      const near = (pos.x - site.x) ** 2 + (pos.z - site.z) ** 2 < 60 ** 2
+      if (near || (nearLake && !lakePrimed && site.id === 'canopy')) roots.push(group)
+    }
+    if (nearLake && !lakePrimed) roots.push(springbank, heart)
+    if (!roots.length || roots.every(root => primed.has(root))) return
+    const target = renderer.getRenderTarget()
+    try {
+      if (light.frame) renderer.setRenderTarget(light.frame)
+      for (const root of roots) {
+        if (primed.has(root)) continue
+        renderer.compile(root, camera, scene)
+        primed.add(root)
+      }
+      if (nearLake && !lakePrimed && !light.frame && land.reflectionTarget) {
+        renderer.setRenderTarget(land.reflectionTarget)
+        for (const root of roots) renderer.compile(root, camera, scene)
+        // These are the same layered instanced materials as the lake
+        // encounter. The mirror uses its own linear color-space variant.
+        if (wardens) renderer.compile(wardens, camera, scene)
+      }
+      if (nearLake) lakePrimed = true
+      // Residents and distant architecture use programs linked at startup.
+      // Their first visible draw can be much later than the original compile.
+      if (renderer.info.programs.length) {
+        waiting = renderer.info.programs.slice()
+        deadline = performance.now() + 175
+        remaining = 7
+      }
+    } finally {
+      if (renderer.getRenderTarget() !== target) renderer.setRenderTarget(target)
+    }
+  }
   function buffer(pos, force = false) {
+    if (force) warmLanding(pos)
     let budget = force ? 4 : 1
     let pending = false
     for (const d of districts) {
@@ -237,10 +303,18 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
       }
       if (d.pending.length) pending = true
     }
+    // Only during travel. A slow driver must never hold a journey open.
+    if (force && waiting) {
+      const ready = prepareLandingShaders(waiting)
+      if (!ready && remaining-- > 0 && performance.now() < deadline) return false
+      waiting = null
+    }
     return !pending
   }
   const pads = waystones(scene, settings)
   const wings = frostInlay(scene, low, settings)
+  const signs = localSky(scene, settings, low)
+  let projection, projectedAt = -Infinity
   const pool = secretPool(scene, low)
   const orrery = secretOrrery(scene, low)
   const wind = rimWind(scene, low)
@@ -334,6 +408,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
       if (region.post) region.update(time, eye, frozenDusk, settings?.mail?.phase === 'sent')
       else if (region.fen) region.update(time, eye, frozenDusk, street?.chime || 0)
       else if (region.moonsail) region.update(time, eye, frozenDusk, prismLights(settings))
+      else if (region.aqueduct) region.update(time, eye, frozenDusk, settings?.sluices ?? 0)
       else if (region.orchard) region.update(time, eye, frozenDusk, settings ? pressStage(settings) : 0)
       else if (region.signal)
         region.update(
@@ -401,6 +476,9 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     sky(time, dusk, found.size === 5, settings?.hour)
     trees.update(time, camera, boom)
     fauna(time, camera.position)
+    // All central structures and their floating gardens are within 260 m.
+    // Keep the initial shadow bake intact even for a far-away saved arrival.
+    heart.visible = renderer.shadowMap.needsUpdate || !behindValleyFog(camera, scene.fog, 260)
     land.update(time, dusk, position, photo, camera, pressure)
     city.update(time, pilot ?? position)
     bridge.update(time)
@@ -422,15 +500,44 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
       orrery.update(time, pilot)
     }
     whale(time, camera.position)
+    const age = time - projectedAt
+    if (projection && (age > 6 || age < 0 || !pilot || inside || pilot.speaker ||
+        position.distanceToSquared(projection) > 9 * 9)) projection = null
+    const strength = projection ? Math.min(1, age * 4, (6 - age) * 2) : 0
+    signs(camera, dusk, courtMotion ? time : 0, inside || pilot?.speaker, projection, strength)
+    tables?.update(street.present[0]?.keeper, position, courtMotion ? time : 0, courtMotion ? strength : 0)
     locals.update(time, camera.position, pilot)
     if (passers) {
-      passers.update(street.walkers, time, camera.position, courtMotion, pilot?.speaker, pilot)
+      passers.update(street.present ?? street.walkers, time, camera.position, courtMotion, pilot?.speaker, pilot)
+      terraces(time, camera.position, pilot?.speaker || inside ? null : street.habitats?.local,
+        courtMotion, pressure)
     }
     if (joined) connection.render(interior.scene, dusk, time)
     else light.render(scene, camera, sun, dusk, time)
   }
   return {
     world,
+    projectSign(reading) {
+      projection = reading
+      projectedAt = frozenTime
+    },
+    // Queue only the first-encounter shaders. Match the real HDR pass,
+    // otherwise Three compiles a second variant on the first live draw.
+    // No extra world render, timer or pending promises on context loss.
+    warmEncounters(patrols, seal) {
+      wardens = patrols
+      if (!renderer.extensions.has('KHR_parallel_shader_compile')) return
+      const target = renderer.getRenderTarget()
+      try {
+        if (light.frame) renderer.setRenderTarget(light.frame)
+        for (const root of [seal, patrols, neighbours, market, heart])
+          renderer.compile(root, camera, scene)
+        primed.add(heart)
+      } finally {
+        if (light.frame) renderer.setRenderTarget(target)
+      }
+    },
+    get pressure() { return pressure },
     get inCourt() {
       return inside
     },

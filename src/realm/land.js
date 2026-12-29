@@ -1,7 +1,8 @@
 import * as T from 'three'
-import { terrainFocus } from './frame-budget.js'
+import { behindValleyFog, terrainFocus } from './frame-budget.js'
 import { distantGrid } from './terrain-lod.js'
 import { batchHorizon } from './horizon.js'
+import { lakeVisibility } from './lake-visibility.js'
 import { Water } from 'three/addons/objects/Water.js'
 import {
   terrainSpacing,
@@ -26,6 +27,7 @@ const skirt = -28
 const tileSize = 72
 const edge = radius + 30
 const pigments = {
+  aqueduct: 0x396b63,
   moonsail: 0x324f85,
   orchard: 0x70863b,
   mistfen: 0x396e63,
@@ -53,6 +55,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  aqueduct: 0x98bc78,
   moonsail: 0x558baf,
   orchard: 0xd99d46,
   mistfen: 0x9da854,
@@ -522,6 +525,9 @@ function lake(scene, low, pass) {
     'vec3(0.002,0.011,0.026) + reflectionSample * vec3(.57,.76,.90)',
   )
   const draw = water.onBeforeRender
+  const visibility = lakeVisibility()
+  water.material.addEventListener('dispose', visibility.release)
+  water.onAfterRender = visibility.end
   // Three's broad-phase sphere is much taller than the lake. Test the actual
   // planar bounds before committing to a second render of the world.
   const bounds = new T.Box3().setFromObject(water).expandByScalar(0.01)
@@ -534,30 +540,46 @@ function lake(scene, low, pass) {
   water.onBeforeRender = function (...args) {
     // Refresh immediately after a fast-travel cut, even on a paused clock.
     const eye = args[2]
+    // A 170 x 116 m plane fits inside this sphere. Keep its depth and
+    // animated surface, but don't render the entire valley a second time
+    // for a reflection that cannot contribute through the fog.
+    if (behindValleyFog(eye, scene.fog, 104)) return
     const shift = lastEye.distanceToSquared(eye.position)
     const turn = Math.abs(lastView.dot(eye.quaternion))
     // Keep the ripples moving every frame. Reuse the planar image longer
     // only while the camera is stationary and looking in the same direction.
     const still = shift < 0.001 && turn > 0.999999
     const interval = still ? (low ? 0.3 : 0.165) : low ? 0.18 : 0.046
-    if (stamp - last > interval || stamp < last || shift > 64 || turn < 0.966) {
+    const cut = stamp < last || shift > 64 || turn < 0.966
+    if (stamp - last > interval || cut) {
       frustum.setFromProjectionMatrix(
         projection.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse),
       )
       if (!frustum.intersectsBox(bounds)) return
-      lastEye.copy(eye.position)
-      lastView.copy(eye.quaternion)
-      last = stamp
-      pass.mirror = true
-      try {
-        draw.apply(this, args)
-      } finally {
-        pass.mirror = false
+      const probe = water.renderOrder === 3
+      const hidden = probe && visibility.blocked(args[0].getContext())
+      // Ignore a previous view's result on cuts and recheck stale reflections.
+      if (!hidden || cut || stamp - last > 0.8) {
+        lastEye.copy(eye.position)
+        lastView.copy(eye.quaternion)
+        last = stamp
+        pass.mirror = true
+        try {
+          draw.apply(this, args)
+        } finally {
+          pass.mirror = false
+        }
       }
+      // Three renders the mirror recursively. Only measure the surface itself.
+      if (probe) visibility.begin()
     }
   }
   scene.add(water)
-  return (t, dusk, force) => {
+  pass.target = water.material.uniforms.mirrorSampler.value.renderTarget
+  return (t, dusk, force, eye) => {
+    // Near the shore, draw ahead of the lake bed as usual. At a distance
+    // draw after terrain (order 2), so an intervening ridge masks the probe.
+    water.renderOrder = !force && eye.x ** 2 + eye.z ** 2 > 150 ** 2 ? 3 : 0
     // A photo can reframe a frozen instant without advancing the clock.
     if (force) last = -Infinity
     stamp = t
@@ -750,7 +772,7 @@ export function* buildLandscape(scene, low) {
   return {
     update(time, dusk, eye, force = false, camera, pressure = 0) {
       detail.update(eye, camera, pressure)
-      ripples(time, dusk, force)
+      ripples(time, dusk, force, eye)
       // All rocks must participate in the initial static shadow map.
       if (baked) {
         if (camera)
@@ -762,6 +784,7 @@ export function* buildLandscape(scene, low) {
       baked = true
     },
     texture,
+    reflectionTarget: pass.target,
     shade: detail.shade,
     bedAt: detail.bedAt,
     solids,

@@ -1,3 +1,5 @@
+import { woodcut } from './star-plates.js'
+
 // Tiny woodcuts live inside the dialogue header. All paths are local,
 // and the scene is built only when someone starts a new conversation.
 const paths = {
@@ -35,6 +37,26 @@ function place(art, x, y, k = 1) {
   return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' + art + '</g>'
 }
 function skyline(id) {
+  const stop = woodcut(id)
+  if (stop) return stop
+  if (id === 'niva')
+    return (
+      '<path d="M285 102l29-26 16 5 24-39 11 15 8-6 31 42 20-24 45 32Z"/>' +
+      '<path class="window" d="M342 65l12-21 10 15-7-4-2 6-5-4Z"/>' +
+      '<path d="M359 33q11-1 19 5 4-8 18-12-12 7-16 18-7-8-21-11Z"/>' +
+      place(fir, 325, 101, 0.9) + place(fir, 406, 102, 1.18) + place(fir, 437, 101, 0.83)
+    )
+  if (id === 'sorrel' || id === 'pavo')
+    return (
+      place(willow, 345, 103, 1.42) + place(fruitTree, 420, 108, 1.2) +
+      '<path d="M351 57q26 33 70 10l-2 3q-40 23-68-11Z"/>' +
+      '<path class="window" d="M366 71l3 6-3 5-3-5ZM380 74l4 7-4 7-4-7ZM396 74l3 5-3 7-3-7Z"/>'
+    )
+  if (id === 'flint')
+    return (
+      '<path d="M300 106l42-27V62h15v12l12-4 3-30h13l2 34 18 5V58h9v24l22 12v14Z"/>' +
+      '<path class="window" d="M356 99V86q8-18 16 0v13ZM378 99V86q8-18 16 0v13ZM370 42h17v3h-17ZM379 28l2 5-2 3-2-3ZM389 18l2 4-2 5-2-5Z"/>'
+    )
   if (id === 'luma')
     return (
       place(turret, 433, 99, 0.92) +

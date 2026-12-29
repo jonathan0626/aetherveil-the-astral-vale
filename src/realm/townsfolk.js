@@ -2,8 +2,13 @@ import * as T from 'three'
 import { townAtelier } from './town-art-atelier.js'
 import { outfit } from './town-art-outfits.js'
 import { clamp, orchard } from './valley.js'
+import { keepers, keeperById } from './constellations.js'
 
-export const townsfolkEyes = { pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41, reed: 1.45, bram: 1.37, luma: 1.39 }
+export const townsfolkEyes = {
+  pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41, reed: 1.45, bram: 1.37, luma: 1.39,
+  niva: 1.4, sorrel: 1.25, pavo: 1.38, flint: 1.42,
+  ...Object.fromEntries(keepers.map(k => [k.id, k.eyes])),
+}
 const { sin, cos, PI, atan2, acos, hypot } = Math
 
 function bone(parent, name, x, y, z) {
@@ -128,7 +133,31 @@ function pose(b, actor, time, camera, motion, response) {
     greeting * (-1.36 + 0.31 * cos(t * 9)),
   )
   const bobArm = 0.036 * sin(t * 2.3) + 0.098 * swing - 0.075 * greeting
-  if (id === 'luma') {
+  if (actor.keeper) {
+    const sight = id === 'ori' || id === 'brine'
+    const craft = id === 'fern' || id === 'nori' || id === 'tavi'
+    const lift = sight ? 1.36 : craft ? 0.29 : id === 'rivet' ? 0.43 : 0.66
+    const angle = bobArm - lift * work - 0.15 * beat
+    const twist = id === 'rivet' ? -0.82 : id === 'fia' ? 0.62 : 0.08
+    b.carry.rotation.set(angle, (sight ? -0.66 : -0.24) * work, 0.06 + 0.04 * greeting)
+    b.wrist.rotation.set(-angle, twist * work, -0.06 + (id === 'marlow' ? 0.35 : 0.06) * work)
+    b.wave.rotation.x -= (craft ? 1.12 : 0.35) * work
+    b.elbow.rotation.x -= (craft ? 0.58 : 0.8) * work
+    b.elbow.rotation.y -= (craft ? 1.34 : 0.1) * work
+    body.rotation.x += (sight ? -0.11 : craft ? 0.18 : 0.06) * work
+  } else if (actor.field) {
+    const warn = motion && !talking ? actor.signal ?? 0 : 0
+    const trade = motion && !talking ? actor.handoff ?? 0 : 0
+    const lift = id === 'niva' ? work * 1.28 : id === 'pavo' ? work * 0.74
+      : id === 'flint' ? work * -0.32 : work * 0.24
+    const angle = bobArm - lift - beat * 0.16 - trade * 0.82
+    b.carry.rotation.set(angle, id === 'niva' ? -0.57 * work : 0, 0.11 + warn * 0.18)
+    b.wrist.rotation.set(-angle + (id === 'flint' ? 0.84 * work : 0), 0, -0.08 - warn * 0.18)
+    const reach = id === 'sorrel' || id === 'flint'
+    b.wave.rotation.x -= warn + (reach ? 0.91 : 0.35) * work
+    b.elbow.rotation.x -= (id === 'niva' ? 1.18 : 0.47) * work
+    b.body.rotation.x += (reach ? 0.32 : -0.08) * work + trade * 0.12
+  } else if (id === 'luma') {
     const signal = motion && !talking ? actor.signal || 0 : 0
     const lift = bobArm - 0.53 * work - 1.06 * signal - 0.18 * beat
     b.carry.rotation.set(lift, -0.23 * work, 0.06 + 0.27 * signal)
@@ -191,6 +220,8 @@ function pose(b, actor, time, camera, motion, response) {
   } else if (motion) {
     pan = 0.17 * sin(t * 0.92) + (id === 'wick' ? 0.48 : 0.29) * work
     tilt = (id === 'wick' ? -0.19 : 0.21) * work
+    if (actor.keeper && (activity === 'look' || id === 'ori' || id === 'brine'))
+      tilt = activity === 'look' ? -0.18 + 0.06 * sin(t) : -0.11 * work
     if (grower && x > orchard.x + 5) {
       pan -= 0.7 * work
       tilt -= 0.52 * work
@@ -210,7 +241,7 @@ function pose(b, actor, time, camera, motion, response) {
   b.eyes.scale.y = Math.min(1, 0.062 + blink * 11)
 }
 
-export function townsfolk(scene, texture, low = false) {
+export function townsfolk(scene, texture, low = false, stage = false) {
   const tools = townAtelier(low)
   const shade = new T.Mesh(
     new T.PlaneGeometry(1.32, 1.03),
@@ -222,15 +253,25 @@ export function townsfolk(scene, texture, low = false) {
       depthWrite: false,
     }),
   )
-  const list = Object.keys(townsfolkEyes).map((id) => character(id, tools, shade))
+  const list = []
   const byId = Object.create(null)
-  for (const person of list) {
+  function add(id) {
+    const person = character(id, tools, shade)
     scene.add(person.root)
-    byId[person.root.name] = person
+    list.push(person)
+    byId[id] = person
   }
+  for (const id of Object.keys(townsfolkEyes)) if (!stage || !keeperById[id]) add(id)
   const range = low ? 32 : 45
   let frame = 0
   return {
+    *prepare() {
+      for (const { id } of keepers) {
+        if (byId[id]) continue
+        add(id)
+        yield list.length / Object.keys(townsfolkEyes).length
+      }
+    },
     update(actors, time, camera, motion = true, speaker = null, response = null) {
       ++frame
       for (let i = 0; i < actors.length; i++) {
