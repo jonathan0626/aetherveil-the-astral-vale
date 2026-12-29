@@ -207,6 +207,9 @@ export const shift = (a) =>
 export function activityName(a, zh) {
   if (a.activity === 'sleep') return zh ? '已休息' : 'Off duty'
   if (a.loom) {
+    if (a.feeding) return a.id === 'iri'
+      ? zh ? '餵緋翎雉吃穀子' : 'Scattering grain'
+      : zh ? '餵鏡甲穿山獸' : 'Feeding the pangolin'
     if (a.activity === 'chat') return zh ? '交接風箏' : 'Changing the watch'
     if (a.activity === 'work') return a.duty[+zh]
     if (a.activity === 'look') return zh ? '觀察塔頂風向' : 'Reading the wind'

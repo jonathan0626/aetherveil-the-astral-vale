@@ -10,7 +10,8 @@ import {
   rumorStatus,
   titleFor,
 } from '../src/realm/trails.js'
-import { home, seals, falls } from '../src/realm/valley.js'
+import { home, seals, falls, silkFord } from '../src/realm/valley.js'
+import { spiritFrame } from '../src/realm/atlas.js'
 
 const read = (data = {}) =>
   readJournal({ getItem: () => JSON.stringify({ friends: [], ...data }) }, 'en')
@@ -61,10 +62,12 @@ test('rumors never disclose a hidden den in either language, even when it can sp
       night: true,
       found: seals.map((d) => d.id),
       victories: ['ember'],
+      places: ['cloudloom'],
+      windweave: 1,
       chimes: ['bridge', 'summit', 'lake'],
     })
     for (const d of dens.filter((d) => d.rare)) {
-      s.night = d.id === 'hare'
+      s.night = d.id === 'hare' || d.id === 'silkmoth'
       const mark = pinTrail(s, d)
       assert.equal(mark.type, 'rumor')
       assert.equal(mark.x, d.area.x)
@@ -78,6 +81,37 @@ test('rumors never disclose a hidden den in either language, even when it can sp
     }
   }
 })
+test('the spirit chart keeps local crests legible and eastern rumors at the mill', () => {
+  const s = read()
+  const chart = (id, p) => spiritFrame(dens.map(site => ({
+    point: trailPoint(s, site), site, selected: site.id === id,
+  })), p)
+  const west = chart('hare', silkFord)
+  assert.equal(west.east, false)
+  assert.equal(west.marks.length, 7)
+  for (const { site, x, y } of west.marks) {
+    assert.notEqual(site.id, 'silkmoth')
+    assert.ok(x > 0.08 && x < 0.92 && y > 0.08 && y < 0.92)
+    for (const other of west.marks)
+      if (site !== other.site) assert.ok(Math.hypot(x - other.x, y - other.y) > 0.136)
+  }
+  const east = chart('silkmoth', home)
+  assert.equal(east.east, true)
+  assert.equal(east.marks.length, 1)
+  const [pin] = east.marks
+  assert.equal(pin.site.id, 'silkmoth')
+  assert.equal(pin.x, 0.5 + (silkFord.x - east.x) / east.width)
+  assert.equal(pin.y, 0.5 + (silkFord.z - east.z) / east.width)
+  const shifted = chart('silkmoth', silkFord).marks[0]
+  assert.ok(Math.abs(shifted.x - pin.x) > 0.068)
+  s.tasks.silkmoth = 1
+  const active = chart('silkmoth', home)
+  assert.equal(active.x, east.x)
+  assert.equal(active.z, east.z)
+  assert.equal(active.width, east.width)
+  assert.equal(active.marks[0].entry.point, pin.site.steps[0])
+})
+
 test('unlocked destinations are the only travel shortcuts', () => {
   const s = read()
   assert.equal(travelSite(s, dens[0]), home)

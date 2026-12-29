@@ -134,7 +134,15 @@ function pose(b, actor, time, camera, motion, response) {
     greeting * (-1.36 + 0.31 * cos(t * 9)),
   )
   const bobArm = 0.036 * sin(t * 2.3) + 0.098 * swing - 0.075 * greeting
-  if (actor.loom) {
+  if (actor.loom && actor.feeding) {
+    // Cup the feed in the left hand, scatter with the free wrist.
+    body.rotation.x += 0.22 * work
+    b.carry.rotation.set(bobArm - 0.55 * work, -0.33 * work, 0.09)
+    b.wrist.rotation.set(0.58 * work, 0.76 * work, -0.1)
+    b.wave.rotation.x -= 0.86 * work
+    b.elbow.rotation.x -= 0.64 * work
+    b.elbow.rotation.y -= 0.87 * (1 - work)
+  } else if (actor.loom) {
     const weaving = id === 'iri'
     const angle = bobArm - (weaving ? 0.25 : 1.18) * work - 0.1 * beat
     b.carry.rotation.set(angle, (weaving ? -0.38 : 0.34) * work, 0.09)

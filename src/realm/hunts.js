@@ -7,6 +7,10 @@ const names = {
     ['Tide ray', '潮汐魟'],
     ['Tideweaver', '織潮者'],
   ],
+  gale: [
+    ['Shuttlewing', '梭羽隼'],
+    ['The Stormweaver', '裂空織皇'],
+  ],
   briar: [
     ['Grove stag', '林鹿靈'],
     ['Briar King', '荊冠鹿王'],

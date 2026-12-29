@@ -1,4 +1,5 @@
 import { groundRelic } from './ground-relics.js'
+import { groundLoom } from './ground-cloudloom.js'
 import * as T from 'three'
 
 // Coordinates in metres. The spine points along +Z; the sole is at y = 0.
@@ -497,6 +498,7 @@ function thunderHorn({ sweep }, s, low, head, { bib, back, guard }) {
 
 export function groundBeast(species, low) {
   const api = surface(low)
+  if (species === 'plume' || species === 'pangolin') return groundLoom(api, species, low)
   if (!Object.hasOwn(coats, species)) return groundRelic(api, species, low)
   const { sweep, thorn, stone, geometry, finishBase } = api
   const stag = species === 'briar',

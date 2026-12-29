@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { plates } from '../src/realm/bestiary.js'
 import { audition, voiceSequence } from '../src/realm/voice-panel.js'
 
-test('all 20 plates audition their own cues, with rage only on bosses', async () => {
-  assert.equal(plates.length, 20)
+test('all 24 plates audition their own cues, with rage only on bosses', async () => {
+  assert.equal(plates.length, 24)
   for (const entry of plates) {
     const events = []
     let pending = null

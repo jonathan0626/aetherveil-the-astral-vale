@@ -27,6 +27,7 @@ function page(template, index, zh) {
     language: zh ? 'English' : '繁體中文',
     tint: '#' + tint.toString(16).padStart(6, '0'),
     number: String(index + 1).padStart(2, '0'),
+    total: String(spirits.length).padStart(2, '0'),
     other: encounterPage(id, !zh),
     canonical: base + encounterPage(id, zh),
     english: base + encounterPage(id, false),

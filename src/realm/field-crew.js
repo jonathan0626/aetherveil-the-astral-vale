@@ -3,6 +3,7 @@ import { tendHabitat } from './habitats.js'
 import { homeGrid } from './patrol-grid.js'
 import { roadResidents } from './road-residents.js'
 import { loomResidents } from './loom-crew.js'
+import { loomMeal } from './wildlife.js'
 
 // One closed circuit per game hour. Both shifts meet at the same shelter
 // so a change of guard never snaps the character to another street.
@@ -112,7 +113,13 @@ export function fieldCrew(stops, resident, move) {
     for (const a of team) {
       move(a, hour, dt, p, world, snap)
       if (a.loom) {
-        if (a.activity === 'look' && a.lookX == null) {
+        a.feeding = a.activity === 'work' && loomMeal(a.id, hour)
+        if (a.feeding && a.lookX == null) {
+          const bird = a.id === 'iri'
+          a.lookX = home.x + (bird ? -8.1 : 8)
+          a.lookY = home.y + (bird ? 0.85 : 0.6)
+          a.lookZ = home.z + (bird ? 5.8 : 4.7)
+        } else if (a.activity === 'look' && a.lookX == null) {
           a.lookX = home.x
           a.lookY = home.y + 8
           a.lookZ = home.z - 4

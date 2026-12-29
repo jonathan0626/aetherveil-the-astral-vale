@@ -1,5 +1,6 @@
 import { spirits, recruit } from './bond.js'
-import { surface, seals, home, falls, clamp } from './valley.js'
+import { surface, seals, home, falls, silkFord, clamp } from './valley.js'
+import { notesLit } from './windweave.js'
 import { range } from './journey.js'
 
 function point(type, x, z, en, zh, height = 0) {
@@ -144,6 +145,29 @@ export const dens = [
         '點亮五枚星印，沿王庭正北方山稜往西走。',
       ],
       appears: (s) => s.found.size === seals.length,
+    },
+  ),
+  nest(
+    'silkmoth',
+    1543,
+    241,
+    silkFord,
+    [
+      'A silver thread trails from one torn wing. Wake the flowers by the dyes, catch the thread and ring it back into place.',
+      '一縷銀絲從翅尖的裂口垂下。喚醒染架旁的花，拾起月絲，再用星鈴把它織回翅上。',
+    ],
+    [
+      point('bloom', 1538, 223, 'Cast Wildbloom by the dyes', '在染架旁施放繁花之息'),
+      point('mote', 1535, 241, 'Gather the moon thread', '拾起月絲'),
+      nova(1543, 241),
+    ],
+    {
+      title: ['A silver hem', '月色滾邊'],
+      rumor: [
+        'Ring the three bells at Cloudloom Spire. Search southeast of the Silk Mill at night.',
+        '敲響雲織天塔的三枚鈴，入夜後到緋絹風磨東南方找找。',
+      ],
+      appears: (s) => s.night && notesLit(s) === 3,
     },
   ),
 ]

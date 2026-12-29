@@ -22,7 +22,7 @@ const defaults = {
   chimes: new Set(),
   roster: {
     selected: 'lumen',
-    xp: { lumen: 0, fox: 0, owl: 0, ray: 0, hare: 0, ember: 0, hart: 0 },
+    xp: { lumen: 0, fox: 0, owl: 0, ray: 0, hare: 0, ember: 0, hart: 0, silkmoth: 0 },
     evolved: new Set(),
     exalted: new Set(),
   },

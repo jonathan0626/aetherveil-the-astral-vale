@@ -10,10 +10,12 @@ import { travelScale } from './companion-size.js'
 import { createHare } from './lunar-hare.js'
 import { createPhoenix } from './ember-phoenix.js'
 import { createHart } from './verdant-hart.js'
+import { createSilkmoth } from './silk-moth.js'
 export const makers = {
   hare: createHare,
   ember: createPhoenix,
   hart: createHart,
+  silkmoth: createSilkmoth,
   lumen: createDrake,
   fox: createFox,
   owl: createOwl,

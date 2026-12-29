@@ -9,7 +9,10 @@ test('each patrol has a rigged single-mesh silhouette within the mobile and desk
   const ids = new Set(territories.map(({ species, gate }) => species ?? gate.id))
   assert.deepEqual(
     ids,
-    new Set(['briar', 'ember', 'frost', 'storm', 'crown', 'colossus', 'scarab', 'scorpion']),
+    new Set([
+      'briar', 'ember', 'frost', 'storm', 'crown', 'colossus', 'scarab', 'scorpion',
+      'plume', 'pangolin',
+    ]),
   )
   for (const low of [true, false]) {
     const silhouettes = new Set()
@@ -41,7 +44,8 @@ test('each patrol has a rigged single-mesh silhouette within the mobile and desk
       g.computeBoundingBox()
       const bounds = g.boundingBox
       assert.ok(Math.abs(bounds.min.y) < 0.03)
-      const height = { colossus: 3.35, scarab: 1.865, scorpion: 2.22 }[id]
+      if (id === 'plume') for (let joint = 8; joint < 14; joint++) assert.ok(parts.has(joint))
+      const height = { colossus: 3.35, scarab: 1.865, scorpion: 2.22, plume: 2.29, pangolin: 1.76 }[id]
       if (height) assert.ok(Math.abs(height - bounds.max.y) < 0.1)
       silhouettes.add(g.boundingBox.max.toArray().join(','))
       g.dispose()
@@ -100,12 +104,12 @@ test('elite silhouettes never fall back to their region, including on the same s
     const shadows = root.getObjectByName('Paw shadows')
     const meshes = ids.map((id) => root.getObjectByName(id + ' prowlers'))
     assert.equal(new Set(meshes.map((m) => m.material)).size, 1)
-    assert.equal(new Set(meshes.map((m) => m.geometry)).size, 8)
+    assert.equal(new Set(meshes.map((m) => m.geometry)).size, ids.length)
     const pose = (charge, lunge, frozen) => {
       for (const e of wildlife) Object.assign(e, { charge, lunge, frozen })
       render(1.04, { wildlife }, player)
-      assert.equal(root.children.filter((m) => m.visible).length, 9)
-      assert.equal(shadows.count, 8)
+      assert.equal(root.children.filter((m) => m.visible).length, ids.length + 1)
+      assert.equal(shadows.count, ids.length)
       assert.ok(shadows.geometry.attributes.extent.array.every(Number.isFinite))
       for (const mesh of meshes) {
         assert.equal(mesh.count, 1)

@@ -1,5 +1,6 @@
 import {
   skylineTrails,
+  eyriePath,
   highRoad,
   districtRoads,
   hallRoads,
@@ -345,6 +346,9 @@ const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
 export const landmarks = [village, falls, ...uplands, ...ridgeSites]
 export const sites = [home, ...seals, ...landmarks]
 // Each gate is the safe southern edge of a clearing. Keep the lake untouched.
+export const eyrie = {
+  id: 'gale', rank: 7, en: 'Windloom Eyrie', zh: '織風巢庭', x: 1390, y: 66, z: 111, hue: 0x63e3d2,
+}
 export const gates = [
   {
     id: 'mirror',
@@ -361,6 +365,7 @@ export const gates = [
   { id: 'briar', rank: 2, en: 'Thornwood', zh: '荊棘森境', x: -157, y: 24, z: 72, hue: 0x74ed91 },
   { id: 'frost', rank: 4, en: 'Rimefell', zh: '霜牙山脊', x: 161, y: 17, z: -40, hue: 0x8dc7ff },
   { id: 'storm', rank: 6, en: 'Stormrest', zh: '雷鳴高地', x: 151, y: 8, z: 42, hue: 0xffdc73 },
+  eyrie,
 ]
 // The three high passes join existing footpaths well inside the old ridgeline.
 export const passes = [
@@ -433,6 +438,7 @@ export const sanctuaryTrails = [
 ]
 export const tracks = [
   ...skylineTrails,
+  eyriePath,
   ...hallRoads,
   ...districtRoads,
   ...highRoad,
@@ -679,6 +685,7 @@ function indexFoundations(sites, minDistance, edge) {
 for (const site of uplands) indexTerrain('meadows', site, meadowEdge)
 indexFoundations(ridgeSites, 640, 77)
 indexFoundations([silkFord], 640, 59)
+indexFoundations([{ ...eyrie, z: eyrie.z - 12, clear: 32 }], 640, 70)
 indexFoundations(halls, 515, 80)
 indexFoundations(districts, 432, 63)
 indexFoundations(retreats, 218)
@@ -947,6 +954,9 @@ export function isClear(x, z, r = 0) {
     (x + 380) ** 2 + (z + 148) ** 2 < (8 + r) ** 2 ||
     (x + 118) ** 2 + (z - 388) ** 2 < (8 + r) ** 2 ||
     (x - silkFord.x) ** 2 + (z - silkFord.z) ** 2 < (silkFord.clear + r) ** 2 ||
+    (x - eyrie.x) ** 2 + (z - eyrie.z + 12) ** 2 < (33 + r) ** 2 ||
+    (x - 1240) ** 2 + (z - 173) ** 2 < (14 + r) ** 2 ||
+    (x - 1800) ** 2 + (z - 179) ** 2 < (14 + r) ** 2 ||
     ridgeSites.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < ((s.clear ?? 35) + r) ** 2) ||
     halls.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (34 + r) ** 2) ||
     retreats.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.clear + r) ** 2) ||

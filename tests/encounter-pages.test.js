@@ -46,6 +46,6 @@ test('all bilingual encounters have standalone previews, real links and one shar
       assert.ok(contents.length > 10000 && contents.length < 300000)
     }
   }
-  assert.equal(cards.size, 7)
-  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 18)
+  assert.equal(cards.size, spirits.length)
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 4 + 2 * spirits.length)
 })

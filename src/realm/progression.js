@@ -13,6 +13,7 @@ export const crests = {
   frost: { attack: 8, defense: 7 },
   crown: { attack: 10, flight: 10 },
   storm: { flight: 23 },
+  gale: { defense: 5, attack: 6, flight: 8 },
 }
 export const forge = {
   wand: { stat: 'attack', step: 4 },

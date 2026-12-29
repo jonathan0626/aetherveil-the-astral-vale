@@ -54,20 +54,20 @@ test('the XP meter resets exactly at each threshold and stops at level 20', () =
 test('experience scales with region and a boss can carry XP across two thresholds', () => {
   assert.deepEqual(
     regions.map((g) => g.id),
-    ['mirror', 'briar', 'ember', 'frost', 'crown', 'storm'],
+    ['mirror', 'briar', 'ember', 'frost', 'crown', 'storm', 'gale'],
   )
   assert.deepEqual(
     regions.map((g) => defeat(journal(), g, false).xp),
-    [18, 22, 26, 30, 34, 38],
+    [18, 22, 26, 30, 34, 38, 42],
   )
   assert.deepEqual(
     regions.map((g) => defeat(journal(), g, true).xp),
-    [52, 66, 80, 94, 108, 122],
+    [52, 66, 80, 94, 108, 122, 136],
   )
   const settings = journal({ progress: { xp: 79 } })
   const result = defeat(settings, regions.at(-1), true)
   assert.equal(result.levelUp, true)
-  assert.deepEqual(meter(settings.progress.xp), { level: 3, earned: 21, needed: 120 })
+  assert.deepEqual(meter(settings.progress.xp), { level: 3, earned: 35, needed: 120 })
   assert.deepEqual(stats(settings), { attack: 2, defense: 1, flight: 0 })
 })
 
@@ -183,7 +183,7 @@ test('malformed progression is normalized field by field and capped on load and 
   const p = settings.progress
   assert.deepEqual(p.owned, ['mirror'])
   assert.equal(p.crest, null)
-  assert.deepEqual(p.misses, { mirror: 0, briar: 4, ember: 0, crown: 0, storm: 0, frost: 0 })
+  assert.deepEqual(p.misses, { mirror: 0, briar: 4, ember: 0, crown: 0, storm: 0, frost: 0, gale: 0 })
   assert.deepEqual(p.ranks, { wand: 5, armor: 0, broom: 0 })
   assert.equal(p.xp, 4940)
   assert.equal(p.core, 9999)

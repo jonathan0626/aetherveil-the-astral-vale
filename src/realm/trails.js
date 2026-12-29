@@ -1,5 +1,6 @@
 import { dens, denFor, objective, phaseOf, stepFor } from './encounters.js'
 import { seals } from './valley.js'
+import { notesLit } from './windweave.js'
 import { canTravel } from './journey.js'
 import { awake, activeId, formOf, formName, canEvolve, rankOf, tintOf } from './bond.js'
 
@@ -29,7 +30,10 @@ export function travelSite(s, d) {
 }
 export function rumorStatus(s, d) {
   const text = (en, zh) => (s.zh ? zh : en)
-  if (d.id === 'hare') {
+  if (d.id === 'silkmoth') {
+    if (notesLit(s) < 3) return text('Cloudloom bells ', '雲織風鈴 ') + notesLit(s) + ' / 3'
+    if (!s.night) return text('Return at night', '入夜後回來')
+  } else if (d.id === 'hare') {
     if (s.chimes.size < 3) return text('Chimes ', '星鈴 ') + s.chimes.size + ' / 3'
     if (!s.night) return text('Switch to night', '切換至夜晚')
   } else if (d.id === 'ember') {
@@ -92,7 +96,9 @@ export function trialInfo(s, d) {
     ),
     mote: text('Touch the glimmer at the end of the trail.', '跟著星光，靠近發亮的碎片。'),
     tune: text('Greet the spirit and repeat the melody.', '拜訪星伴，聽完旋律後依序回應。'),
-    bloom: text('Cast Wildbloom close to the spirit.', '在星伴身邊施放繁花之息。'),
+    bloom: d.id === 'silkmoth'
+      ? text('Look just east of the mill for the dye line.', '在風磨東側尋找晾曬絹布的染架。')
+      : text('Cast Wildbloom close to the spirit.', '在星伴身邊施放繁花之息。'),
     nova: text('Cast Resonance close to the spirit.', '在星伴身邊施放星鈴共鳴。'),
   }
   return {

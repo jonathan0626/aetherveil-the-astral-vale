@@ -49,7 +49,18 @@ function enamel(boss, low) {
       float flex=state.x*(1.-state.y);
       float side=sign(position.x);
       float reach=abs(position.x);
-      if(panel.x>10.5) {
+      if(panel.x>11.5) {
+        // The silk train catches the updraft as the weaver prepares a cast.
+        // Keep the roots pinned and the flare legible with motion disabled.
+        float along=vein.y;
+        float pulse=time*2.85-6.8*along+.32*side;
+        float drift=along*along*(1.-.76*roost);
+        float a=side*drift*(.24*sin(pulse)+.53*flex);
+        mat2 curve=mat2(cos(a),sin(a),-sin(a),cos(a));
+        moved.xy=curve*moved.xy;
+        moved.y+=drift*(.33*cos(pulse)+.48*flex);
+        objectNormal.xy=curve*objectNormal.xy;
+      } else if(panel.x>10.5) {
         // Progressive tail bend propagated from the spine to its tip.
         float lag=max(0.,-position.z-.72);
         moved.x+=lag*(.19+.08*flex)*sin(time*2.47-1.8*lag);
@@ -165,7 +176,21 @@ function enamel(boss, low) {
       float skyBand=1.-smoothstep(.035,.27,abs(reflected.y-.49));
       vec3 sky=skyBand*vec3(.13,.175,.26);
       #endif
-      if(enamel>13.5) {
+      if(enamel>14.5) {
+        // A bronze selvedge and an embroidered eye on each silk pennant.
+        float edge=abs(vein.x*2.-1.);
+        float hem=smoothstep(.77,.92,edge);
+        float pupil=length(vec2(edge,(vein.y-.76)*5.1));
+        float ring=1.-smoothstep(.05,.14,abs(pupil-.54));
+        float gleam=1.-smoothstep(.07,.24,pupil);
+        vec3 dye=mix(vec3(.04,.72,.67),vec3(1.72,.42,.03),charge);
+        outgoingLight+=dye*(gleam+.16*rim+.32*charge);
+        outgoingLight+=vec3(.96,.54,.17)*(.52*hem+.81*ring);
+        #ifdef VALE_FINE
+        float thread=.5+.5*sin(35.*vein.y-2.9*clock-3.*edge);
+        outgoingLight+=sky*(.31+rim)+dye*(.09+.23*charge)*thread*shell;
+        #endif
+      } else if(enamel>13.5) {
         // Inlaid silver arcs picked out by grazing light along the eclipse blades.
         float scallop=.47+.2*sin(3.14159*vein.x);
         float ribbon=1.-smoothstep(.009,.03,abs(vein.y-scallop));

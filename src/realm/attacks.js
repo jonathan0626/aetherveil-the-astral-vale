@@ -10,6 +10,7 @@ const motion = {
   briar: [0.42, 0.7, 0.22, 14],
   frost: [1.45, 1.95, 0.3, 12],
   storm: [3.6, 1.45, 0.9, 14],
+  gale: [4.3, 1.13, 1.04, 15],
 }
 
 // Pursuit is player-relative. The encounter tracks each guardian's own
@@ -42,7 +43,7 @@ export function pursue(e, eye, time, dt, world) {
   const lift = id === 'ember' ? 1.2 - 1.8 * e.charge : 0
   const rest = e.home.y + Math.sin(phase * 2) * height + lift
   const y = Math.max(rest, Math.min(eye.y + 0.5, e.home.y + 18))
-  const floor = surface(x, z) + (e.boss ? 3.85 : 2.35)
+  const floor = surface(x, z) + (e.minLift ?? (e.boss ? 3.85 : 2.35))
   const targetY = Math.max(floor, e.y + (1 - Math.exp(-dt * 2.4)) * (y - e.y))
   if (!world.blocked(x, targetY - 0.8, z)) {
     e.x = x
@@ -50,7 +51,7 @@ export function pursue(e, eye, time, dt, world) {
     e.y = targetY
   } else
     e.y = Math.max(
-      surface(e.x, e.z) + (e.boss ? 3.85 : 2.35),
+      surface(e.x, e.z) + (e.minLift ?? (e.boss ? 3.85 : 2.35)),
       Math.min(e.home.y + 18, e.y + dt * 3),
     )
 }
@@ -63,7 +64,7 @@ export function flyHome(e, dt, world) {
   const fraction = Math.min(1, (9 * dt) / Math.max(0.001, Math.hypot(dx, dz)))
   const x = e.x + dx * fraction,
     z = e.z + dz * fraction
-  const floor = surface(x, z) + (e.boss ? 3.85 : 2.35)
+  const floor = surface(x, z) + (e.minLift ?? (e.boss ? 3.85 : 2.35))
   const target = Math.max(floor, e.home.y)
   let y = Math.max(floor, e.y + clamp(target - e.y, -8 * dt, 8 * dt))
   if (world.blocked(x, y - 0.8, z)) {
@@ -177,12 +178,25 @@ export function fireVolley(orbs, e, eye, p) {
       vz: dz / eta + rightZ * lateral,
       ax: rightX * a,
       az: rightZ * a,
-      hue: e.gate.hue,
+      hue: id === 'gale' && !first ? 0xffcc6e : e.gate.hue,
       damage: (e.boss ? 28 : 18) + e.level * 2,
     })
     count++
   }
-  if (id === 'crown') {
+  if (id === 'gale') {
+    // A fork of turquoise threads leaves a seam. The queen closes it
+    // with a fresh golden shot after a full second wind-up.
+    if (!e.boss) {
+      shoot()
+      shoot(e.index ? -0.23 : 0.23)
+    } else if (first) {
+      for (let wing = -1; wing <= 1; wing += 2) {
+        shoot(wing * 0.18)
+        shoot(wing * 0.37)
+        if (e.enraged) shoot(wing * 0.56)
+      }
+    } else shoot()
+  } else if (id === 'crown') {
     for (let i = 0; i <= tier; i++) {
       shoot(0.42 + i * 0.4, 0, true)
       shoot(-0.42 - i * 0.4, 0, true)
@@ -206,12 +220,13 @@ export function fireVolley(orbs, e, eye, p) {
   // Follow-ups use the same timer as normal volleys. No callbacks survive
   // an interruption, a defeat or a transfer to another gate.
   if (!first) e.remaining--
-  else if (id === 'mirror' && e.boss) e.remaining = 1
+  else if ((id === 'mirror' || id === 'gale') && e.boss) e.remaining = 1
   else if (id === 'frost') e.remaining = 1 + tier
   return count
 }
 
 export function nextAttack(e) {
+  if (e.gate.id === 'gale' && e.boss) return e.remaining ? 1.36 : e.enraged ? 2.05 : 2.55
   if (e.remaining) return e.gate.id === 'frost' ? 0.62 : 1.12
   return Math.max(1.62, (e.boss ? 3.1 : 4.02) - 0.24 * e.level - (e.enraged ? 0.65 : 0))
 }

@@ -62,7 +62,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   const voices = known(havens, 'voices')
   for (const id of voices) if (!places.has(id)) voices.delete(id)
   const roster = readRoster(data?.roster, { friends, victories })
-  const tasks = readTasks(data?.tasks, friends, { found, chimes, victories })
+
   const settings = {
     ...readPrelude(data),
     ...readHalls(data),
@@ -77,8 +77,6 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     progress: readProgress(data?.progress),
     found,
     friends,
-    tasks,
-    trail: readTrail(data?.trail, tasks, friends),
     roster,
     chimes,
     drake: readBond(data?.drake, chimes.size, unlocked({ friends }, roster.selected)),
@@ -104,6 +102,10 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   readChart(settings, data?.chart, data?.rayName)
   readSluices(settings, data?.sluices)
   readWeave(settings, data?.windweave)
+  if (friends.has('silkmoth') && victories.has('gale') &&
+      (data?.satchel === 'stitched' || data?.satchel === 'delivered')) settings.satchel = data.satchel
+  settings.tasks = readTasks(data?.tasks, friends, settings)
+  settings.trail = readTrail(data?.trail, settings.tasks, friends)
   readSkies(settings, data?.skies)
   return settings
 }

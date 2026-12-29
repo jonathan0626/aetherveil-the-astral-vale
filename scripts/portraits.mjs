@@ -34,6 +34,7 @@ try {
   const portraits = await page.evaluate(render)
   await mkdir(output, { recursive: true })
   for (const [id, data] of Object.entries(portraits)) {
+    if (process.argv.length > 2 && !process.argv.slice(2).includes(id)) continue
     await writeFile(new URL(id + '.webp', output), Buffer.from(data, 'base64'))
   }
   console.log(Object.keys(portraits).length + ' portraits rendered.')
@@ -115,6 +116,7 @@ function render() {
       ember: [0.18, 2.86, 0.03, 0.09],
       frost: [0.04, 2.17, 0.21, 0.01],
       storm: [-0.59, 1.15, 0.07, -0.17],
+      gale: [-0.36, 1.52, 0.19, -0.12],
       crown: [0.21, 0.96, 0.13, 0.12],
     },
     boss: {
@@ -123,6 +125,7 @@ function render() {
       ember: [-0.36, 2.75, 0.07, -0.08],
       frost: [-1.22, 0.68, 0.02, -0.02],
       storm: [0.11, 2.56, 0.04, 0.09],
+      gale: [0.19, 2.26, 0.18, 0.07],
       crown: [-0.1, 2.03, -0.04, -0.08],
     },
   }
@@ -153,6 +156,8 @@ function render() {
         colossus: [-0.42, 0.08, 2.43, 2, 0, 0],
         scarab: [0.59, 0.31, 1.11, 2, 0.36, 0],
         scorpion: [-0.62, 0.32, 1.13, 1, 0, 0],
+        plume: [-0.79, 0.12, 1.36, 1.6, 0, 0.43],
+        pangolin: [0.95, 0.24, 2.34, 2.5, 0, 0],
       }
       group.rotation.y = 0
       const wildlife = createWildlife()

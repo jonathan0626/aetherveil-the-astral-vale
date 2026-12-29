@@ -27,6 +27,8 @@
 
 Head east from **Sunfall Terraces**. A spool of scarlet thread is missing, and Iri has a trick for coaxing two kites into the sky. Find the windweaver and her courier at the 32nd landmark, **Cloudloom Spire**.
 
+West of the mill, the north fork climbs to **Windloom Eyrie**. Slip past the Shuttlewings and watch for the Stormweaver’s golden dart. Return after dark to find a [Moonsilk Moth](./docs/guide.md#companions-of-the-vale) with a torn wing.
+
 [Follow the kite lanterns](./docs/guide.md#cloudloom-spire)
 
 ## Eight constellations across the original 31 landmarks
@@ -73,8 +75,8 @@ Four keepers look after six species across three habitats. Put down your wand an
 | If you like… | Start here |
 | --- | --- |
 | A mystery | Ask Lyra [who she’s waiting for](./docs/guide.md#the-missing-hour). Follow the clues to Hushbell Abbey to hear the missing hour. |
-| Companions | Bring a chime to [Lumen](./docs/guide.md#companions-of-the-vale) by the bridge. Each of the seven spirits has three forms. |
-| Wand duels | Scout [Glasswater](./docs/guide.md#six-battle-gates) on the map. Compare the warden and boss, learn the dodge cue and find the vault after the fight. |
+| Companions | Bring a chime to [Lumen](./docs/guide.md#companions-of-the-vale) by the bridge. Each of the eight spirits has three forms. |
+| Wand duels | Scout [Glasswater](./docs/guide.md#seven-battle-gates) on the map. Compare the warden and boss, learn the dodge cue and find the vault after the fight. |
 | A mountain walk | Follow moth lamps to [Frostveil Cloister](./docs/guide.md#frostveil-cloister). Find both wing marks between the stained-glass windows. |
 
 <details>

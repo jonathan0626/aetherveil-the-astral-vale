@@ -1,7 +1,7 @@
 import { clearRoutine, forage, linkNeighbours, socialPause } from './ecosystem.js'
 import { wildWindup } from './attacks.js'
 import { cleaveReach } from './timing.js'
-import { gates, radius, surface, mistfen, orchard, moonsail } from './valley.js'
+import { gates, radius, surface, mistfen, orchard, moonsail, cloudloom } from './valley.js'
 import { insideFold, pasture } from './orchard-herd.js'
 export { feedFlock, flockStage } from './orchard-herd.js'
 
@@ -56,6 +56,14 @@ const routes = [
   // 18 m from either lane, beyond the wolves' 17 m detection radius.
   ['frost', moonsail.x + 31, moonsail.z - 6.4, 0, 3.2, 'moonrise'],
   ['frost', moonsail.x + 31, moonsail.z + 6.4, 0, 3.2, 'moonrise'],
+  // Two narrow runs parallel to the silk road, each with a designated lookout.
+  ['plume', 1234, 172, 3.7, 0.65, 'reed'],
+  ['plume', 1246, 174, 3.7, 0.65, 'reed'],
+  ['pangolin', 1794, 173, 3.3, 2.6, 'scree'],
+  ['pangolin', 1806, 184, 3.3, 2.6, 'scree'],
+  // The tower wards share their wild relatives’ rigs but never form a patrol.
+  ['plume', cloudloom.x - 8.1, cloudloom.z + 9.8, 0, 2.1, 'loom'],
+  ['pangolin', cloudloom.x + 8, cloudloom.z + 9.2, 0, 2.2, 'loom'],
 ]
 
 const recovery = 1.36
@@ -138,18 +146,55 @@ export const species = {
     fan: [-0.26, 0, 0.26],
     tip: 1.92,
   },
+  plume: {
+    en: 'Scarlet pheasant',
+    zh: '緋翎雉',
+    region: 'storm',
+    hue: 0xff7360,
+    elite: true,
+    height: 1.2,
+    health: 218,
+    speed: 5.2,
+    tell: 1.24,
+    power: 23,
+    attack: 'sting',
+    reach: 13.5,
+    fan: [-0.32, 0, 0.32],
+    tip: 1.53,
+  },
+  pangolin: {
+    en: 'Mirror pangolin',
+    zh: '鏡甲穿山獸',
+    region: 'frost',
+    hue: 0x8ddded,
+    elite: true,
+    height: 0.88,
+    health: 308,
+    speed: 4.2,
+    tell: 1.3,
+    power: 31,
+    attack: 'charge',
+    reach: 10.8,
+    radius: 1.5,
+    travel: 10.5,
+    duration: 0.72,
+  },
 }
 
 // Elite species use an existing region's reward table, never its gate or
 // patrol model. Keep this distinction on the map as well as in battle.
-export const territories = routes.map(([id, x, z, dx, dz, habitat]) => {
+const homes = routes.map(([id, x, z, dx, dz, habitat]) => {
   const kind = species[id]
   const gate = gates.find((g) => g.id === (kind.region ?? id))
   return { species: id, hue: kind.hue ?? gate.hue, gate, x, z, dx, dz, habitat }
 })
 
+export const wildlifeCapacity = homes.length
+export const territories = homes.filter((t) => t.habitat !== 'loom')
+export const isLoomWard = (e) => e.home?.habitat === 'loom'
+
 export function createWildlife() {
-  const herd = territories.map((home, i) => {
+  const herd = homes.map((home, i) => {
     const kind = species[home.species]
     const e = {
       ground: true,
@@ -348,7 +393,52 @@ export function resetAfterWatch(e) {
   e.side = 1
 }
 
+// Use the same solar minutes as the weaver and the courier. Each ward
+// approaches before the food is scattered and leaves when its keeper does.
+const meals = {
+  iri: { start: 5, end: 19, from: 12, to: 24, z: 5.8 },
+  kestrel: { start: 16, end: 8, from: 45, to: 55, z: 4.7 },
+}
+
+export function loomMeal(id, hour, lead = 0) {
+  const shift = meals[id]
+  if (!shift || !Number.isFinite(hour)) return false
+  const { start, end, from, to } = shift
+  if (start < end ? hour < start || hour >= end : hour < start && hour >= end) return false
+  const minute = (hour - Math.floor(hour)) * 60 + 1e-8
+  return minute >= from - lead && minute < to
+}
+
+function feedWard(e, world, dt, hour, time) {
+  const bird = e.species === 'plume'
+  const id = bird ? 'iri' : 'kestrel'
+  if (!loomMeal(id, hour, 4)) return false
+  const dx = e.home.x - e.x, dz = cloudloom.z + meals[id].z - e.z
+  const ease = 1 - Math.exp(-dt * 8)
+  e.pause = e.stuck = 0
+  e.side = 1
+  if (dx * dx + dz * dz > 0.24 ** 2) {
+    e.activity = 'walk'
+    e.lower *= 1 - ease
+    e.look *= 1 - ease
+    walk(e, world, Math.atan2(dx, dz), dt, 2.12)
+  } else {
+    const eating = loomMeal(id, hour)
+    e.activity = !eating ? 'listen' : bird ? 'peck' : 'dig'
+    // Face the scatter just in front of the keeper, instead of clipping
+    // the long beak or muzzle through their hands.
+    turn(e, (bird ? 1 : -1) * 2.85, dt)
+    e.speed *= 1 - ease
+    const bite = bird ? 0.82 + 0.18 * Math.sin(time * 9) : 0.86 + 0.14 * Math.sin(time * 4)
+    e.lower += ((eating ? bite : 0) - e.lower) * ease
+    e.look += (0.36 * Math.sin(time * 2.7) - e.look) * ease
+  }
+  return true
+}
+
 function patrol(e, world, dt, hour, time, neighbour, visitor, range2, monster) {
+  const ward = isLoomWard(e)
+  if (ward && feedWard(e, world, dt, hour, time)) return
   const { x, z, dx, dz } = e.home
   if (
     !e.returning &&
@@ -358,6 +448,7 @@ function patrol(e, world, dt, hour, time, neighbour, visitor, range2, monster) {
     return
   if (
     !e.returning &&
+    !ward &&
     Number.isFinite(hour) &&
     socialPause(e, neighbour, visitor, range2, hour, time, dt, monster)
   )
@@ -388,7 +479,7 @@ function patrol(e, world, dt, hour, time, neighbour, visitor, range2, monster) {
 }
 
 export function provoke(e, monster) {
-  if (e.hunting) return
+  if (e.hunting || isLoomWard(e)) return
   e.trail = null
   clearRoutine(e)
   e.hunting = true
@@ -535,6 +626,7 @@ export function advanceBeast(
       e.scan = 0.18
       if (
         !protectedArea &&
+        !isLoomWard(e) &&
         !e.returning &&
         (e.home.habitat !== 'fold' || (!e.meal && insideFold(p))) &&
         range2 < (pack ? 20 : 17) ** 2 &&
@@ -552,7 +644,23 @@ export function advanceBeast(
   const yaw = Math.atan2(dx, dz)
   const attack = e.kind.attack
   const lineDash = attack === 'dash' || attack === 'charge'
+  // A rider on the uphill shoulder of the eastern road can be several
+  // metres above a pangolin. Reserve its countershot for airborne targets.
   e.timer = Math.max(0, e.timer - dt)
+  const grounded =
+    high < 1.55 ||
+    (e.species === 'pangolin' &&
+      high < 4 &&
+      range2 < sightRange ** 2 &&
+      !e.timer && !e.charge && !e.lunge &&
+      Math.abs(p.y - surface(p.x, p.z)) < 1.55)
+  // On the silk road, one hunter holds the lane while the other warns.
+  // Never place two overlapping volleys or armoured charges in the same tell.
+  const yielding =
+    (e.species === 'plume' || e.species === 'pangolin') &&
+    neighbour?.species === e.species &&
+    neighbour.alive && neighbour.hunting && !neighbour.frozen &&
+    (neighbour.charge || neighbour.lunge || neighbour.timer > recovery)
   if (e.lunge > 0) {
     if (lineDash) return pounce(e, world, p, eye, dt, trace, slash)
     if (attack === 'quake') return quake(e, world, p, eye, dt, trace, slash)
@@ -596,6 +704,9 @@ export function advanceBeast(
         : range2 <= cleaveReach ** 2 && Math.cos(yaw - e.yaw) >= 0.5
     const hit = inZone && high < 1.55 && !trace(world, e, eye)
     slash(e, hit, eye)
+  } else if (yielding && !e.timer) {
+    turn(e, yaw, dt)
+    e.speed = 0
   } else if (pack && !e.timer && (neighbour.charge || neighbour.lunge ||
       neighbour.timer > recovery - 0.53)) {
     // One visible warning at a time. The second wolf arcs across the
@@ -608,7 +719,7 @@ export function advanceBeast(
       e.speed = 0
     }
   } else if (
-    high >= 1.55 &&
+    !grounded &&
     attack !== 'sting' &&
     reachable &&
     range2 <= sightRange ** 2 &&
@@ -622,7 +733,7 @@ export function advanceBeast(
     monster?.('windup', e)
   } else if (
     range2 < (e.kind.reach ?? 3.15) ** 2 &&
-    (attack === 'sting' ? reachable : high < 1.55) &&
+    (attack === 'sting' ? reachable : grounded) &&
     e.timer === 0 &&
     !trace(world, e, eye)
   ) {
@@ -632,6 +743,14 @@ export function advanceBeast(
     if (attack === 'sting')
       e.shotPitch = Math.atan2(eye.y - e.floor - e.kind.tip, Math.sqrt(range2))
     monster?.('windup', e)
+  } else if (e.species === 'plume' && e.timer > 0) {
+    // Circle the rider in the same direction to preserve the angle
+    // between volleys. Close birds peel outward to keep a clear shot.
+    const crowded = neighbour?.alive && (e.x - neighbour.x) ** 2 + (e.z - neighbour.z) ** 2 < 4 ** 2
+    const heading = crowded
+      ? Math.atan2(e.x - neighbour.x, e.z - neighbour.z)
+      : yaw + (range2 < 8 ** 2 ? 2.46 : 1.31)
+    walk(e, world, heading, dt, 3.35)
   } else if (attack === 'sting' && e.timer > 0 && range2 < 6 ** 2) {
     // The scorpion backs away after releasing a volley to reopen the fan.
     walk(e, world, yaw + Math.PI, dt, 2.8)
