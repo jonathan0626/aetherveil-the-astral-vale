@@ -37,7 +37,9 @@
         "isAccessibleForFree": true,
         "trailer": {
           "@type": "VideoObject",
-          "name": "AETHERVEIL · Gameplay trailer",
+          "name": "AETHERVEIL · 4K gameplay trailer",
+          "duration": "PT1M",
+          "description": "A flight over Mirrorlake, a duel with the wardens and the return of the waters at Prism Aqueduct.",
           "url": "https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html",
           "thumbnailUrl": "https://jonathan0626.github.io/aetherveil-the-astral-vale/film.jpg",
           "contentUrl": "https://jonathan0626.github.io/aetherveil-the-astral-vale/aetherveil.mp4"
@@ -622,7 +624,34 @@
           ><button id="atlasLoot" data-i="chests"></button
           ><button id="atlasSpirits" data-i="spiritTab"></button>
         </div>
-        <canvas id="chart"></canvas>
+        <div id="mapWindow">
+          <canvas id="chart"></canvas>
+          <button type="button" id="gateExtent" hidden aria-pressed="false"></button>
+          <div id="mapTools" hidden>
+            <span id="mapCount"></span>
+            <button type="button" id="zoomChart" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="6.7"/><path d="M15 15 21 21M7 10h6"/><path d="M10 7v6"/>
+              </svg>
+            </button>
+            <button type="button" id="centerChart" hidden>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="7.5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><path fill="currentColor" d="m12 9 2.5 3-2.5 3-2.5-3z"/>
+              </svg>
+            </button>
+            <span id="mapScale"></span>
+            <span id="panNote"></span>
+          </div>
+        </div>
+        <button id="openStars" type="button" hidden aria-expanded="false" aria-controls="starJournal">
+          <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M16 7Q10 3 2 6v20q8-3 14 1 6-4 14-1V6q-8-3-14 1ZM16 22v5"/>
+            <path d="m16 8 1.7 5.8L23 16l-5.3 1.7L16 23l-1.8-5.3L9 16l5.2-2.2Z" fill="currentColor"/>
+            <path d="M7 9v4m-2-2h4m16 7v5m-2-2h4"/>
+          </svg>
+          <b></b><span></span><small></small>
+          <svg aria-hidden="true" viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 4 8 8-8 8"/></svg>
+        </button>
         <div id="destinations"></div>
         <section id="streetDirectory" hidden>
           <header><h3></h3><button id="showResidents" type="button"></button></header>
@@ -646,11 +675,69 @@
             <button id="trailWarp"></button><button id="trailTrack" class="primary"></button>
           </div>
         </section>
+        <section id="gateReport" hidden aria-labelledby="gateCreature">
+          <div id="gateSwitch">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path id="gateCrest"/></svg>
+            <button type="button" id="gateWarden"></button>
+            <button type="button" id="gateBoss"></button>
+          </div>
+          <div id="gateProfile" aria-live="polite">
+            <img id="gatePortrait" alt="" decoding="async"/>
+            <article>
+              <header><h3 id="gateCreature"></h3><small id="gateHealth"></small></header>
+              <b id="gateSkill"></b>
+              <p id="gateAdvice"></p>
+            </article>
+          </div>
+          <button type="button" id="gateVault">
+            <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 15v-3q0-6 6-6h14q6 0 6 6v3H3Zm1 2v9h24v-9M9 6v20m14 0v20M16 12l4 4-4 5-4-5Z"/>
+            </svg>
+            <span><small id="gateRarity"></small><b id="gateReward"></b></span>
+            <span id="gateStatus"></span>
+          </button>
+        </section>
         <div id="route">
-          <span id="destination"></span>
+          <span id="destination" aria-live="polite"></span>
+          <button id="walkRoute" type="button" hidden></button>
           <button id="streetView" type="button"></button>
           <button id="go"></button>
         </div>
+        <section id="starJournal" aria-labelledby="starHeading" hidden>
+          <header>
+            <button id="starBack" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="m11 4-8 8 8 8M3 12h18"/>
+              </svg><span></span>
+            </button>
+            <h2 id="starHeading"></h2>
+            <small id="skyCount"></small>
+          </header>
+          <div id="starGroups" role="group"></div>
+          <div id="starPages">
+            <div id="starPortrait">
+              <div id="starArt" aria-hidden="true"></div>
+              <div id="starCaption">
+                <small id="signStatus"></small>
+                <h3 id="signTitle"></h3>
+                <p id="starHost"></p>
+              </div>
+              <button type="button" id="starMeet"></button>
+            </div>
+            <div id="starTasks">
+              <div id="starSteps" role="group"></div>
+              <div id="reading" aria-live="polite" aria-atomic="true">
+                <h4></h4>
+                <p></p>
+              </div>
+              <div id="starActions">
+                <button type="button" id="starPin"></button>
+                <button type="button" id="starGuide" hidden></button>
+                <button type="button" id="skyLook" hidden></button>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
     </dialog>
     <section id="fenWatch" tabindex="-1" role="dialog" aria-labelledby="fenTitle" hidden>

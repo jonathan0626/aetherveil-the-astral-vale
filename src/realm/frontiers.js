@@ -2,6 +2,7 @@ import * as T from 'three'
 import { assembleStatic } from './static-batch.js'
 import { frontiers, heightAt, pathDistance, prng, radius } from './valley.js'
 import { territories } from './wildlife.js'
+import { habitats, fauna } from './habitat-data.js'
 
 const tau = Math.PI * 2
 const brass = 0xc39050
@@ -193,6 +194,7 @@ export function workshop(site, low, texture, glow) {
     form,
     branch,
     solid,
+    solids,
     ground,
     bake,
   }
@@ -575,11 +577,35 @@ function outskirts(w, index) {
     }
   }
 }
+// Bake a shallow woven cup at each real roost. Keep the travel lane
+// walkable and let the existing close-detail batch cull it at distance.
+function roosts({ filigree, form, branch, rock, gem, column, low }, patch) {
+  for (const { id, dens } of patch.groups) {
+    if (!fauna[id].perch) continue
+    const ice = id === 'kite', size = ice ? 0.46 : 0.26
+    const count = low ? 8 : 12
+    for (const [x, z] of dens) {
+      form(filigree, rock, ice ? 0x755650 : 0x4b6329, x, 0.024, z, size, 0.124, size)
+      for (let i = 0; i < count; i++) {
+        const turn = tau * i / count
+        const dx = size * Math.sin(turn), dz = size * Math.cos(turn)
+        const y = 0.123 + 0.019 * Math.sin(i * 4)
+        branch(filigree, i % 2 ? 0x9f6c38 : 0xc3955a,
+          [x + dx - dz * 0.46, 0.088, z + dz + dx * 0.46],
+          [x + dx + dz * 0.46, y, z + dz - dx * 0.46], 0.034, column)
+        if (i % 2) form(filigree, gem, ice ? 0xb7efff : 0x9ed44e,
+          x + dx, y, z + dz, 0.063, 0.094, 0.047, 0.72, turn)
+      }
+    }
+  }
+}
+
 export function frontierDistrict(site, low, texture, glow) {
   const w = workshop(site, low, texture, glow)
   const i = frontiers.indexOf(site)
   const build = { spirefall: ice, canopy, kiln }[site.id]
   build(w)
+  roosts(w, habitats[i])
   outskirts(w, i)
   return w.bake()
 }

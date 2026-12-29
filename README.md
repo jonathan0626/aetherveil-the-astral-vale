@@ -10,128 +10,109 @@
   <sub><a href="./README.zh-TW.md">繁體中文</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=zh">中文版遊戲</a>　·　Three.js open-world RPG　·　No sign-in</sub>
 </p>
 
-**AETHERVEIL · The Astral Vale** is a fantasy RPG by Jonathan Peng. Follow the lantern moth to Mirrorlake Bridge, find your first broom and cast Resonance between the banners to meet a drake.
+**AETHERVEIL · The Astral Vale** is an open-world browser RPG by Jonathan Peng. Follow a moth through the castle doors, find your first broom across Mirrorlake Bridge and fly toward the lights. Across the Vale, twelve new residents have stories to tell. The work you do together draws constellations in the sky.
 
 <p align="center">
-  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Watch the 32-second gameplay trailer. Fly across Mirrorlake, explore the hidden halls and duel a manta."></a>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en"><img width="100%" src="./docs/film/cover.jpg" alt="Play the one-minute 4K gameplay trailer. A starwhale glides above the rooftops."></a><br>
+  <sub><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=11">00:11 Market</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=25">00:25 Flight</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=29">00:29 Wardens</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=39">00:39 Aqueduct</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=49">00:49 Starwhale</a></sub>
 </p>
 
-[32-second gameplay trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) · [Guide](./docs/guide.md) · [Ideas & artwork](#ideas-and-artwork) · [Devlog](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
-
-## A flight to Frostveil
-
-<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en"><img width="100%" src="./docs/frostveil.jpg" alt="The aurora moth unfolds its wings between the stained-glass windows of Frostveil Cloister."></a>
-
-Follow the moth lamps into the northwest mountains. Two wings lie hidden in the floor of [Frostveil Cloister](./docs/guide.md#frostveil-cloister). Leave your broom at the arch and follow the light.
-
-## Who will cross the lake with you?
-
-<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en"><img width="100%" src="./docs/spirits.jpg" alt="Which spirit sails with you? Flora, Rime and Lumen in their final forms. Open the paper boat story."></a>
-
-[Launch a paper boat](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en) and make three choices to reveal a shareable spirit card. Or start with [Lumen](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirit-lumen.html) and browse all seven encounters. No WebGL required.
-
-**Which spirit should lead the highland duet?** [Tell us your pick and what their call would sound like.](https://github.com/jonathan0626/aetherveil-the-astral-vale/discussions/27)
-
-## Starwhale Bay · Send a song to a friend
-
-<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="100%" src="./docs/starwhale.jpg" alt="A starwhale swims beneath the aurora towards three crystal chimes. Open the playable scene."></a>
-
-<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="202" src="./docs/call-en.svg" alt="Play a melody"></a>
-
-Play the three crystals and watch a starwhale swim closer. Choose **New melody**, play five notes and send the link to a friend. They can call the whale with your tune.
-
-Prefer the long way? In the full game, open **Map → Sites → Starbay** and follow the whale-tail lamps southwest. [Trail and controls](./docs/guide.md#starwhale-bay)
-
-## The Missing Hour
-
-<a href="./docs/hushbell.jpg"><img width="100%" src="./docs/hushbell.jpg" alt="The great bell and rose window of Hushbell Abbey beneath the northern lights"></a>
-
-At midnight Lyra counts twelve strokes. Her brother always rings a thirteenth just for her. Last night he didn’t.
-
-Ask Lyra **“Who are you waiting for?”** in Starclock Hall. Follow two witnesses to [Hushbell Abbey](./docs/guide.md#the-missing-hour), play the notes on her locket and decide how to answer the call.
-
-<details>
-<summary><strong>Explore the gallery · Lotusmere, Sunfall Terraces, the skyline trail and hidden halls</strong></summary>
-
-## Lanterns over Lotusmere
-
-<a href="./docs/lotusmere.jpg"><img width="100%" src="./docs/lotusmere.jpg" alt="Wish lanterns rise above the tiled eaves of Lotusmere, framed by cherry blossom and the aurora."></a>
-
-Take the southern causeway between the reed beds. At the pavilion, step onto the brass lotus and **release the wish lanterns**. Cross the deck to watch them drift over the water. [Three routes to the pavilion](./docs/guide.md#lotusmere-pavilion)
-
-## Sunfall Terraces
-
-<a href="./docs/sunfall.jpg"><img width="100%" src="./docs/sunfall.jpg" alt="Autumn trees frame a brass sun wheel suspended over the stepped falls."></a>
-
-Follow the sun lamps east through the maples. Stand on the compass by the pool and **awaken the sun wheel**. Come back after dark to see gold running through the falls. [Find the three trails](./docs/guide.md#sunfall-terraces)
-
-## The skyline trail
-
-<a href="./docs/skyline-trail.jpg"><img width="100%" src="./docs/skyline-trail.jpg" alt="Zephyr Anchorage on the northeastern rim of the Vale"></a>
-
-Light the mooring beacons at **Zephyr Anchorage**, ring the bronze bell at **Tidebell Sanctuary** and wake the lantern tree in **Moonroot Garden**. The [outer loop](./docs/guide.md#the-skyline-trail) runs for 4.8 km. Stop east of the garden after dawn to watch the stags take turns grazing and keeping watch.
-
-## Starclock Hall
-
-<a href="./docs/starclock-hall.jpg"><img width="100%" src="./docs/starclock-hall.jpg" alt="Lyra greets you below the rose window and great clock"></a>
-
-New journeys begin beneath the great clock. Walk up to Lyra, hear her out and choose **Follow the moth**. At the south doors, press **E** or tap **Open the south doors**. Follow the light down the courtyard steps and across the lake.
-
-[First steps](./docs/guide.md#first-steps) · [Lamplight market](./docs/guide.md#lamplight-market) · [Moonsail Observatory](./docs/guide.md#moonsail-observatory) · [Amberwind Orchard](./docs/guide.md#amberwind-orchard) · [The reed whistle](./docs/guide.md#mistbell-fen) · [A letter for Dawnwing](./docs/guide.md#dawnwing-post) · [Wand combos](./docs/guide.md#wand-combos)
-
-## Three hidden halls
-
-A blue lantern at a fork in the high road marks the path to **Whalewatch Dome**. Walk through the south door, stand beneath the oculus and press **E** or tap the prompt. Two other paths lead to a glassblower’s furnace and a playable pipe organ.
+## Eight constellations, 31 landmarks
 
 <p align="center">
-  <a href="./docs/plates/fireglass.jpg"><img width="49%" src="./docs/plates/fireglass.jpg" alt="A blown-glass lamp over the amber glow of the Fireglass Workshop kiln"></a>&#8201;<a href="./docs/plates/reeds.jpg"><img width="49%" src="./docs/plates/reeds.jpg" alt="Sheet music, candles and rows of brass pipes in the Hall of Reeds"></a>
+  <a href="./docs/star-trails.jpg"><img width="49%" src="./docs/star-trails.jpg" alt="Fia, the silversmith, holds a crescent beside her moon mirror at Vesper Arch."></a>
+  <a href="./docs/lotus-lantern.jpg"><img width="49%" src="./docs/lotus-lantern.jpg" alt="Nori stands beside a folded lotus lantern on the pavilion boardwalk."></a>
+  <br><sub>Fia at Vesper Arch　·　Nori at Lotusmere Pavilion</sub>
 </p>
 
-[Find the three halls](./docs/guide.md#three-hidden-halls) · [Whalewatch Dome](./docs/plates/whalewatch.jpg) · [Look inside the dome](./docs/plates/star-lens.jpg)
+Use Fia’s moon mirror to see which stars you’re missing. Cast **Resonance** beneath the arch to light one. Eight travelling artisans keep different hours, carry their own tools and each have a riddle for you. Earlier saves count toward the trails.
 
-## Starfall Library
+**Try the Lotus Tide first.** Open **M → Sites → Star trails** or tap the minimap. Light the seal at Tidal Cloister, ring the bell at Tidebell Sanctuary and release a lantern at Lotusmere. Find Nori on the boardwalk and solve the riddle for **12 gold**. Choose **Look up** to see the Lotus over the water.
 
-<a href="./docs/plates/rose-window.jpg"><img width="100%" src="./docs/plates/rose-window.jpg" alt="A drake and a gilded wand frame the floating books and stained glass of Starfall Library."></a>
+[All eight trails and their instruments](./docs/guide.md#star-trails) · [How to get your first broom](./docs/guide.md#your-first-flight)
 
-Follow the northern ridge to an open-air library. Cast **Resonance** beneath the rose window. Try two other spells at the waterfall in the west and the mill in the southeast. Awaken all three landmarks to earn **3 shards** once per journey.
+## The western waterworks
+
+<a href="./docs/prism-aqueduct.png"><img width="100%" src="./docs/prism-aqueduct.png" alt="Three waterfalls spill through the arches of Prism Aqueduct under the aurora."></a>
+
+From Moonroot Garden, follow the turquoise drops west to **Prism Aqueduct**. Turn the Amber, Sky and Jade handles in any order. Each opens a different cascade. When the wheel starts turning, find Rivet and try the sluice gauge.
+
+[Walking directions](./docs/guide.md#prism-aqueduct) · [Watch the sluices at 00:39](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=39)
+
+## Leave the clover and step back
 
 <p align="center">
-  <a href="./docs/plates/silverveil.jpg"><img width="49%" src="./docs/plates/silverveil.jpg" alt="Stepping stones lead beneath the wisteria at Silverveil Basin."></a>&#8201;<a href="./docs/plates/honeywind.jpg"><img width="49%" src="./docs/plates/honeywind.jpg" alt="The sails of Honeywind Mill above two timber stalls."></a>
+  <a href="./docs/drift-hares.png"><img width="49%" src="./docs/drift-hares.png" alt="A drift hare feeds on pink clover with two more hares behind it in Starfrost."></a>
+  <a href="./docs/crown-newts.png"><img width="49%" src="./docs/crown-newts.png" alt="Two crown newts flare their gills over a warm vent as a pangolin digs nearby."></a>
 </p>
-<p align="center"><sub>Silverveil Basin · Starstep　／　Honeywind Mill · Wildbloom</sub></p>
 
-</details>
+Four keepers look after six species across three habitats. Put down your wand and give them room. A single startled hare can scatter the whole group.
 
-## Beyond the bridge
-
-Just past the twin banners on Mirrorlake Bridge, open the chest for your first broom. [Befriend Lumen](./docs/guide.md#your-first-flight) or fly up to the ridge and choose a trail. Some of the lights below have no pin on the map.
-
-<a href="./docs/plates/lanterns.jpg"><img width="100%" src="./docs/plates/lanterns.jpg" alt="A sky whale crosses the court as Lumen waits by the bridge banners."></a>
-
-| Journey | In the Vale |
+| Habitat | Field request |
 | --- | --- |
-| [Companions](./docs/guide.md#companions-of-the-vale) | Throw a spirit lasso or solve a field trial. Seven companions each have three forms. |
-| [Combat](./docs/guide.md#six-battle-gates) | Switch wands to shatter frozen foes or detonate Moonbrand. Six gates guard six bosses. |
-| [Exploration](./docs/guide.md#outer-frontiers) | Ride the ridge or follow a footpath. Visit 23 sites and six battle gates. |
+| **Starfrost** | Leave clover for Niva’s drift hares. Watch the sky for a diving aurora kite. |
+| **Jade Canopy** | Follow a jewelwing carrying pollen between orchids. Watch for the veil mantis behind the petals. At 17:30, Sorrel and Pavo meet to trade seeds for lamp oil. |
+| **Cinder Vale** | Clear a second vent for two rival newts. A digging shale pangolin might get there first. |
+
+[Field notes and rewards](./docs/guide.md#field-requests) · [Wildlife photography](./docs/guide.md#photograph-the-highland-wildlife)
+
+## Choose your next stop
+
+| If you like… | Start here |
+| --- | --- |
+| A mystery | Ask Lyra [who she’s waiting for](./docs/guide.md#the-missing-hour). Follow the clues to Hushbell Abbey to hear the missing hour. |
+| Companions | Bring a chime to [Lumen](./docs/guide.md#companions-of-the-vale) by the bridge. Each of the seven spirits has three forms. |
+| Wand duels | Scout [Glasswater](./docs/guide.md#six-battle-gates) on the map. Compare the warden and boss, learn the dodge cue and find the vault after the fight. |
+| A mountain walk | Follow moth lamps to [Frostveil Cloister](./docs/guide.md#frostveil-cloister). Find both wing marks between the stained-glass windows. |
 
 <details>
-<summary><strong>Wildlife photography · Crownfire and Glasswing</strong></summary>
-
-## Two portraits in the highlands
+<summary><strong>Open the travel album · Six more places to explore</strong></summary>
 
 <p align="center">
-  <a href="./docs/plates/crownfire.jpg"><img width="49%" src="./docs/plates/crownfire.jpg" alt="A Crownfire phoenix opens its wings at Cloudspire Roost."></a>&#8201;<a href="./docs/plates/glasswing.jpg"><img width="49%" src="./docs/plates/glasswing.jpg" alt="The Glasswing beneath the conservatory dome."></a>
+  <a href="./docs/plates/fireglass.jpg"><img width="49%" src="./docs/plates/fireglass.jpg" alt="Blown-glass lamp above the Fireglass Workshop kiln"></a>
+  <a href="./docs/plates/reeds.jpg"><img width="49%" src="./docs/plates/reeds.jpg" alt="Sheet music and brass pipes in the Hall of Reeds"></a>
 </p>
 
-Follow the feather and butterfly signs to find the Crownfire phoenix and Glasswing. Press **K** or open Photo mode from the pause menu. Frame the animal and save a PNG. Your journal remembers the encounter and the photo stays on your device.
+Light the furnace at **Fireglass Workshop** or play the pipe organ in the **Hall of Reeds**. [Find the hidden halls](./docs/guide.md#three-hidden-halls)
 
-Choose **Postcard** in Photo mode to send a friend a view of the Vale stamped with its place name and compass.
+<p align="center">
+  <a href="./docs/lotusmere.jpg"><img width="49%" src="./docs/lotusmere.jpg" alt="Lanterns drifting above the tiled eaves at Lotusmere"></a>
+  <a href="./docs/sunfall.jpg"><img width="49%" src="./docs/sunfall.jpg" alt="A sun wheel suspended above the stepped falls"></a>
+</p>
+
+Release the [wish lanterns at Lotusmere](./docs/guide.md#lotusmere-pavilion) or turn the [sun wheel at Sunfall Terraces](./docs/guide.md#sunfall-terraces). Return after dark to see what changed.
+
+<p align="center">
+  <a href="./docs/plates/crownfire.jpg"><img width="49%" src="./docs/plates/crownfire.jpg" alt="Crownfire spreads its wings at Cloudspire Roost"></a>
+  <a href="./docs/plates/glasswing.jpg"><img width="49%" src="./docs/plates/glasswing.jpg" alt="A Glasswing glows beneath the conservatory dome"></a>
+</p>
+
+Frame **Crownfire** at the roost or **Glasswing** in the conservatory. Press **K** or choose **Photo mode** from the pause menu. [Save a wildlife portrait](./docs/guide.md#photograph-the-highland-wildlife)
 
 </details>
 
-<p align="center"><sub>Captured in the game. Open any gallery photo at full resolution.</sub></p>
+## Two short stories you can share
 
-**Playing on desktop or touch**　Three save slots live in your current browser. Clearing site data erases them.
+<p align="center">
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en"><img width="49%" src="./docs/spirits.jpg" alt="Launch the paper boat and discover your spirit companion."></a>
+  <a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en"><img width="49%" src="./docs/starwhale.jpg" alt="Play the three crystals to call a starwhale."></a>
+</p>
+
+[Paper boat](https://jonathan0626.github.io/aetherveil-the-astral-vale/spirits.html?lang=en) pairs you with a spirit in three choices. In [Starwhale Bay](https://jonathan0626.github.io/aetherveil-the-astral-vale/starwhale.html?lang=en), send a friend five notes and see if they can call the whale.
+
+## Playing in the browser
+
+Use a WebGL 2 browser on desktop or touch. No account needed. Your **three save slots** stay in this browser on this device. Clearing site data removes them.
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move and look | WASD and mouse | Stick and swipe |
+| Interact and open map | E · M | Prompt · Minimap |
+| Fly or land · Switch view | F · V | Broom · Eye |
+| Attack and aim | Left · Right mouse | Wand · Crosshair |
+| Ward and roll | Q · C | Shield · Double chevron |
+
+[Player guide](./docs/guide.md) · [Save slots](./docs/guide.md#saves-and-new-journeys) · [Development journal](./docs/devlog.md) · [Releases](https://github.com/jonathan0626/aetherveil-the-astral-vale/releases)
 
 ## Ideas and artwork
 
@@ -160,7 +141,7 @@ npx playwright install --only-shell chromium
 npm run smoke
 ```
 
-Node tests cover combat, leveling, loot, forging, movement, collision, travel, spells and persistence. Playwright exercises the WebGL build on desktop and touch viewports. [GitHub Actions](./.github/workflows/vale.yml) publishes the verified `dist/` build to Pages from `main`.
+Node tests cover the star trails, wildlife behaviour, daily routines, navigation, combat, old saves and video streaming. Playwright exercises the WebGL build on desktop and touch viewports. [GitHub Actions](./.github/workflows/vale.yml) publishes the verified `dist/` build to Pages from `main`.
 
 </details>
 

@@ -1,4 +1,5 @@
 import { surface } from './valley.js'
+import { homeGrid } from './patrol-grid.js'
 
 // Hours are local solar time. The field guide and locomotion share these
 // windows, including hunts that start before midnight and end after dawn.
@@ -43,17 +44,17 @@ export function routineHint(entry, hour, zh) {
 // Keep neighbours local and stable. Link once when the herd is made,
 // never sweep nearby actors in a frame or keep circular actor references.
 export function linkNeighbours(herd) {
+  const query = homeGrid(herd, 24, (a) => a)
   for (const e of herd) {
     let best = 24 ** 2
     e.neighbour = -1
-    for (let i = 0; i < herd.length; i++) {
-      const other = herd[i]
-      if (other === e) continue
+    query(e, 24, (other, i) => {
+      if (other === e) return
       const d = (other.x - e.x) ** 2 + (other.z - e.z) ** 2
-      if (d >= best) continue
+      if (d > best || (d === best && i >= e.neighbour)) return
       e.neighbour = i
       best = d
-    }
+    })
   }
 }
 

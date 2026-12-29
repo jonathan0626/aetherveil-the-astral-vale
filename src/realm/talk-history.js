@@ -1,4 +1,6 @@
 import { landscape } from './talk-art.js'
+import { keepers } from './constellations.js'
+import { habitats } from './habitat-data.js'
 import { dial, readHour } from './daylight.js'
 import { village, mistfen, orchard, moonsail, sunpost } from './valley.js'
 
@@ -8,6 +10,8 @@ const rows =
 const choices = '#marketReplies button, #hallRoutes button, #taleChoices button, #askTale'
 const numbered = '#marketReplies button, #taleChoices button[data-reply]'
 const districts = { luma: moonsail, reed: mistfen, bram: orchard, lark: sunpost }
+for (const { home, wardens } of habitats) for (const id of wardens) districts[id] = home
+for (const keeper of keepers) districts[keeper.id] = keeper.home
 
 // Keep a short in-memory transcript of this visit only. Observe the two
 // dialogue text nodes while open. Never store free-form text from #topic.

@@ -55,6 +55,7 @@ export function duels(
 ) {
   const art = battleArt(engine)
   const crest = spiritArt(engine.scene)
+  engine.warmEncounters?.(art.root, crest.seal)
   const xp = experienceHud(settings)
   // The front camera reverses the screen but leaves player movement unchanged.
   const listener = { x: 0, y: 0, z: 0, yaw: 0 }
@@ -155,6 +156,7 @@ export function duels(
   }
   function update(dt, input, blockShots = false) {
     xp.tick(dt)
+    state.habitats.pressure = engine.pressure
     casting.update(dt, input, blockShots)
     art.update(dt, state, p)
     crest.tick(dt, engine.camera)

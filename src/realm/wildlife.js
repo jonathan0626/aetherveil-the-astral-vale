@@ -202,6 +202,7 @@ export function resetBeast(e) {
     yaw: Math.atan2(dx * e.side, dz * e.side),
     hp: e.maxHp,
     alive: true,
+    arrival: 0,
     hunting: false,
     returning: false,
     lost: 0,
@@ -477,9 +478,15 @@ export function advanceBeast(
       time >= e.deadUntil &&
       range2 > 22 ** 2 &&
       (p.x - e.home.x) ** 2 + (p.z - e.home.z) ** 2 > 22 ** 2
-    )
+    ) {
       resetBeast(e)
+      e.arrival = 1
+    }
     return
+  }
+  if (e.arrival) {
+    e.arrival = Math.max(0, e.arrival - dt / 0.85)
+    if (e.arrival && !e.hunting) return
   }
   if (range2 > 74 ** 2 && !e.hunting) {
     if (e.noticed || e.response) clearRoutine(e)
@@ -519,6 +526,9 @@ export function advanceBeast(
     return
   }
   e.trail = null
+  const pack = e.species === 'frost' && neighbour?.species === 'frost' &&
+    neighbour.alive && neighbour.hunting && !neighbour.returning && !neighbour.frozen &&
+    (e.x - neighbour.x) ** 2 + (e.z - neighbour.z) ** 2 < 21 ** 2
   if (!e.hunting) {
     e.scan -= dt
     if (e.scan <= 0) {
@@ -527,7 +537,7 @@ export function advanceBeast(
         !protectedArea &&
         !e.returning &&
         (e.home.habitat !== 'fold' || (!e.meal && insideFold(p))) &&
-        range2 < 17 ** 2 &&
+        range2 < (pack ? 20 : 17) ** 2 &&
         high < 4 &&
         homeRange < 19 ** 2 &&
         !trace(world, e, eye)
@@ -586,6 +596,17 @@ export function advanceBeast(
         : range2 <= cleaveReach ** 2 && Math.cos(yaw - e.yaw) >= 0.5
     const hit = inZone && high < 1.55 && !trace(world, e, eye)
     slash(e, hit, eye)
+  } else if (pack && !e.timer && (neighbour.charge || neighbour.lunge ||
+      neighbour.timer > recovery - 0.53)) {
+    // One visible warning at a time. The second wolf arcs across the
+    // escape route, never through the attacking wolf or into a blind hit.
+    const flank = e.home.z < neighbour.home.z ? 1 : -1
+    if (range2 > 4.2 ** 2) walk(e, world, yaw + flank * 0.68, dt, e.kind.speed * 0.8)
+    else if (range2 > 2.45 ** 2) walk(e, world, yaw + flank * 1.47, dt, 2.25)
+    else {
+      turn(e, yaw, dt)
+      e.speed = 0
+    }
   } else if (
     high >= 1.55 &&
     attack !== 'sting' &&
@@ -616,7 +637,9 @@ export function advanceBeast(
     walk(e, world, yaw + Math.PI, dt, 2.8)
     e.yaw = yaw
   } else if (range2 > 2.1 ** 2) {
-    walk(e, world, yaw, dt, e.kind.speed)
+    const arc = pack && range2 > 4.5 ** 2 && range2 < 14 ** 2
+      ? (e.home.z < neighbour.home.z ? 0.48 : -0.48) : 0
+    walk(e, world, yaw + arc, dt, e.kind.speed)
   } else {
     turn(e, yaw, dt)
     e.speed = 0

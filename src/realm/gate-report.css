@@ -1,0 +1,245 @@
+/* The chart stays in sight while comparing two threats at one gate. */
+#panel:has(#atlas.challenges:not([hidden])) {
+  --inset: clamp(10px, 2.5dvh, 24px);
+  width: min(96vw,1050px,calc(88dvh + 486px));
+  padding: var(--inset);
+  background: radial-gradient(ellipse at 18% 28%, #1e344e, #0c192c 50%, #071220 95%);
+  border: 1px solid #bca16d;
+  border-radius: 12px;
+}
+#panel:has(#atlas.challenges:not([hidden])) #close {
+  top: calc(var(--inset) - 3px);
+  right: calc(var(--inset) - 3px);
+}
+#panel #atlas.challenges {
+  align-items: stretch;
+  --gap: clamp(7px,1.5dvh,14px);
+  --height: min(584px,calc(94dvh - 2 * var(--inset) - 5px));
+  display: grid;
+  grid-template-columns: min(49%,var(--height)) minmax(0,1fr);
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  height: var(--height);
+  gap: var(--gap) clamp(12px,2vw,26px);
+  color: #f7ebd8;
+}
+#panel #atlas.challenges #mapWindow {
+  display: grid;
+  position: relative;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  grid-area: 1 / 1 / 5 / 2;
+  min-height: 0;
+}
+/* The north-east corner holds the Northwatch pin in landscape. */
+#panel #atlas.challenges #gateExtent {
+  position: absolute;
+  z-index: 1;
+  left: 5px;
+  top: 4px;
+  padding: 0 10px;
+  min-height: 38px;
+  border-radius: 18px;
+  background: #081322ed;
+  color: #ffdf96;
+  border: 1px solid #ffd58588;
+  font-size: 13px;
+}
+#panel #atlas.challenges #chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  grid-area: 1 / 1;
+  max-height: var(--height);
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: #09192b;
+}
+#panel #atlas.challenges #tabs {
+  margin: 0;
+  padding-right: 42px;
+  display: flex;
+  justify-content: space-between;
+  min-width: 0;
+}
+#panel #atlas.challenges #tabs button {
+  font-size: clamp(12px,1.5vw,15px);
+  padding-inline: clamp(3px,.65vw,12px);
+  min-height: 40px;
+}
+#panel #atlas.challenges #destinations {
+  margin: 0;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 5px;
+  width: 100%;
+}
+#panel #atlas.challenges #destinations button {
+  border-radius: 5px;
+  min-width: 0;
+  border: 1px solid #acbee42c;
+  font-size: 14px;
+  min-height: clamp(48px,8dvh,63px);
+  padding: 6px 3px;
+  background: #87a3c40a;
+}
+#panel #atlas.challenges #destinations small { color: #acbfd6 }
+#panel #atlas.challenges #destinations button[aria-pressed='true'] {
+  border-color: #efc989;
+  color: #ffe2ac;
+  box-shadow: inset 0 0 0 2px #0d1d26;
+  background: #ffca6b18;
+}
+#panel #atlas.challenges #route {
+  padding: 0;
+  gap: 10px;
+  color: #b9cada;
+}
+#panel #atlas.challenges #go {
+  min-width: 84px;
+  min-height: 45px;
+  background: linear-gradient(108deg,#e2ac61,#fee1a1 50%,#e8bb76);
+  color: #241a0b;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px #764a2038;
+  font-weight: 780;
+}
+#gateReport {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  border-block: 1px solid color-mix(in srgb,var(--enemy) 35%,transparent);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a6b7cc55 transparent;
+}
+#gateSwitch { display: flex; gap: 5px; align-items: center; margin-top: 6px }
+#gateSwitch svg { color: var(--enemy); margin: 0 auto 0 8px }
+#panel #gateSwitch button {
+  background: transparent;
+  font-size: 14px;
+  color: #b6c7dd;
+  min-height: 39px;
+  padding: 5px 16px;
+  border-radius: 20px;
+}
+#panel #gateSwitch button[aria-pressed=true] {
+  color: var(--enemy);
+  background: color-mix(in srgb, var(--enemy) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--enemy) 40%, transparent);
+}
+#gateProfile {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  align-items: center;
+  gap: clamp(10px,1.5vw,18px);
+  text-align: left;
+  padding-block: 9px;
+  background: radial-gradient(ellipse 35% 100% at 14% 52%, color-mix(in srgb, var(--enemy) 13%,transparent),transparent);
+}
+#gateProfile img {
+  place-self: center;
+  width: 100%;
+  max-height: 23dvh;
+  object-fit: contain;
+  aspect-ratio: 1;
+}
+#gateProfile header { display: flex; align-items: center; justify-content: space-between; gap: 5px }
+#panel #gateProfile h3 {
+  font: 625 clamp(20px,2.3vw,31px)/1.15 var(--serif);
+  color: #fff3dc;
+  margin: 0;
+}
+#gateProfile small { color: #bfcee0; font-size: 12px; white-space: nowrap }
+#gateProfile b { color: var(--enemy); font-size: 14px; display: block; margin: 8px 0 4px }
+#panel #gateProfile p { margin: 0; color: #c9d7e6; font-size: 14px; line-height: 1.45; text-wrap: pretty }
+#panel #gateVault {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-height: 56px;
+  gap: 10px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  opacity: 1;
+  background: #8cadd80d;
+  border-radius: 4px 11px 4px 11px;
+  color: #f6e9d5;
+  font-size: 14px;
+  border: 1px solid #cedbff23;
+}
+#panel #gateVault:disabled { cursor: default; filter: none }
+#gateVault svg, #gateRarity { color: var(--prize) }
+#gateRarity { display: block; font-size: 12px }
+#gateReward { font-weight: 680 }
+#gateStatus { font-size: 12px; color: #b2c3dc; margin-left: auto; text-align: right }
+#panel #gateVault:enabled { border-color: var(--gold); cursor: pointer }
+#gateVault:enabled #gateStatus { color: var(--gold) }
+#gateVault:enabled #gateStatus::after { content: '  ›' }
+#panel #atlas.challenges button:is(:hover,:focus-visible):enabled { background-color: #bedcff1c }
+@media (max-width: 850px) and (orientation: portrait) {
+  #panel:has(#atlas.challenges:not([hidden])) { --inset: clamp(9px,3.4vw,16px) }
+  #panel #atlas.challenges {
+    --gap: 8px;
+    --height: calc(94dvh - 2 * var(--inset) - 5px);
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto minmax(120px,1fr) auto auto auto;
+  }
+  #panel #atlas.challenges #mapWindow { grid-area: 2 / 1; container-type: size }
+  #panel #atlas.challenges #chart { width: min(100cqh,100%); max-height: none }
+  #panel #atlas.challenges #destinations button { min-height: 48px; font-size: 13px }
+  #panel #atlas.challenges #destinations small { font-size: 11px }
+  #panel #atlas.challenges #route { font-size: 13px }
+  #gateProfile { grid-template-columns: 26% 1fr; padding-block: 7px }
+  #gateProfile img { max-height: 120px }
+  #panel #gateProfile p { font-size: 13px; line-height: 1.32 }
+  #gateProfile b { font-size: 13px; margin: 5px 0 3px }
+  #gateSwitch { margin-top: 3px }
+  #panel #gateVault { min-height: 49px; font-size: 13px; margin-bottom: 5px }
+}
+@media (max-width: 920px) and (orientation: landscape), (max-height: 600px) and (orientation: landscape) {
+  #panel #atlas.challenges { grid-template-columns: min(40%,var(--height)) minmax(0,1fr) }
+  #panel #atlas.challenges #tabs button { min-height: 33px; padding-inline: 3px; font-size: 12px }
+  #panel #atlas.challenges #destinations button { min-height: 41px; font-size: 12px; padding-block: 3px }
+  #panel #atlas.challenges #destinations small { font-size: 10.5px }
+  #panel #atlas.challenges #go { min-height: 39px; font-size: 13px }
+  #gateProfile { grid-template-columns: 22% 1fr; padding-block: 5px }
+  #panel #gateProfile p { font-size: 13px }
+  #gateProfile b { margin: 4px 0 2px; font-size: 13px }
+  #panel #gateProfile h3 { font-size: 19px }
+  #gateSwitch { margin-top: 3px }
+  #panel #gateSwitch button { min-height: 34px }
+  #panel #gateVault { min-height: 43px; font-size: 13px }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  #panel:has(#atlas.challenges:not([hidden])) { --inset: 8px; max-width: 97vw }
+  #panel #atlas.challenges { --gap: 5px; grid-template-rows: auto minmax(120px,1fr) auto auto auto }
+  #panel #atlas.challenges #destinations button { font-size: 12px; min-height: 44px }
+  #panel #atlas.challenges #tabs button { min-height: 36px; padding-inline: 2px }
+  #panel #gateProfile h3 { font-size: 17px }
+  #gateProfile { padding: 4px 0; gap: 6px; grid-template-columns: 23% 1fr }
+  #gateProfile small { font-size: 10px }
+  #gateProfile b { font-size: 12px }
+  #panel #gateProfile p { font-size: 12px }
+  #panel #gateVault { min-height: 44px; margin-bottom: 3px; gap: 6px; padding: 3px 6px }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  #panel #atlas.challenges {
+    grid-template-rows: auto auto minmax(0,1fr) auto;
+    gap: 5px 14px;
+  }
+  #panel #atlas.challenges #tabs { grid-area: 1 / 1 / 2 / 3; max-width: 520px; width: 100%; justify-self: center }
+  #panel #atlas.challenges #tabs button { min-height: 37px; flex: 1 }
+  #panel #atlas.challenges #mapWindow { grid-area: 2 / 1 / 4; container-type: size }
+  #panel #atlas.challenges #chart { width: min(100cqh,100%); max-height: none }
+  #panel #atlas.challenges #destinations { grid-area: 2 / 2 }
+  #panel #atlas.challenges #route { grid-area: 4 / 1; flex-direction: row; gap: 5px }
+  #panel #atlas.challenges #gateReport { grid-area: 3 / 2 / 5 }
+  #panel #gateProfile p { line-height: 1.27 }
+  #gateProfile { padding-block: 3px }
+  #gateProfile img { max-height: 79px }
+  #panel #gateVault { margin-bottom: 3px; padding-block: 3px }
+}
+@media (max-width: 380px), (max-height: 490px) and (orientation: landscape) {
+  #panel #atlas.challenges #destinations small span { display: none }
+}

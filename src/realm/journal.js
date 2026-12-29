@@ -1,10 +1,13 @@
 import { readChronicle } from './chronicle.js'
 import { readPrelude } from './first-light.js'
 import { readFavors } from './market-favors.js'
+import { readFieldwork } from './habitat-data.js'
 import { readMint } from './mint-site.js'
 import { readMail } from './dawn-mail.js'
 import { rememberFen } from './fen-watch.js'
 import { readChart } from './star-watch.js'
+import { readSluices } from './prism-springs.js'
+import { readSkies } from './star-trails.js'
 import { readHarvest } from './orchard-life.js'
 import { readHour, dark } from './daylight.js'
 import { readHalls } from './hall-quests.js'
@@ -92,11 +95,14 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
     quality: ['high', 'low'].includes(data?.quality) ? data.quality : 'auto',
   }
   readFavors(settings, data?.favors)
+  readFieldwork(settings, data?.fieldwork)
   readMint(settings, data?.mintBed)
   readMail(settings, data?.mail)
   rememberFen(settings, data?.fen)
   readHarvest(settings, data?.harvest)
   readChart(settings, data?.chart, data?.rayName)
+  readSluices(settings, data?.sluices)
+  readSkies(settings, data?.skies)
   return settings
 }
 export function encodeJournal(settings) {

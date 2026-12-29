@@ -63,14 +63,20 @@ const prompts = {
   focus: ['Align the astrolabe', '校準星盤'],
   call: ['Call the star rays', '召喚星海魟'],
 }
+// The dial, the interaction test and the last few metres of the star trail
+// refer to the same two physical prisms, including on a reversed approach.
+const prism = (side, x, hue) => ({
+  x: moonsail.x + x, y: moonsail.y, z: moonsail.z + 3, type: 'path', hue,
+  en: prompts[side][0], zh: prompts[side][1],
+})
+export const prisms = { west: prism('west', -10, 0x83dcff), east: prism('east', 10, 0xffbc61) }
+const near = (p, v, r) => (p.x - v.x) ** 2 + (p.z - v.z) ** 2 < r * r
 export function instrument(s, p) {
   if (!s.chart || !onTerrace(p) || !s.places.has(moonsail.id) || !s.met?.includes('luma')) return
-  const x = p.x - moonsail.x,
-    z = p.z - moonsail.z,
-    bits = prismLights(s)
-  if (bits >= 3 && x * x + z * z < 3.1 ** 2) return bits === 3 ? 'focus' : 'call'
-  if (!(bits & 1) && (x + 10) ** 2 + (z - 3) ** 2 < 3 ** 2) return 'west'
-  if (!(bits & 2) && (x - 10) ** 2 + (z - 3) ** 2 < 3 ** 2) return 'east'
+  const bits = prismLights(s)
+  if (bits >= 3 && near(p, moonsail, 3.1)) return bits === 3 ? 'focus' : 'call'
+  if (!(bits & 1) && near(p, prisms.west, 3)) return 'west'
+  if (!(bits & 2) && near(p, prisms.east, 3)) return 'east'
 }
 export function starPrompt(s, p, calling = false) {
   const action = instrument(s, p)

@@ -159,7 +159,7 @@ export function groundMaterial(tex, low) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.understory = { value: floor }
     shader.vertexShader =
-      'attribute vec3 trail; varying vec4 hill; varying vec4 shelfUv; varying float mistbank;\n' +
+      'attribute vec3 trail; varying vec4 hill; varying vec4 shelfUv; varying float mistbank, springBank;\n' +
       shader.vertexShader
         .replace(
           '#include <uv_vertex>',
@@ -178,7 +178,9 @@ export function groundMaterial(tex, low) {
         // Sunfall ends at z=338, before the orchard canopy starts.
         float harvest=smoothstep(454.,616.,position.x)*smoothstep(340.,525.,position.z)
           *smoothstep(788.,954.,distanceXZ);
-        float frost=smoothstep(724.,933.,distanceXZ)
+        springBank=smoothstep(790.,1030.,-position.x)*
+          (1.-smoothstep(394.,690.,abs(position.z-50.)));
+        float frost=(1.-springBank)*smoothstep(724.,933.,distanceXZ)
           *smoothstep(220.,412.,-position.x)*smoothstep(254.,449.,-position.z);
         // The southwest wetlands and the high north are disjoint. A
         // signed mask carries the two biomes without another varying.
@@ -200,7 +202,7 @@ export function groundMaterial(tex, low) {
           '#include <begin_vertex>\n hill=vec4(trail.xy * vec2(6.,2.),position.y,trail.z);',
         )
     shader.fragmentShader =
-      'varying vec4 hill; varying vec4 shelfUv; varying float mistbank; uniform sampler2D understory;\n' +
+      'varying vec4 hill; varying vec4 shelfUv; varying float mistbank, springBank; uniform sampler2D understory;\n' +
       shader.fragmentShader
         .replace('#include <map_fragment>', '')
         .replace(
@@ -285,8 +287,19 @@ export function groundMaterial(tex, low) {
         diffuseColor.rgb*=1.-.49*groundCover.b*drift;
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(leaf,copper,autumn),leaves);
         float shelf=smoothstep(65.,88.,altitude+24.*(pattern-.5)-23.*min(1.,gradient));
-        shelf *= (1.+min(0.,shelfUv.z))*(1.-moon);
+        shelf *= (1.+min(0.,shelfUv.z))*(1.-moon)*(1.-springBank);
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.59,.65,.72)*(.80+.4*grit.g),shelf);
+        if (springBank>0.) {
+          // Sunlit moss, limestone with pale veins and polished stone chips
+          // on the old towpaths. Reuse all four samples from the valley.
+          vec3 turf=mix(grass,vec3(.057,.169,.089),.45) * (.84+.24*sedge);
+          vec3 lime=stone*vec3(1.32,1.56,1.42)+vec3(.12,.15,.13)*vein;
+          vec3 bank=mix(turf*(.64+gritValue*.76+fibers*.42),lime,face);
+          vec3 lane=mix(dirt*vec3(1.12,1.22,1.21),lime*1.85,slab);
+          vec3 towpath=mix(bank,lane,sod);
+          towpath=mix(towpath,leaf,leaves*.77)*(1.-.42*groundCover.b*drift);
+          diffuseColor.rgb=mix(diffuseColor.rgb,towpath,springBank*.88);
+        }
         if (moon>0.) {
           // Blue schist interleaved with silver veins. Fallen petals use
           // the existing filtered ground-cover mask at both quality tiers.

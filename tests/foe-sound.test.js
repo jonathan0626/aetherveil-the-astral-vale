@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createAudio } from '../src/audio.js'
+import { keepers } from '../src/realm/constellations.js'
 import { calls, monsterMix } from '../src/realm/foe-sound.js'
 import { gates } from '../src/realm/valley.js'
 import { species } from '../src/realm/wildlife.js'
@@ -72,6 +73,29 @@ function room(t) {
   assert.equal(sources.shift().loop, true)
   return { audio, ctx, sources }
 }
+
+test('all workshops sound distinct, release their sources and respect pause and mute', t => {
+  const {audio,sources} = room(t), responses = new Set()
+  for (const k of keepers) {
+    const start = sources.length
+    audio.cue('workshop',k.id)
+    const parts = sources.slice(start)
+    assert.ok(parts.length >= 2 && parts.length <= 4)
+    assert.ok(parts.every(voice => voice.end > voice.at && voice.end < 1.25))
+    responses.add(parts.map(v => v.at + '/' + v.end).join(','))
+    for (const voice of parts) voice.onended()
+    assert.ok(parts.every(v => v.disconnected))
+  }
+  assert.equal(responses.size,keepers.length)
+  const n = sources.length
+  audio.cue('workshop','missing')
+  audio.pause(true)
+  audio.cue('workshop','brine')
+  audio.pause(false)
+  audio.setEnabled(false)
+  audio.cue('workshop','fern')
+  assert.equal(sources.length,n)
+})
 
 test('the south door latch precedes the hinges and pausing cancels the final knocks', (t) => {
   const { audio, sources } = room(t)

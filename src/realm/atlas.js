@@ -1,9 +1,12 @@
 import { territories } from './wildlife.js'
+import { engraving } from './place-sigils.js'
 import { rarityColor } from './rarity.js'
 import { chests } from './treasure.js'
 import {
   heightAt,
   fenCover,
+  springCover,
+  aqueduct,
   mistfen,
   moonsail,
   moonCover,
@@ -37,7 +40,7 @@ const pins = [...sites, ...gates].map((site) => ({
   y: 0.5 + site.z / span,
   site,
 }))
-let parchment
+let parchment, surveyDetail, reliefRaster, innerMap
 
 function sheet() {
   const c = document.createElement('canvas')
@@ -103,6 +106,65 @@ function star(g, x, y, r, hue) {
   )
 }
 
+// Trace 12 m contours from the existing relief samples. Generate only
+// the tiles the player actually inspects, then reuse their vector paths.
+// Each triangle crosses a particular level on either zero or two edges.
+function contourTiles(heights, n, step) {
+  const size = 28, width = size * step, columns = Math.ceil((n - 1) / size)
+  const cache = []
+  const paths = new Path2D()
+  for (const line of tracks) {
+    paths.moveTo(line[0][0], line[0][1])
+    for (let i = 1; i < line.length; i++) paths.lineTo(line[i][0], line[i][1])
+  }
+  function tile(i, j) {
+    const path = new Path2D()
+    function triangle(x, z, a, b, c, d) {
+      const top = Math.max(a, b, c)
+      for (let h = 12 * (1 + Math.floor(Math.min(a, b, c) / 12)); h <= top; h += 12) {
+        const ab = (a < h) !== (b < h), ac = (a < h) !== (c < h)
+        if (ab) path.moveTo(x + d * (h - a) / (b - a), z)
+        if (ac) {
+          if (ab) path.lineTo(x, z + d * (h - a) / (c - a))
+          else path.moveTo(x, z + d * (h - a) / (c - a))
+        }
+        if (ab !== ac) {
+          const t = (h - b) / (c - b)
+          path.lineTo(x + d * (1 - t), z + d * t)
+        }
+      }
+    }
+    for (let jz = j * size; jz < Math.min(n - 1, (j + 1) * size); jz++) {
+      for (let ix = i * size; ix < Math.min(n - 1, (i + 1) * size); ix++) {
+        const k = jz * n + ix, x = (ix + 0.5) * step - half, z = (jz + 0.5) * step - half
+        triangle(x, z, heights[k], heights[k + 1], heights[k + n], step)
+        triangle(x + step, z + step, heights[k + n + 1], heights[k + n], heights[k + 1], -step)
+      }
+    }
+    return path
+  }
+  return (g, view, px) => {
+    g.save()
+    g.beginPath()
+    g.arc(0, 0, radius - 5, 0, tau)
+    g.clip()
+    const low = (v) => Math.max(0, Math.floor((half + v - view.width / 2) / width))
+    const high = (v) => Math.min(columns - 1, Math.floor((half + v + view.width / 2) / width))
+    g.lineWidth = 0.7 * px
+    g.strokeStyle = '#9ce3cf38'
+    for (let j = low(view.z); j <= high(view.z); j++)
+      for (let i = low(view.x); i <= high(view.x); i++)
+        g.stroke(cache[i + j * columns] ??= tile(i, j))
+    g.lineWidth = 2.9 * px
+    g.strokeStyle = '#0a2330b8'
+    g.stroke(paths)
+    g.lineWidth = 1.16 * px
+    g.strokeStyle = '#f6d594de'
+    g.stroke(paths)
+    g.restore()
+  }
+}
+
 // The same height field as the walkable ground. The relief is sampled once
 // and cached, so turning, moving or changing the selected site is cheap.
 function relief(g) {
@@ -130,11 +192,16 @@ function relief(g) {
     const shade = clamp(0.054 * slope, -1, 1)
     const high = clamp((h - 12) * 0.035, 0, 1)
     const distance = Math.hypot(x, z)
-    const snow = snowCover(x, z, distance)
+    const spring = springCover(x, z)
+    const snow = snowCover(x, z, distance) * (1 - spring)
     const grain = random() * 4 + 7 * noise(x / 78, z / 78)
     pixels.data[4 * k] = 14 + 20 * high + 18 * shade + grain + 31 * snow
     pixels.data[4 * k + 1] = 63 - 7 * high + 24 * shade + grain + 51 * snow
     pixels.data[4 * k + 2] = 69 + 7 * high + 22 * shade + grain + 77 * snow
+    if (spring) {
+      pixels.data[4 * k + 1] += (33 + 11 * noise(z / 100, x / 194)) * spring
+      pixels.data[4 * k + 2] += 12 * spring
+    }
     if (z < -923) {
       const veil = moonCover(x, z)
       pixels.data[4 * k] += 12 * veil
@@ -165,7 +232,9 @@ function relief(g) {
     }
     pixels.data[4 * k + 3] = 255
   }
+  surveyDetail = contourTiles(heights, n, step)
   ctx.putImageData(pixels, 0, 0)
+  reliefRaster = raster
   g.drawImage(raster, -half, -half, span, span)
   const gridLines = Math.floor(radius / 45)
   for (let i = -gridLines; i <= gridLines; i++) {
@@ -194,7 +263,7 @@ function relief(g) {
 }
 
 // Find the lake boundary in polar slices at the rendered water level.
-function lake(g) {
+function traceShore() {
   const shore = []
   for (let i = 0; i < 180; i++) {
     let min = 0,
@@ -207,6 +276,11 @@ function lake(g) {
     }
     shore.push(polar(a, min))
   }
+  return shore
+}
+let lakeOutline
+function lake(g) {
+  const shore = (lakeOutline ??= traceShore())
   shape(g, shore, light(g, 1, 0, 62, '#053454', '#167696'), '#172a31', 4)
   g.save()
   g.clip()
@@ -497,13 +571,30 @@ function palace(g) {
 }
 
 // Small vignettes carry the landmark silhouette underneath its interactive pin.
-function landmarks(g) {
+function landmarks(g, detail = false) {
   const rnd = prng(831)
   for (const site of sites) {
+    if (detail && Math.max(Math.abs(site.x), Math.abs(site.z)) > 440) continue
     const color = '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0')
     g.save()
     g.translate(site.x, site.z)
-    if (site === moonsail) {
+    if (detail) g.scale(.75, .75)
+    if (site === aqueduct) {
+      disk(g, 0, 0, 85, light(g, 0, 0, 85, color + 'a2', color + '00'))
+      for (const offset of [-36, 0, 36]) {
+        g.beginPath()
+        g.moveTo(offset - 16, 19)
+        g.lineTo(offset - 16, -6)
+        g.arc(offset, -6, 16, Math.PI, 2 * Math.PI)
+        g.lineTo(offset + 16, 19)
+        paint(g, null, ivory, 7)
+      }
+      shape(g, [[-58, -32], [58, -32]], null, gold, 7)
+      for (const dx of [-36, 36]) shape(g, [[dx, -31], [dx, 33]], null, color, 6)
+      shape(g, [[-53, 29], [53, 29]], null, color, 6)
+      disk(g, 0, 4, 24, ink, gold, 4)
+      for (let k = 0; k < 8; k++) shape(g, [[0, 4], [23 * Math.cos(k * tau / 8), 4 + 23 * Math.sin(k * tau / 8)]], null, gold, 2)
+    } else if (site === moonsail) {
       disk(g, 0, 0, 76, light(g, 0, 0, 76, color + '9e', color + '00'))
       disk(g, 0, 0, 39, '#142d4e', gold, 3)
       disk(g, 0, 0, 30, null, color, 2)
@@ -1313,14 +1404,17 @@ function background() {
   return canvas
 }
 
-function marker(g, site, found, target, compact) {
+function marker(g, site, found, target, compact, unit) {
   const lit = found || site.id === 'home'
   const hue = lit ? '#' + (site.hue ?? 0xffeaab).toString(16).padStart(6, '0') : '#a4b6ca'
   g.save()
   g.translate(site.x, site.z)
   if (target) {
-    const magnify = compact ? 3.1 : 2.05
+    const magnify = unit ? unit * 0.43 : compact ? 3.1 : 2.05
     g.scale(magnify, magnify)
+  } else if (unit) {
+    const size = Math.max(0.8, unit * (Math.abs(site.x) + Math.abs(site.z) < 360 ? 0.154 : 0.248))
+    g.scale(size, size)
   } else if (compact) g.scale(1.42, 1.42)
   if (lit) disk(g, 0, 0, 32, light(g, 0, 0, 32, hue + 'cb', hue + '00'))
   if (target) {
@@ -1329,7 +1423,9 @@ function marker(g, site, found, target, compact) {
   }
   disk(g, 0, 0, 16, ink, lit ? gold : hue, 1.8)
   disk(g, 0, 0, 12, lit ? hue : '#102337', hue, 1.24)
-  if (found && site.id !== 'home') {
+  if (target && typeof Path2D !== 'undefined') {
+    engraving(g, site.id, 0, 0, 0.88, lit ? ink : ivory, 2.3)
+  } else if (found && site.id !== 'home') {
     shape(
       g,
       [
@@ -1384,54 +1480,60 @@ function marker(g, site, found, target, compact) {
   g.restore()
 }
 
-function label(g, site, zh) {
-  const [x, y] = {
-    home: [zh ? 0 : -20, 111],
-    spire: [0, -152],
-    grove: [-130, 39],
-    rift: [126, -130],
-    abbey: [130, 128],
-    observatory: [-76, 181],
-    village: [72, 192],
-    falls: [-166, -43],
-    spirefall: [-60, -242],
-    canopy: [267, 40],
-    kiln: [-197, 242],
-    vesper: [-310, 2],
-    harps: [130, 289],
-    rookery: [-190, -332],
-    glasshouse: [300, -211],
-    library: [94, -460],
-    basin: [-477, 86],
-    mill: [421, 258],
-    skyport: [482, -509],
-    tidebell: [425, 636],
-    moonroot: [-691, -23],
-    carillon: [32, -782],
-    starbay: [-640, 566],
-    sunfall: [936, 100],
-    lotusmere: [174, 1116],
-    frostveil: [-671, -998],
-    sunpost: [948, -910],
-    mistfen: [-1057, 976],
-    orchard: [1128, 1072],
-    moonsail: [223, -1724],
-  }[site.id]
-  const text = zh ? site.zh : (site.short ?? site.en)
-  g.font = zh ? 'bold 19px "Microsoft JhengHei",sans-serif' : 'bold 17.5px Georgia,serif'
-  g.lineWidth = 6
-  g.strokeStyle = ink
-  g.shadowColor = ink
-  g.shadowBlur = 13
-  g.strokeText(text, x, y)
-  g.shadowBlur = 0
-  g.fillStyle = ivory
-  g.fillText(text, x, y)
+// Keep pin hit-testing and the chart transform in one coordinate system.
+// The close view stays inside the parchment even at the northernmost site.
+export function chartCenter(x, z) {
+  const width = span / 4, limit = half - width / 2
+  return { x: clamp(x, -limit, limit), z: clamp(z, -limit, limit), width }
 }
 
-function pilot(g, p) {
+export function chartFrame(target, zoom, center = target) {
+  const { x, z, width } = zoom ? chartCenter(center.x, center.z) : { x: 0, z: 0, width: span }
+  const marks = zoom
+    ? pins.map(({ site }) => ({
+        site, x: 0.5 + (site.x - x) / width, y: 0.5 + (site.z - z) / width,
+      })).filter((p) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)
+    : pins
+  return { x, z, width, marks }
+}
+
+function itinerary(g, path, px) {
+  if (!path || path.points.length < 2) return
+  g.save()
+  g.beginPath()
+  for (const point of path.points) g.lineTo(point.x, point.z)
+  paint(g, null, '#03131fdb', px * 5)
+  paint(g, null, '#ffbc58', px * 2.7)
+  g.setLineDash([3.6 * px, 6 * px])
+  paint(g, null, '#fff7cf', px * 1.55)
+  g.restore()
+}
+
+// A single readable label replaces the overlapping tiny place names.
+// Keep it in the bounds of the interactive dial and clear of its controls.
+function caption(g, site, frame, zh, px) {
+  const text = zh ? site.zh : site.en
+  g.save()
+  g.translate(frame.x, frame.z)
+  g.scale(px, px)
+  const edge = frame.width / (2 * px)
+  g.font = '750 ' + (edge < 195 ? 12 : 14) + 'px Nunito,"Microsoft JhengHei",sans-serif'
+  const w = Math.ceil(g.measureText(text).width) / 2 + 11
+  const x = clamp((site.x - frame.x) / px, w + 5 - edge, edge - w - 5)
+  const y = (site.z - frame.z) / px
+  const z = y > 44 - edge ? y - 31 : y + 31
+  g.beginPath()
+  g.roundRect(x - w, z - 12, w * 2, 24, 5)
+  paint(g, '#071529ec', '#f1cc87', 1)
+  g.fillStyle = ivory
+  g.fillText(text, x, z + 1)
+  g.restore()
+}
+
+function pilot(g, p, unit) {
   g.save()
   g.translate(p.x, p.z)
+  if (unit) g.scale(unit * 0.53, unit * 0.53)
   g.rotate(p.yaw)
   const hue = '#5dfff4'
   g.beginPath()
@@ -1470,6 +1572,52 @@ export function prepareAtlas() {
   parchment ??= background()
   return parchment
 }
+// Gates and vaults are concentrated in the old valley. Their charts use a
+// fixed survey for the whole category. Switching a pin won't move its
+// neighbours under the pointer, and all hit tests use this same projection.
+export function localFrame(points) {
+  const xs = points.map(v => v.x), zs = points.map(v => v.z)
+  const left = Math.min(...xs), right = Math.max(...xs)
+  const top = Math.min(...zs), bottom = Math.max(...zs)
+  const x = (left+right)/2, z = (top+bottom)/2
+  const width = Math.ceil(Math.max(right-left, bottom-top) * 1.32)
+  const marks = points.map(site => ({
+    site, x: 0.5 + (site.x-x)/width, y: 0.5 + (site.z-z)/width,
+  }))
+  return { x, z, width, marks }
+}
+const gateFrame = localFrame(gates), lootFrame = localFrame(chests)
+// Draw this inset once, at its own resolution. Enlarging the 1200 px map
+// would leave the bridge and village only a few source pixels wide.
+const innerSpan = 2 * Math.ceil(Math.max(...[gateFrame, lootFrame].map(
+  f => Math.max(Math.abs(f.x), Math.abs(f.z)) + f.width/2,
+)))
+function innerSurvey() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 1024
+  const g = c.getContext('2d'), zoom = c.width / innerSpan
+  g.setTransform(zoom,0,0,zoom,c.width/2,c.height/2)
+  g.lineCap = g.lineJoin = 'round'
+  g.drawImage(reliefRaster, -half, -half, span, span)
+  lake(g)
+  roads(g)
+  surveyDetail(g, { x:0, z:0, width:innerSpan }, 0.84)
+  palace(g)
+  landmarks(g, true)
+  return c
+}
+function localPilot(g, p, view, px) {
+  const dx = p.x-view.x, dz = p.z-view.z
+  const r = view.width/2 - 12*px, d = Math.max(Math.abs(dx),Math.abs(dz))
+  if (d <= r) return pilot(g,p,px)
+  g.save()
+  g.translate(view.x + r*dx/d, view.z + r*dz/d)
+  g.rotate(Math.atan2(dx,-dz))
+  g.scale(px,px)
+  disk(g,0,0,10,ink,'#65e3db',1.3)
+  shape(g,[[-4,4],[0,-6],[4,4],[0,2]],'#65e3db')
+  g.restore()
+}
 // Coordinates returned to the UI deliberately ignore display resolution.
 export function drawAtlas(
   canvas,
@@ -1480,20 +1628,41 @@ export function drawAtlas(
   opened = null,
   pursuit = null,
   victories = null,
+  path = null,
+  focus = null,
+  fullWatch = false,
 ) {
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
-  g.drawImage(parchment, -half, -half, span, span)
+  const inset = opened ? lootFrame : gates.includes(target) && !fullWatch ? gateFrame : null
+  const frame = inset || (sites.includes(target) ? chartFrame(target, !!focus, focus || target) : null)
+  const pixels = canvas.clientWidth || 490
+  const unit = frame && frame.width / pixels
+  if (inset || (frame && focus)) {
+    g.scale(span / frame.width, span / frame.width)
+    g.translate(-frame.x, -frame.z)
+  }
+  if (inset) {
+    g.drawImage(innerMap ??= innerSurvey(), -innerSpan/2, -innerSpan/2, innerSpan, innerSpan)
+    g.fillStyle = light(g, frame.x, frame.z, frame.width * .67, '#06152815', '#061121ab')
+    g.fillRect(-half, -half, span, span)
+  } else {
+    g.drawImage(parchment, -half, -half, span, span)
+    if (frame && focus) surveyDetail(g, frame, unit)
+  }
+  if (frame) itinerary(g, path, unit)
   if (opened) {
-    pilot(g, p)
-    const targets = []
-    for (const c of chests) {
+    localPilot(g,p,frame,unit)
+    // Draw the selected icon last, even on the compact phone sheet.
+    for (const { site: c } of [...frame.marks.filter(mark => mark.site !== target), {site:target}]) {
       const selected = target === c,
         taken = opened.has(c.id)
       const tint = taken ? '#93ccb9' : rarityColor(c.tier)
       g.save()
       g.translate(c.x, c.z)
+      const size = unit * (selected ? 0.62 : Math.min(0.51, pixels / 720))
+      g.scale(size,size)
       if (selected) disk(g, 0, 0, 24, '#18122694', ivory, 2)
       disk(g, 0, 0, 17, ink, tint, 2)
       g.strokeStyle = tint
@@ -1514,15 +1683,16 @@ export function drawAtlas(
         g.fillRect(-2, -2, 4, 6)
       }
       g.restore()
-      targets.push({ site: c, x: 0.5 + c.x / span, y: 0.5 + c.z / span })
     }
-    return targets
+    return frame.marks
   }
   if (gates.includes(target)) {
     // Wildlife is found on foot. Keep these smaller than travel destinations.
     for (const h of territories) {
       g.save()
       g.translate(h.x, h.z)
+      const print = Math.min(1, unit * 0.62)
+      g.scale(print,print)
       const color = h.hue ? '#' + h.hue.toString(16).padStart(6, '0') : '#cc966b'
       disk(g, 0, 0, h.species && h.species !== h.gate.id ? 10 : 8.35, ink, color, 1.3)
       disk(g, 0, 2.15, 3.1, color)
@@ -1540,9 +1710,14 @@ export function drawAtlas(
       color = cleared ? '#90f6cd' : visited ? '#ffb779' : '#abbdd1'
     g.save()
     g.translate(s.x, s.z)
+    if (inset) {
+      const size = unit * Math.min(pixels / 243, selected ? 0.96 : 0.8)
+      g.scale(size, size)
+    }
     if (selected) disk(g, 0, 0, 22, '#36122996', ivory, 2)
     disk(g, 0, 0, 15, ink, color, 1.9)
-    for (const sign of [-1, 1]) {
+    if (inset) engraving(g, s.id, 0, 0, 1, selected ? ivory : color, 1.85)
+    else for (const sign of [-1, 1]) {
       shape(
         g,
         [
@@ -1590,14 +1765,16 @@ export function drawAtlas(
     }
     g.restore()
   }
-  // Full names are always in the buttons. On a small dial the old labels
-  // shrank to two pixels, masking junctions and making the active pin disappear.
+  if (inset) {
+    localPilot(g,p,inset,unit)
+    if (pixels > 225) caption(g, target, frame, zh, unit)
+    return frame.marks
+  }
   const compact = (canvas.clientWidth || 1200) < 400
   for (const site of sites) {
-    if (site !== target) marker(g, site, found.has(site.id), false, compact)
-    if (!compact) label(g, site, zh)
+    if (site !== target) marker(g, site, found.has(site.id), false, compact, unit)
   }
-  if (sites.includes(target)) marker(g, target, found.has(target.id), true, compact)
+  if (frame) marker(g, target, found.has(target.id), true, compact, unit)
   if (pursuit) {
     const { x, z } = pursuit
     disk(g, x, z, 10, ink, '#ffde9f', 1)
@@ -1619,8 +1796,10 @@ export function drawAtlas(
     )
     g.restore()
   }
-  pilot(g, p)
-  return pins
+  pilot(g, p, unit)
+  if (!frame) return pins
+  if (frame.marks.some((pin) => pin.site === target)) caption(g, target, frame, zh, unit)
+  return frame.marks
 }
 
 // Companion view reuses the baked terrain. Pins describe the current step,

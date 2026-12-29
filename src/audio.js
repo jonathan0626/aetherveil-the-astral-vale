@@ -167,7 +167,19 @@ export function createAudio() {
       lark: [224, 525, 1290, 0.212],
       reed: [188, 479, 1120, 0.278],
       luma: [223, 485, 1560, 0.349],
+      niva: [203, 478, 1370, 0.27],
+      sorrel: [284, 676, 1760, 0.224],
+      pavo: [242, 529, 1130, 0.37],
+      flint: [149, 434, 984, 0.309],
       bram: [127, 395, 925, 0.298],
+      marlow: [142, 510, 1120, 0.244],
+      fia: [259, 618, 1740, 0.202],
+      ori: [181, 447, 1220, 0.33],
+      fern: [302, 702, 1810, 0.174],
+      tavi: [166, 548, 1060, 0.156],
+      nori: [235, 451, 1430, 0.313],
+      brine: [119, 326, 882, 0.38],
+      rivet: [214, 537, 1270, 0.188],
     }[actor]
     if (!profile) return
     stopPreview()
@@ -320,8 +332,62 @@ export function createAudio() {
     play(voice, start, duration, level)
   }
 
+  // A single material response per tool. These effects share the game's
+  // voice limit and are cut short on pause, just like the door hinges.
+  function workshop(id) {
+    const now = ctx.currentTime
+    switch (id) {
+      case 'marlow':
+        swish(3800, 860, .067, .13)
+        partial(247, now, .089, 1.23)
+        partial(496, now, .061, .73)
+        partial(742, now, .028, .39)
+        break
+      case 'fia':
+        partial(833, now, .079, .77)
+        partial(839, now, .058, .86)
+        partial(1910, now, .022, .3)
+        break
+      case 'ori':
+        swish(730, 2300, .18, .13)
+        partial(372, now, .11, .071)
+        partial(623, now+.158, .095, .102)
+        break
+      case 'fern':
+        swish(3620, 950, .25, .125)
+        partial(252, now, .12, .083)
+        partial(293, now+.23, .13, .086)
+        partial(551, now+.254, .05, .073)
+        break
+      case 'tavi':
+        swish(1220, 6180, .37, .084)
+        partial(1042, now+.1, .075, .51)
+        partial(2168, now+.1, .039, .24)
+        break
+      case 'nori':
+        swish(5650, 1830, .43, .105)
+        partial(427, now+.21, .063, .43)
+        partial(864, now+.22, .026, .29)
+        break
+      case 'brine':
+        swish(840, 390, .56, .094)
+        for (const ratio of [1, 2.014]) {
+          const breath = ctx.createOscillator()
+          breath.frequency.setValueAtTime(142*ratio, now)
+          breath.frequency.exponentialRampToValueAtTime(199*ratio, now+.295)
+          breath.frequency.exponentialRampToValueAtTime(166*ratio, now+.75)
+          play(breath, now, .86, .116/ratio, undefined, 0, .14)
+        }
+        break
+      case 'rivet':
+        swish(1600, 580, .52, .19)
+        for (let i=0;i<3;i++) partial(388-i*22, now+i*.124, .099, .081)
+    }
+  }
+
   function cue(name, number = 0) {
     if (!bus || !enabled || paused || ctx.state === 'closed' || voices.size >= 32) return
+    if (name === 'workshop') return workshop(number)
     if (name === 'reedCall') {
       // Breath through the carved reed followed by a short, bending overtone.
       const air = ctx.createOscillator()

@@ -3,11 +3,13 @@ import { orchard, village } from './valley.js'
 // One harvest per journey. Keep the temporary animal behaviour out of
 // the save. The pressed fruit can wait in the basket across a reload.
 const stages = ['basket', 'pressed', 'fed', 'delivery', 'bottled', 'shared']
-const steps = [
+export const pressStops = [
   [9, 0, 'Pick wind apples', '採集風蘋果'],
   [0, -1.4, 'Work the press', '轉動榨汁機'],
   [-12, 0, 'Fill the trough', '放入蘋果渣'],
-]
+].map(([x, z, en, zh]) => ({
+  x: orchard.x + x, y: orchard.y, z: orchard.z + z, type: 'path', hue: orchard.hue, en, zh,
+}))
 const tasks = [
   ['Pick the apples beneath the copper tree on the east side.', '去東側銅紅色的果樹下採風蘋果。'],
   ['Bring the full basket to the press under the mill roof.', '把果籃帶到水車屋簷下的榨汁機。'],
@@ -45,9 +47,9 @@ export function farmHint(s, p) {
 }
 export function farmAction(s, p) {
   if (!onFarm(p) || !s.places.has(orchard.id)) return
-  const next = steps[pressStage(s)]
-  if (next && (p.x - orchard.x - next[0]) ** 2 + (p.z - orchard.z - next[1]) ** 2 <= 3.25 ** 2)
-    return next[s.zh ? 3 : 2]
+  const next = pressStops[pressStage(s)]
+  if (next && (p.x - next.x) ** 2 + (p.z - next.z) ** 2 <= 3.25 ** 2)
+    return s.zh ? next.zh : next.en
 }
 export function harvest(s, p, offer) {
   if (!farmAction(s, p)) return

@@ -170,6 +170,7 @@ export function lens(renderer, low) {
     }`,
   )
   return {
+    frame,
     resize(w, h) {
       pixel.value.set(1 / w, 1 / h)
       frame.setSize(w, h)

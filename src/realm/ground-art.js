@@ -687,7 +687,7 @@ export function groundArt(root, low, motion = true) {
       if (mesh !== shadows) mesh.geometry.setDrawRange(0, mesh.geometry.userData.coarse)
     }
     if (battle.wildlife)
-      for (const e of battle.wildlife) {
+      for (const e of battle.patrols?.ground ?? battle.wildlife) {
         const d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2 + (p.y - e.floor) ** 2
         if (d > range) continue
         const far = d > limit * limit
@@ -709,7 +709,7 @@ export function groundArt(root, low, motion = true) {
         }
         if (e.alive) state.dead = null
         else state.dead ??= time
-        const fade = e.alive ? 0 : (time - state.dead) * 3.4
+        const fade = e.alive ? e.arrival || 0 : (time - state.dead) * 3.4
         if (fade >= 1) continue
         // One index stream per species. Keep its finer layer whenever one
         // group member is close, with hysteresis to avoid flicker at the edge.

@@ -4,18 +4,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#080c19">
-    <meta name="description" content="Fly across Mirrorlake and duel with wands in 32 seconds. Play AETHERVEIL in your browser or find your spirit companion.">
+    <meta name="description" content="Watch a minute of AETHERVEIL in 4K. Fly over Mirrorlake, duel the wardens and open the sluices at Prism Aqueduct.">
     <link rel="canonical" href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html">
     <meta property="og:type" content="video.other">
     <meta property="og:url" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html">
     <meta property="og:title" content="AETHERVEIL · The Astral Vale — Gameplay trailer">
-    <meta property="og:description" content="Watch a 32-second flight over Mirrorlake, then explore the Vale or find your spirit companion in your browser.">
+    <meta property="og:description" content="From the Astral Court to Prism Aqueduct in one minute. Watch the 4K trailer, then explore the Vale in your browser.">
     <meta property="og:image" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/film.jpg">
     <meta property="og:image:width" content="1920">
-    <meta property="og:image:height" content="900">
-    <meta property="og:image:alt" content="The towers of the Astral Court across Mirrorlake, beneath floating islands and the northern lights.">
+    <meta property="og:image:height" content="1080">
+    <meta property="og:image:alt" content="A blue starwhale glides beneath the aurora, a constellation glowing along its back.">
     <meta property="og:video" content="https://jonathan0626.github.io/aetherveil-the-astral-vale/aetherveil.mp4">
     <meta property="og:video:type" content="video/mp4">
+    <meta property="og:video:width" content="3840">
+    <meta property="og:video:height" content="2160">
+    <meta property="video:duration" content="60">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="./icon.svg">
     <title>AETHERVEIL · The Astral Vale — Gameplay trailer</title>
@@ -62,7 +65,7 @@
       .resources a { color: #c1cbe0; font-size: .8rem }
       .resources a:hover { text-decoration: underline; text-underline-offset: .3em }
       a:hover { color: white }
-      a:focus-visible, video:focus-visible { outline: 2px solid #ffdc96; outline-offset: 5px }
+      :focus-visible { outline: 2px solid #ffdc96; outline-offset: 5px }
       .actions { gap: 10px }
       .actions a {
         padding: 12px 21px;
@@ -77,15 +80,49 @@
         background: linear-gradient(#ffedc5, #e1b773);
       }
       #play:hover { color: #110d09; background: #ffedbb }
-      video {
-        display: block;
-        width: 100%;
-        aspect-ratio: 32/15;
-        max-height: 73vh;
-        background: #03050b;
+      .screen {
+        position: relative;
         margin: clamp(16px, 3vh, 36px) 0;
         outline: 1px solid #b29b704f;
         box-shadow: 0 15px 64px #0008;
+      }
+      video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        max-height: 73vh;
+        background: #03050b;
+      }
+      #watch {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        color: #ffedc5;
+        background: linear-gradient(transparent 54%, #060d2244);
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #watch svg {
+        display: block;
+        margin: auto;
+        width: clamp(54px, 8vw, 88px);
+        height: auto;
+        border-radius: 50%;
+        background: #091531cb;
+        box-shadow: 0 6px 26px #02081588;
+        stroke-width: 1;
+        transition: transform .2s ease, background-color .2s ease;
+      }
+      #watch:is(:focus-visible, :hover) svg { background-color: #182d55 }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        #watch:hover svg { transform: scale(1.06) }
+      }
+      @media (max-width: 490px) {
+        header { flex-direction: column; gap: 5px }
+        h1 { font-size: 26px }
+        #label { font-size: .78rem }
       }
       @media (max-width: 690px) {
         footer { justify-content: center }
@@ -95,12 +132,12 @@
       }
       @media (max-width: 380px) {
         .actions { flex-direction: column; align-items: stretch }
-        header { justify-content: center }
       }
       @media (orientation: landscape) and (max-height: 540px) {
         main { padding: 0; width: 100% }
         header { display: none }
-        video { height: calc(100svh - 68px); max-height: none; margin: 0 }
+        .screen { margin: 0 }
+        video { height: calc(100svh - 68px); max-height: none }
         footer { padding: 10px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)) }
       }
       @media (orientation: landscape) and (min-width: 540px) and (max-width: 690px) and (max-height: 540px) {
@@ -110,7 +147,7 @@
         .resources a { letter-spacing: 0; gap: 5px }
       }
       @media (min-width: 691px) and (min-height: 541px) {
-        main { width: min(100%, 90rem, calc((100svh - 222px) * 32 / 15 + 6vw)) }
+        main { width: min(100%, 90rem, calc((100svh - 212px) * 16 / 9 + clamp(28px, 6vw, 88px))) }
       }
     </style>
   </head>
@@ -118,12 +155,21 @@
     <main>
       <header>
         <h1>AETHERVEIL</h1>
-        <span id="label">Gameplay trailer　·　00:32</span>
+        <span id="label">Gameplay trailer　·　4K　·　01:00</span>
       </header>
-      <video controls playsinline preload="metadata" poster="./film.jpg" aria-labelledby="label" aria-describedby="description">
-        <source src="./aetherveil.mp4" type="video/mp4">
-        <a href="./aetherveil.mp4">MP4</a>
-      </video>
+      <div class="screen">
+        <video controls playsinline preload="none" poster="./film.jpg" aria-labelledby="label" aria-describedby="description">
+          <source src="./aetherveil.mp4" type="video/mp4">
+          <a href="./aetherveil.mp4">MP4</a>
+        </video>
+        <button id="watch" type="button" hidden aria-label="Play the trailer" aria-describedby="description">
+          <svg viewBox="0 0 88 88" aria-hidden="true">
+            <circle cx="44" cy="44" r="43" opacity=".8"/>
+            <path d="M38 5a39 39 0 0 0 0 78M50 5a39 39 0 0 1 0 78" opacity=".6"/>
+            <path fill="currentColor" stroke="none" d="m44 0 1.5 4L50 5l-4.5 1.5L44 11l-1.5-4.5L38 5l4.5-1ZM44 77l1.5 4.5L50 83l-4.5 1L44 88l-1.5-4-4.5-1 4.5-1.5ZM35 28l26 16-26 16Z"/>
+          </svg>
+        </button>
+      </div>
       <footer>
         <nav class="actions" aria-label="Explore the Vale">
           <a id="play" href="./?lang=en">
@@ -147,23 +193,66 @@
         </nav>
       </footer>
       <p id="description" hidden>
-        Orchestral music accompanies a flight over Mirrorlake, three hidden halls, a wand duel and a constellation. No dialogue.
+        The court doors open onto the Vale. A rider flies over Mirrorlake and duels the wardens.
+        Water turns the wheel at Prism Aqueduct. A starwhale passes under the aurora.
+        Orchestral music and game sounds. No dialogue.
       </p>
     </main>
     <script>
-      const lang = new URLSearchParams(location.search).get('lang')
+      const video = document.querySelector('video')
+      const watch = document.getElementById('watch')
+      // Without scripting the native player remains usable.
+      if (video.paused && video.currentTime === 0) {
+        video.controls = false
+        watch.hidden = false
+        const showControls = () => {
+          watch.hidden = true
+          video.controls = true
+        }
+        video.addEventListener('play', showControls, { once: true })
+        watch.addEventListener('click', () => {
+          showControls()
+          video.focus({ preventScroll: true })
+          video.play().catch(showControls)
+        })
+      }
+      const params = new URLSearchParams(location.search)
+      const lang = params.get('lang')
       if (lang === 'zh' || (!lang && navigator.language.startsWith('zh'))) {
         document.documentElement.lang = 'zh-Hant'
+        watch.setAttribute('aria-label', '播放宣傳片')
         document.title = 'AETHERVEIL · 星穹秘境 — 遊玩宣傳片'
-        document.getElementById('label').textContent = '遊玩宣傳片　·　00:32'
+        document.getElementById('label').textContent = '遊玩宣傳片　·　4K　·　01:00'
         document.querySelector('.actions').setAttribute('aria-label', '探索秘境')
         document.querySelector('.resources').setAttribute('aria-label', '專案與影片')
         document.querySelector('#download span').textContent = '下載 MP4'
-        document.getElementById('description').textContent = '管弦樂伴隨鏡湖飛行、三座秘殿、魔杖戰鬥與星座。全片無對白。'
+        document.getElementById('description').textContent = '星鐘大殿的門緩緩打開。騎著掃帚飛越鏡湖，舉起魔杖迎戰守衛。虹泉水廊的水輪再度轉動，星鯨從極光下游過。全片以管弦樂和遊戲音效配樂，無對白。'
         document.querySelector('#play span').textContent = '進入秘境'
         document.getElementById('play').href = './?lang=zh'
         document.querySelector('#spirits span').textContent = '尋找你的星伴'
         document.getElementById('spirits').href = './spirits.html?lang=zh'
+      }
+      // README chapter links use the first whole second inside each shot.
+      // Defer seeking until playback so opening the page never fetches the film.
+      const chapters = new Map([
+        [11, ['Lamplight', '暮燈市集']],
+        [25, ['Mirrorlake', '鏡湖']],
+        [29, ['Wardens', '守衛之戰']],
+        [39, ['Prism Aqueduct', '虹泉水廊']],
+        [49, ['Starwhale', '星鯨']],
+      ])
+      const start = Number(params.get('t'))
+      if (chapters.has(start)) {
+        const zh = document.documentElement.lang === 'zh-Hant'
+        const label = document.getElementById('label')
+        const title = label.textContent
+        const chapter = chapters.get(start)[Number(zh)]
+        label.textContent = chapter + '　·　4K　·　00:' + start + ' / 01:00'
+        watch.setAttribute('aria-label', (zh ? '從此處播放，' : 'Play from ') + chapter)
+        video.addEventListener('loadedmetadata', () => {
+          if (start < video.duration) video.currentTime = start
+          label.textContent = title
+        }, { once: true })
       }
     </script>
   </body>

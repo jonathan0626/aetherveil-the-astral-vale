@@ -69,6 +69,9 @@
   height: 17px;
   color: var(--gold);
 }
+#score {
+  white-space: nowrap;
+}
 #strike,
 #descent {
   position: absolute;
@@ -106,8 +109,11 @@
   color: #c4f1ff;
 }
 @media (orientation: portrait), (max-width: 710px), (max-height: 480px) {
+  #hud {
+    --vitals-width: clamp(80px, 22vw, 124px);
+  }
   #vitals {
-    width: min(22vw, 124px);
+    width: var(--vitals-width);
     padding: 4px 6px 5px;
     border-radius: 4px 11px;
     font-size: 11px;
@@ -151,11 +157,14 @@
   }
 }
 @media (orientation: landscape) and (max-height: 480px) {
+  #hud {
+    --vitals-width: clamp(132px, 22vw, 160px);
+  }
   #vitals {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 2px 9px;
+    gap: 2px 6px;
   }
   #life {
     grid-column: 1/-1;
@@ -166,6 +175,10 @@
   }
   #vitals #counter {
     font-size: 10px;
+    word-spacing: -0.12em;
+  }
+  #vitals #counter:has(#bondMeter:not([hidden])) svg {
+    display: none;
   }
   .vitalRow span {
     display: block;
@@ -177,6 +190,26 @@
   }
   #vitals #heroXP {
     font-size: 10px;
+  }
+}
+/* Keep the clock readable while watching the local wildlife. An active
+   companion adds three diamonds to the same row as the seal count. */
+@media (orientation: portrait) and (max-width: 480px) {
+  #vitals {
+    padding-inline: 4px;
+  }
+  #vitals #counter {
+    gap: 2px;
+    font-size: 10px;
+    line-height: 1.2;
+    word-spacing: -0.12em;
+  }
+  #vitals #counter:has(#bondMeter:not([hidden])) svg {
+    display: none;
+  }
+  #vitals #bondMeter {
+    gap: 3px;
+    margin-right: 1px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

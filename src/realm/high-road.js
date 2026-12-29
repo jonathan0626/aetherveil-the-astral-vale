@@ -177,6 +177,14 @@ const terraceFork = [923, 202, 65]
 const moraine = [-439, -888, 86]
 const abbeyFork = [288, -650, 69]
 const moonrise = [120, -1755, 104]
+const winterBend = [-911, -761, 82]
+const tidalBend = [-1147, 841, 63]
+const rootBend = [-771, -41, 55]
+const westFork = [-1466, 135, 78]
+const prismGate = [-1570, 99, 76]
+export function prismRoad(line) {
+  return line.at(-1) === westFork || line.at(-1) === prismGate
+}
 export function moonsailRoad(line) {
   return line.at(-1) === moonrise
 }
@@ -244,7 +252,7 @@ const circle = [
   [-716, 62, 51],
   [-703, 11, 55],
   root,
-  [-771, -41, 55],
+  rootBend,
   [-766, -100, 55],
   [-729, -132, 53],
   [-696, -138, 53],
@@ -460,7 +468,7 @@ export const skylineTrails = [
     [-894, -556, 73],
     [-930, -624, 69],
     [-899, -704, 78],
-    [-911, -761, 82],
+    winterBend,
     [-873, -810, 78],
     [-865, -892, 84],
     [-829, -925, 87],
@@ -538,7 +546,7 @@ export const skylineTrails = [
     [-955, 779, 68],
     [-1020, 765, 72],
     [-1074, 816, 69],
-    [-1147, 841, 63],
+    tidalBend,
     [-1150, 892, 60],
     [-1190, 944, 57],
     [-1207, 977, 55],
@@ -659,6 +667,38 @@ export const skylineTrails = [
     moonrise,
   ],
   [moonrise, [120, -1810, 104]],
+  // Three previously disconnected roads meet on the west aquifer. Reuse the
+  // exact forks so the chart, surface grading and lanterns agree at each turn.
+  [
+    rootBend,
+    [-817, -12, 58], [-878, -20, 61], [-927, 17, 63],
+    [-991, 32, 60], [-1042, 9, 65], [-1094, 32, 67],
+    [-1141, 84, 71], [-1198, 97, 74], [-1261, 71, 75],
+    [-1312, 82, 74], [-1362, 131, 71], [-1413, 153, 75],
+    westFork,
+  ],
+  [
+    tidalBend,
+    [-1205, 795, 66], [-1275, 787, 68], [-1305, 733, 71],
+    [-1351, 704, 75], [-1346, 636, 73], [-1312, 581, 70],
+    [-1341, 536, 67], [-1402, 512, 65], [-1459, 458, 68],
+    [-1448, 389, 70], [-1487, 336, 74], [-1534, 313, 78],
+    [-1551, 258, 81], [-1506, 217, 79], [-1510, 181, 77],
+    westFork,
+  ],
+  [westFork, [-1522, 103, 76], prismGate],
+  [
+    winterBend,
+    [-971, -728, 86], [-1037, -749, 89], [-1095, -718, 90],
+    [-1123, -653, 87], [-1196, -643, 83], [-1258, -605, 82],
+    [-1267, -539, 79], [-1308, -494, 83], [-1371, -483, 82],
+    [-1410, -419, 78], [-1405, -361, 74], [-1461, -311, 72],
+    [-1531, -302, 77], [-1594, -269, 81], [-1590, -210, 85],
+    [-1623, -150, 84], [-1684, -130, 83], [-1704, -62, 80],
+    [-1661, -8, 75], [-1663, 46, 74], [-1624, 96, 76],
+    prismGate,
+  ],
+  [prismGate, [-1570, 44, 76]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

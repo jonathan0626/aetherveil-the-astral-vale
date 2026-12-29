@@ -277,9 +277,10 @@ export function battleArt(engine) {
     else if (battle.sunshield > 0) fx.shield(time, p, chase, battle.sunshield, false, 'solar')
     if (battle.brandTime > 0 && battle.brand?.alive) fx.brand(battle.brand, battle.brandTime)
     if (battle.wildlife) {
-      for (const e of battle.wildlife) if (e.alive && (e.charge > 0 || e.lunge > 0)) fx.warning(e)
+      for (const e of battle.patrols?.ground ?? battle.wildlife)
+        if (e.alive && (e.charge > 0 || e.lunge > 0)) fx.warning(e)
     }
-    for (const e of battle.enemies) {
+    for (const e of battle.patrols?.sky ?? battle.enemies) {
       if (!e.alive) continue
       const s = e.boss ? 1.59 : 1
       start.copy(e)
@@ -354,5 +355,5 @@ export function battleArt(engine) {
     for (const trail of trails) trail.active = false
     for (const e of events) e.age = Infinity
   }
-  return { update, emit, clear }
+  return { root, update, emit, clear }
 }

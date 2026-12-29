@@ -9,7 +9,7 @@ import {
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
 import { terrainFocus } from './frame-budget.js'
-import { fenRoad, moonsailRoad, orchardRoad, postRoad, skylineTrails, winterPass } from './high-road.js'
+import { fenRoad, moonsailRoad, orchardRoad, postRoad, prismRoad, skylineTrails, winterPass } from './high-road.js'
 import {
   prng as generator,
   skyline,
@@ -20,6 +20,7 @@ import {
   orchardCover,
   moonCover,
   moonsail,
+  aqueduct,
 } from './valley.js'
 
 const tau = 2 * Math.PI
@@ -642,6 +643,17 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   ])
     plant(court.x + dx, court.z + dz, false, size, tint, false, blossom)
   copses.push({ x: court.x, z: court.z, members: blossom, visible: false })
+  // Open the sightline across the arrival dial. The garden trees behind the
+  // gallery are also visible through the arches from the forecourt.
+  const cloister = []
+  for (const [dx, dz, size, tint] of [
+    [-22, 7, 1.32, 0x448f75], [-27, 4, 1.02, 0x5b9c64], [-21, 17, 0.81, 0xe3a05e],
+    [20, 14, 1.14, 0x459569], [31, -3, 1.28, 0x447d59], [26, 22, 0.89, 0xbf7f51],
+    [-26, -24, 1.2, 0x569981], [-14, -33, 1.19, 0x98b359], [-3, -32, 1.51, 0x377266],
+    [5, -39, 1.12, 0x639e8c], [19, -33, 1.29, 0x338565], [28, -27, 1.44, 0xa88c4a],
+    [10, 33, 1.16, 0x519260], [-15, 29, 0.92, 0x638f4b],
+  ]) plant(aqueduct.x + dx, aqueduct.z + dz, false, size, tint, false, cloister)
+  copses.push({ x: aqueduct.x, z: aqueduct.z, members: cloister, visible: false })
   // Break up each shoulder with small stands on alternating sides of the road.
   // Separate seeds keep the original winter route stable. The post road mixes
   // copper deciduous groves with cool green firs above the wind-cut valley.
@@ -652,13 +664,16 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const alders = generator(9174)
   const mapleseed = generator(42641)
   const saplings = generator(52007)
+  const laurel = generator(7213)
+  const springwood = [0x246961, 0x439e86, 0x739c72, 0x95b866]
   for (const line of skylineTrails) {
     const postal = postRoad(line)
     const basin = fenRoad(line)
     const fruit = orchardRoad(line)
     const moon = moonsailRoad(line)
-    if (!postal && !basin && !fruit && !moon && !winterPass(line)) continue
-    const randomBank = moon ? saplings : fruit ? mapleseed : basin ? alders : postal ? cedars : firs
+    const water = prismRoad(line)
+    if (!postal && !basin && !fruit && !moon && !water && !winterPass(line)) continue
+    const randomBank = water ? laurel : moon ? saplings : fruit ? mapleseed : basin ? alders : postal ? cedars : firs
     for (let i = 1; i < line.length; i++) {
       const [a, b] = line[i - 1]
       const dx = line[i][0] - a,
@@ -677,7 +692,10 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
         if (solids.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 7 ** 2)) continue
         // A lower, broad canopy takes over as the trail descends into the fen.
         let pine = true, palette = ice
-        if (moon) {
+        if (water) {
+          pine = z < -399 || (j + i) % 4 === 0
+          palette = z < -405 ? ice : springwood
+        } else if (moon) {
           pine = z > -1040
           palette = birch
         } else if (fruit) {

@@ -8,6 +8,24 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## A minute in the Vale · 星穹秘境的一分鐘
+
+The [4K trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) opens on the clock face at the Astral Court. At 00:39 the same shape returns on the amber sluice. Open all three sluices at Prism Aqueduct to see the central cascade turn the wheel.
+
+[新版預告](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) 從星鐘王庭的鐘面開始。第 39 秒，琥珀閘的手輪呼應了開場的圓形輪廓。沿著地圖上的金線走到虹泉水廊，開啟三道水閘，就能看到中央瀑布帶動水輪。
+
+The 20 shots use the live Three.js world and fixed-step gameplay. Each of the 1,440 frames combines eight exposures at 3840 × 2160. The original orchestral score accompanies the same door, creature and spell sounds you hear in the game. The film plays at 24 fps independently of gameplay performance.
+
+20 個鏡頭都在 Three.js 遊戲世界中拍攝。錄製時以固定時間步長推進，每幀取樣 8 次，合成 1,440 幀原生 4K 畫面。原創管弦樂搭配遊戲裡的城門、怪物與施法音效。影片每秒播放 24 幀，遊戲效能另行實測。
+
+## Turning old journeys into stars · 把旅程畫成星圖
+
+The eight artisans read progress from the same 31 places you can visit on the map. A bell you rang before meeting Nori still lights a star. The instrument, map and riddle all show the same progress, so returning players can start with the one stop they missed.
+
+八位工匠會讀取地圖上 31 處地標各自的紀錄。即使先敲了潮音鐘，後來才認識摺燈師蓮舟，星圖也會記得那一響。器具、地圖和星謎共用相同的進度，讀取舊存檔就能接著走。
+
+[Follow the Lotus Tide](./guide.md#star-trails) · [從青蓮座出發](./guide.zh-TW.md#星路手札) · [Prism Aqueduct at 00:39](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=39)
+
 ## Frostveil Cloister · 霜蝶迴廊
 
 ![A close view of the aurora moth and the stained-glass aisle](./aurora-moth.jpg)
@@ -111,9 +129,9 @@ All 20 bestiary entries have a distinct call. Listen for a rising breath before 
 
 圖鑑中的 20 種敵人各有叫聲。蓄力時能聽見上揚的吸氣聲，成功打斷攻擊就不會有接下來的出招聲。轉動鏡頭，左右聲道也會跟著改變。遠處的叫聲會逐漸淡出。
 
-The [32-second trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) combines camera passes through the live Three.js scenes with gameplay recorded at fixed time steps. The score, celestial title sequence and sound effects were created for this film. Playback frame rate is independent of device performance.
+The original trailer paired a flight across Mirrorlake with a wand duel and a visit to the three hidden halls.
 
-[遊玩宣傳片](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh) 以遊戲內場景運鏡，搭配固定時間步長錄製的飛行、戰鬥和施法畫面。全片採用原創配樂、星軌片名動畫與遊戲音效，影片幀率不代表裝置上的實際效能。
+第一版宣傳片收錄了飛越鏡湖、魔杖對決和探訪三座秘殿的畫面。
 
 ### Rendering a 674 m radius
 
