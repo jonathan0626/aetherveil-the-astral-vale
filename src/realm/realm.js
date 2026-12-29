@@ -9,6 +9,7 @@ import { farmHint, farmAction, harvest } from './orchard-life.js'
 import { fieldHint, fieldNotes } from './field-notes.js'
 import { instrument, prisms, starPrompt, lightPrism, stargazeHint, inviteRays } from './star-watch.js'
 import { atSpringPost, openSluice, springGold, flowCount, springPrompt, springHint, nextSluice } from './prism-springs.js'
+import { notesLit, weave, windHint, windPrompt } from './windweave.js'
 import { advanceTrail, planTrail, trailRemaining } from './trail-route.js'
 import { showDial } from './star-dial.js'
 import { feedFlock, flockStage, moonCall } from './wildlife.js'
@@ -90,6 +91,7 @@ import {
   orchard,
   moonsail,
   aqueduct,
+  cloudloom,
   falls,
   seals,
   home,
@@ -643,7 +645,7 @@ function begin() {
       tip = map + (settings.zh ? ' → 尋找居民' : ' → Residents')
     } else if (byPost(settings, p, 32)) tip = postPrompt(settings)
     else if (atFlute(settings, p, 32)) tip = settings.zh ? '循著青燈找到蘆哨' : 'Find the reed whistle by the jade lamps'
-    else tip = springHint(settings, p) || stargazeHint(settings, p) || farmHint(settings, p) || tip
+    else tip = windHint(settings, p) || springHint(settings, p) || stargazeHint(settings, p) || farmHint(settings, p) || tip
     notice(name(here), tip, 4)
   }
 }
@@ -956,6 +958,8 @@ function renderAtlas(site) {
           : '')
   if (site === aqueduct && accessible(site))
     $('destination').textContent += (settings.zh ? ' · 引水 ' : ' · Sluices ') + flowCount(settings.sluices) + '/3'
+  if (site === cloudloom && accessible(site))
+    $('destination').textContent += (settings.zh ? ' · 風鈴 ' : ' · Bells ') + notesLit(settings) + '/3'
   $('go').textContent = busy ? travelReason() : t(accessible(site) ? 'warp' : 'target')
   if (previewTrail) {
     const cancel = walking?.site === site
@@ -973,9 +977,9 @@ function renderAtlas(site) {
       const mark = lit(settings, s) ? '✦' : !accessible(s) ? '◇'
         : challenges && !settings.victories.has(s.id) ? '✧' : '✓'
       b.textContent = (challenges ? mark + ' ' : '') + (!settings.zh && s.short ? s.short : name(s))
-      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost || s === mistfen || s === orchard || s === moonsail || s === aqueduct) {
+      if (sanctuaries.includes(s) || s.spell || skyline.includes(s) || s === sunpost || s === mistfen || s === orchard || s === moonsail || s === aqueduct || s === cloudloom) {
         b.style.setProperty('--region', '#' + s.hue.toString(16).padStart(6, '0'))
-        b.className = s === moonsail || s === orchard || s === aqueduct ? s.id : s === mistfen ? 'wetland' : s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
+        b.className = s === moonsail || s === orchard || s === aqueduct || s === cloudloom ? s.id : s === mistfen ? 'wetland' : s === sunpost ? 'postal' : s.spell ? 'district' : skyline.includes(s) ? 'skyline' : 'lookout'
         b.title = name(s) + (skyline.includes(s) ? ' · ' + signalName(settings, s) : '')
       }
       if (s.species) {
@@ -1260,6 +1264,17 @@ function cast() {
     return notice(job.title[+settings.zh], save() ? job.steps[1][+settings.zh] : t('unavailable'), 3)
   }
   if (!hostile() && !walking && atSpringPost(p)) return atlas()
+  const note = !hostile() ? weave(settings, p) : undefined
+  if (note === false) return notice(name(cloudloom), settings.zh ? '先騰出錢袋空間再敲響最後一鈴' : 'Make room in your purse first')
+  if (note) {
+    const { target, done, missed, message } = note
+    if (tracked === cloudloom && target.order) tracked = null
+    player.flourish()
+    audio.cue(done ? 'finish' : 'star', target.order || 1)
+    if (!missed) spells.emit('collect', target.x, target.y + 1.35, target.z, p.yaw)
+    if (done) bag.sync(0)
+    return notice(name(target), save() ? message : t('unavailable'), 3)
+  }
   const valve = hostile() ? undefined : openSluice(settings, p)
   if (valve === false) return notice(name(aqueduct), settings.zh
     ? '錢袋已滿，騰出空間後再開閘' : 'Make room for the reward before opening the last sluice')
@@ -2291,7 +2306,7 @@ function compass(guidance, route) {
           : !hostile() && byPost(settings, p) ? postPrompt(settings)
           : !hostile() && !walking && atSpringPost(p)
             ? settings.zh ? '查看虹泉路標' : 'Read the aqueduct sign'
-            : (!hostile() && (springPrompt(settings, p) || starPrompt(settings, p, streetLifeSim.skyFlight) || farmAction(settings, p))) || hallAction(settings, stop, playing)
+            : (!hostile() && (windPrompt(settings, p) || springPrompt(settings, p) || starPrompt(settings, p, streetLifeSim.skyFlight) || farmAction(settings, p))) || hallAction(settings, stop, playing)
   const ready =
     prompt || offer || cutting || trading || speaker || visitor || (nearby && !found.has(nearby.id))
   const calling =
@@ -2321,7 +2336,7 @@ function compass(guidance, route) {
               : atFlute(settings, p, 29) && !prompt && !speaker && !hostile()
                 ? settings.zh ? '走到亭裡的蘆哨台' : 'Find the reed whistle inside the hide'
                 : (!hostile() && !prompt && !speaker && clock >= noticeEnd &&
-                    ((!walking && springHint(settings, p)) || fieldHint(settings, patch.local, p) ||
+                    ((!walking && (windHint(settings, p) || springHint(settings, p))) || fieldHint(settings, patch.local, p) ||
                      (!streetLifeSim.skyFlight && stargazeHint(settings, p)) || farmHint(settings, p))) ||
                   hallHint(settings, p, stop, input.touch, field.battle) || trackingHint()
   show('chimeHint', (calling && !$('nova').disabled) || !!tip)
@@ -2559,7 +2574,7 @@ function frame(now) {
     const localGoal = !walking && !tracked?.keeper && !hostile() &&
       (expedition.point || nextSluice(settings, p)?.point)
     const directed = walking || townGoal || tracked?.resident || tracked === moonMint || tracked === falls ||
-      tracked === sunpost || tracked === mistfen || tracked === orchard || tracked === moonsail || tracked === aqueduct || expedition.site || localGoal
+      tracked === sunpost || tracked === mistfen || tracked === orchard || tracked === moonsail || tracked === aqueduct || tracked === cloudloom || expedition.site || localGoal
     const guidance = directed && !settings.departure ? null : lessonPath
     const turns = approach(p, !guidance && expedition.point && localGoal, clock)
     if (

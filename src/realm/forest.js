@@ -10,7 +10,7 @@ import {
 } from './forest-paint.js'
 import { broadleaf, conifer, tussock } from './forest-shapes.js'
 import { terrainFocus } from './frame-budget.js'
-import { fenRoad, moonsailRoad, orchardRoad, postRoad, prismRoad, skylineTrails, winterPass } from './high-road.js'
+import { cloudRoad, fenRoad, moonsailRoad, orchardRoad, postRoad, prismRoad, skylineTrails, winterPass } from './high-road.js'
 import {
   prng as generator,
   skyline,
@@ -21,7 +21,7 @@ import {
   orchardCover,
   moonCover,
   moonsail,
-  aqueduct,
+  aqueduct, cloudloom, silkFord,
 } from './valley.js'
 
 const tau = 2 * Math.PI
@@ -657,6 +657,18 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
     [10, 33, 1.16, 0x519260], [-15, 29, 0.92, 0x638f4b],
   ]) plant(aqueduct.x + dx, aqueduct.z + dz, false, size, tint, false, cloister)
   copses.push({ x: aqueduct.x, z: aqueduct.z, members: cloister, visible: false })
+  // Keep the tower axis and the mill apron open. Frame the sails in red sumac.
+  for (const site of [silkFord, cloudloom]) {
+    const members = []
+    const step = site === silkFord ? 0.77 : 1
+    for (const [dx, dz, size, tint] of [
+      [-19, 7, 1.08, 0xb74f33], [-25, 12, .86, 0xe39547], [-27, -17, 1.36, 0x377469],
+      [-19, -29, 1.3, 0xbd6540], [-11, -33, .99, 0xe7a454], [16, -31, 1.37, 0xdf8035],
+      [24, -24, 1.4, 0x457964], [22, -6, 1.21, 0xb74f42], [18, 6, 1, 0xd29841],
+    ]) plant(site.x + dx * step, site.z + dz * step, false, size, tint, false, members)
+    copses.push({ x: site.x, z: site.z, members, visible: false })
+  }
+  const sumac = generator(15307)
   // Break up each shoulder with small stands on alternating sides of the road.
   // Separate seeds keep the original winter route stable. The post road mixes
   // copper deciduous groves with cool green firs above the wind-cut valley.
@@ -675,8 +687,9 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
     const fruit = orchardRoad(line)
     const moon = moonsailRoad(line)
     const water = prismRoad(line)
-    if (!postal && !basin && !fruit && !moon && !water && !winterPass(line)) continue
-    const randomBank = water ? laurel : moon ? saplings : fruit ? mapleseed : basin ? alders : postal ? cedars : firs
+    const wind = cloudRoad(line)
+    if (!wind && !postal && !basin && !fruit && !moon && !water && !winterPass(line)) continue
+    const randomBank = wind ? sumac : water ? laurel : moon ? saplings : fruit ? mapleseed : basin ? alders : postal ? cedars : firs
     for (let i = 1; i < line.length; i++) {
       const [a, b] = line[i - 1]
       const dx = line[i][0] - a,
@@ -690,12 +703,15 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
           z = b + t * dz + gap * dx
         if (isClear(x, z, 6)) continue
         const y = surface(x, z)
-        if (y > (moon ? 106 : 92)) continue
+        if (y > (moon || wind ? 106 : 92)) continue
         if (Math.hypot(surface(x + 1, z) - y, surface(x, z + 1) - y) > 0.65) continue
         if (solids.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 7 ** 2)) continue
         // A lower, broad canopy takes over as the trail descends into the fen.
         let pine = true, palette = ice
-        if (water) {
+        if (wind) {
+          pine = (j + i) % 4 === 0
+          palette = pine ? fern : autumn
+        } else if (water) {
           pine = z < -399 || (j + i) % 4 === 0
           palette = z < -405 ? ice : springwood
         } else if (moon) {

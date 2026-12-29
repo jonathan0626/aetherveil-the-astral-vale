@@ -55,7 +55,11 @@ import { sunpost as dawnwing } from './sunpost.js'
 import { moonsail as dome } from './moonsail.js'
 import { prismLights } from './star-watch.js'
 import { starRays } from './moonsail-rays.js'
-import { sunpost, mistfen, orchard, moonsail, aqueduct } from './valley.js'
+import { sunpost, mistfen, orchard, moonsail, aqueduct, cloudloom, silkFord } from './valley.js'
+import { cloudloomSpire } from './cloudloom-art.js'
+import { silkMill } from './silk-mill.js'
+import { windChimes } from './wind-chimes.js'
+import { notesLit } from './windweave.js'
 import { prismAqueduct, springWaymarks } from './prism-aqueduct.js'
 import { orchard as orchardMill } from './orchard.js'
 import { pressStage } from './orchard-life.js'
@@ -152,6 +156,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     mistfen: fenLodge,
     orchard: orchardMill,
     moonsail: dome,
+    cloudloom: cloudloomSpire,
     aqueduct: prismAqueduct,
     frostveil,
     lotusmere,
@@ -188,6 +193,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     orchard,
     moonsail,
     aqueduct,
+    cloudloom,
   ]) {
     const build = special[site.id] ?? frontierDistrict
     const region = build(site, low, land.texture, tex)
@@ -214,6 +220,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     if (site === orchard) region.orchard = true
     if (site === moonsail) region.moonsail = true
     if (site === aqueduct) region.aqueduct = true
+    if (site === cloudloom) region.cloudloom = true
     if (site.spell) region.district = site.id
     if (site.id === 'camp') region.camp = true
     outposts.push(region)
@@ -225,6 +232,13 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
       outposts.push(trail)
     }
     yield 0.78 + outposts.length * 0.004
+  }
+  const mill = silkMill(silkFord, low, land.texture, tex)
+  const bells = windChimes(cloudloom, low)
+  for (const stop of [mill, bells]) {
+    scene.add(stop.group)
+    land.shade(stop.solids)
+    outposts.push(stop)
   }
   const posts = springWaymarks(low)
   scene.add(posts.group)
@@ -409,6 +423,9 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
       else if (region.fen) region.update(time, eye, frozenDusk, street?.chime || 0)
       else if (region.moonsail) region.update(time, eye, frozenDusk, prismLights(settings))
       else if (region.aqueduct) region.update(time, eye, frozenDusk, settings?.sluices ?? 0)
+      else if (region.cloudloom) region.update(time, eye, frozenDusk, !!(settings?.windweave & 1))
+      else if (region === mill) mill.update(time, eye, frozenDusk, !!(settings?.windweave & 2))
+      else if (region === bells) bells.update(time, eye, frozenDusk, notesLit(settings))
       else if (region.orchard) region.update(time, eye, frozenDusk, settings ? pressStage(settings) : 0)
       else if (region.signal)
         region.update(

@@ -2,14 +2,16 @@ import { landscape } from './talk-art.js'
 import { keepers } from './constellations.js'
 import { habitats } from './habitat-data.js'
 import { dial, readHour } from './daylight.js'
-import { village, mistfen, orchard, moonsail, sunpost } from './valley.js'
+import { village, mistfen, orchard, moonsail, sunpost, cloudloom } from './valley.js'
 
 const $ = (id) => document.getElementById(id)
 const rows =
   '#marketReplies button, #hallOptions button, #askTale, #taleChoices button, #innRest, #accept'
 const choices = '#marketReplies button, #hallRoutes button, #taleChoices button, #askTale'
 const numbered = '#marketReplies button, #taleChoices button[data-reply]'
-const districts = { luma: moonsail, reed: mistfen, bram: orchard, lark: sunpost }
+const districts = {
+  luma: moonsail, reed: mistfen, bram: orchard, lark: sunpost, iri: cloudloom, kestrel: cloudloom,
+}
 for (const { home, wardens } of habitats) for (const id of wardens) districts[id] = home
 for (const keeper of keepers) districts[keeper.id] = keeper.home
 

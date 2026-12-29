@@ -3,11 +3,12 @@ import { townAtelier } from './town-art-atelier.js'
 import { outfit } from './town-art-outfits.js'
 import { clamp, orchard } from './valley.js'
 import { keepers, keeperById } from './constellations.js'
+import { loomCrew } from './loom-crew.js'
 
 export const townsfolkEyes = {
   pip: 1.26, juniper: 1.34, wick: 1.4, lark: 1.41, reed: 1.45, bram: 1.37, luma: 1.39,
   niva: 1.4, sorrel: 1.25, pavo: 1.38, flint: 1.42,
-  ...Object.fromEntries(keepers.map(k => [k.id, k.eyes])),
+  ...Object.fromEntries([...keepers, ...Object.values(loomCrew)].map(k => [k.id, k.eyes])),
 }
 const { sin, cos, PI, atan2, acos, hypot } = Math
 
@@ -133,7 +134,16 @@ function pose(b, actor, time, camera, motion, response) {
     greeting * (-1.36 + 0.31 * cos(t * 9)),
   )
   const bobArm = 0.036 * sin(t * 2.3) + 0.098 * swing - 0.075 * greeting
-  if (actor.keeper) {
+  if (actor.loom) {
+    const weaving = id === 'iri'
+    const angle = bobArm - (weaving ? 0.25 : 1.18) * work - 0.1 * beat
+    b.carry.rotation.set(angle, (weaving ? -0.38 : 0.34) * work, 0.09)
+    b.wrist.rotation.set(-angle, (weaving ? 2.15 : -0.42) * work, -0.09)
+    b.wave.rotation.x -= (weaving ? 1.19 : 0.36) * work
+    b.elbow.rotation.x -= (weaving ? 0.35 : 0.54) * work
+    b.elbow.rotation.y -= (weaving ? 1.26 : 0.18) * work
+    body.rotation.x += (weaving ? 0.09 : -0.11) * work
+  } else if (actor.keeper) {
     const sight = id === 'ori' || id === 'brine'
     const craft = id === 'fern' || id === 'nori' || id === 'tavi'
     const lift = sight ? 1.36 : craft ? 0.29 : id === 'rivet' ? 0.43 : 0.66
@@ -220,6 +230,7 @@ function pose(b, actor, time, camera, motion, response) {
   } else if (motion) {
     pan = 0.17 * sin(t * 0.92) + (id === 'wick' ? 0.48 : 0.29) * work
     tilt = (id === 'wick' ? -0.19 : 0.21) * work
+    if (id === 'kestrel') tilt = -0.21 * work
     if (actor.keeper && (activity === 'look' || id === 'ori' || id === 'brine'))
       tilt = activity === 'look' ? -0.18 + 0.06 * sin(t) : -0.11 * work
     if (grower && x > orchard.x + 5) {
@@ -261,15 +272,16 @@ export function townsfolk(scene, texture, low = false, stage = false) {
     list.push(person)
     byId[id] = person
   }
-  for (const id of Object.keys(townsfolkEyes)) if (!stage || !keeperById[id]) add(id)
+  const ids = Object.keys(townsfolkEyes)
+  for (const id of ids) if (!stage || !(keeperById[id] || loomCrew[id])) add(id)
   const range = low ? 32 : 45
   let frame = 0
   return {
     *prepare() {
-      for (const { id } of keepers) {
+      for (const id of ids) {
         if (byId[id]) continue
         add(id)
-        yield list.length / Object.keys(townsfolkEyes).length
+        yield list.length / ids.length
       }
     },
     update(actors, time, camera, motion = true, speaker = null, response = null) {

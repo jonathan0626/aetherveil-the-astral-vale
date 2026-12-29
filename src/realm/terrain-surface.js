@@ -178,6 +178,11 @@ export function groundMaterial(tex, low) {
         // Sunfall ends at z=338, before the orchard canopy starts.
         float harvest=smoothstep(454.,616.,position.x)*smoothstep(340.,525.,position.z)
           *smoothstep(788.,954.,distanceXZ);
+        // Use the copper canopy mask for the high eastern road too.
+        float loom=smoothstep(1000.,1180.,position.x)*smoothstep(0.,112.,position.z)*
+          (1.-smoothstep(388.,650.,position.z));
+        east*=1.-loom;
+        harvest=max(harvest,loom);
         springBank=smoothstep(790.,1030.,-position.x)*
           (1.-smoothstep(394.,690.,abs(position.z-50.)));
         float frost=(1.-springBank)*smoothstep(724.,933.,distanceXZ)

@@ -8,6 +8,23 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## Following the kite road · 沿著風箏燈走
+
+Sunfall now leads to a mill and a tower, about 1.18 km by road. The three bells carry their own sheet music in the stars on their bases. The two rays share a mesh, but the smaller one follows the leader at a different height. The new road has its own random seed so the old forests keep their trees.
+
+從曦瀑天階沿路走約 1.18 公里，就能抵達雲織天塔。風鈴底座的星星藏著敲鈴順序。雙魟共用模型，小魟在不同高度跟著大魟轉彎。地圖半徑從 1,914 增至 2,087 公尺，遠處地形改用七格寬的分組，保留近景網格與接縫。
+
+| Route · 路線 | FPS | p95 (ms) | Draws/frame · 平均繪製次數 |
+| --- | ---: | ---: | ---: |
+| Desktop high · 桌機高畫質 | 59.94 → 59.94 | 16.9 → 16.9 | 209.7 → 212.6 |
+| Touch emulation low · 觸控模擬低畫質 | 59.89 → 59.94 | 16.9 → 16.9 | 121.3 → 124.4 |
+| Cloudloom only · 天塔高畫質 | 59.94 | 16.8 | 94.9 |
+| Cloudloom only · 天塔觸控模擬 | 59.94 | 16.8 | 55.3 |
+
+Compared with [0b62a1b](https://github.com/jonathan0626/aetherveil-the-astral-vale/commit/0b62a1b0aeff81a585c5e2dee15c6c93a4c81eca) on the same Radeon 840M in Chrome 158. Both builds used seed `0x6eff61d` and native `requestAnimationFrame` at 1280 × 720 or 390 × 844. After warm-up, each pass sampled gate combat, the market, flight, the eastern ridge and the mill location for four seconds each. Results pool two passes. Cloudloom falls outside the old map and was measured separately with both residents present.
+
+兩輪都使用同一台電腦，觸控模擬無法代表實體手機。測試涵蓋城門戰鬥、市集、飛行、東側山脊及風磨所在位置，每處每輪量四秒。新天塔在舊版邊界外，另行列出。Chrome 回收後的緩衝區用量（`backingStorageSize`）在桌機由 264.7 增至 295.9 MiB，觸控模擬由 139.3 增至 154.6 MiB。新版兩輪此數值相同，長時間遊玩與實機耗電仍待驗證。
+
 ## The lake behind the hill · 山後的鏡湖
 
 From Nori’s lantern at Lotusmere you can see the water under the boardwalk. Mirrorlake, more than a kilometre away, is hidden by a ridge. The renderer used to refresh that second body of water even when the entire lake was out of sight. The game now checks the lowest point along each intervening ridge. Fly high enough to see through a gap and the reflection returns on the first exposed frame.

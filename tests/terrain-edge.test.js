@@ -82,7 +82,8 @@ function checkHorizon(scene, tiles, stride) {
     }
     const xBand = horizonBand(p.getX(0) + 36, 72)
     const zBand = horizonBand(p.getZ(0) + 36, 72)
-    const width = (band) => (band >= -3 && band < 3 ? 3 : 6)
+    const width = (band) => (band >= -3 && band < 3 ? 3 : 7)
+    assert.ok(xBand >= -6 && xBand < 6 && zBand >= -6 && zBand < 6)
     const capacity = width(xBand) * width(zBand)
     assert.ok(index.count >= 2 * paired.length && index.count <= capacity * paired.length)
     assert.ok(range.count >= 2 * paired.length)

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Scene } from 'three'
+import { farPlane } from '../src/realm/valley.js'
 import { peaks } from '../src/realm/terrain-surface.js'
 import { distantGrid } from '../src/realm/terrain-lod.js'
 for (const n of [34, 48]) {
@@ -61,7 +62,7 @@ test('the reflected ridge covers the visible arc through north without changing 
     peaks(scene, low, null, pass)
     const ridge = scene.children[0],
       { index, drawRange, parameters } = ridge.geometry
-    const camera = new PerspectiveCamera(61, 1.78, 0.05, 1260)
+    const camera = new PerspectiveCamera(61, 1.78, 0.05, farPlane)
     const stride = parameters.widthSegments + 1
     camera.position.set(-10, 8, 64)
     function draw(mirror) {

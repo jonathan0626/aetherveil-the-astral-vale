@@ -5,8 +5,8 @@ import { chests } from './treasure.js'
 import {
   heightAt,
   fenCover,
-  springCover,
-  aqueduct,
+  springCover, loomCover,
+  aqueduct, cloudloom,
   mistfen,
   moonsail,
   moonCover,
@@ -201,6 +201,12 @@ function relief(g) {
     if (spring) {
       pixels.data[4 * k + 1] += (33 + 11 * noise(z / 100, x / 194)) * spring
       pixels.data[4 * k + 2] += 12 * spring
+    }
+    if (x > 1000 && z > 0 && z < 650) {
+      const wind = loomCover(x, z)
+      pixels.data[4 * k] += (39 + 16 * noise(x / 64, z / 96)) * wind
+      pixels.data[4 * k + 1] += 29 * wind
+      pixels.data[4 * k + 2] -= 14 * wind
     }
     if (z < -923) {
       const veil = moonCover(x, z)
@@ -579,7 +585,15 @@ function landmarks(g, detail = false) {
     g.save()
     g.translate(site.x, site.z)
     if (detail) g.scale(.75, .75)
-    if (site === aqueduct) {
+    if (site === cloudloom) {
+      disk(g, 0, 0, 81, light(g, 0, 0, 81, color + '98', color + '00'))
+      shape(g, [[0, 14], [-9, 28], [9, 38], [0, 54]], null, gold, 6)
+      for (const side of [-1, 1]) {
+        shape(g, [[0, -42], [side * 53, -12], [side * 25, 9], [0, 22]], ink, ivory, 5)
+        shape(g, [[0, -23], [side * 35, -11], [0, 5]], color, null, 0)
+      }
+      disk(g, 0, -9, 8, ivory, gold, 3)
+    } else if (site === aqueduct) {
       disk(g, 0, 0, 85, light(g, 0, 0, 85, color + 'a2', color + '00'))
       for (const offset of [-36, 0, 36]) {
         g.beginPath()

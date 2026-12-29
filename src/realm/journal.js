@@ -7,6 +7,7 @@ import { readMail } from './dawn-mail.js'
 import { rememberFen } from './fen-watch.js'
 import { readChart } from './star-watch.js'
 import { readSluices } from './prism-springs.js'
+import { readWeave } from './windweave.js'
 import { readSkies } from './star-trails.js'
 import { readHarvest } from './orchard-life.js'
 import { readHour, dark } from './daylight.js'
@@ -102,6 +103,7 @@ export function readJournal(storage, defaultLanguage, key = storageKey) {
   readHarvest(settings, data?.harvest)
   readChart(settings, data?.chart, data?.rayName)
   readSluices(settings, data?.sluices)
+  readWeave(settings, data?.windweave)
   readSkies(settings, data?.skies)
   return settings
 }

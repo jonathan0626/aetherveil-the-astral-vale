@@ -5,7 +5,8 @@ import { keepers } from './constellations.js'
 // keep their lesson numbers even if the player never met a resident.
 export function readPrelude(data) {
   const met = ['guide', 'healer', 'archivist', 'owl', 'fox', 'hare', 'pip', 'juniper', 'wick',
-    'lark', 'reed', 'bram', 'luma', 'niva', 'sorrel', 'pavo', 'flint', ...keepers.map(k => k.id)].filter(
+    'lark', 'reed', 'bram', 'luma', 'niva', 'sorrel', 'pavo', 'flint', 'iri', 'kestrel',
+    ...keepers.map(k => k.id)].filter(
     (id) => Array.isArray(data?.met) && data.met.includes(id),
   )
   const result = met.length ? { met } : {}
@@ -56,6 +57,10 @@ export function nextLight(p, chest) {
 
 export const greetings = {
   ...Object.fromEntries(keepers.map(k => [k.id, [k.greeting]])),
+  iri: [['I’m Iri. Careful with that red thread. It runs all the way to the top of the spire.',
+    '我是伊璃。小心腳邊這根紅線，另一端還繫在塔頂呢。']],
+  kestrel: [['Kestrel, sky post. If you’re expecting a letter, check your hood. That’s where I’d drop it.',
+    '巡空員風隼，專送空郵。等信嗎？先摸摸兜帽裡面，我最愛往那裡投。']],
   niva: [['Niva. Ridge watch. See those tracks? The short pairs are paws. The long line is where a wing brushed the snow.', '我是雪芮，在這裡巡山。看雪上那兩行腳印，旁邊那道長痕是翅膀掃過的。']],
   sorrel: [['Hold still. There’s a whole garden on your sleeve. Look at all that pollen!', '別動！你袖口沾了一整座花園呢。瞧，都是花粉！我是栗芽。']],
   pavo: [['I trim these lamps at dusk. The little wings know their way home by the last one.', '我叫靛羽。黃昏得把燈芯修短一點，小傢伙們會循著最後一盞燈回巢。']],

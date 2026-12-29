@@ -1,4 +1,5 @@
 import { keeperById } from './constellations.js'
+import { loomCrew } from './loom-crew.js'
 import { sleeves } from './field-outfits.js'
 
 // Tailored in rest space. The eye reflections blink with the eyes, tools are
@@ -7,6 +8,8 @@ const iris = 1, glass = 2, wool = 3, fur = 4, metal = 5, cloth = 6, shine = 8
 const ink = 0x191728, gold = 0xe9aa51, gilt = 0xffdc8c, paper = 0xffefd7, hide = 0x643533
 const sides = [-1, 1]
 const dyes = {
+  iri: [0xf0d9bf, 0x283255, 0x257975, 0xdc6373, 0x6ce4c9],
+  kestrel: [0xb96334, 0x202b42, 0x435679, 0xbb3433, 0xffab3c],
   marlow: [0xcb622c, 0x253854, 0x257274, 0xbb3433, 0x72d8b6],
   fia: [0x584773, 0x201731, 0x5a388e, 0x9e5897, 0xffad67],
   ori: [0xdbdfeb, 0x1a2850, 0x325086, 0x994037, 0xffbc44],
@@ -28,7 +31,27 @@ function portrait(k, { bind, form, lens, gem, ring, cord, low }, b) {
   form(coat, fur, 0, 1.26, -0.017, width, 0.269, 0.258)
   for (const s of sides) {
     const x = s * 0.126
-    if (fox || bat) {
+    if (id === 'iri') {
+      // Angora ears bent outwards, long cheek ruffs and silk ear ties.
+      const turn = -s * 0.5
+      lens(coat, fur, s * 0.21, 1.46, -0.075, 0.096, 0.257, 0.079, turn, -0.19)
+      lens(0xe49389, wool, s * 0.221, 1.48, -0.022, 0.058, 0.207, 0.036, turn, -0.19)
+      lens(sash, cloth, s * 0.204, 1.47, -0.059, 0.107, 0.034, 0.091, turn)
+      gem(gilt, metal, s * 0.213, 1.471, 0.033, 0.021, 0.032, 0.016)
+      for (let j = 0; j < 3; j++)
+        lens(j === 2 ? coat : down, fur, s * (0.159 + j * 0.036), 1.128 + j * 0.035, 0.13,
+          0.116, 0.067, 0.087, s * 0.43)
+      lens(0xe38886, wool, s * 0.17, 1.186, 0.211, 0.049, 0.022, 0.022, s * 0.16)
+    } else if (id === 'kestrel') {
+      // Tapered cheek markings and a swept slate flight crest.
+      lens(paper, fur, x, 1.182, 0.153, 0.152, 0.146, 0.096, s * 0.42)
+      lens(ink, fur, x, 1.277, 0.171, 0.123, 0.103, 0.077, s * 0.32)
+      gem(base, fur, s * 0.178, 1.176, 0.222, 0.032, 0.088, 0.016, s * 0.14)
+      lens(paper, wool, s * 0.161, 1.36, 0.146, 0.127, 0.029, 0.071, s * 0.29)
+      for (let j = 0; j < 3; j++)
+        gem(j === 1 ? base : trim, fur, s * (0.048 + j * 0.054), 1.509 - j * 0.034,
+          -0.064, 0.062, 0.084, 0.207, 0, 0.44, -s * 0.26)
+    } else if (fox || bat) {
       // Fennec tufts and long velvet bat ears have different inner folds.
       const u = s * (fox ? 0.223 : 0.255)
       const r = fox ? 0.108 : 0.128, turn = -s * (fox ? 0.39 : 0.62)
@@ -88,12 +111,15 @@ function portrait(k, { bind, form, lens, gem, ring, cord, low }, b) {
             [s * (seal ? 0.39 : 0.316), 1.087 + j * 0.068, 0.203]], 0.003)
       }
     }
-    if (!(owl || moth || crane))
+    if (!(owl || moth || crane || id === 'kestrel'))
       form(down, fur, s * 0.054, 1.165, 0.229, 0.094, 0.07, 0.092, s * 0.18)
     form(owl ? paper : crane ? gold : fox || seal ? hide : down, wool,
       x, 1.373, 0.199, 0.069, 0.016, 0.034, s * (owl ? 0.28 : -0.18), 0, s * 0.4)
   }
-  if (owl || crane) {
+  if (id === 'kestrel') {
+    gem(gold, metal, 0, 1.2, 0.268, 0.078, 0.067, 0.091, 0, 0.28)
+    gem(ink, glass, 0, 1.164, 0.332, 0.033, 0.052, 0.027, 0, 0.31)
+  } else if (owl || crane) {
     gem(0xc67833, metal, 0, 1.176, 0.276, 0.058, 0.05, crane ? 0.149 : 0.06, 0, 0.13)
     gem(gilt, metal, 0, 1.201, 0.278, 0.066, 0.064, crane ? 0.16 : 0.076, 0, 0.23)
   } else {
@@ -167,7 +193,7 @@ function regalia(k, a, b) {
   const { id, hue } = k
   const [pelt, base, trim, sash] = dyes[id]
   const apron = id === 'rivet' || id === 'tavi'
-  const bird = id === 'ori' || id === 'nori'
+  const bird = id === 'ori' || id === 'nori' || id === 'kestrel'
   bind(b.body)
   vessel(base, cloth, 0, 0.38, 0, [[0,0],[0,0.26],[0.17,0.226],[0.26,0.213],
     [0.405,0.253],[0.481,0.223],[0.59,0.127],[0.61,0]], 0.9)
@@ -205,10 +231,34 @@ function regalia(k, a, b) {
   form(apron ? trim : sash, cloth, 0, 0.919, 0.052, 0.238, 0.058, 0.198, -0.127)
   form(gold, metal, 0, 0.89, 0.253, 0.088, 0.075, 0.021)
   form(base, glass, 0, 0.89, 0.26, 0.079, 0.066, 0.022)
-  for (const [x,y] of k.lights)
-    gem(hue, shine, (x - 50) * 0.00138, 0.89 + (32 - y) * 0.00148, 0.279, 0.009, 0.013, 0.01)
+  if (loomCrew[id]) {
+    gem(hue, shine, 0, 0.893, 0.279, 0.039, 0.058, 0.009)
+    for (const s of sides) gem(gilt, metal, s * 0.051, 0.9, 0.277, 0.009, 0.023, 0.008)
+  } else {
+    for (const [x,y] of k.lights)
+      gem(hue, shine, (x - 50) * 0.00138, 0.89 + (32 - y) * 0.00148, 0.279, 0.009, 0.013, 0.01)
+  }
   bind(b.tail)
-  if (id === 'fia' || id === 'fern') {
+  if (id === 'iri') {
+    form(paper, fur, 0, 0.47, -0.291, 0.118, 0.103, 0.132)
+    bind(b.body)
+    // Shoulder rack with three skeins, visible when leaving the tower.
+    box(hide, cloth, 0, 0.745, -0.213, 0.384, 0.244, 0.106)
+    for (let j = -1; j <= 1; j++) {
+      const x = j * 0.129
+      vessel(j === 0 ? sash : j < 0 ? hue : paper, wool, x, 0.615, -0.286,
+        [[0,0],[0,0.048],[0.093,0.068],[0.187,0.048],[0.187,0]])
+      for (const y of [0.604, 0.802])
+        vessel(gold, metal, x, y, -0.286, [[0,0],[0,0.064],[0.014,0.064],[0.014,0]])
+    }
+  } else if (id === 'kestrel') {
+    for (const s of sides) {
+      lens(base, fur, s * 0.171, 0.731, -0.229, 0.131, 0.247, 0.086, s * 0.27)
+      for (let j = 0; j < 4; j++)
+        lens(j === 1 ? pelt : trim, fur, s * (0.069 + 0.053 * j), 0.576 + j * 0.049,
+          -0.305, 0.039, 0.245, 0.041, -s * 0.079 * j)
+    }
+  } else if (id === 'fia' || id === 'fern') {
     const moth = id === 'fern'
     for (const s of sides) {
       if (moth) {
@@ -249,6 +299,29 @@ function regalia(k, a, b) {
 function tool({ id, hue }, { bind, form, box, lens, ring, gem, cord, vessel, low }, b) {
   const x = 0.37, y = 0.875, z = 0.303
   bind(b.wrist)
+  if (id === 'iri') {
+    // A spindle with tapering silk, crossed turns and a brass whorl.
+    vessel(hide, cloth, x, 0.524, z, [[0,0.012],[0.492,0.014],[0.536,0]])
+    vessel(hue, wool, x, 0.754, z, [[0,0.046],[0.04,0.082],[0.109,0.069],[0.222,0.012]])
+    for (const h of [0.743, 0.976])
+      vessel(gold, metal, x, h, z, [[0,0],[0,0.091],[0.018,0.091],[0.018,0]])
+    for (const s of sides)
+      cord(paper, cloth, [[x - 0.067 * s,0.773,z + 0.048],[x,0.836,z + 0.079],
+        [x + 0.045 * s,0.902,z + 0.031]], 0.006)
+    gem(gilt, metal, x, 1.026, z, 0.027, 0.053, 0.027)
+    return
+  }
+  if (id === 'kestrel') {
+    // A handheld wind pennant with a gilded spar and twin ribbon tails.
+    vessel(gold, metal, x, 0.57, z, [[0,0.014],[0.51,0.014],[0.54,0]])
+    gem(hue, shine, x, 1.073, z, 0.032, 0.049, 0.032)
+    gem(0xbb3433, cloth, x + 0.113, 0.937, z, 0.196, 0.108, 0.017, 0.15)
+    gem(gilt, cloth, x + 0.105, 0.939, z + 0.015, 0.083, 0.046, 0.008, 0.15)
+    for (const s of sides)
+      cord(s > 0 ? paper : hue, cloth, [[x + 0.225,0.97,z],[x + 0.31,0.951 + 0.02 * s,z],
+        [x + 0.42,0.869 + s * 0.068,z - 0.066]], 0.013)
+    return
+  }
   if (id === 'ori') {
     box(hide, wool, x, 0.804, z, 0.275, 0.166, 0.13)
     for (const s of sides) box(gold, metal, x + s * 0.102, 0.804, z, 0.023, 0.175, 0.137)
@@ -317,7 +390,7 @@ function tool({ id, hue }, { bind, form, box, lens, ring, gem, cord, vessel, low
 }
 
 export function roadOutfit(id, a, b) {
-  const spec = keeperById[id]
+  const spec = keeperById[id] ?? loomCrew[id]
   if (!spec) return false
   portrait(spec, a, b)
   regalia(spec, a, b)

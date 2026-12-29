@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sites, gates, village, orchard, moonsail, sunpost, mistfen, aqueduct } from '../src/realm/valley.js'
+import { sites, gates, village, orchard, moonsail, sunpost, mistfen, aqueduct, cloudloom } from '../src/realm/valley.js'
 import { starRoute, localLandmark } from '../src/realm/star-route.js'
 import { streetLife } from '../src/realm/street-life.js'
 import { readJournal, encodeJournal } from '../src/realm/journal.js'
@@ -46,7 +46,9 @@ test('local guidance respects arrival, ongoing lessons and flight, and never wri
   assert.equal(at(orchard), null)
   s.places.add(orchard.id)
   const before = encodeJournal(s)
+  assert.equal(route.start(cloudloom), false, 'the bonus court has no constellation page')
   for (const site of sites) {
+    if (site === cloudloom) continue
     assert.ok(route.start(site), site.id)
     const destination = route.place
     const target = at(destination)

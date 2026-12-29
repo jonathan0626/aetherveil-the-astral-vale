@@ -15,7 +15,7 @@ const bearings = {
   frostveil: [156,32], sunpost: [-36,47], mistfen: [-137,33], orchard: [-38,33],
   moonsail: [153,32], aqueduct: [49,56],
 }
-const zeniths = sites.map(home => {
+const zeniths = sites.filter(keeperFor).map(home => {
   const [bearing, height] = bearings[home.id]
   const angle = bearing * Math.PI / 180
   return { home, keeper: keeperFor(home), x: home.x + Math.sin(angle) * 52, y: home.y + height,

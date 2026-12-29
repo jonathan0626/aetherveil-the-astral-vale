@@ -28,6 +28,7 @@ const skirt = -28
 const tileSize = 72
 const edge = radius + 30
 const pigments = {
+  cloudloom: 0x55755c,
   aqueduct: 0x396b63,
   moonsail: 0x324f85,
   orchard: 0x70863b,
@@ -56,6 +57,7 @@ const pigments = {
   rookery: 0x904048,
 }
 const accents = {
+  cloudloom: 0xd8954a,
   aqueduct: 0x98bc78,
   moonsail: 0x558baf,
   orchard: 0xd99d46,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Group, ShaderLib, Texture, Vector3 } from 'three'
 import { townsfolk, townsfolkEyes } from '../src/realm/townsfolk.js'
-import { mistfen, orchard, moonsail } from '../src/realm/valley.js'
+import { mistfen, orchard, moonsail, cloudloom } from '../src/realm/valley.js'
 import { habitats } from '../src/realm/habitat-data.js'
 import { keepers, keeperById } from '../src/realm/constellations.js'
 
@@ -28,7 +28,7 @@ for (const low of [true, false]) {
       (low ? 'low' : 'high'),
     () => {
       const { scene, people, update } = street(low)
-      assert.equal(people.length, 19)
+      assert.equal(people.length, 21)
       update()
       const materials = new Set()
       let triangles = 0
@@ -53,7 +53,7 @@ for (const low of [true, false]) {
         if (root.name === 'lark') assert.ok(g.index.count / 3 < (low ? 7500 : 15500))
         else if (root.name === 'reed') assert.ok(g.index.count / 3 < (low ? 6000 : 13500))
         else if (root.name === 'bram') assert.ok(g.index.count / 3 < (low ? 6300 : 14600))
-        else if (['luma', 'niva', 'sorrel', 'pavo', 'flint'].includes(root.name))
+        else if (['luma', 'niva', 'sorrel', 'pavo', 'flint', 'iri', 'kestrel'].includes(root.name))
           assert.ok(g.index.count / 3 < (low ? 6800 : 15500), root.name)
         else if (keeperById[root.name])
           assert.ok(g.index.count / 3 < (low ? 6800 : 15500), root.name + ' ' + g.index.count / 3)
@@ -68,6 +68,22 @@ for (const low of [true, false]) {
     },
   )
 }
+
+test('The staged spire outfits wind silk and raise a pennant, then lower both on reduced motion', () => {
+  const scene = new Group()
+  const models = townsfolk(scene, new Texture(), true, true)
+  const residents = ['iri', 'kestrel'].map(id => ({ ...actor(id), loom: true, activity: 'work' }))
+  assert.ok(residents.every(a => !scene.getObjectByName(a.id)))
+  assert.equal(Array.from(models.prepare()).at(-1), 1)
+  models.update(residents, 0.63, camera)
+  const hand = scene.getObjectByName('iri').getObjectByName('Delivery')
+  const flag = scene.getObjectByName('kestrel').getObjectByName('Carry')
+  assert.ok(hand.rotation.y > 1.8)
+  assert.ok(flag.rotation.x < -1)
+  models.update(residents, 1, camera, false)
+  assert.equal(Math.abs(hand.rotation.y), 0)
+  assert.equal(Math.abs(flag.rotation.x), 0)
+})
 
 test('The planted foot stays on its paving stone over a half-step, independent of body size', () => {
   const { scene, people, update } = street(true)
@@ -181,6 +197,8 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
       Object.assign(people.find((a) => a.id === id), { x: home.x, y: home.y, z: home.z })
   for (const { id, home } of keepers)
     Object.assign(people.find(a => a.id === id), { x: home.x, y: home.y, z: home.z })
+  for (const id of ['iri', 'kestrel'])
+    Object.assign(people.find(a => a.id === id), { x: cloudloom.x, y: cloudloom.y, z: cloudloom.z })
   update(0.4, camera)
   assert.deepEqual(visible(), ['pip', 'wick'])
   assert.ok(!face.matrixWorld.equals(hiddenPose), 'refresh bones on the first visible frame')
@@ -210,6 +228,8 @@ test('A sleeping or distant traveller is hidden. A close-up shows only its speak
     update(0.7, new Vector3(home.x, home.y + 1.6, home.z + 3))
     assert.deepEqual(visible(), [id])
   }
+  update(1.2, new Vector3(cloudloom.x, cloudloom.y + 1.6, cloudloom.z + 3))
+  assert.deepEqual(visible(), ['iri', 'kestrel'])
   people.length = 0
   update(0.5)
   assert.deepEqual(visible(), [])
