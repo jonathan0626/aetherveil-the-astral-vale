@@ -8,6 +8,22 @@ I’m [Jonathan Peng](https://github.com/jonathan0626), the creator and design l
 
 我是 Jonathan Peng，負責《星穹秘境》的世界觀、玩法與美術方向。**我主導遊戲設計，OpenAI Codex 依照我的設計撰寫了大部分程式碼**，包括 Three.js 場景、戰鬥、星伴養成與操作介面。
 
+## The lake behind the hill · 山後的鏡湖
+
+From Nori’s lantern at Lotusmere you can see the water under the boardwalk. Mirrorlake, more than a kilometre away, is hidden by a ridge. The renderer used to refresh that second body of water even when the entire lake was out of sight. The game now checks the lowest point along each intervening ridge. Fly high enough to see through a gap and the reflection returns on the first exposed frame.
+
+站在蓮舟的工坊前，棧道下有一池蓮花。一公里外的鏡湖藏在山後，過去仍會定期重畫倒影。現在引擎會沿著山稜找出最低處，確認整座鏡湖都被擋住才省下這次繪製。騎掃帚升空，視野一露出缺口，湖面就會在同一幀恢復。
+
+| Workshop · 工坊 | Mean triangles per frame · 每幀平均三角形 | p95 frame time · 幀時間 |
+| --- | ---: | ---: |
+| Vesper Arch · 暮星月門 | 401,711 → 398,373 | 17.0 → 16.8 ms |
+| Glasswing Conservatory · 琉光花房 | 206,200 → 202,062 | 16.8 → 16.8 ms |
+| Lotusmere Pavilion · 蓮燈水庭 | 673,461 → 546,011 | 16.9 → 16.9 ms |
+
+Compared with [648b835](https://github.com/jonathan0626/aetherveil-the-astral-vale/commit/648b8355c1916f2e9286ddfc12ebecf4b48174d3) in Chrome on Radeon 840M graphics. High preset, 1280 × 720, seed `0x6eff61d`. Each site had a warm-up, then two four-second passes with gentle camera motion and an instrument interaction, once by day and once by night. Timing used native `requestAnimationFrame`. Six separate fixed-time canvas captures matched byte for byte.
+
+同一台電腦、相同種子與高畫質，在三處各預熱後，日夜各量四秒，移動視角並操作器具。這次重測時，舊版並未穩定重現先前的掉幀。表中的數字比較本次前後兩版。另用固定時間拍下六組畫面，逐一比對，影像完全相同。
+
 ## A minute in the Vale · 星穹秘境的一分鐘
 
 The [4K trailer](https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en) opens on the clock face at the Astral Court. At 00:39 the same shape returns on the amber sluice. Open all three sluices at Prism Aqueduct to see the central cascade turn the wheel.

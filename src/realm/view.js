@@ -474,12 +474,13 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     roomLight(position, dusk)
     scene.fog.color.lerpColors(mist, cold, dusk)
     sky(time, dusk, found.size === 5, settings?.hour)
-    trees.update(time, camera, boom)
+    const screen = land.hiddenBelow(camera, photo)
+    trees.update(time, camera, boom, screen)
     fauna(time, camera.position)
     // All central structures and their floating gardens are within 260 m.
     // Keep the initial shadow bake intact even for a far-away saved arrival.
     heart.visible = renderer.shadowMap.needsUpdate || !behindValleyFog(camera, scene.fog, 260)
-    land.update(time, dusk, position, photo, camera, pressure)
+    land.update(time, dusk, position, photo, camera, pressure, screen)
     city.update(time, pilot ?? position)
     bridge.update(time)
     magic.update(time, found)

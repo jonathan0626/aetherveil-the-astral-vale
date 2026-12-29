@@ -28,6 +28,12 @@ test('all spirit eyes move and constrict in the shared opaque pass', () => {
 
     const shader = { ...T.ShaderLib.lambert, uniforms: {} }
     skin.material.onBeforeCompile(shader)
+    assert.equal(shader.vertexShader.match(/getBoneMatrix\(/g)?.length, 2)
+    model.root.traverse(mesh => {
+      if (!mesh.isSkinnedMesh) return
+      const weights = mesh.geometry.attributes.skinWeight
+      assert.ok(weights.array.every((value, i) => i % 4 < 2 || value === 0))
+    })
     const gaze = shader.uniforms.gaze.value
     const radius = gaze.z
     const version = position.version

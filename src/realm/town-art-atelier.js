@@ -19,6 +19,15 @@ export function townAtelier(low) {
   material.customProgramCacheKey = () => 'town-outfits'
   material.onBeforeCompile = (shader, renderer) => {
     finish.call(material, shader, renderer)
+    // Each outfit vertex follows exactly one joint. Keep Three's bind-space
+    // transforms but avoid three unused bone-texture reads per vertex.
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <skinbase_vertex>',
+      `#ifdef USE_SKINNING
+        mat4 boneMatX = getBoneMatrix(skinIndex.x);
+        const mat4 boneMatY = mat4(0.), boneMatZ = mat4(0.), boneMatW = mat4(0.);
+       #endif`,
+    )
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `if(grain.z>7.5) outgoingLight+=diffuseColor.rgb*(1.8+3.0*grain.y);

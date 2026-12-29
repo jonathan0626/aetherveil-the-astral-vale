@@ -15,10 +15,17 @@ export function drakeMaterial(accent, gaze, web) {
     shader.uniforms.gaze = gaze
     shader.vertexShader =
       'attribute vec3 surface; varying vec3 paint;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n paint=surface;',
-      )
+      shader.vertexShader
+        // The rig stores two influences at most, including the wing membranes.
+        .replace(
+          '#include <skinbase_vertex>',
+          `#ifdef USE_SKINNING
+            mat4 boneMatX = getBoneMatrix(skinIndex.x);
+            mat4 boneMatY = getBoneMatrix(skinIndex.y);
+            const mat4 boneMatZ = mat4(0.), boneMatW = mat4(0.);
+           #endif`,
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n paint=surface;')
     shader.fragmentShader =
       'uniform vec3 glowColor; uniform vec4 gaze; varying vec3 paint;\n' +
       shader.fragmentShader.replace(
