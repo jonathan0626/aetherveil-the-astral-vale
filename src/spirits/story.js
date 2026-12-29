@@ -105,17 +105,27 @@ export const encounters = {
       '點亮五枚星印後，沿著星鐘王庭正北方的山稜往西走。',
     ],
   },
+  silkmoth: {
+    story: [
+      'A Moonsilk Moth alights on the torn sail. When it lifts off, a silver seam runs from mast to hem.',
+      '月綃蛾停在破了一角的紙帆上。牠振翅飛起時，一道銀線已從桅杆縫到帆腳。',
+    ],
+    hint: [
+      'Ring all three bells at Cloudloom Spire, then search southeast of the Silk Mill at night.',
+      '敲響雲織天塔的三枚風鈴，夜裡去緋絹風磨東南方找找。',
+    ],
+  },
 }
 
 // Each shore has three gifts (bell, petal, pebble). Read across for whistle, wade, wind.
 const crossings = [
   [
-    ['owl', 'lumen', 'lumen'],
-    ['owl', 'hare', 'hare'],
+    ['owl', 'lumen', 'silkmoth'],
+    ['owl', 'hare', 'silkmoth'],
     ['lumen', 'hare', 'ray'],
   ],
   [
-    ['owl', 'hart', 'fox'],
+    ['owl', 'hart', 'silkmoth'],
     ['fox', 'hart', 'fox'],
     ['hart', 'fox', 'ember'],
   ],

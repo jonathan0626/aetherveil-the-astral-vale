@@ -52,7 +52,7 @@ export function spiritAtlas(s, p, { select, track, visit, travel }) {
         tint,
         owned,
         selected: current,
-        label: hidden ? ['I', 'II', 'III'][i - 4] : title,
+        label: hidden ? ['I', 'II', 'III', 'IV'][i - 4] : title,
         glyph: crests[i],
       }
     })

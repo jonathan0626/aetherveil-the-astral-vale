@@ -13,6 +13,7 @@ const patterns = {
   hare: { r: 0.52, spokes: 3, arc: 0.6, twist: -0.44, reach: 0.076, tint: 0xa38ef9 },
   ember: { r: 0.51, spokes: 7, arc: 0.56, twist: 0.64, reach: 0.154, tint: 0xff8823 },
   hart: { r: 0.46, spokes: 7, arc: 0.41, twist: -0.63, reach: 0.118, tint: 0x6ade8a },
+  silkmoth: { r: 0.54, spokes: 5, arc: 0.31, twist: -0.38, reach: 0.105, tint: 0x90f7f4 },
 }
 
 export function ascension(id, low, { bone, skin, boneList }) {
@@ -97,6 +98,7 @@ const lustre = {
   hare: 0xb7a0ff,
   ember: 0xffbe30,
   hart: 0xb3ff82,
+  silkmoth: 0x87faf7,
 }
 export function gild(id, { color, surface, position }) {
   const hue = new T.Color(lustre[id])

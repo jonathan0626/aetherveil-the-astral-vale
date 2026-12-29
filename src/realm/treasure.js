@@ -97,6 +97,7 @@ export const chests = [
   vault('rime', 'Rimefell', '霜牙', 'frost', 'epic', { shard: 3, core: 1 }),
   vault('lunar', 'Northwatch', '哨塔', 'crown', 'legendary', { gear: 'moon' }),
   vault('thunder', 'Stormrest', '雷鳴', 'storm', 'epic', { shard: 4, core: 2 }),
+  vault('windloom', 'Windloom', '織風', 'gale', 'epic', { shard: 5, core: 2 }),
   cache('iceheart', 'Iceheart', '霜心', -60, -317, 'rare'),
   cache('orchid', 'Orchid', '翠蘭', 312, -33, 'rare'),
   cache('slag', 'Foundry', '熔爐', -217, 235, 'rare'),

@@ -16,6 +16,7 @@ import {
 import {
   createWildlife,
   wildlifeDistance,
+  isLoomWard,
   advanceBeast,
   resetBeast,
   provoke,
@@ -119,11 +120,12 @@ export function guardianHealth(level, boss) {
 function enemy(g, i, level) {
   const [dx, dz, dy] = homeOffsets[i]
   const maxHp = guardianHealth(level, i === 2)
-  const home = { x: g.x + dx, y: g.y + dy, z: g.z + dz }
+  const home = { x: g.x + dx, y: g.y + dy + (g.id === 'gale' && i === 2 ? 1.5 : 0), z: g.z + dz }
   return {
     gate: g,
     index: i,
     boss: i === 2,
+    minLift: i === 2 ? (g.id === 'gale' ? 5.4 : 3.85) : 2.35,
     ...home,
     home,
     level,
@@ -282,6 +284,7 @@ export function combat(
     signal('engage', g)
   }
   function eligible(e, p) {
+    if (e.ground && isLoomWard(e)) return false
     if (!e.alive || e.returning || (e.ground && (e.arrival || habitats.safe))) return false
     if (battle.active) return !e.ground && e.gate === battle.active
     return !e.ground || withinWildReach(e, p)

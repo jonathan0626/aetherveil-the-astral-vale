@@ -6,7 +6,7 @@ import { clamp, surface } from './valley.js'
 import { snareArt } from './snare-art.js'
 
 const tiers = ['common', 'uncommon', 'rare', 'epic', 'legendary']
-const rank = { lumen: 0, fox: 1, owl: 2, ray: 2, hare: 3, ember: 3, hart: 4 }
+const rank = { lumen: 0, fox: 1, owl: 2, ray: 2, hare: 3, ember: 3, hart: 4, silkmoth: 2 }
 export const spiritTier = (id) => tiers[rank[id]]
 export const snareRange = 18
 export const returnDelay = 25

@@ -15,7 +15,8 @@ import {
 } from '../src/realm/encounters.js'
 import { readJournal, saveJournal } from '../src/realm/journal.js'
 import { journey } from '../src/realm/journey.js'
-import { seals } from '../src/realm/valley.js'
+import { obstacles, seals, silkFord, surface } from '../src/realm/valley.js'
+import { silkMill } from '../src/realm/silk-mill.js'
 
 const read = (raw = {}) => readJournal({ getItem: () => JSON.stringify(raw) }, 'en')
 const allSeals = seals.map((s) => s.id)
@@ -50,6 +51,44 @@ function finish(s, den) {
   assert.equal(visibleInWild(s, den), false)
   assert.equal(invite(s, den, den), false)
 }
+
+test('the entire Moonsilk trial can be walked between the mill sails and dye line', () => {
+  const den = denFor('silkmoth')
+  const { solids, lintels } = silkMill(silkFord, true)
+  const world = obstacles(solids, lintels)
+  let from = den
+  for (const to of den.steps) {
+    for (let i = 0; i <= 100; i++) {
+      const x = from.x + (to.x - from.x) * i / 100
+      const z = from.z + (to.z - from.z) * i / 100
+      assert.ok(!world.blocked(x, surface(x, z), z))
+    }
+    from = to
+  }
+})
+
+test('Moonsilk follows the Cloudloom bells at night and stays until its wing is mended', () => {
+  const den = denFor('silkmoth')
+  const s = read({ night: true, places: ['cloudloom'], windweave: 2, tasks: { silkmoth: 2 } })
+  assert.equal(visibleInWild(s, den), false)
+  assert.equal(s.tasks.silkmoth, undefined)
+  s.windweave |= 1
+  s.night = false
+  assert.equal(visibleInWild(s, den), false)
+  s.night = true
+  begin(s, den)
+  const [dyes, thread] = den.steps
+  assert.equal(advance(s, den, den, 'bloom'), false)
+  assert.equal(advance(s, den, dyes, 'bloom'), true)
+  s.night = false
+  const next = reload(s)
+  assert.equal(stepFor(next, den), thread)
+  assert.equal(advance(next, den, thread), true)
+  assert.equal(advance(next, den, thread, 'nova'), false)
+  assert.equal(advance(next, den, den, 'nova'), true)
+  finish(next, den)
+  assert.deepEqual([...reload(next).friends], ['silkmoth'])
+})
 
 test('a real chime satisfies Lumen but only a visit to the den recruits the drake', () => {
   const s = read()

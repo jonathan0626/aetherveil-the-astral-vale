@@ -2,7 +2,7 @@
 
 [Overview](../README.md)　·　[Enter the Vale](https://jonathan0626.github.io/aetherveil-the-astral-vale/?lang=en)　·　[繁體中文](./guide.zh-TW.md)
 
-[First steps](#first-steps) · [Star trails](#star-trails) · [Prism Aqueduct](#prism-aqueduct) · [Field requests](#field-requests) · [Companions](#companions-of-the-vale) · [Market](#lamplight-market) · [Combat](#six-battle-gates) · [Saves](#saves-and-new-journeys)
+[First steps](#first-steps) · [Star trails](#star-trails) · [Prism Aqueduct](#prism-aqueduct) · [Field requests](#field-requests) · [Companions](#companions-of-the-vale) · [Market](#lamplight-market) · [Combat](#seven-battle-gates) · [Saves](#saves-and-new-journeys)
 
 ## First steps
 
@@ -74,7 +74,7 @@ Press **P** or tap pause to open the guide. Switch tabs without leaving the page
 </p>
 
 - **G · Spells** — Select a spell to see its timing, effects and combinations. Switching wands changes the combat page.
-- **I · Bestiary** — See which of the 20 creatures you’ve met, check defeat counts and track a gate or patrol. Compare **Windup** with **Strike** or choose **Play all**. Bosses have a **Fury** call. The speaker toggles game sound and the L/R slider positions the next call.
+- **I · Bestiary** — See which of the 24 creatures you’ve met, check defeat counts and track a gate or patrol. Compare **Windup** with **Strike** or choose **Play all**. Bosses have a **Fury** call. The speaker toggles game sound and the L/R slider positions the next call.
 - **U · Awards** — Claim gold and forging materials for 15 milestones in exploration, combat and companion bonds. Collect every reward to earn **Keeper of the Vale**. Each save has its own record.
 
 ## Movement & cameras
@@ -119,7 +119,7 @@ Prefer a peaceful approach? Look for a floating diamond and press **E** or tap *
 | **Rime** · Snow owl | Echo a four-note call at Frostfall. Use **1–3** or tap the glyphs. | Hoarfrost freezes a foe. Shatter with Sunlit oak’s Chain lightning (**2**). |
 | **Sol** · Dawn ray | Fly through two rings over Tidal Cloister. Follow the altitude arrows. | Sunshield blocks damage without spending a parry |
 
-Press **J** or open **Atlas → Spirits** to pick a trial. The compass remembers your choice across reloads. Tap it to change trails or travel to a nearby unlocked landmark. Three hidden spirits leave clues about their region. You’ll need to find the last stretch yourself.
+Press **J** or open **Atlas → Spirits** to pick a trial. The compass remembers your choice across reloads. Tap it to change trails or travel to a nearby unlocked landmark. Four hidden spirits leave clues about their region. You’ll need to find the last stretch yourself.
 
 <img width="100%" src="./spirit-atlas.jpg" alt="Flora’s petal trial on the spirit atlas, with the player south of Wisteria Hollow">
 
@@ -133,6 +133,7 @@ Starlight shows the next few meters and stops at obstacles. Steer around them or
 - **Luna** appears behind Moonveil Falls at night after three chimes. Gather both reflections and cast Resonance. Moonskip shortens dodge recovery.
 - **Cinder** appears west of the Sun Dial by day after the Emberfield boss falls. Ride the updrafts and answer a six-note song. Last Light deals extra damage at half health or below.
 - **Sylvan** waits on the western stretch of the north ridge once all five seals shine. Wake the seeds with Wildbloom, follow the sparks and cast Resonance. Heartwood heals you and shortens the ward cooldown.
+- **Moonsilk Moth** appears southeast of the Silk Mill at night after the twin rays take flight. Cast Wildbloom by the dye racks, gather the thread and cast Resonance back at the nest. On every third hit, Silken Snare binds the target and shortens dodge recovery.
 
 </details>
 
@@ -158,19 +159,19 @@ Only your active companion earns XP. A regular foe grants **10 XP**, a boss **30
 | Astral sovereign | Reach **level 6** with **205 XP** |
 | Constellation wyrm | Evolve once, reach **level 9** with **445 XP** and clear **three different gates** |
 
-All seven companions follow these milestones. Look for the **Evolve** hint on the spellbook, then open **G → Companion** to preview and confirm the next form. Earlier evolutions carry over.
+All eight companions follow these milestones. Look for the **Evolve** hint on the spellbook, then open **G → Companion** to preview and confirm the next form. Earlier evolutions carry over.
 
 Each final form grows **35% larger** than its second form. Look for Flora’s nine tails, Cinder’s swept flight feathers and Sylvan’s branching antlers. Drag to rotate the preview or use the arrow keys. The progression requirements and skill bonuses stay the same.
 
-![Second and third forms of all seven companions, rendered from the game models](./evolution.jpg)
+![Second and third forms of seven companions, rendered from the game models](./evolution.jpg)
 
 ## Treasure & equipment
 
-Open **B** to change gear or **M → Treasure** to track any of the 18 chests. Claimed chests vanish, leaving a check on the map.
+Open **B** to change gear or **M → Treasure** to track any of the 19 chests. Claimed chests vanish, leaving a check on the map.
 
 <p align="center"><img width="100%" src="./vaults.jpg" alt="Five chest tiers from common field supplies to locked epic and legendary boss vaults"></p>
 
-Field chests offer a tonic, two tonics or a tonic and an elixir, depending on tier. Each of the six gates hides a **boss vault**. Defeat the boss and both guardians for two tonics, one elixir and either gear or forging materials. Thornwood, Rimefell and Stormrest award 2, 3 and 4 shards respectively, plus 1, 1 and 2 cores.
+Field chests offer a tonic, two tonics or a tonic and an elixir, depending on tier. Each of the seven gates hides a **boss vault**. Defeat the boss and both guardians for two tonics, one elixir and either gear or forging materials. Thornwood, Rimefell and Stormrest award 2, 3 and 4 shards respectively, plus 1, 1 and 2 cores.
 
 <p align="center">
   <a href="./relics.png"><img width="86%" src="./relics.png" alt="Phoenix broom, Moonshard wand and Tideguard armor rendered from the in-game models"></a>
@@ -254,13 +255,14 @@ Land within **14 m** to unlock return travel. Walk to the center outside combat 
 
 Track **Cloudloom Spire** in **M → Sites**. From the south steps at **Sunfall Terraces**, take the eastern fork. Look for blue-green kite lanterns along the road. The Silk Mill halfway up the slope has no map pin. Land in the spire courtyard to unlock return travel.
 
-Iri winds silk by day. Kestrel tests the wind on the evening shift. At dusk they sometimes meet in the middle of the court. Talk to either of them for hints. The two side quests are independent of the eight constellations.
+Watch Iri scatter grain for a young pheasant by day or Kestrel feed a pangolin after dusk. Ask about their wild cousins at feeding time. The young animals at the tower stay out of combat.
 
 <details>
-<summary>Where to look and what to ring</summary>
+<summary>Bell order and hidden errands</summary>
 
 - **The lost spool** · At the mill, approach the glowing spool outside the door. Press **E** or tap the prompt. Choose **Return the spool** when you speak to Kestrel for **16 gold**.
 - **Twin rays** · Count the stars on the pedestals. Ring the **west, east, then middle** bells on foot for **24 gold**. Look up through the arches. If you leave the game halfway through, play all three notes again.
+- **Moon-thread mailbag** · Clear Windloom Eyrie and befriend the moth. Ask Iri about moon silk and mend the bag. Ask Kestrel about the mail route, then return the bag for **30 gold**.
 
 Each reward is paid once per journey. A full purse lets you retry after spending some gold.
 
@@ -458,7 +460,7 @@ Watch from a ridge. Grazers pick their way between tufts and hunters lower their
 
 Hovering invites a countershot. Watch for a **0.75 s** wind-up and move sideways or cast a shield. With more than **9 m** of vertical separation, you and a ground beast can no longer target each other.
 
-## Six battle gates
+## Seven battle gates
 
 Select a gate to compare its **Warden** and **Boss**. The card shows health, the opening move and a dodge cue. After a win, **Find chest** selects that boss’s vault on the treasure map. You still need to walk up to the chest to claim it.
 
@@ -476,6 +478,7 @@ Find **Glasswater** on **M → Gates** for the easiest first fight. Stand within
 | Rimefell · Ice wolf | Winterfang | Use Sunlit oak’s Frost lance as the wolf lunges to stop the burst. |
 | Northwatch · Winged eye | Eclipse Regent | Move as the twin arcs close in on your last position. |
 | Stormrest · Storm hawk | Voltwing | The hawk leads its shots. Reverse direction as it fires. |
+| Windloom Eyrie · Shuttlewing | The Stormweaver | Take the north fork west of the mill. Hold the gap between the blue threads, then sidestep the golden dart. The vault adds 5 shards and 2 cores. |
 
 ![The six regional guardians](./wardens.jpg)
 

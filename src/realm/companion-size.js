@@ -10,6 +10,7 @@ const turntable = {
   ember: [2.75, 2.52],
   owl: [2.7, 2.56],
   ray: [2.84, 2.45],
+  silkmoth: [2.76, 2.39],
 }
 
 export function previewFit(id, width, height) {

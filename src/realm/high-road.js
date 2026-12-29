@@ -182,6 +182,8 @@ const tidalBend = [-1147, 841, 63]
 const rootBend = [-771, -41, 55]
 const westFork = [-1466, 135, 78]
 const prismGate = [-1570, 99, 76]
+const fork = [1376, 207, 74]
+export const eyriePath = [fork, [1402, 161, 70], [1390, 130, 66], [1390, 111, 66]]
 const millGate = [1530, 235, 77]
 const kiteGate = [1980, 192, 98]
 export function cloudRoad(line) {
@@ -707,7 +709,7 @@ export const skylineTrails = [
   [
     steps, [1044, 93, 64], [1070, 146, 67], [1134, 173, 65],
     [1194, 149, 64], [1256, 163, 67], [1311, 205, 70],
-    [1376, 207, 74], [1426, 252, 78], [1486, 242, 77], millGate,
+    fork, [1426, 252, 78], [1486, 242, 77], millGate,
   ],
   [
     millGate, [1581, 236, 78], [1620, 194, 80], [1680, 190, 82],
@@ -724,7 +726,7 @@ const span = 23
 // Keep negative world coordinates in ordinary array slots. Two axes
 // avoid aliasing buckets as future paths grow beyond ±50 cells.
 const cell = (x) => Math.floor(x / 40) + 64
-for (const line of [...highRoad, ...districtRoads, ...hallRoads, ...skylineTrails]) {
+for (const line of [...highRoad, ...districtRoads, ...hallRoads, ...skylineTrails, eyriePath]) {
   for (let i = 1; i < line.length; i++) {
     const [x, z, y] = line[i - 1],
       [b, d, h] = line[i]

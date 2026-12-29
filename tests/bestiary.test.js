@@ -10,8 +10,8 @@ import { territories } from '../src/realm/wildlife.js'
 
 test('every enemy has one illustrated entry with the live health and bilingual advice', () => {
   const battle = combat(obstacles([]), readJournal(null, 'en'))
-  const live = new Map([...battle.enemies, ...battle.wildlife].map((e) => [monsterId(e), e]))
-  assert.equal(live.size, 20)
+  const live = new Map([...battle.enemies, ...battle.wildlife.filter(e => e.home.habitat !== 'loom')].map((e) => [monsterId(e), e]))
+  assert.equal(live.size, 24)
   assert.deepEqual(new Set(plates.map((entry) => entry.tag)), new Set(live.keys()))
   assert.equal(plates.length, live.size)
   for (const entry of plates) {

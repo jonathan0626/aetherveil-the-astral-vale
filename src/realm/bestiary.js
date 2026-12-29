@@ -81,6 +81,30 @@ const fieldNotes = {
     'A spreading volley leads your flight. Break your rhythm at release.',
     '雷翼預判飛行路徑後散射。等雷光離爪，再急轉或下降。',
   ],
+  'warden:gale': [
+    'Shuttle pair',
+    '雙梭',
+    'Two darts leave one wing together. Step away from the firing wing.',
+    '梭羽隼會從同一側射出雙梭，往另一側移動。',
+  ],
+  'boss:gale': [
+    'Closing weave',
+    '合經引緯',
+    'Hold the gap between the blue threads, then dodge the single golden dart. Rage widens the fan.',
+    '站穩青絲之間的空隙，再橫移閃過金梭。狂怒時，絲網會往兩側張開。',
+  ],
+  'ground:plume': [
+    'Quill fan',
+    '緋羽扇',
+    'Look for the spread of tail feathers. Weave between the quill trails.',
+    '尾羽張開時，往羽針射線之間的空隙移動。',
+  ],
+  'ground:pangolin': [
+    'Rolling scales',
+    '鏡甲滾擊',
+    'When the scales close, step off the charge line. Strike as it uncurls.',
+    '看見牠蜷成球就離開衝鋒路線，趁鱗甲舒展時反擊。',
+  ],
   'ground:briar': [
     'Antler strike',
     '近身角擊',
@@ -135,6 +159,8 @@ const placeNames = {
   ember: ['Southern trails', '南境步道'],
   frost: ['Northern ridge', '北部山稜'],
   storm: ['Cloister approach', '潮汐修院西側'],
+  plume: ['Silk Mill approach', '緋絹風磨西徑'],
+  pangolin: ['Cloudloom high road', '雲織天塔高徑'],
   crown: ['West of the Court', '星鐘王庭西側'],
 }
 const entries = ['boss', 'warden', 'ground'].map((rank) => {

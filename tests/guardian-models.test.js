@@ -35,7 +35,7 @@ for (const boss of [true, false]) {
         }
         assert.equal(joints.has(9), boss, 'the outer aureole is reserved for bosses')
         assert.ok(finishes.has(gate.id === 'crown' ? 1 : 10), 'missing iris')
-        const signature = { mirror: 8, briar: 6, ember: 5, frost: 5, storm: 1, crown: 7 }
+        const signature = { mirror: 8, briar: 6, ember: 5, frost: 5, storm: 1, crown: 7, gale: 12 }
         assert.ok(joints.has(signature[gate.id]), 'missing regional articulation')
         assert.ok(g.index.array.every((i) => i < position.count))
         assert.ok(position.array.every(Number.isFinite))

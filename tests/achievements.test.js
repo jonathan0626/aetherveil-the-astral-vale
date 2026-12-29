@@ -20,18 +20,23 @@ const reload = (s) => read(JSON.parse(encodeJournal(s)))
 const medal = (s, id) => achievements(s).find((m) => m.id === id)
 const ids = (list) => list.map(({ id }) => id)
 
-test('the bestiary distinguishes all 20 monsters, including elites with shared loot', () => {
+test('the bestiary distinguishes all 24 monsters, including elites with shared loot', () => {
   const s = read()
   const { enemies, wildlife } = combat(obstacles([]), s)
   for (const e of [...enemies, ...wildlife]) {
+    if (e.home.habitat === 'loom') {
+      assert.equal(monsterId(e), null)
+      assert.equal(recordMonster(s, e, true), false)
+      continue
+    }
     const seen = Object.hasOwn(s.bestiary, monsterId(e))
     assert.equal(recordMonster(s, e), !seen)
     assert.equal(recordMonster(s, e), false)
   }
-  assert.equal(Object.keys(s.bestiary).length, 20)
+  assert.equal(Object.keys(s.bestiary).length, 24)
   assert.ok(medal(s, 'bestiary').ready)
   assert.equal(medal(s, 'hunt').ready, false)
-  const elites = wildlife.filter((e) => e.kind.elite)
+  const elites = wildlife.filter((e) => e.kind.elite && e.home.habitat !== 'loom')
   for (const e of elites) {
     assert.equal(monsterId(e), 'ground:' + e.species)
     assert.ok(recordMonster(s, e, true))

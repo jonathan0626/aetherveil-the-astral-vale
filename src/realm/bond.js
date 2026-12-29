@@ -82,6 +82,17 @@ export const spirits = [
     spell: ['Heartwood', '翠心祝福'],
     tint: 0x8fff9b,
   },
+  {
+    id: 'silkmoth',
+    final: ['Weaver of the moon', '望舒天織蛾'],
+    en: 'Moonsilk Moth',
+    zh: '月綃蛾',
+    rare: true,
+    kind: ['Silkwind moth', '風綃幼蛾'],
+    elder: ['Lunar spinner', '織月靈蛾'],
+    spell: ['Silken snare', '縛月絲'],
+    tint: 0x90f7f4,
+  },
 ]
 const catalogue = new Map(spirits.map((s) => [s.id, s]))
 export const levels = [0, 25, 55, 95, 145, 205, 275, 355, 445]
@@ -205,6 +216,12 @@ export function ability(s, id = activeId(s), form = formOf(s, id)) {
       damage: 6 + bonus,
       heal: 6 + Math.min(lv, 5) + (final ? 7 : ascended ? 4 : 0),
       ward: final ? 2.4 : ascended ? 2 : 1,
+    }
+  if (id === 'silkmoth')
+    return {
+      damage: 6 + bonus,
+      freeze: (final ? 1.2 : ascended ? 0.9 : 0.6) + Math.min(lv - 1, 4) * 0.1,
+      roll: final ? 0.75 : ascended ? 0.55 : 0.35,
     }
   const n = s.chimes.size
   return {

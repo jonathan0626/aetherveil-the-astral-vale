@@ -457,9 +457,6 @@ body[data-mode='den'] #shade {
   }
 }
 
-#denTabs.rare {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
 #denTabs button {
   padding-inline: 0;
   min-width: 0;
@@ -486,7 +483,7 @@ body[data-mode='den'] #shade {
   pointer-events: none;
 }
 @media (max-width: 960px) {
-  #denTabs:not(.rare) button {
+  #denTabs button {
     font-size: clamp(10px, 2.9vw, 13px);
   }
 }

@@ -144,13 +144,14 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
     tabButtons.forEach((b, i) => {
       const d = spirits[i]
       b.hidden = !!d.rare !== !!entry.rare
-      const title = unknown(d) ? ['I', 'II', 'III'][i - 4] : label(d)
+      const title = unknown(d) ? ['I', 'II', 'III', 'IV'][i - 4] : label(d)
       const present = unlocked(settings, d.id)
       const active = activeId(settings) === d.id && awake(settings)
       b.setAttribute('aria-pressed', String(id === d.id))
       b.classList.toggle('locked', !present)
       b.classList.toggle('active', active)
-      b.querySelector('span').textContent = title
+      b.querySelector('span').textContent =
+        !unknown(d) && !settings.zh && d.id === 'silkmoth' ? 'Moth' : title
       const state = active
         ? text('Following', '同行中')
         : present
@@ -201,6 +202,10 @@ export function sanctum(engine, settings, friend, { save, resetCharge, close, tr
       hart: text(
         'Heal ' + k.heal + ' HP · Ward −' + k.ward + ' s',
         '回復 ' + k.heal + ' HP · 護盾冷卻 −' + k.ward + ' 秒',
+      ),
+      silkmoth: text(
+        'Bind ' + k.freeze?.toFixed(1) + ' s · Dodge cooldown −' + k.roll?.toFixed(2) + ' s',
+        '束縛 ' + k.freeze?.toFixed(1) + ' 秒 · 閃避冷卻 −' + k.roll?.toFixed(2) + ' 秒',
       ),
       lumen: k.heal
         ? text('Heal ' + k.heal + ' HP', '回復 ' + k.heal + ' 點生命')

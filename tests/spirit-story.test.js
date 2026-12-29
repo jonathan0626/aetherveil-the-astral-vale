@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spirits } from '../src/realm/bond.js'
 import { encounters, matchSpirit, questions } from '../src/spirits/story.js'
 
-test('the three decisions and all seven encounters have English and Traditional Chinese copy', () => {
+test('the three decisions and all encounters have English and Traditional Chinese copy', () => {
   function checkCopy(pair) {
     assert.equal(pair.length, 2)
     assert.match(pair[0], /[a-z]/i)
@@ -39,7 +39,7 @@ test('all 27 crossings are deterministic, with three or four paths to each spiri
       }
     }
   }
-  assert.deepEqual([...counts.values()].sort(), [3, 4, 4, 4, 4, 4, 4])
+  assert.deepEqual([...counts.values()].sort(), [3, 3, 3, 3, 3, 4, 4, 4])
 })
 
 test('partial, out-of-range and malformed decisions give no encounter', () => {

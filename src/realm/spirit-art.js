@@ -83,13 +83,20 @@ export function spiritArt(scene, preview = false) {
        field=traceLine(abs(f.x-.66)*.37+f.y-.122,.014);
        field+=traceLine(f.y,.009)*smoothstep(.38,.85,r);
        field+=traceLine(r-.48-.035*sin(a*11.+age*8.),.015);
-      }else{
+      }else if(shape<6.5){
        // Leaf pairs growing along a spiral.
        vec2 l=fold(turn(.25*age)*q,7.);
        field=traceLine(l.y,.008)*step(.23,l.x);
        vec2 v=turn(-.75)*(l-vec2(.63,.13));
        field+=traceLine(length(v*vec2(1.,2.5))-.2,.012);
        field+=traceLine(length((l-vec2(.91,0.))*vec2(1.,1.7))-.095,.012);
+      }else{
+       // Silk tightens around the target in two counter-rotating loops.
+       vec2 u=turn(age*1.4)*q, v=turn(-age*1.4)*q;
+       vec2 loom=vec2(1.12,2.9-.9*age);
+       field=traceLine(length(u*loom)-1.,.014)+traceLine(length(v*loom.yx)-1.,.014);
+       field+=traceLine(r-.71-.12*cos(6.*a+age*9.),.009);
+       field+=traceLine(abs(q.x)*2.+abs(q.y)-.25,.02);
       }
       vec2 dust=fold(turn(-age*.68)*q,23.)-vec2(1.08-.13*cos(a*11.+age*4.),0.);
       field+=.00032/(dot(dust,dust)+.0002);

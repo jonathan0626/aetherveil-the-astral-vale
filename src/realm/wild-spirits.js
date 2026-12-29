@@ -24,6 +24,8 @@ function wander(offset, id, t) {
     }
     case 'ember': // Spiral on a rising thermal.
       return offset.set(0.32 * cos(1.89 * t), 0.16 + 0.23 * sin(1.89 * t), 0.32 * sin(1.89 * t))
+    case 'silkmoth': // Weave a figure eight, dipping at the crossing.
+      return offset.set(0.6 * sin(1.55 * t), 0.14 - 0.18 * cos(3.1 * t), 0.26 * sin(3.1 * t))
     case 'hart': // Bow and step forward.
       return offset.set(0.19 * sin(1.13 * t), -0.12 - 0.11 * cos(2.26 * t), 0.34 * cos(2.26 * t))
   }

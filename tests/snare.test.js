@@ -61,7 +61,9 @@ function visit(id = 'lumen', { low = false, touch = false, world = obstacles([])
 test('every species is catchable without damage, rarer spirits need more precise timing', () => {
   const widths = []
   const tiers = []
-  for (const den of dens) {
+  const byTier = ['common', 'uncommon', 'rare', 'epic', 'legendary']
+  const order = (d) => byTier.indexOf(spiritTier(d.id))
+  for (const den of [...dens].sort((a, b) => order(a) - order(b))) {
     const c = visit(den.id)
     tiers.push(spiritTier(den.id))
     widths.push(c.cast())
@@ -80,7 +82,7 @@ test('every species is catchable without damage, rarer spirits need more precise
       ['cast', 'hook', 'capture'],
     )
   }
-  assert.deepEqual(tiers, ['common', 'uncommon', 'rare', 'rare', 'epic', 'epic', 'legendary'])
+  assert.deepEqual(tiers, ['common', 'uncommon', 'rare', 'rare', 'rare', 'epic', 'epic', 'legendary'])
   assert.ok(widths.every((x, i) => x > 0.15 && (!i || x <= widths[i - 1] + 1e-6)))
 })
 test('a fresh visitor can catch Lumen before taking a trial or collecting any chime', () => {

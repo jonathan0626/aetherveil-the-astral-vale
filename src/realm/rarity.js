@@ -21,6 +21,7 @@ const gear = {
   frost: 'rare',
   crown: 'epic',
   storm: 'epic',
+  gale: 'legendary',
 }
 
 export const gearTier = (id) => (Object.hasOwn(gear, id) ? gear[id] : undefined)

@@ -58,6 +58,7 @@ import { starRays } from './moonsail-rays.js'
 import { sunpost, mistfen, orchard, moonsail, aqueduct, cloudloom, silkFord } from './valley.js'
 import { cloudloomSpire } from './cloudloom-art.js'
 import { silkMill } from './silk-mill.js'
+import { windloomEyrie, grainScatter } from './windloom-eyrie.js'
 import { windChimes } from './wind-chimes.js'
 import { notesLit } from './windweave.js'
 import { prismAqueduct, springWaymarks } from './prism-aqueduct.js'
@@ -235,7 +236,9 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
   }
   const mill = silkMill(silkFord, low, land.texture, tex)
   const bells = windChimes(cloudloom, low)
-  for (const stop of [mill, bells]) {
+  const eyrie = windloomEyrie(low)
+  const scatter = grainScatter(scene)
+  for (const stop of [mill, bells, eyrie]) {
     scene.add(stop.group)
     land.shade(stop.solids)
     outposts.push(stop)
@@ -425,6 +428,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
       else if (region.aqueduct) region.update(time, eye, frozenDusk, settings?.sluices ?? 0)
       else if (region.cloudloom) region.update(time, eye, frozenDusk, !!(settings?.windweave & 1))
       else if (region === mill) mill.update(time, eye, frozenDusk, !!(settings?.windweave & 2))
+      else if (region === eyrie) eyrie.update(eye, settings?.victories?.has('gale'))
       else if (region === bells) bells.update(time, eye, frozenDusk, notesLit(settings))
       else if (region.orchard) region.update(time, eye, frozenDusk, settings ? pressStage(settings) : 0)
       else if (region.signal)
@@ -526,6 +530,7 @@ export function* buildRealm(canvas, quality = 'auto', settings, street) {
     tables?.update(street.present[0]?.keeper, position, courtMotion ? time : 0, courtMotion ? strength : 0)
     locals.update(time, camera.position, pilot)
     if (passers) {
+      scatter(courtMotion ? time : 0, position, pilot?.speaker || inside ? null : street.present)
       passers.update(street.present ?? street.walkers, time, camera.position, courtMotion, pilot?.speaker, pilot)
       terraces(time, camera.position, pilot?.speaker || inside ? null : street.habitats?.local,
         courtMotion, pressure)

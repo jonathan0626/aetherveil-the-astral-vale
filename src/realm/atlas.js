@@ -6,7 +6,7 @@ import {
   heightAt,
   fenCover,
   springCover, loomCover,
-  aqueduct, cloudloom,
+  aqueduct, cloudloom, eyrie, silkFord,
   mistfen,
   moonsail,
   moonCover,
@@ -1586,21 +1586,28 @@ export function prepareAtlas() {
   parchment ??= background()
   return parchment
 }
-// Gates and vaults are concentrated in the old valley. Their charts use a
-// fixed survey for the whole category. Switching a pin won't move its
-// neighbours under the pointer, and all hit tests use this same projection.
-export function localFrame(points) {
-  const xs = points.map(v => v.x), zs = points.map(v => v.z)
+// A fixed survey per district keeps neighbours still under the pointer.
+// The mill anchors the eastern approach but is not a travel destination.
+const eastern = site => site.id === eyrie.id || site.gate === eyrie.id || site === silkFord
+export function localFrame(points, target = points[0]) {
+  const east = eastern(target)
+  const local = points.filter(site => eastern(site) === east)
+  const bounds = east ? [eyrie, silkFord] : local
+  const xs = bounds.map(v => v.x), zs = bounds.map(v => v.z)
   const left = Math.min(...xs), right = Math.max(...xs)
   const top = Math.min(...zs), bottom = Math.max(...zs)
   const x = (left+right)/2, z = (top+bottom)/2
-  const width = Math.ceil(Math.max(right-left, bottom-top) * 1.32)
-  const marks = points.map(site => ({
+  const width = Math.max(420, Math.ceil(Math.max(right-left, bottom-top) * 1.32))
+  const marks = local.map(site => ({
     site, x: 0.5 + (site.x-x)/width, y: 0.5 + (site.z-z)/width,
   }))
-  return { x, z, width, marks }
+  return { x, z, width, marks, east }
 }
 const gateFrame = localFrame(gates), lootFrame = localFrame(chests)
+const insetByTarget = new Map()
+for (const frame of [gateFrame, lootFrame, localFrame(gates, eyrie), localFrame(chests, eyrie)]) {
+  for (const { site } of frame.marks) insetByTarget.set(site, frame)
+}
 // Draw this inset once, at its own resolution. Enlarging the 1200 px map
 // would leave the bridge and village only a few source pixels wide.
 const innerSpan = 2 * Math.ceil(Math.max(...[gateFrame, lootFrame].map(
@@ -1620,6 +1627,19 @@ function innerSurvey() {
   landmarks(g, true)
   return c
 }
+function insetTerrain(g, frame, unit) {
+  if (frame.east) {
+    // The mill and eyrie are far outside the valley inset. Reuse the
+    // relief and cached contour tiles, keeping the paths sharp at any DPI.
+    g.drawImage(reliefRaster, -half, -half, span, span)
+    surveyDetail(g, frame, unit)
+  } else {
+    g.drawImage(innerMap ??= innerSurvey(), -innerSpan/2, -innerSpan/2, innerSpan, innerSpan)
+  }
+  g.fillStyle = light(g, frame.x, frame.z, frame.width * .67, '#06152815', '#061121ab')
+  g.fillRect(-half, -half, span, span)
+}
+
 function localPilot(g, p, view, px) {
   const dx = p.x-view.x, dz = p.z-view.z
   const r = view.width/2 - 12*px, d = Math.max(Math.abs(dx),Math.abs(dz))
@@ -1649,7 +1669,7 @@ export function drawAtlas(
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
-  const inset = opened ? lootFrame : gates.includes(target) && !fullWatch ? gateFrame : null
+  const inset = opened || (gates.includes(target) && !fullWatch) ? insetByTarget.get(target) : null
   const frame = inset || (sites.includes(target) ? chartFrame(target, !!focus, focus || target) : null)
   const pixels = canvas.clientWidth || 490
   const unit = frame && frame.width / pixels
@@ -1658,9 +1678,7 @@ export function drawAtlas(
     g.translate(-frame.x, -frame.z)
   }
   if (inset) {
-    g.drawImage(innerMap ??= innerSurvey(), -innerSpan/2, -innerSpan/2, innerSpan, innerSpan)
-    g.fillStyle = light(g, frame.x, frame.z, frame.width * .67, '#06152815', '#061121ab')
-    g.fillRect(-half, -half, span, span)
+    insetTerrain(g, frame, unit)
   } else {
     g.drawImage(parchment, -half, -half, span, span)
     if (frame && focus) surveyDetail(g, frame, unit)
@@ -1705,7 +1723,7 @@ export function drawAtlas(
     for (const h of territories) {
       g.save()
       g.translate(h.x, h.z)
-      const print = Math.min(1, unit * 0.62)
+      const print = inset ? Math.min(1, unit * 0.62) : 1
       g.scale(print,print)
       const color = h.hue ? '#' + h.hue.toString(16).padStart(6, '0') : '#cc966b'
       disk(g, 0, 0, h.species && h.species !== h.gate.id ? 10 : 8.35, ink, color, 1.3)
@@ -1816,13 +1834,34 @@ export function drawAtlas(
   return frame.marks
 }
 
-// Companion view reuses the baked terrain. Pins describe the current step,
-// or just a broad landmark for a rumor. No hidden coordinates are plotted.
+// Only public landmarks set the frame. Accepting a trial replaces a rumor
+// with its next step without moving the other tap targets on the map.
+export function spiritFrame(entries, p) {
+  const chosen = entries.find((e) => e.selected)
+  const frame = localFrame(entries.map((e) => e.site.area), chosen.site.area)
+  frame.marks = entries.filter((e) => eastern(e.site.area) === frame.east).map((entry) => {
+    const { site, point } = entry
+    // Keep the pilot visible. Hit testing must use the shifted badge too.
+    const offset = Math.hypot(p.x - point.x, p.z - point.z) < 42
+      ? (point.x > frame.x ? -52 : 52) : 0
+    return {
+      site, entry, offset,
+      x: 0.5 + (point.x + offset - frame.x) / frame.width,
+      y: 0.5 + (point.z - frame.z) / frame.width,
+    }
+  })
+  return frame
+}
+
 export function paintSpiritMap(canvas, p, entries) {
   if (canvas.width !== 1200 || canvas.height !== 1200) canvas.width = canvas.height = 1200
   const g = pen(canvas)
   parchment ??= background()
-  g.drawImage(parchment, -half, -half, span, span)
+  const frame = spiritFrame(entries, p)
+  const unit = frame.width / clamp(canvas.clientWidth || 490, 360, 540)
+  g.scale(span / frame.width, span / frame.width)
+  g.translate(-frame.x, -frame.z)
+  insetTerrain(g, frame, unit)
   const chosen = entries.find((e) => e.selected)
   if (!chosen.owned) {
     const { x, z } = chosen.point
@@ -1832,33 +1871,22 @@ export function paintSpiritMap(canvas, p, entries) {
     g.rotate(Math.atan2(z - p.z, x - p.x))
     g.shadowBlur = 7
     g.shadowColor = ink
-    for (let i = 16; i < length - 23; i += 10) {
+    // Skip the off-map portion when the traveller is in another district.
+    const skip = Math.max(0, Math.floor((length - 1.5 * frame.width) / 40))
+    for (let i = 16 + 40 * skip; i < length - 23; i += 10) {
       disk(g, i, 0, 2.1, chosen.tint, ink, 0.6)
       if (i % 40 === 16) star(g, i, 0, 5, ivory)
     }
     g.restore()
   }
-  const targets = entries.map(({ site, point, selected, tint, label, hidden, owned, glyph }) => {
-    let { x, z } = point
-    // Move a badge aside when it would hide the player's position.
-    if (Math.hypot(p.x - x, p.z - z) < 42) {
-      const side = x > 0 ? -1 : 1
-      const next = x + side * 52
-      shape(
-        g,
-        [
-          [x, z],
-          [next, z],
-        ],
-        null,
-        tint,
-        1.2,
-      )
-      x = next
-    }
+  for (const { entry, offset } of frame.marks) {
+    const { point, selected, tint, label, hidden, owned, glyph } = entry
+    const { x, z } = point
+    if (offset) shape(g, [[x, z], [x + offset, z]], null, tint, 1.2)
     const radius = selected ? 23 : 18
     g.save()
-    g.translate(x, z)
+    g.translate(x + offset, z)
+    g.scale(unit, unit)
     if (selected) {
       disk(g, 0, 0, 50, light(g, 0, 0, 50, tint + '99', tint + '00'))
       disk(g, 0, 0, 29, null, tint, 1.3)
@@ -1894,7 +1922,7 @@ export function paintSpiritMap(canvas, p, entries) {
         2,
       )
     }
-    const y = z > 130 ? -radius - 11 : radius + 22
+    const y = z > frame.z + frame.width * 0.27 ? -radius - 11 : radius + 22
     g.font = 'bold 19px Nunito,"Microsoft JhengHei",sans-serif'
     g.lineWidth = 5
     g.strokeStyle = ink
@@ -1902,8 +1930,7 @@ export function paintSpiritMap(canvas, p, entries) {
     g.fillStyle = selected ? tint : ivory
     g.fillText(label, 0, y)
     g.restore()
-    return { site, x: 0.5 + x / span, y: 0.5 + z / span }
-  })
-  pilot(g, p)
-  return targets
+  }
+  localPilot(g, p, frame, unit)
+  return frame.marks
 }

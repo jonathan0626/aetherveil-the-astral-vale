@@ -1,7 +1,7 @@
 import { spirits } from './bond.js'
 import { echoes } from './journey.js'
 import { frontiers, gates, seals } from './valley.js'
-import { species } from './wildlife.js'
+import { isLoomWard, species } from './wildlife.js'
 
 // A patrol can share a gate's loot table without sharing its identity.
 const monsters = new Set([
@@ -10,6 +10,7 @@ const monsters = new Set([
 ])
 
 export function monsterId(enemy) {
+  if (enemy.ground && isLoomWard(enemy)) return null
   const id = enemy.ground
     ? 'ground:' + enemy.species
     : (enemy.boss ? 'boss:' : 'warden:') + enemy.gate?.id
@@ -129,18 +130,18 @@ const milestones = [
     id: 'victory',
     category: 'battle',
     title: ['Warden of the Vale', '六域守望'],
-    description: ['Clear every gate in the valley.', '攻下山谷裡的所有據點。'],
+    description: ['Clear six gates in the valley.', '攻下山谷裡的六座據點。'],
     measure: (s) => s.victories.size,
-    goal: gates.length,
+    goal: 6,
     reward: { core: 3, shard: 4 },
   },
   {
     id: 'bestiary',
     category: 'battle',
     title: ['Keeper of lore', '萬獸見聞'],
-    description: ['Discover every monster in the bestiary.', '在圖鑑中記錄所有怪獸。'],
+    description: ['Discover twenty monsters in the bestiary.', '在圖鑑中記錄二十種怪獸。'],
     measure: (s) => Object.keys(s.bestiary).length,
-    goal: monsters.size,
+    goal: 20,
     reward: { core: 2, shard: 3 },
   },
   {

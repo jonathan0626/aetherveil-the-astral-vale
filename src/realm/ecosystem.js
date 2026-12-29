@@ -12,6 +12,8 @@ const ground = {
   colossus: [4, 13, 'Patrolling', '沿山巡視', 'survey'],
   scarab: [8, 17, 'Foraging', '探土覓食', 'burrow'],
   scorpion: [20, 5, 'Ambushing', '埋伏獵物', 'stalk'],
+  plume: [5, 19, 'Pecking reed seeds', '啄食葦穗', 'peck'],
+  pangolin: [16, 8, 'Digging for grubs', '掘土尋蟲', 'dig'],
 }
 const flight = {
   mirror: [5, 17],
@@ -20,6 +22,7 @@ const flight = {
   frost: [17, 6],
   storm: [14, 2],
   crown: [20, 7],
+  gale: [5, 18],
 }
 const active = ([start, end], hour) => (hour - start + 24) % 24 < (end - start + 24) % 24
 const label = (h) => String(h).padStart(2, '0') + ':00'
@@ -102,18 +105,18 @@ export function socialPause(e, neighbour, p, distance2, hour, time, dt, sound) {
     if (e.response === 0) e.ranger = null
   } else if (e.attention > 0) e.attention = Math.max(0, e.attention - dt)
   else if (
-    e.species === 'frost' &&
+    (e.species === 'frost' || e.species === 'plume') &&
     neighbour?.species === e.species &&
     neighbour.alive &&
     !neighbour.hunting &&
     !neighbour.returning &&
     !neighbour.frozen &&
-    active(ground.frost, hour) &&
+    active(ground[e.species], hour) &&
     (e.x - neighbour.x) ** 2 + (e.z - neighbour.z) ** 2 < 22 ** 2
   ) {
-    // A pair on the same ridge shares one clock. The lower wolf leads,
-    // the other answers after a short silence. Ridges call out of phase.
-    const beat = (time + Math.abs(e.home.x) * 0.37) % 31
+    // Both members hear the same beat even on east-west runs. The
+    // southern animal answers the call after a short silence.
+    const beat = (time + Math.abs(Math.min(e.home.x, neighbour.home.x)) * 0.37) % 31
     if (beat >= 4.1) return false
     other = neighbour
     const lead = e.home.z < other.home.z
@@ -141,7 +144,9 @@ export function forage(e, neighbour, hour, time, dt, arrived) {
   const separation = neighbour?.alive
     ? (neighbour.x - e.x) ** 2 + (neighbour.z - e.z) ** 2
     : Infinity
-  const nearby = separation < 18 ** 2
+  // The scree patrol spans a wider trench. Keep its lookout on duty
+  // even when the two animals have reached opposite ends of their runs.
+  const nearby = separation < (type === 'dig' ? 25 : 18) ** 2
   const prey = type === 'graze'
   const threat =
     nearby &&
@@ -165,6 +170,7 @@ export function forage(e, neighbour, hour, time, dt, arrived) {
   const sentry =
     nearby &&
     (neighbour.hunting ||
+      ((type === 'peck' || type === 'dig') && neighbour.activity === type) ||
       (prey &&
         (neighbour.activity === 'graze' ||
           neighbour.activity === 'rest' ||
@@ -200,6 +206,14 @@ export function forage(e, neighbour, hour, time, dt, arrived) {
     case 'rest':
       lower = 0.57 + 0.045 * Math.sin(phase * 1.5)
       look = 0.22 * Math.sin(phase * 0.69)
+      break
+    case 'peck':
+      lower = 0.86 + 0.14 * Math.sin(phase * 9)
+      look = 0.26 * Math.cos(phase * 2.5)
+      break
+    case 'dig':
+      lower = 0.84 + 0.16 * Math.cos(phase * 4)
+      look = 0.38 * Math.sin(phase * 3)
       break
     case 'sniff':
     case 'burrow':
@@ -288,7 +302,7 @@ export function soar(e, p, world, time, dt, hour) {
   const lift = e.roost
     ? -0.62 + 0.19 * thermal + gaze
     : 0.95 + 0.72 * Math.cos(phase * 2) + 0.41 * thermal - 2.3 * feeding
-  const y = Math.max(surface(x, z) + (e.boss ? 3.85 : 2.35), e.y + (e.home.y + lift - e.y) * step)
+  const y = Math.max(surface(x, z) + (e.minLift ?? (e.boss ? 3.85 : 2.35)), e.y + (e.home.y + lift - e.y) * step)
   const blocked = world.blocked(x, y - 0.8, z)
   const tx = blocked ? e.x : x,
     tz = blocked ? e.z : z

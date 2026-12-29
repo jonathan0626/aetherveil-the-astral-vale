@@ -40,6 +40,7 @@ export const sigils = {
   frost: 'M4 4l5 4 3-2 3 2 5-4v10l-8 8-8-8ZM7 12l2 2m8-2-2 2m-5 3h4',
   crown: 'M2 12q10-15 20 0-10 15-20 0Zm6 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM12 2v3m0 14v3',
   storm: 'M13 2 4 14h7l-1 8 10-13h-7l2-7Z',
+  gale: 'M12 3 9 12 2 6l3 9 7 6 7-6 3-9-7 6-3-9Zm0 11v7',
 }
 const ink = new Map()
 export function engraving(g, id, x, y, scale, color, width = 1.7) {

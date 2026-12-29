@@ -60,8 +60,8 @@ test('all gate landings acquire a guardian, fire once per cooldown and reward ai
 
 test('each gate increases the damage and staying power of both guards and bosses', () => {
   assert.equal(delays.bolt, 0.34)
-  const guardHp = [152, 190, 234, 284, 340, 402]
-  const bossHp = [448, 548, 664, 796, 944, 1108]
+  const guardHp = [152, 190, 234, 284, 340, 402, 470]
+  const bossHp = [448, 548, 664, 796, 944, 1108, 1288]
   for (const gate of gates) {
     const { p, battle, guards } = encounter(gate)
     const level = gate.rank - 1
@@ -371,7 +371,7 @@ test('the last guardian clears live shots and saves only known gate victories', 
 })
 
 test('each region has a distinct opening attack and uses the regional rank', () => {
-  const counts = { mirror: 1, ember: 3, crown: 2, briar: 5, frost: 1, storm: 1 }
+  const counts = { mirror: 1, ember: 3, crown: 2, briar: 5, frost: 1, storm: 1, gale: 2 }
   for (const g of gates) {
     const { battle, guards, p, advance } = encounter(g)
     const [first] = guards
@@ -405,7 +405,7 @@ test('bosses enrage once, telegraph a wider volley, and reset on departure', () 
   for (const gate of gates) {
     const { battle, guards, signals, advance, p } = encounter(gate)
     const boss = guards[2]
-    const expected = { mirror: 3, ember: 7, crown: 6, briar: 9, frost: 3, storm: 5 }
+    const expected = { mirror: 3, ember: 7, crown: 6, briar: 9, frost: 3, storm: 5, gale: 6 }
     boss.hp = boss.maxHp / 2 + 12
     aimAt(p, boss)
     assert.ok(battle.cast('bolt', p, true))

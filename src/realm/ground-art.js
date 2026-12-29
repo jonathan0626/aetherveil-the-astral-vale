@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { groundBeast } from './ground-beast.js'
-import { territories, wildlifeDistance } from './wildlife.js'
+import { isLoomWard, territories, wildlifeCapacity, wildlifeDistance } from './wildlife.js'
 import { clamp, surface, prng, radius, terrainSpacing } from './valley.js'
 
 // The simulation uses continuous heights. Sample the rendered triangles
@@ -98,7 +98,7 @@ function fibres() {
   return map
 }
 
-// A single program drives all eight silhouettes. gait.zw is the local slope
+// A single program drives all ground silhouettes. gait.zw is the local slope
 // under the paws. state is charge, hit flash (negative for death), ice, strike.
 const vertex = `
   attribute vec2 rig;
@@ -144,11 +144,116 @@ const pose = `
   float flex=sin(clock*2.18+instanceMatrix[3].z)*(1.-state.z);
   float leap=lynx ? sin(3.14159265*pounce) : 0.;
   if(anatomy.x>4.5){
-    // The colossus carries its weight high. Sink the shoulders first,
-    // then rotate the fists together over the runestone before they hit.
     float side=sign(position.x);
     float flinch=max(0.,state.y);
-    if(anatomy.x==5.){
+    if(anatomy.x==8.){
+      // The folded primaries turn out from the shoulder and the seven
+      // flight plumes open in sequence, well before the fan is released.
+      float sing=max(0.,habit.z);
+      float doze=max(0.,-habit.w);
+      float flare=max(sing*.62,max(smoothstep(.06,.77,crouch),smoothstep(.06,.8,pounce)));
+      float spring=sin(3.14159265*pounce);
+      float bob=.017*breath-.08*rest-.084*motion.z*trot-.104*crouch-.133*doze;
+      float recoil=.122*pounce-.05*crouch-.056*flinch;
+      if(rig.x==4.||rig.x==5.){
+        float plant=1.-smoothstep(.08,.86,position.y);
+        float swing=max(0.,side*motion.x);
+        float lift=swing*swing*trot*.23;
+        moved.y+=mix(bob,feet[int(rig.x)-4]+lift,plant);
+        moved.z+=mix(recoil,-side*gait.x,plant);
+        objectNormal.yz=bend(.2*side*gait.x)*objectNormal.yz;
+      }else{
+        if(rig.x==6.||rig.x==7.){
+          vec3 pivot=vec3(side*.404,1.22,.217);
+          mat2 spread=bend(side*(.064+.033*flex+1.04*flare+.136*rush));
+          mat2 lift=bend(side*(.518*flare-.717*spring+.046*breath+.15*motion.z*rush));
+          moved.xz=spread*(moved.xz-pivot.xz)+pivot.xz;
+          moved.xy=lift*(moved.xy-pivot.xy)+pivot.xy;
+          objectNormal.xz=spread*objectNormal.xz;
+          objectNormal.xy=lift*objectNormal.xy;
+        }else if(rig.x>=3.){
+          float ray=rig.x==3.?0.:floor((rig.x-6.)*.5)*(mod(rig.x,2.)==0.?-1.:1.);
+          float fold=smoothstep(.03,.4,-position.z-.64);
+          mat2 fan=bend(fold*(ray*(.034+.251*flare)+.053*watch+.086*gait.x+.031*flex));
+          mat2 raise=bend(fold*(.046*breath+.398*flare-.21*doze-.114*trot*motion.z));
+          vec3 root=vec3(0.,1.166,-.645);
+          moved.xz=fan*(moved.xz-root.xz)+root.xz;
+          moved.yz=raise*(moved.yz-root.yz)+root.yz;
+          objectNormal.xz=fan*objectNormal.xz;
+          objectNormal.yz=raise*objectNormal.yz;
+        }else if(rig.x==1.){
+          mat2 nod=bend(1.643*rest-.211*sing+.066*trot*motion.z+.035*breath
+            +.124*crouch-.144*spring-.343*motion.w*flare);
+          vec3 base=vec3(0.,1.123,.409);
+          mat2 glance=bend(.294*watch+.043*flex);
+          moved.yz=nod*(moved.yz-base.yz)+base.yz;
+          moved.xz=glance*(moved.xz-base.xz)+base.xz;
+          objectNormal.yz=nod*objectNormal.yz;
+          objectNormal.xz=glance*objectNormal.xz;
+        }
+        moved.y+=bob;
+        moved.z+=recoil;
+      }
+      moved.y+=.167*spring;
+    }else if(anatomy.x==9.){
+      // First brace the scales and tuck the muzzle below the collar.
+      float brace=max(smoothstep(.08,.86,crouch),smoothstep(.05,.49,pounce));
+      float doze=max(0.,-habit.w);
+      float pound=sin(28.*pounce)*step(.001,pounce);
+      float dip=.021*breath-.139*brace-.104*rest-.063*trot*motion.z-.071*doze+.047*pound;
+      float thrust=.141*pounce-.055*flinch-.109*crouch;
+      if(rig.x>=4.){
+        float pair=rig.x==4.||rig.x==7.?1.:-1.;
+        float plant=1.-smoothstep(.094,.821,position.y);
+        float swing=max(0.,-pair*motion.x);
+        float rake=rig.x<6. ? smoothstep(.59,.88,rest)*sin(8.*clock)*pair*(1.-doze) : 0.;
+        moved.y+=mix(dip,feet[int(rig.x)-4]+swing*swing*trot*.192+
+          max(0.,rake)*.119+.136*abs(pound),plant);
+        moved.z+=mix(thrust,pair*(gait.x+.226*pound)+.145*rake,plant);
+        objectNormal.yz=bend(-.42*pair*gait.x)*objectNormal.yz;
+      }else{
+        if(rig.x==3.){
+          float along=smoothstep(.798,2.5,-position.z);
+          vec3 hinge=vec3(0.,.815,-.864);
+          mat2 swish=bend((.132*flex+.271*gait.x+.062*watch+.507*doze)*along);
+          mat2 lift=bend((.468*brace+.045*breath+.096*pound)*along);
+          moved.xz=swish*(moved.xz-hinge.xz)+hinge.xz;
+          moved.yz=lift*(moved.yz-hinge.yz)+hinge.yz;
+          objectNormal.xz=swish*objectNormal.xz;
+          objectNormal.yz=lift*objectNormal.yz;
+        }else if(rig.x==1.){
+          mat2 sniff=bend(.469*rest+.208*brace+.042*trot*motion.z+.023*breath);
+          mat2 track=bend(.435*watch+.036*flex);
+          vec3 hinge=vec3(0.,.916,.77);
+          moved.yz=sniff*(moved.yz-hinge.yz)+hinge.yz;
+          moved.xz=track*(moved.xz-hinge.xz)+hinge.xz;
+          objectNormal.yz=sniff*objectNormal.yz;
+          objectNormal.xz=track*objectNormal.xz;
+          moved.z-=.239*brace;
+        }else if(rig.y>1.5){
+          float raise=brace*(.15+.064*sin(7.*position.z+8.*crouch));
+          moved.xy+=(moved.xy-vec2(0.,.873))*raise;
+        }
+        moved.y+=dip;
+        moved.z+=thrust;
+      }
+      // Wrap the spine around the two shoulders. Claws tuck inside,
+      // the thick tail protects the underside and the overlapping mantle
+      // stays on the outside of the roll. Share the actual lunge clock.
+      if(crouch>.28||pounce>.02){
+        float curl=max(smoothstep(.28,.93,crouch),smoothstep(.02,.24,pounce));
+        float tail=smoothstep(1.,2.24,-position.z);
+        float radius=.736+.46*(position.y-.91)+.416*tail;
+        float arc=1.43*position.z;
+        float spin=6.2831853*clamp((1.-pounce)/.76,0.,1.);
+        mat2 coil=bend(arc+spin);
+        moved.x*=1.-curl*.085;
+        moved.yz=mix(moved.yz,vec2(1.148,0.)+coil*vec2(radius,0.),curl);
+        objectNormal.yz=bend(arc*curl+spin)*objectNormal.yz;
+      }
+    }else if(anatomy.x==5.){
+      // The colossus carries its weight high. Sink the shoulders first,
+      // then rotate the fists together over the runestone before they hit.
       float wind=smoothstep(.05,.75,crouch)*(1.-smoothstep(.79,1.,crouch));
       float lift=wind;
       float impact=smoothstep(.8,1.,crouch)+smoothstep(.18,.93,pounce);
@@ -515,14 +620,15 @@ function fur(clock, low, motion) {
           #endif
         }else{
           bool jade=abs(details.x-6.)<.5;
-          vec3 oil=jade?vec3(.025,.716,.59):vec3(.819,.115,.035);
-          vec3 sheen=jade?vec3(.135,.166,.206):vec3(.275,.061,.047);
+          bool mirror=details.x>8.5;
+          vec3 oil=mirror?vec3(.16,.68,.86):jade?vec3(.025,.716,.59):vec3(.819,.115,.035);
+          vec3 sheen=mirror?vec3(.19,.32,.52):jade?vec3(.135,.166,.206):vec3(.275,.061,.047);
           float stria=smoothstep(.43,.651,grit.r);
           outgoingLight*=.461+facet*(.77+.283*chip.a);
           outgoingLight+=oil*keyLight*(.176+.136*stria)+rim*mix(sheen,oil,chip.a)*.251;
           outgoingLight+=glint*.191+vec3(.256,.21,.15)*pow(keyLight,3.);
           #ifdef VALE_FINE
-          outgoingLight+=sky*(.42+.39*chip.a)*(.47+rim);
+          outgoingLight+=sky*((mirror?1.26:.42)+.39*chip.a)*(.47+rim);
           #endif
         }
       }else if(finish>4.5){
@@ -636,7 +742,7 @@ function contact(step, capacity, limit) {
 export function groundArt(root, low, motion = true) {
   const clock = { value: 0 }
   const material = fur(clock, low, motion)
-  const capacity = territories.length
+  const capacity = wildlifeCapacity
   const batches = []
   function batch(name, g, m) {
     const mesh = new T.InstancedMesh(g, m, capacity)
@@ -741,6 +847,9 @@ export function groundArt(root, low, motion = true) {
         }
         pose.position.set(px, state.floor, pz)
         pose.rotation.y = yaw
+        // The two sanctuary juveniles share the wild rigs and one shadow pass.
+        const size = isLoomWard(e) ? (e.species === 'plume' ? 0.55 : 0.62) : 1
+        pose.scale.setScalar(size)
         pose.updateMatrix()
         group.setMatrixAt(group.count, pose.matrix)
         const a = group.geometry.attributes
@@ -774,7 +883,7 @@ export function groundArt(root, low, motion = true) {
           sweep,
           trot,
           1 - 2 * sweep * sweep,
-          kind === 7 ? clamp(e.shotPitch || 0, -0.72, 0.72) : 2 * sweep * stroke,
+          kind === 7 || kind === 8 ? clamp(e.shotPitch || 0, -0.72, 0.72) : 2 * sweep * stroke,
         )
         const plant = 1 - T.MathUtils.smoothstep(d, 16 ** 2, 30 ** 2)
         if (plant) {
@@ -784,11 +893,13 @@ export function groundArt(root, low, motion = true) {
           if (state.pawYaw !== yaw || state.advance !== advance) {
             state.pawYaw = yaw
             state.advance = advance
-            for (let k = 0; k < 4; k++) {
+            const insect = kind === 6 || kind === 7
+            const fore = insect ? 1.24 : kind === 5 ? 0.18 : kind === 8 ? 0.06 : 0.77
+            const rear = insect ? -1.24 : -0.715
+            const count = kind === 5 || kind === 8 ? 2 : 4
+            for (let k = 0; k < count; k++) {
               const x = (k % 2 ? 1 : -1) * group.geometry.userData.pawWidth
-              const golem = kind === 5
-              const span = kind > 5 ? (k < 2 ? 1.24 : -1.24) : k < 2 ? 0.77 : -0.715
-              const z = (golem ? 0.18 : span) + (k === 0 || k === 3 ? advance : -advance)
+              const z = (k < 2 ? fore : rear) + (k === 0 || k === 3 ? advance : -advance)
               const y = floor(e.x + c * x + s * z, e.z - s * x + c * z)
               paws[k] = clamp(y - pose.position.y - dx * x - dz * z, -0.22, 0.22)
             }
@@ -817,8 +928,8 @@ export function groundArt(root, low, motion = true) {
         geometry.attributes.heights.array.set(state.grid, 16 * shadows.count)
         geometry.attributes.extent.setXY(
           shadows.count,
-          kind === 5 ? 1.562 : kind > 5 ? 1.634 : 0.925,
-          kind === 5 ? 1.12 : kind > 5 ? 1.77 : 1.49,
+          size * (kind === 5 ? 1.562 : kind === 8 ? 0.83 : kind === 9 ? 1.19 : kind > 5 ? 1.634 : 0.925),
+          size * (kind === 5 ? 1.12 : kind > 5 ? 1.77 : 1.49),
         )
         geometry.attributes.gait.setXYZW(shadows.count++, c, s, x - px, z - pz)
       }

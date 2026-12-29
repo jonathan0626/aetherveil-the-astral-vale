@@ -9,6 +9,7 @@ const styles = {
   frost: [0x679eda, 6, 1.97, 0.307],
   storm: [0xc6771e, 5, 2.011, 0.24],
   crown: [0x8750ae, 8, 2.119, 0.141],
+  gale: [0x63e3d2, 7, 2.05, 0.32],
 }
 export function gildedOrbit(id, low, vertex, tri) {
   const [tint, lobes, distance, height] = styles[id]
@@ -25,6 +26,7 @@ export function gildedOrbit(id, low, vertex, tri) {
       if (id === 'mirror') wave = sin(2 * PI * u)
       if (id === 'frost' || id === 'ember') wave = 1 - Math.abs(u * 2 - 1)
       if (id === 'storm') wave = 2 * (u > 0.54 ? u - 1 : u)
+      if (id === 'gale') wave = t * sin(2 * PI * u)
       const r = distance + height * wave
       const w = 0.003 + 0.022 * t ** 2
       const v = point(0.02 + 0.96 * u, r - w, -1.42 + 0.13 * t, 0.47)
