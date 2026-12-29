@@ -469,6 +469,22 @@
   outline: 2px solid #f8d998;
   outline-offset: 2px;
 }
+#panel.inConversation:has([data-actor='iri']) {
+  --sky: #328e9e;
+  --glow: #89fcf0;
+}
+#panel.inConversation [data-actor='iri'] #speakerSeal path:last-child {
+  d: path('M21 22H59L50 30V50L59 58H21L30 50V30ZM34 37L46 32V28L34 33ZM34 47L46 42V38L34 43Z');
+  fill-rule: evenodd;
+}
+#panel.inConversation:has([data-actor='kestrel']) {
+  --sky: #ac6142;
+  --glow: #ffc87b;
+}
+#panel.inConversation [data-actor='kestrel'] #speakerSeal path:last-child {
+  d: path('M40 17L58 31L40 56L22 31ZM40 22V31H53ZM27 32L40 49V32Z');
+  fill-rule: evenodd;
+}
 #panel.inConversation:has([data-actor='niva']) {
   --sky: #71afe7;
   --glow: #aadfff;

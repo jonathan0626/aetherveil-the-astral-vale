@@ -10,7 +10,7 @@ import {
 // Metres. North is -Z, east is +X. The same height field drives terrain,
 // walking, the map, grass placement and the landing floor.
 export const terrainSpacing = (low) => 72 / (low ? 34 : 48)
-export const radius = 1914
+export const radius = 2087
 // Keep a 210 m skyline behind the rim from a chase camera on the opposite peak.
 export const farPlane = 2 * radius + 240
 export const halls = [
@@ -331,7 +331,16 @@ export const aqueduct = {
   pitch: 0.16,
   clear: 44,
 }
-export const ridgeSites = [...skyline, sunpost, mistfen, orchard, moonsail, aqueduct]
+// A waystation between landings, with no fast travel pin.
+export const silkFord = {
+  id: 'silkFord', en: 'Silk Mill', zh: '緋絹風磨', x: 1530, y: 77, z: 226, clear: 25,
+}
+export const cloudloom = {
+  id: 'cloudloom', en: 'Cloudloom Spire', short: 'Cloudloom', zh: '雲織天塔',
+  x: 1980, z: 180, y: 98, entry: 12, padHeight: 0.06, pitch: 0.21,
+  clear: 38, hue: 0x74e8de,
+}
+export const ridgeSites = [...skyline, sunpost, mistfen, orchard, moonsail, aqueduct, cloudloom]
 const uplands = [...frontiers, ...havens, ...sanctuaries, ...districts]
 export const landmarks = [village, falls, ...uplands, ...ridgeSites]
 export const sites = [home, ...seals, ...landmarks]
@@ -642,6 +651,10 @@ export function springCover(x, z) {
   if (x >= -790 || z < -640 || z > 740) return 0
   return ease(790, 1030, -x) * (1 - ease(394, 690, Math.abs(z - 50)))
 }
+export function loomCover(x, z) {
+  if (x <= 1000 || z <= 0 || z > 650) return 0
+  return ease(1000, 1180, x) * ease(0, 112, z) * (1 - ease(388, 650, z))
+}
 
 // Bucket each outer landmark once, including the entire blended shoulder.
 // Preserve the original layering order where two shoulders overlap.
@@ -665,6 +678,7 @@ function indexFoundations(sites, minDistance, edge) {
 }
 for (const site of uplands) indexTerrain('meadows', site, meadowEdge)
 indexFoundations(ridgeSites, 640, 77)
+indexFoundations([silkFord], 640, 59)
 indexFoundations(halls, 515, 80)
 indexFoundations(districts, 432, 63)
 indexFoundations(retreats, 218)
@@ -853,6 +867,13 @@ export function heightAt(x, z) {
       const cut = 16 * (1 - ease(5, 83, Math.abs(run + 58)))
       h = mix(h, shelf - cut + 5 * ridge + 2 * detail, springCover(x, z))
     }
+    if (x > 1000 && z > 0 && z < 650) {
+      // Two rolling escarpments frame a wind-cut ravine, then open onto the high court.
+      const run = z - 180 - 64 * Math.sin((x - 1260) / 108)
+      const pass = 64 + 14 * ease(1120, 1450, x) + 20 * ease(1590, 1920, x)
+      const bluff = 17 * ease(78, 174, Math.abs(run)) - 27 * (1 - ease(12, 84, Math.abs(run + 104)))
+      h = mix(h, pass + bluff + 6 * ridge + 2 * detail, loomCover(x, z))
+    }
     if (local) {
       for (const site of local.meadows) {
         const r2 = (x - site.x) ** 2 + (z - site.z) ** 2
@@ -885,6 +906,7 @@ export function heightAt(x, z) {
           (1 - fen) *
           (1 - moon) *
           (1 - harvest) *
+          (1 - loomCover(x, z)) *
           (1 - springCover(x, z))
     h = mix(h, crown, weight)
   }
@@ -924,6 +946,7 @@ export function isClear(x, z, r = 0) {
     pathDistance(x, z) < r + 2.4 ||
     (x + 380) ** 2 + (z + 148) ** 2 < (8 + r) ** 2 ||
     (x + 118) ** 2 + (z - 388) ** 2 < (8 + r) ** 2 ||
+    (x - silkFord.x) ** 2 + (z - silkFord.z) ** 2 < (silkFord.clear + r) ** 2 ||
     ridgeSites.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < ((s.clear ?? 35) + r) ** 2) ||
     halls.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (34 + r) ** 2) ||
     retreats.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.clear + r) ** 2) ||

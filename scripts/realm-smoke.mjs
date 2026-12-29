@@ -1169,6 +1169,10 @@ async function touchJourney() {
   assert.equal(await phone.locator('#destinations .lookout').count(), 2)
   assert.equal(await phone.locator('#destinations .skyline').count(), 8)
   assert.equal(await phone.locator('#destinations .postal').count(), 1)
+  await phone.locator('#destinations .cloudloom').tap()
+  assert.match(await phone.innerText('#destination'), /雲織天塔/)
+  assert.equal(await phone.isVisible('#openStars'), false)
+  assert.equal(await phone.innerText('#go'), '追蹤')
   assert.equal(await phone.locator('#destinations .aqueduct').count(), 1)
   await phone.locator('#destinations .aqueduct').tap()
   assert.match(await phone.innerText('#destination'), /虹泉水廊/)
@@ -1377,6 +1381,22 @@ async function touchJourney() {
   await phone.tap('#activate')
   assert.equal((await journal(phone)).fieldwork.spirefall, 2)
   console.log('Touch fieldwork, species schedules and the restored clover bed passed.')
+
+  // The mill is an unmarked stop. The spool must survive a reload before
+  // discovery of the tower, without being replaced by a travel unlock.
+  await resumeAt({ x: 1530, y: 77, z: 228.8 })
+  assert.equal(await phone.textContent('#actionName'), '拾起緋紅線軸')
+  await phone.tap('#activate')
+  await step(phone, 3, true)
+  assert.equal((await journal(phone)).windweave, 2)
+  await resumeAt({ x: 1975, y: 98, z: 181.5 })
+  await step(phone, 3, true)
+  assert.equal(await phone.textContent('#actionName'), '敲響西鈴')
+  await phone.tap('#activate')
+  await step(phone, 4, true)
+  assert.equal((await journal(phone)).windweave, 2)
+  assert.ok((await journal(phone)).places.includes('cloudloom'))
+  console.log('Unmarked silk mill, saved spool, Cloudloom discovery and touch wind bell passed.')
 
   // An explorer can visit the abbey before ever speaking to Lyra.
   await resumeAt({ x: 32, z: -821, y: 81, pitch: 0.42 })

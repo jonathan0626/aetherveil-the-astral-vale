@@ -2,6 +2,7 @@ import { habitats } from './habitat-data.js'
 import { tendHabitat } from './habitats.js'
 import { homeGrid } from './patrol-grid.js'
 import { roadResidents } from './road-residents.js'
+import { loomResidents } from './loom-crew.js'
 
 // One closed circuit per game hour. Both shifts meet at the same shelter
 // so a change of guard never snaps the character to another street.
@@ -79,7 +80,7 @@ export function fieldCrew(stops, resident, move) {
     })
     return { home, team }
   })
-  for (const outpost of roadResidents(stops, resident)) {
+  for (const outpost of [...roadResidents(stops, resident), loomResidents(stops, resident)]) {
     regions.push(outpost)
     all.push(...outpost.team)
   }
@@ -110,6 +111,14 @@ export function fieldCrew(stops, resident, move) {
     const snap = jump || district !== previous
     for (const a of team) {
       move(a, hour, dt, p, world, snap)
+      if (a.loom) {
+        if (a.activity === 'look' && a.lookX == null) {
+          a.lookX = home.x
+          a.lookY = home.y + 8
+          a.lookZ = home.z - 4
+        }
+        continue
+      }
       if (a.keeper) continue
       a.event = b?.event || ''
       a.signal = 0

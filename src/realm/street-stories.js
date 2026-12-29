@@ -5,6 +5,7 @@ import { shift } from './street-life.js'
 import { lumaStory, skyRumor } from './luma-story.js'
 import { fieldStory } from './field-notes.js'
 import { roadTalk } from './road-talk.js'
+import { loomTalk } from './loom-talk.js'
 import { orchardTalk, juniperOrchard } from './orchard-story.js'
 import { postage, received, pay, acceptLetter, addSeal, postText } from './dawn-mail.js'
 
@@ -88,6 +89,7 @@ function smallTalk(a, s) {
 }
 
 export function streetStory(a, s, ui) {
+  if (a.loom) return loomTalk(a, s, ui)
   if (a.keeper) return roadTalk(a, s, ui)
   if (a.field) return fieldStory(a, s, ui)
   if (a.id === 'luma') return lumaStory(a, s, ui)

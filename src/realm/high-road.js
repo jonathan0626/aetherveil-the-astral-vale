@@ -182,6 +182,11 @@ const tidalBend = [-1147, 841, 63]
 const rootBend = [-771, -41, 55]
 const westFork = [-1466, 135, 78]
 const prismGate = [-1570, 99, 76]
+const millGate = [1530, 235, 77]
+const kiteGate = [1980, 192, 98]
+export function cloudRoad(line) {
+  return line.at(-1) === millGate || line.at(-1) === kiteGate
+}
 export function prismRoad(line) {
   return line.at(-1) === westFork || line.at(-1) === prismGate
 }
@@ -699,6 +704,17 @@ export const skylineTrails = [
     prismGate,
   ],
   [prismGate, [-1570, 44, 76]],
+  [
+    steps, [1044, 93, 64], [1070, 146, 67], [1134, 173, 65],
+    [1194, 149, 64], [1256, 163, 67], [1311, 205, 70],
+    [1376, 207, 74], [1426, 252, 78], [1486, 242, 77], millGate,
+  ],
+  [
+    millGate, [1581, 236, 78], [1620, 194, 80], [1680, 190, 82],
+    [1742, 147, 87], [1796, 158, 91], [1845, 202, 96],
+    [1902, 220, 99], [1945, 195, 98], kiteGate,
+  ],
+  [kiteGate, [1980, 180, 98]],
 ]
 
 // Local buckets include the entire feathered shoulder of each segment.

@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { fenRoad, moonsailRoad, orchardRoad, postRoad, prismRoad, skylineTrails, winterPass } from './high-road.js'
+import { cloudRoad, fenRoad, moonsailRoad, orchardRoad, postRoad, prismRoad, skylineTrails, winterPass } from './high-road.js'
 import {
-  aqueduct,
+  aqueduct, cloudloom, silkFord,
   halls,
   landmarks,
   mistfen,
@@ -22,13 +22,14 @@ const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
 // Space by arc length, not the number of vertices in each bend. Sample the
 // entire network once so two converging paths don't double up at a fork.
 export function ridgeMarkers() {
-  const clearings = [...landmarks, ...retreats, ...halls]
+  const clearings = [silkFord, ...landmarks, ...retreats, ...halls]
   const marks = []
   const lotus = skyline.find((s) => s.id === 'lotusmere')
   const frost = skyline.find((s) => s.id === 'frostveil')
   const port = skyline.find((s) => s.id === 'skyport')
   const bay = skyline.find((s) => s.id === 'starbay')
   const root = skyline.find((s) => s.id === 'moonroot')
+  const stairs = skyline.find((s) => s.id === 'sunfall')
   for (const line of skylineTrails) {
     // The three winter forks carry the same emblem from the first turn.
     const icePass = winterPass(line)
@@ -39,7 +40,8 @@ export function ridgeMarkers() {
     // At busy road forks, share the existing marker rather than doubling
     // the lights along adjacent stretches of paving.
     const water = prismRoad(line)
-    const remote = mail || basin || harvest || moon || water
+    const wind = cloudRoad(line)
+    const remote = wind || mail || basin || harvest || moon || water
     const spacing = remote ? 38 : 31
     let ahead = remote ? spacing : spacing / 2,
       shoulder = 2.94
@@ -65,7 +67,8 @@ export function ridgeMarkers() {
         // Keep the emblem of the port in sight of its landing. Beyond it,
         // follow wax seals to the post or jade bells into the fen.
         let site
-        if (water) {
+        if (wind) site = dist2(mark, stairs) < 206 ** 2 ? stairs : cloudloom
+        else if (water) {
           // Retain the local landmark's motif until its lights fall out of view.
           site = dist2(mark, root) < 206 ** 2 ? root :
             dist2(mark, mistfen) < 206 ** 2 ? mistfen : aqueduct
@@ -151,7 +154,14 @@ function lantern(site, low) {
       site.hue,
     )
 
-  if (site === aqueduct) {
+  if (site === cloudloom) {
+    // A kite with two swept wings on a gold string.
+    place(body, drop, brass, 1.58, 0, .048, .34, .048)
+    for (const side of [-1, 1]) {
+      place(glass, drop, site.hue, 1.76, side * .164, .24, .145, .082, 0, side * .5)
+      place(body, drop, brass, 1.62, side * .105, .16, .044, .047, 0, side * .66)
+    }
+  } else if (site === aqueduct) {
     // A suspended glass drop between two brass horns.
     const arch = new T.TorusGeometry(0.253, 0.032, 4, low ? 9 : 16, Math.PI * 1.62)
     place(body, arch, brass, 1.592, 0, 1, 1, 1, 0, Math.PI * 0.69)

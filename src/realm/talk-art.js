@@ -39,6 +39,13 @@ function place(art, x, y, k = 1) {
 function skyline(id) {
   const stop = woodcut(id)
   if (stop) return stop
+  if (id === 'iri' || id === 'kestrel')
+    return (
+      place(sails, 306, 105, 0.8) + place(turret, 361, 100, 1.23) +
+      place(turret, 345, 104, 0.75) + place(turret, 377, 102, 0.76) +
+      '<path d="M391 98Q430 88 425 55T454 24Q425 28 427 55T391 100Z"/>' +
+      '<path class="window" d="M456 14l10 10-20 11 1-17Z M427 48l5-6-1 10-10-5Z M426 66l7-5-2 10-10-4Z"/>'
+    )
   if (id === 'niva')
     return (
       '<path d="M285 102l29-26 16 5 24-39 11 15 8-6 31 42 20-24 45 32Z"/>' +

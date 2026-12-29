@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sites, gates, surface, village, orchard, sunpost, mistfen, moonsail, aqueduct } from '../src/realm/valley.js'
+import { sites, gates, surface, village, orchard, sunpost, mistfen, moonsail, aqueduct, cloudloom } from '../src/realm/valley.js'
 import { streetLife, awakeAt, activityName } from '../src/realm/street-life.js'
 import { keepers, keeperFor } from '../src/realm/constellations.js'
 import { lit, landmarks, nextStar, stepHint, stepSite, reward, joinStars } from '../src/realm/star-trails.js'
@@ -13,7 +13,8 @@ import { marketCamera } from '../src/realm/market-camera.js'
 
 const reload = data => readJournal({ getItem: () => JSON.stringify(data) }, 'zh-TW')
 const restore = s => reload(JSON.parse(encodeJournal(s)))
-const ids = sites.map(site => site.id)
+const original = sites.filter(place => place !== cloudloom)
+const ids = original.map(site => site.id)
 const site = id => sites.find(place => place.id === id)
 function veteran(changes) {
   return reload({
@@ -26,16 +27,19 @@ function veteran(changes) {
   })
 }
 
-test('eight distinct trails partition the canonical atlas, including the bridge and old seals', () => {
+test('eight trails still cover the original 31 sites without a new requirement for old saves', () => {
   assert.equal(keepers.length, 8)
-  assert.equal(sites.length, 31)
-  assert.equal(keepers.flatMap(k => k.stops).length, sites.length)
-  assert.deepEqual(new Set(keepers.flatMap(k => k.stops)), new Set(sites))
+  assert.equal(sites.length, 32)
+  assert.equal(original.length, 31)
+  assert.equal(keeperFor(cloudloom), undefined)
+  assert.equal(starPoint(cloudloom), undefined)
+  assert.equal(keepers.flatMap(k => k.stops).length, original.length)
+  assert.deepEqual(new Set(keepers.flatMap(k => k.stops)), new Set(original))
   assert.deepEqual(Object.keys(landmarks).sort(), [...ids].sort())
   assert.equal(keeperFor({ ...sites[0] }), undefined)
   for (const gate of gates) assert.equal(lit(veteran(), gate), false)
   const empty = reload({})
-  for (const place of sites) {
+  for (const place of original) {
     assert.ok(keeperFor(place).stops.includes(place))
     assert.equal(lit(empty, place), false)
     assert.ok(sites.includes(stepSite(empty, place)))
@@ -79,7 +83,7 @@ test('returning visitors keep their photos, letters, surveys and cuttings and ca
     assert.equal(joinStars(s,k), false)
     assert.equal(s.progress.coins, gold)
   }
-  assert.equal(gold, 33 + 4 * sites.length)
+  assert.equal(gold, 33 + 4 * original.length)
   assert.equal(s.skies.size, keepers.length)
   assert.equal(s.mintBed.leaf, 'brewed')
   assert.equal(s.mail.phase, 'sent')
@@ -144,7 +148,7 @@ test('a clue sends you to the current job, including a change of destination', (
 
 test('a keeper has a continuous working and quiet circuit, including overnight shifts', () => {
   const street = streetLife(), camera = marketCamera()
-  assert.equal(new Set(street.walkers.map(a => a.id)).size, 19)
+  assert.equal(new Set(street.walkers.map(a => a.id)).size, 21)
   for (const keeper of keepers) {
     const home = keeper.home
     const p = { x: home.x, y: home.y, z: home.z + 21, onGround: true, yaw: 0 }

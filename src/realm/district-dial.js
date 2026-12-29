@@ -108,6 +108,11 @@ function floor(c, site, hue) {
       oval(-7.98,16.55,10.45,water)
       for (const z of [-13,-18]) slab(z,10,1.7,'#5599ba')
       break
+    case 'cloudloom':
+      slab(-16.5, 33, 14)
+      slab(-6, 6, 15, wood)
+      oval(0, 7.5, 4.5, '#236165')
+      break
     case 'aqueduct':
       slab(18,6.3,19.8)
       slab(-.2,27.5,18.4)

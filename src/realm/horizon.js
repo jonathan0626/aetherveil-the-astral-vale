@@ -8,10 +8,11 @@ function compact(indices) {
 
 // Keep short strips around the central lake, where both the main view and
 // the reflection frequently cross LOD thresholds. Past the ninth tile the
-// outer valley fits into three wider bands on each side of the axis.
+// outer valley fits into three seven-tile bands on each side of the axis.
+// Keep the central bands short when a neighbouring tile switches detail.
 export function horizonBand(position, size) {
   const cell = Math.floor(Math.abs(position) / size)
-  const band = cell < 9 ? Math.floor(cell / 3) : 3 + Math.floor((cell - 9) / 6)
+  const band = cell < 9 ? Math.floor(cell / 3) : 3 + Math.floor((cell - 9) / 7)
   return position < 0 ? -1 - band : band
 }
 

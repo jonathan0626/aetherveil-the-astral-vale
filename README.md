@@ -17,7 +17,19 @@
   <sub><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=11">00:11 Market</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=25">00:25 Flight</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=29">00:29 Wardens</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=39">00:39 Aqueduct</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=en&t=49">00:49 Starwhale</a></sub>
 </p>
 
-## Eight constellations, 31 landmarks
+## A windmill on the eastern road
+
+<p align="center">
+  <a href="./docs/silk-mill.jpg"><img width="49%" src="./docs/silk-mill.jpg" alt="Cloth dries in the breeze beneath the red sails of the Silk Mill."></a>
+  <a href="./docs/cloudloom.jpg"><img width="49%" src="./docs/cloudloom.jpg" alt="Three wind bells and a tower of silk wings against the aurora."></a>
+  <br><sub>Silk Mill　·　Cloudloom Spire</sub>
+</p>
+
+Head east from **Sunfall Terraces**. A spool of scarlet thread is missing, and Iri has a trick for coaxing two kites into the sky. Find the windweaver and her courier at the 32nd landmark, **Cloudloom Spire**.
+
+[Follow the kite lanterns](./docs/guide.md#cloudloom-spire)
+
+## Eight constellations across the original 31 landmarks
 
 <p align="center">
   <a href="./docs/star-trails.jpg"><img width="49%" src="./docs/star-trails.jpg" alt="Fia, the silversmith, holds a crescent beside her moon mirror at Vesper Arch."></a>

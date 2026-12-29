@@ -206,6 +206,13 @@ export const shift = (a) =>
   String(a.start).padStart(2, '0') + ':00 – ' + String(a.end).padStart(2, '0') + ':00'
 export function activityName(a, zh) {
   if (a.activity === 'sleep') return zh ? '已休息' : 'Off duty'
+  if (a.loom) {
+    if (a.activity === 'chat') return zh ? '交接風箏' : 'Changing the watch'
+    if (a.activity === 'work') return a.duty[+zh]
+    if (a.activity === 'look') return zh ? '觀察塔頂風向' : 'Reading the wind'
+    if (a.activity === 'walk') return zh ? '巡視塔前廣場' : 'Crossing the forecourt'
+    return zh ? '在塔下歇腳' : 'Resting by the spire'
+  }
   if (a.keeper) {
     if (a.activity === 'work') return a.keeper.duty[+zh]
     if (a.activity === 'walk') return zh ? '沿路巡看' : 'On rounds'
@@ -275,7 +282,7 @@ function sidestep(a, p, world, dt) {
 
 function move(a, hour, dt, p, world, snap) {
   const active = awakeAt(a, hour)
-  const circuit = a.field || a.keeper
+  const circuit = a.field || a.keeper || a.loom
   if (circuit) a.offDuty = !active
   if (!active && !circuit) {
     a.activity = 'sleep'
@@ -332,7 +339,7 @@ function move(a, hour, dt, p, world, snap) {
   // A portrait lens across the width of the street keeps façades behind the subject.
   a.facing = a.x > a.home.x ? -1 : 1
   // The outdoor artisans stand beside the vista, facing down the approach.
-  if (a.keeper) a.facing *= a.id === 'nori' ? 0.09 : 0.17
+  if (a.keeper || a.loom) a.facing *= a.id === 'nori' ? 0.09 : 0.17
 }
 
 export function streetLife() {

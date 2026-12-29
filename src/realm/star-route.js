@@ -6,6 +6,7 @@ import { habitats, studyBed, fieldStage } from './habitat-data.js'
 import { fieldNotes } from './field-notes.js'
 import { frostveil, wingMarks } from './signals.js'
 import { moonMint } from './mint-site.js'
+import { windBells } from './windweave.js'
 import { nextSluice, sluices } from './prism-springs.js'
 import { pressStage, pressStops } from './orchard-life.js'
 import { prisms } from './star-watch.js'
@@ -29,6 +30,7 @@ const street = echoes.find(v => v.id === 'lantern')
 const facilities = {
   home: [bridge], village: [street], falls: [moonMint],
   frostveil: wings, orchard: pressStops, aqueduct: sluices.map(v => v.point),
+  cloudloom: windBells,
   moonsail: [prisms.west, prisms.east],
 }
 const pins = new Map(sites.map(s => [s, facilities[s.id] ?? (beds.has(s) ? [beds.get(s)] : [])]))

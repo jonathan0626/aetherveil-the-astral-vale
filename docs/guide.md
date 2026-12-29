@@ -240,7 +240,7 @@ For a short route, light the seal at **Tidal Cloister**, ring the bell at **Tide
 
 ### The skyline trail
 
-The valley extends **1,914 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
+The valley extends **2,087 m** from its center. Follow the **4.8 km outer loop** on foot or open **M → Sites** and track a stop by broom.
 
 | Stop | What to do |
 | --- | --- |
@@ -249,6 +249,22 @@ The valley extends **1,914 m** from its center. Follow the **4.8 km outer loop**
 | West · Moonroot Garden | Wake the lantern tree. |
 
 Land within **14 m** to unlock return travel. Walk to the center outside combat and press **E** or tap the prompt. Each signal earns **1 star shard** once per journey. Complete all three in any order for **1 extra Astral core**.
+
+### Cloudloom Spire
+
+Track **Cloudloom Spire** in **M → Sites**. From the south steps at **Sunfall Terraces**, take the eastern fork. Look for blue-green kite lanterns along the road. The Silk Mill halfway up the slope has no map pin. Land in the spire courtyard to unlock return travel.
+
+Iri winds silk by day. Kestrel tests the wind on the evening shift. At dusk they sometimes meet in the middle of the court. Talk to either of them for hints. The two side quests are independent of the eight constellations.
+
+<details>
+<summary>Where to look and what to ring</summary>
+
+- **The lost spool** · At the mill, approach the glowing spool outside the door. Press **E** or tap the prompt. Choose **Return the spool** when you speak to Kestrel for **16 gold**.
+- **Twin rays** · Count the stars on the pedestals. Ring the **west, east, then middle** bells on foot for **24 gold**. Look up through the arches. If you leave the game halfway through, play all three notes again.
+
+Each reward is paid once per journey. A full purse lets you retry after spending some gold.
+
+</details>
 
 ### Prism Aqueduct
 

@@ -15,9 +15,10 @@ export function marketCamera() {
     const offset = upright ? 0 : Math.atan(Math.min(0.47, aspect * 0.51 * half))
     const rise = tall ? 0.15 : 0.18
     const bearing = (host.facing * Math.PI) / 2
-    eye.x = host.x + (host.keeper ? Math.sin(bearing) : host.facing) * distance
+    const vista = host.keeper || host.loom
+    eye.x = host.x + (vista ? Math.sin(bearing) : host.facing) * distance
     eye.y = host.y + host.eyeLevel + rise
-    eye.z = host.z + (host.keeper ? Math.cos(bearing) * distance : 0)
+    eye.z = host.z + (vista ? Math.cos(bearing) * distance : 0)
     eye.speaker = host.id
     eye.reply = null
     eye.replyAge = 0

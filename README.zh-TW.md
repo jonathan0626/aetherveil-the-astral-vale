@@ -17,7 +17,19 @@
   <sub><a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh&t=11">00:11 市集</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh&t=25">00:25 飛行</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh&t=29">00:29 守衛</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh&t=39">00:39 水廊</a>　·　<a href="https://jonathan0626.github.io/aetherveil-the-astral-vale/trailer.html?lang=zh&t=49">00:49 星鯨</a></sub>
 </p>
 
-## 31 處地標，連成八幅星圖
+## 東行，循風找一座塔
+
+<p align="center">
+  <a href="./docs/silk-mill.jpg"><img width="49%" src="./docs/silk-mill.jpg" alt="緋絹風磨的紅帆迎風轉動，染好的布掛在磨坊旁。"></a>
+  <a href="./docs/cloudloom.jpg"><img width="49%" src="./docs/cloudloom.jpg" alt="三座風鈴立在雲織天塔前，金色與青綠色的帆翼映著極光。"></a>
+  <br><sub>緋絹風磨　·　雲織天塔</sub>
+</p>
+
+從**曦瀑天階**往東走，沿途留意一枚失落的緋紅線軸。在第 32 處地標**雲織天塔**，巡空員風隼正找著它。想讓雙魟飛上夜空，記得問問織風師伊璃，三座鈴該怎麼敲。
+
+[跟著風箏燈上山](./docs/guide.zh-TW.md#雲織天塔)
+
+## 原有的 31 處地標，連成八幅星圖
 
 <p align="center">
   <a href="./docs/star-trails.jpg"><img width="49%" src="./docs/star-trails.jpg" alt="暮星月門的月銀匠斐雅手持彎月，身旁是她的月鏡"></a>
