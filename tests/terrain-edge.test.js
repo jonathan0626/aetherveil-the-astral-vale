@@ -208,6 +208,15 @@ for (const low of [true, false]) {
     const scene = new Scene()
     const pass = { mirror: false }
     const land = terrain(scene, low, null, pass)
+    // Eye at Nori's lotus. Clearing the ridge or standing near the lake must
+    // restore the full valley on the same frame, including a return flight.
+    const eye = { x: 59.17, y: 47.6, z: 1122.55 }
+    const covered = land.hiddenBelow(eye)
+    assert.ok(covered > 40 && covered < 100)
+    assert.equal(land.hiddenBelow({ ...eye, y: 165 }), 0)
+    assert.equal(land.hiddenBelow({ ...eye, z: 115 }), 0)
+    assert.equal(land.hiddenBelow({ ...eye, y: 46 }), 0)
+    assert.equal(land.hiddenBelow(eye), covered)
     // Sample both halves of a planted cell using the mesh's own triangle
     // indices. A bilinear blend is not the same plane on a rough hillside.
     const tuft = {}

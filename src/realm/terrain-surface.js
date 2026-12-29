@@ -397,11 +397,13 @@ function sectorCulling(mesh, columns, rows, pass) {
   // Reuse the same vertices with a second index range at half grid density.
   const coarse = old.length / 4
   const ordered = new old.constructor((old.length + coarse) * 2)
-  const sectors = 32
+  // Narrow the two ends of the visible arc without dropping vertices from
+  // the silhouette. Round boundaries to full pairs for the reflection grid.
+  const sectors = Math.ceil(columns / 8)
   const bounds = []
   const point = new T.Vector3()
   let cursor = 0
-  const at = (i) => Math.floor((i * columns) / sectors)
+  const at = (i) => 2 * Math.floor((i * columns) / (2 * sectors))
   for (let k = 0; k < sectors; k++) {
     const box = new T.Box3()
     for (let i = at(k); i <= at(k + 1); i++) {

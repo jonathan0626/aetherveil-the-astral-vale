@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Box3, Group, Texture, Vector3 } from 'three'
+import { Box3, Group, ShaderLib, Texture, Vector3 } from 'three'
 import { townsfolk, townsfolkEyes } from '../src/realm/townsfolk.js'
 import { mistfen, orchard, moonsail } from '../src/realm/valley.js'
 import { habitats } from '../src/realm/habitat-data.js'
@@ -60,6 +60,10 @@ for (const low of [true, false]) {
         else triangles += g.index.count / 3
       }
       assert.equal(materials.size, 1)
+      const shader = { ...ShaderLib.lambert, uniforms: {} }
+      const [material] = materials
+      material.onBeforeCompile(shader)
+      assert.equal(shader.vertexShader.match(/getBoneMatrix\(/g)?.length, 1)
       assert.ok(triangles < (low ? 18000 : 39000))
     },
   )

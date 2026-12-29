@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { coreRadius } from './valley-screen.js'
 import {
   barkPlate,
   blossomPlate,
@@ -144,10 +145,12 @@ function visibility() {
     frustum.setFromProjectionMatrix(projection)
     return true
   }
-  function visible(tree) {
+  function visible(tree, screen) {
     // Include leaning tips, wind and a metre of slack before a limb enters.
     bounds.center.set(tree.x, tree.y + tree.s * 7.5, tree.z)
     bounds.radius = tree.s * 13 + 1
+    if (screen > 0 && bounds.center.y + bounds.radius < screen &&
+        Math.max(Math.abs(tree.x), Math.abs(tree.z)) + bounds.radius <= coreRadius) return false
     return eitherPass(bounds)
   }
   const mirror = new T.Sphere()
@@ -745,7 +748,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
   const nearby = []
   let anchorX = Infinity,
     anchorZ = Infinity
-  function update(t, eye = { x: 0, y: 7, z: 78 }, boom = 0) {
+  function update(t, eye = { x: 0, y: 7, z: 78 }, boom = 0, screen = 0) {
     gap.value = boom + 0.5
     time.value = t
     bugs(t)
@@ -780,7 +783,7 @@ export function createForest(scene, { heightAt, isClear, low, bedAt }) {
       const d = (tree.x - p.x) ** 2 + (tree.z - p.z) ** 2 + (tree.y - p.y) ** 2
       // Separate entry and exit distances avoid repeated LOD swaps at rest.
       tree.near = d < (tree.near ? detail + 6 : detail) ** 2
-      const layer = (tree.alpine && d > 285 ** 2) || (cull && !view.visible(tree)) ? -1 : +tree.near
+      const layer = (tree.alpine && d > 285 ** 2) || (cull && !view.visible(tree, screen)) ? -1 : +tree.near
       if (layer !== tree.layer) {
         tree.layer = layer
         changed = true

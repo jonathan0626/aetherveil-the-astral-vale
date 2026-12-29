@@ -3,6 +3,7 @@ import { behindValleyFog, terrainFocus } from './frame-budget.js'
 import { distantGrid } from './terrain-lod.js'
 import { batchHorizon } from './horizon.js'
 import { lakeVisibility } from './lake-visibility.js'
+import { coreRadius, measureEdges, valleyScreen } from './valley-screen.js'
 import { Water } from 'three/addons/objects/Water.js'
 import {
   terrainSpacing,
@@ -187,6 +188,9 @@ function* buildTerrain(scene, low, texture, pass) {
     clip = new T.Matrix4()
   let activeView
   function inView(camera, bounds) {
+    if (pass.screen > 0 && bounds.max.y < pass.screen &&
+        bounds.min.x >= -coreRadius && bounds.max.x <= coreRadius &&
+        bounds.min.z >= -coreRadius && bounds.max.z <= coreRadius) return false
     if (activeView !== camera) {
       frustum.setFromProjectionMatrix(
         clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
@@ -296,8 +300,10 @@ function* buildTerrain(scene, low, texture, pass) {
       geom.setDrawRange(0, medium)
       geom.computeBoundingBox()
       const tile = { trail, x: centerX, z: centerZ, near: true, ridge: false, far: false }
-      if (!rim) tile.geom = geom
-      else tile.horizon = horizon
+      if (!rim) {
+        tile.geom = geom
+        measureEdges(tile, position, n)
+      } else tile.horizon = horizon
       grid[origin + a * tileStride + b] = tile
       const chunk = new T.Mesh(geom, soil)
       // Vertices are already in world space. Keep the identity transform
@@ -485,7 +491,7 @@ function* buildTerrain(scene, low, texture, pass) {
     }
     return out
   }
-  return { update, shade, bedAt }
+  return { update, shade, bedAt, hiddenBelow: valleyScreen(grid, origin, tileStride, size, n) }
 }
 
 function lake(scene, low, pass) {
@@ -577,6 +583,13 @@ function lake(scene, low, pass) {
   scene.add(water)
   pass.target = water.material.uniforms.mirrorSampler.value.renderTarget
   return (t, dusk, force, eye) => {
+    // If a ridge covers the entire lake, even a periodic mirror refresh
+    // would be invisible. Rebuild immediately on the first uncovered view.
+    water.visible = !pass.screen
+    if (!water.visible) {
+      last = -Infinity
+      return
+    }
     // Near the shore, draw ahead of the lake bed as usual. At a distance
     // draw after terrain (order 2), so an intervening ridge masks the probe.
     water.renderOrder = !force && eye.x ** 2 + eye.z ** 2 > 150 ** 2 ? 3 : 0
@@ -727,7 +740,7 @@ export function sceneryBatch(mesh) {
 export function* buildLandscape(scene, low) {
   const texture = mineral()
   yield 0.087
-  const pass = { mirror: false }
+  const pass = { mirror: false, screen: 0 }
   const detail = yield* buildTerrain(scene, low, texture, pass)
   yield 0.202
   peaks(scene, low, texture, pass)
@@ -770,7 +783,14 @@ export function* buildLandscape(scene, low) {
     projection = new T.Matrix4()
   let baked = false
   return {
-    update(time, dusk, eye, force = false, camera, pressure = 0) {
+    hiddenBelow(camera, photo) {
+      const eye = camera.position
+      if (!baked || photo || camera.near > 0.25 ||
+          eye.x ** 2 + eye.z ** 2 >= (radius - tileSize) ** 2) return 0
+      return detail.hiddenBelow(eye)
+    },
+    update(time, dusk, eye, force = false, camera, pressure = 0, screen = 0) {
+      pass.screen = screen
       detail.update(eye, camera, pressure)
       ripples(time, dusk, force, eye)
       // All rocks must participate in the initial static shadow map.

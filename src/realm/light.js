@@ -86,14 +86,24 @@ export function lens(renderer, low) {
       vec3 stepVec=ray*min(lengthInAir,190.)/12.;
       vec3 shadowEye=(shadowTransform*vec4(eye,1.)).xyz;
       vec3 shadowStep=mat3(shadowTransform)*stepVec;
+      // Orthographic sunlight makes this segment affine. When both ends
+      // miss the same side, reach is exactly zero at all 12 sample points.
+      // Include the full jitter interval and leave a margin at the border.
+      vec2 endUV=shadowEye.xy+12.*shadowStep.xy;
+      bool outside=any(lessThan(max(shadowEye.xy,endUV),vec2(-.0001))) ||
+                   any(greaterThan(min(shadowEye.xy,endUV),vec2(1.0001)));
       for(int i=0;i<12;i++){
         vec3 pos=eye+stepVec*(float(i)+seed);
-        vec3 proj=shadowEye+shadowStep*(float(i)+seed);
         float cloud=sin(pos.x*.132+skyTime*.1)*sin(pos.z*.091+pos.y*.086);
         float vapor=exp(-max(0.,pos.y-2.)*.062)*(.85+.15*cloud);
-        float reach=1.-smoothstep(.415,.5,max(abs(proj.x-.5),abs(proj.y-.5)));
-        float lit=step(proj.z-.0007,unpackRGBAToDepth(texture2D(mapDepth,proj.xy)));
-        total+=mix(.6,lit,reach)*vapor;
+        float light=.6;
+        if(!outside){
+          vec3 proj=shadowEye+shadowStep*(float(i)+seed);
+          float reach=1.-smoothstep(.415,.5,max(abs(proj.x-.5),abs(proj.y-.5)));
+          float lit=step(proj.z-.0007,unpackRGBAToDepth(textureLod(mapDepth,proj.xy,0.)));
+          light=mix(.6,lit,reach);
+        }
+        total+=light*vapor;
         weight+=vapor;
       }
       return (fogLight*total+vec3(.05,.084,.145)*weight)*length(stepVec)*.00185;
